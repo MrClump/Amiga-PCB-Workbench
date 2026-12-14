@@ -1,26 +1,30 @@
 {
-  "project": "Amiga 600 Rev 2A Offline Explorer v0.4",
-  "repository": "https://github.com/aliastra/Amiga-600-Rev-2A",
-  "source_note": "The repository README describes the Gerbers as converted from SVG data at amigapcb.org.",
+  "project": "Amiga 600 Rev 2A Offline Explorer",
+  "version": "0.5",
+  "source_repository": "https://github.com/aliastra/Amiga-600-Rev-2A",
+  "notes": [
+    "The application is fully self-contained; all artwork and connectivity data are embedded in the HTML.",
+    "v0.5 fixes the highlight visibility selector and increases selection visibility.",
+    "Plated-hole centre hit targets are embedded for drill locations matched to outer-layer copper rings.",
+    "Electrical net names and component/pin identities are not yet mapped."
+  ],
   "connectivity": {
-    "method": "Geometric union of top and bottom signal copper shapes; inferred through-hole joins where a drill centre is covered by copper on both outer signal layers. Internal GND/VCC planes are excluded from circuit tracing until their connectivity is independently validated.",
-    "net_count": 1332,
-    "inferred_multilayer_drill_joins": 1283,
-    "layer_component_counts": {
-      "top": 1548,
-      "bottom": 957
-    },
-    "limitations": [
-      "Only top and bottom signal copper are included in tracing; GND and VCC planes are visual-only.",
-      "Network IDs are not named from the schematic.",
-      "Component references and pin numbers are not yet mapped.",
-      "Drill-file plating is not specified; top-to-bottom joins are inferred from copper overlap.",
-      "Some source Rev 2A layout data is documented by Amiga PCB Explorer as having errors."
-    ]
+    "geometric_networks": 1332,
+    "inferred_top_to_bottom_drill_joins": 1283,
+    "mapped_drill_centres": 1286,
+    "top_layer_drill_centre_targets": 1282,
+    "bottom_layer_drill_centre_targets": 1286
   },
-  "embedded_source_sha256": {
-    "A600Rev2A_top_signal.gbr": "7f7522ad27f6b4e0cdb5c5fe535af8b732e0719982dec26ab35c58ca456ce501",
-    "A600Rev2A_bottom_signal.gbr": "f174801e4d1ed113deba5f32185816b877eaa79b1dcb7d2754562199d91bc08d",
-    "A600Rev2A_drillholes.drl": "ec9f4153ec396fbe05395d124ce6e53009cbb9888259ef0700ee1bc600558f90"
-  }
+  "validation": [
+    "Browser test: click on top-copper track selects and visibly highlights network.",
+    "Browser test: click in centre of mapped through-hole selects network from front and back.",
+    "Browser test: front/back presets, PCB colour selector and clear-selection control.",
+    "Browser console: no JavaScript errors during tests."
+  ],
+  "limits": [
+    "Network identities are geometric IDs, not schematic net names.",
+    "Internal GND and VCC planes are viewable but not included in tracing.",
+    "Not all drill locations are mapped to copper. Four locations have only a bottom-layer target and three have no mapped target.",
+    "Through-hole status is inferred from copper geometry; verify continuity with a meter."
+  ]
 }
