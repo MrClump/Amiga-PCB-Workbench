@@ -8,6 +8,7 @@
 - Added an A1200-specific data-quality report and source provenance record. Known source limitations are retained and surfaced rather than patched with invented geometry.
 - Added a shared SVG viewport clip to the board-artwork layers, following each board's physical perimeter with a 50-unit margin. The same boundary applies on top and bottom; the A1200 default view now includes a modest margin and invalidates the previous crop revision.
 - Switched the application header from the raster WebP logo to the supplied SVG logo, preserving its 2164:727 aspect ratio.
+- Added real-time hover previews for the A1200 P1 expansion edge connector fingers. Because the source omits P1 from its component/pad tables, the A1200 manifest identifies only the connector's known pad-shaped copper paths; ordinary tracks remain click-only.
 - Multi-board integration is now merged into main; manual acceptance and follow-up fixes continue separately.
 
 
