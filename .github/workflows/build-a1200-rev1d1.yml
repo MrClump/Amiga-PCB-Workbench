@@ -23,7 +23,7 @@ jobs:
   validate-and-build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out feature branch
+      - name: Check out workflow commit
         uses: actions/checkout@v4
         with:
           # Validate the pull request head, or the triggering commit for a manual/push run.
@@ -74,7 +74,11 @@ jobs:
       - name: Verify existing A600 SVG references
         run: python docs/testing/verify_svg_data_ids.py .
 
+      # Pull requests validate the generated package but must never push build
+      # output to the separate integration branch. Only its own push workflow
+      # is allowed to publish generated files there.
       - name: Commit generated offline data package
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/a1200-rev1d1-integration'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
