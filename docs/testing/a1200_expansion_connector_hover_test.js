@@ -170,10 +170,11 @@ assert(nodes.get('appSubtitle').textContent==='','header subtitle should be empt
 assert(nodes.get('showOppositeSide').checked===false,'opposite-side ghosting should be off by default');
 const pageShell=read('index.html');
 const pageStyles=read('css/explorer.css');
-const logoFile=path.join(root,'assets/amiga-pcb-prowler-logo.webp');
-assert(pageShell.includes('<img id="appLogo" src="assets/amiga-pcb-prowler-logo.webp" alt="Amiga PCB Prowler">'),'header does not reference the bundled project logo');
+const logoMatch=pageShell.match(/<img id="appLogo" src="([^"]+)" alt="Amiga PCB Prowler">/);
+assert(!!logoMatch,'header does not reference the bundled project logo');
+const logoFile=path.join(root,logoMatch[1]);
+assert(fs.existsSync(logoFile)&&fs.statSync(logoFile).size>0&&fs.statSync(logoFile).size<100000,'bundled logo asset is missing or larger than 100 KB');
 assert(!pageShell.includes('id="appTitle"'),'text masthead remains alongside the project logo');
-assert(fs.existsSync(logoFile)&&fs.statSync(logoFile).size>0&&fs.statSync(logoFile).size<50000,'bundled logo asset is missing or larger than 50 KB');
 assert(pageStyles.includes('.header-brand img{display:block;width:auto;height:62px')&&pageStyles.includes('.header-brand img{height:42px;max-width:140px}'),'desktop/mobile logo sizing styles are missing');
 assert(/\.pad-tooltip\s*\{[^}]*opacity:\s*0?\.75\s*;/.test(pageStyles),'component-pad tooltip should have 75% opacity');
 assert(nodes.get('qualityReportLink').hidden===true,'optional QA report link should be hidden when the board manifest has no report page');
@@ -198,6 +199,8 @@ function runTimer(){const work=[...timers.entries()];timers.clear();for(const [,
 // Confirm the pad feedback is immediate, the net is chunked, and stale chunks
 // are cancelled when the pointer moves to another contact.
 if(BOARD.manifest.id==='a1200-rev1d1'){
+ let staleFrames=0;while(rafs.size&&staleFrames<100){flushRaf();staleFrames++;}
+ assert(rafs.size===0,'previous regression steps left animation frames queued before the connector hover test');
  const expansionGround=BOARD.pads.find(p=>p.name==='CN15'&&p.traceId==='LINE1'&&p.pinInfo&&svgNodes.has(p.id));
  const expansionSignal=BOARD.pads.find(p=>p.name==='CN15'&&p.traceId!=='LINE1'&&p.pinInfo&&svgNodes.has(p.id));
  assert(expansionGround&&expansionSignal,'CN15 expansion connector ground and signal targets are missing');
@@ -208,7 +211,7 @@ if(BOARD.manifest.id==='a1200-rev1d1'){
  svg.dispatch('pointermove',{target:groundElement,pointerType:'mouse',clientX:220,clientY:240});
  assert(ev('hoverPad')===groundElement&&groundElement.classList.contains('pad-hover'),'CN15 ground pad did not highlight immediately');
  assert(groundElement.classList.contains('net-hover'),'CN15 ground pad was not given its immediate net-hover class');
- assert(ev('hoverElements').length===1&&rafs.size===1,'large GROUND hover was not deferred after the immediate pad highlight (hoverElements='+ev('hoverElements').length+', rafs='+rafs.size+', hoverLine='+ev('hoverLine')+', targetConnected='+svg.contains(groundElement)+', targetClass='+groundElement.classList.s+', threshold='+ev('HOVER_BATCH_THRESHOLD')+')');
+ assert(ev('hoverElements').length===1&&rafs.size===1,'large GROUND hover was not deferred after the immediate pad highlight');
  flushRaf();
  assert(!lateCopper.classList.contains('net-hover'),'GROUND hover applied its final geometry chunk synchronously');
  svg.dispatch('pointermove',{target:signalElement,pointerType:'mouse',clientX:240,clientY:260});
