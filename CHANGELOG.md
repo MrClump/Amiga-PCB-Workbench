@@ -111,3 +111,8 @@ This is the consolidated release history. Supporting test evidence is retained u
 ## Historical version records
 
 The original ZIP-based development history from v0.2 onward has been reconstructed as Git commits and tags. See [the detailed version history](docs/history/VERSION_HISTORY.md) and [reconstruction notes](docs/history/RECONSTRUCTION_NOTES.md). This documentation entry does not represent a new application version.
+
+## Unreleased — A1200 expansion-connector hover responsiveness
+- Show the hovered pad immediately and progressively apply large connected-net highlights in cancellable animation-frame batches.
+- Avoid opposite-side ancestry checks when ghosting is disabled and cache side ownership for repeated highlight updates.
+- Add regression coverage for the A1200 CN15 expansion connector, including its high-fanout GROUND net.
