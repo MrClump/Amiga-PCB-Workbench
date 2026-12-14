@@ -1,5 +1,7 @@
 # Amiga PCB Prowler OTG
 
+> **Experimental rendering test branch — v0.14.13.** This package is based on v0.14.12 and is kept separate from the main development project. It is for evaluation only; its changes have not been adopted into the main branch.
+
 An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current bundled board dataset is the **Amiga 600 Rev 2A**.
 
 ## Run
@@ -21,12 +23,15 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - GND reverse-side geometry uses a muted amber treatment to distinguish it from the visible side.
 - Choose green, black or white PCB presentation.
 - Zoom and pan using toolbar controls, mouse/wheel or touch gestures.
+- Experimental rendering optimisation: wheel zoom, drag-pan and pinch updates are coalesced to one SVG viewBox write per animation frame. During viewport movement, glow filters and the origin pulse are temporarily suppressed; the normal appearance returns after 140 ms idle.
 - Open the data-quality report from the application header.
 
 ## Documentation
 
 - [Changelog](CHANGELOG.md) — consolidated release history.
-- [Testing and regression evidence](docs/testing/) — retained reports from previous releases.
+- [Testing and regression evidence](docs/testing/) — retained reports from previous releases and the v0.14.13 rendering test.
+- [Rendering performance test report](docs/testing/RENDERING_PERFORMANCE_TEST_v0.14.13.md) — changes, regression coverage and test limitations.
+- [SVG/data ID verification](docs/testing/verify_svg_data_ids.py) — checks that source pad and trace references exist in the embedded SVG.
 - [Architecture notes](docs/architecture/ARCHITECTURE.md) — engine and board-data separation.
 
 The application header also provides direct links to this README, the changelog and the data-quality report.
@@ -43,6 +48,16 @@ The application header also provides direct links to this README, the changelog 
 ## Electrical data
 
 The displayed connectivity is derived from the bundled board dataset. Visual highlighting follows those net records; it does not independently prove the physical correctness of every board connection. The data-quality report documents known dataset diagnostics.
+
+## Re-running the rendering regression harness
+
+Node.js is required. From this folder run:
+
+```sh
+node docs/testing/rendering_performance_regression_harness.js . 2000
+```
+
+The harness exercises the application engine with a lightweight simulated DOM. It checks interaction state and update scheduling; it is not a browser-rendering benchmark.
 
 ## Release discipline
 

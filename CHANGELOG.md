@@ -1,10 +1,17 @@
+# Amiga PCB Prowler OTG — Changelog
+
+## v0.14.13 — Experimental SVG rendering performance test (not mainline)
+- Coalesced wheel zoom, drag-pan and pinch-zoom viewBox writes through `requestAnimationFrame`.
+- During active viewport movement only, temporarily suppress SVG glow filters and the origin-pulse animation. Existing selection colours, strokes, fills and geometry are retained.
+- Restore the original static rendering 140 ms after the last viewport movement event.
+- No board artwork, pad records, trace records or connectivity data changed.
+- Retained a deterministic 2,000-round interaction regression harness and an accompanying test report.
+
 ## v0.14.12 — Connected-pad navigation after zoom
 
 - Replaced per-row click handlers in the Connected pads list with one delegated handler on the persistent list container.
 - This keeps pad navigation active when the list contents are re-rendered, including after zoom-level changes and selection updates.
 - Preserves the current zoom, centres the chosen pad, and switches board side when required.
-
-# Amiga PCB Prowler OTG — Changelog
 
 ## v0.14.11 — Connected-pad list navigation fix
 - Fixed connected-pad list clicks being interpreted as a request to clear the current selection when the target pad belongs to the already-highlighted net.
