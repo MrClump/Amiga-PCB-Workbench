@@ -1,4 +1,4 @@
-Amiga 600 Rev 2A Offline PCB Explorer — v0.13.6 DEVELOPMENT BUILD
+Amiga 600 Rev 2A Offline PCB Explorer — v0.13.7 DEVELOPMENT BUILD
 
 START
 1. Extract the entire ZIP, preserving the folder structure.
@@ -11,7 +11,7 @@ CURRENT INTERACTIONS
 - Click a pad or copper trace to lock/select its complete net. Click the selected net again, or blank board space, to clear it.
 - Use the combined search for component references, pin functions, signal names and PCB net IDs.
 - The right information panel can be collapsed to a narrow right-edge tab and reopened. Its left edge can be dragged to resize it.
-- The top controls toolbar can now also be collapsed to a narrow horizontal tab. Its arrow points up while open and down while collapsed. Reopening restores the controls.
+- The top controls toolbar can be fully hidden. Its toggle remains centred in the fixed header, with the arrow pointing up while the toolbar is open and down while it is collapsed. The toolbar does not leave a tab or change shape.
 - PCB palettes: Green (default), Black and White. White uses blue/purple selection colours for contrast.
 
 DATA QUALITY REPORT

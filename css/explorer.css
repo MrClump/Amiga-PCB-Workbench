@@ -105,18 +105,21 @@ main.panel-collapsed .panel-expand{display:block}
 #pcbSvg .pads_click.pad-hover{fill:var(--highlight-accent)!important;fill-opacity:.28!important;stroke:var(--highlight)!important;stroke-opacity:1!important;stroke-width:2!important}
 
 
-/* v0.13.6: collapsible top controls toolbar. The collapsed bar leaves a slim
-   horizontal tab; the arrow points down to reopen and up to collapse. */
+/* v0.13.7: toolbar toggle sits in the centre of the fixed header.
+   The controls row disappears completely when collapsed; the header button
+   remains visible and changes arrow direction to reopen it. */
 :root{--main-chrome-height:102px}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);position:relative}
+header>div:first-child{grid-column:1;min-width:0}
+.header-actions{grid-column:3;justify-self:end;display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
+.header-toolbar-toggle{grid-column:2;grid-row:1;width:32px;height:30px;padding:0;font-size:18px;line-height:1;border-radius:5px;background:#263544;justify-self:center;align-self:center}
 main{height:calc(100% - var(--main-chrome-height))}
-.toolbar{transition:height .15s ease,padding .15s ease;position:relative}
-.toolbar-toggle{flex:0 0 26px;width:26px;height:28px;padding:0;font-size:17px;line-height:1;border-radius:5px;background:#263544}
-.toolbar.toolbar-collapsed{height:20px;min-height:20px;padding:0 12px;justify-content:flex-end;overflow:hidden}
-.toolbar.toolbar-collapsed>*:not(#toolbarToggle){display:none!important}
-.toolbar.toolbar-collapsed .toolbar-toggle{height:20px;width:46px;flex-basis:46px;border-radius:0 0 5px 5px;font-size:16px}
-body.toolbar-collapsed{--main-chrome-height:74px}
+body.toolbar-collapsed{--main-chrome-height:54px}
+body.toolbar-collapsed .toolbar{display:none!important}
 @media(max-width:700px){
  :root{--main-chrome-height:120px}
- body.toolbar-collapsed{--main-chrome-height:72px}
- .toolbar.toolbar-collapsed{height:20px}
+ header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+ .header-actions{gap:4px}
+ .header-actions .pill{font-size:9px}
+ body.toolbar-collapsed{--main-chrome-height:52px}
 }

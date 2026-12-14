@@ -1,0 +1,21 @@
+Amiga 600 Rev 2A Offline PCB Explorer — v0.13.7 test report
+
+Change under test
+- Moved the top-toolbar toggle into the centre of the fixed application header.
+- The controls toolbar now disappears completely when collapsed.
+- The header toggle remains visible and changes arrow direction: up when open, down when collapsed.
+- The main PCB workspace gains the full toolbar height when collapsed.
+
+Checks completed
+- JavaScript syntax check (node --check): passed.
+- HTML duplicate-ID check: passed.
+- Local script and stylesheet references: all present.
+- Static placement check: toggle is inside the header, outside the toolbar.
+- Static checks: no previous in-toolbar toggle/collapsed-tab implementation remains.
+- ZIP integrity: checked after packaging.
+
+Not completed
+- Interactive browser test is not represented as completed in this report. Please verify the collapse/reopen behaviour in your browser.
+- Cross-browser testing remains outstanding.
+
+The v0.12 stable package remains unchanged.
