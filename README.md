@@ -2,11 +2,11 @@
 
 > **AI disclosure:** The application and project documentation are 100% AI-generated. The PCB source data is the exception and is attributed to the original repositories below.
 >
-> **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A)
+> **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 source database)
 
 > **Current mainline release: v0.14.15.** This release completes the board-agnostic engine work and adds the project logo and component-pad hover tooltip.
 
-An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current bundled board dataset is the **Amiga 600 Rev 2A**.
+An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The mainline v0.14.15 release contains the **Amiga 600 Rev 2A**. This feature branch adds the **Amiga 1200 Rev 1D.1** as a second bundled board and introduces multi-board selection.
 
 ## Run
 
@@ -14,7 +14,7 @@ An offline, browser-based Amiga PCB inspection tool for component, pad and elect
 2. Open `index.html` in a modern browser.
 3. No web server, network connection or installation is required.
 
-The project is designed to run locally on desktop and touch devices. Browser behaviour can vary; pinch-to-zoom and touch panning are implemented for the PCB viewport.
+The project is designed to run locally on desktop and touch devices. Browser behaviour can vary; pinch-to-zoom and touch panning are implemented for the PCB viewport. Board artwork and diagnostic data are bundled locally; the application does not contact a server. Browser storage is capability-detected because IndexedDB support from a file:// URL varies between browsers.
 
 ## Main features
 
@@ -29,14 +29,20 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - Choose green, black or white PCB presentation.
 - Zoom and pan using toolbar controls, mouse/wheel or touch gestures.
 - Rendering optimisation: wheel zoom, drag-pan and pinch updates are coalesced to one SVG viewBox write per animation frame. During viewport movement, glow filters and the origin pulse are temporarily suppressed; the normal appearance returns after 140 ms idle.
-- Open the data-quality report from the application header.
+- Open the active board's data-quality report from the application header.
+- Choose between Amiga 600 Rev 2A and Amiga 1200 Rev 1D.1 in the toolbar.
+- The application remembers the last-used board. Each board retains its own zoom, position and selected side; PCB colour, opposite-side visibility and panel layout are shared.
+- Changing boards reloads the application and clears temporary selections, highlights and search state.
+- Use the versioned browser storage service for preferences and board views. Its IndexedDB schema reserves separate stores for future projects, activity logs, verified traces and attachments.
 
 ## Documentation
 
 - [AI development guide](docs/AI_DEVELOPMENT_GUIDE.md) — project state and handover instructions for another AI/developer.
 - [Reconstructed version history](docs/history/VERSION_HISTORY.md) — release-by-release snapshot history.
 - [History reconstruction notes](docs/history/RECONSTRUCTION_NOTES.md) — import method, archive counts and limitations.
-- [Source-data provenance](docs/provenance/SOURCE_DATA_PROVENANCE.md) — Rev 2A source and electrical-data caveats.
+- [Source-data provenance](docs/provenance/SOURCE_DATA_PROVENANCE.md) — A600 Rev 2A source and electrical-data caveats.
+- [A1200 Rev 1D.1 provenance](docs/provenance/A1200_REV1D1_SOURCE.md) — pinned database archive, import details and board-specific data limitations.
+- [Storage architecture](docs/architecture/STORAGE_ARCHITECTURE.md) — persistent preferences now and the planned project / trace-verification data model.
 - [Archive inventory](docs/history/ARCHIVE_INVENTORY.csv) — SHA-256 fingerprints and provenance of supplied ZIPs.
 
 - [Changelog](CHANGELOG.md) — consolidated release history.
@@ -52,14 +58,16 @@ The application header also provides direct links to this README, the changelog 
 
 - `index.html` — application shell.
 - `css/` — interface and board styling.
-- `js/` — generic explorer engine and offline board-package loader.
-- `data/a600-rev2a/` — Amiga 600 Rev 2A board artwork, pad/trace/component data and board adapter. The active package is selected by `data-pcb-board` on the `index.html` body.
-- `data-quality.html` — board data-quality report.
+- `js/` — board registry, startup bootstrap, storage service, generic explorer engine and offline board-package loader.
+- `data/a600-rev2a/` — Amiga 600 Rev 2A artwork, pad/trace/component data and board adapter.
+- `data/a1200-rev1d1/` — Amiga 1200 Rev 1D.1 artwork, pad/trace/component data and board adapter.
+- `data-quality.html` and `data-quality-a1200-rev1d1.html` — board-specific data-quality reports.
+- `scripts/build_a1200_rev1d1.py` — reproducible build of the pinned A1200 source archive.
 - `docs/` — supporting project documentation and test evidence.
 
 ## Electrical data
 
-The displayed connectivity is derived from the bundled board dataset. Visual highlighting follows those net records; it does not independently prove the physical correctness of every board connection. The data-quality report documents known dataset diagnostics.
+The displayed connectivity is derived from the bundled board dataset. Visual highlighting follows those net records; it does not independently prove the physical correctness of every board connection. Each board has its own data-quality report. For the A1200 Rev 1D.1, the source defines LINE1 as the shared GROUND connection even though many per-pad signal labels say VIDEO. Missing source trace rows and copper strokes are reported as data limitations, not automatically treated as physical open circuits.
 
 ## Re-running the rendering regression harness
 
