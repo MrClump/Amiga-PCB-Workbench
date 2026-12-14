@@ -17,7 +17,7 @@ class FakeElement {
   constructor(id=''){
     this.id=id; this.parentElement=null; this.attributes={}; this.style={setProperty(k,v){this[k]=v;}}; this.classList=new ClassList();
     this.dataset={}; this.listeners={}; this.innerHTML=''; this.value=''; this.checked=false; this.disabled=false;
-    this.title=''; this.href=''; this.target=''; this.childElementCount=0; this.clientWidth=1200; this.clientHeight=800;
+    this.title=''; this.href=''; this.target=''; this.hidden=false; this.textContent=''; this.childElementCount=0; this.clientWidth=1200; this.clientHeight=800;
     this._bbox={x:25,y:35,width:10,height:10}; this.viewBoxWrites=0;
   }
   addEventListener(type,fn){ (this.listeners[type] ||= []).push(fn); }
@@ -35,8 +35,10 @@ class FakeElement {
 
 let rafNext=1, timerNext=1;
 const rafs=new Map(), timers=new Map(), windowListeners={};
-const htmlIds=['svgHost','showOppositeSide','selectedInfo','connectedPads','clearTrace','status','front','back','fit','zoomIn','zoomOut','pcbColour','panelCollapse','panelExpand','toolbar','toolbarToggle','search','searchResults','panelResize','qualityReportLink','boardVersion','appTitle','appSubtitle'];
+const htmlIds=['svgHost','showOppositeSide','selectedInfo','connectedPads','clearTrace','status','front','back','fit','zoomIn','zoomOut','pcbColour','panelCollapse','panelExpand','toolbar','toolbarToggle','search','searchResults','panelResize','qualityReportLink','boardVersion','appTitle','appSubtitle','padTooltip'];
 const nodes=new Map(htmlIds.map(id=>[id,new FakeElement(id)]));
+nodes.get('padTooltip').hidden=true;
+nodes.get('padTooltip').getBoundingClientRect=()=>({left:0,top:0,right:150,bottom:28,width:150,height:28});
 const body=new FakeElement('body'), main=new FakeElement('main'), boardArea=new FakeElement('boardarea'), docRoot=new FakeElement('documentElement');
 nodes.get('front').dataset.pcbSideControl='1';nodes.get('back').dataset.pcbSideControl='1';
 const document={
@@ -45,7 +47,7 @@ const document={
   querySelector(sel){ if(sel==='main')return main; if(sel==='.boardarea')return boardArea; return null; },
   querySelectorAll(sel){return sel==='[data-pcb-side-control]'?[nodes.get('front'),nodes.get('back')]:[];}
 };
-const window={innerHeight:900,PCB_BOARD:null,addEventListener(type,fn){(windowListeners[type] ||= []).push(fn);}};
+const window={innerWidth:1200,innerHeight:900,PCB_BOARD:null,addEventListener(type,fn){(windowListeners[type] ||= []).push(fn);}};
 const context=vm.createContext({
   console,window,document,CSS:{escape:s=>String(s)},
   requestAnimationFrame(fn){const id=rafNext++;rafs.set(id,fn);return id;},
@@ -120,6 +122,26 @@ function ev(code){return vm.runInContext(code,context);}
 function assert(ok,msg){if(!ok)throw new Error(msg);}
 assert(svg.id==='test-board-svg','runtime SVG ID was not taken from the manifest');
 assert(svg.classList.contains('pcb-board-svg'),'shared SVG class was not applied');
+// Pad tooltip regression: content identifies the pad, follows the pointer even
+// when the pointer remains over the same pad, and stays out of the way on touch.
+const tooltip=nodes.get('padTooltip');
+const tooltipPad=BOARD.pads.find(p=>p.name!=='Via'&&p.pinInfo&&svgNodes.has(p.id));
+assert(!!tooltipPad,'no component pad available for the tooltip test');
+const tooltipPin=ev(`getPinParts(${JSON.stringify(tooltipPad.pinInfo)}).number`);
+const tooltipElement=svgNodes.get(tooltipPad.id);
+svg.dispatch('pointermove',{target:tooltipElement,pointerType:'mouse',clientX:120,clientY:140});
+assert(tooltip.hidden===false,'component-pad hover did not show the tooltip');
+assert(tooltip.textContent===`${tooltipPad.name} · Pin ${tooltipPin||'—'}`,'tooltip did not show the component designation and pin number');
+assert(tooltip.style.left==='134px'&&tooltip.style.top==='154px','tooltip was not positioned next to the pointer');
+svg.dispatch('pointermove',{target:tooltipElement,pointerType:'mouse',clientX:180,clientY:190});
+assert(tooltip.style.left==='194px'&&tooltip.style.top==='204px','tooltip position did not follow movement over the same pad');
+svg.dispatch('pointermove',{target:svg,pointerType:'mouse',clientX:300,clientY:320});
+assert(tooltip.hidden===true,'tooltip remained visible after moving off the pad');
+svg.dispatch('pointermove',{target:tooltipElement,pointerType:'touch',clientX:120,clientY:140});
+assert(tooltip.hidden===true,'tooltip appeared during touch interaction');
+const viaPad=BOARD.pads.find(p=>p.name==='Via'&&svgNodes.has(p.id));
+if(viaPad)svg.dispatch('pointermove',{target:svgNodes.get(viaPad.id),pointerType:'mouse',clientX:120,clientY:140});
+assert(tooltip.hidden===true,'tooltip appeared for a via instead of a component pad');
 assert(rootBoard.classList.contains('pcb-board-outline'),'configured outline class was not applied');
 assert(ev('ELEMENT_TO_LINE.size')>1000,'manifest-declared selectable geometry fields were not indexed for clicks');
 for(const groupId of ['component_copper','solder_copper','shared_artwork'])assert(groups.get(groupId).classList.contains('pcb-side-layer'),`side-group class missing for ${groupId}`);
