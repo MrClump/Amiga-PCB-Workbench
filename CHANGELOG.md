@@ -1,6 +1,6 @@
 # Amiga PCB Prowler OTG — Changelog
 
-## Unreleased — GitHub issue #1: remove remaining A600 coupling
+## v0.14.15 — Board-agnostic engine and interface refinements
 - Made toolbar side selection manifest-driven; the shared engine no longer assumes `TOP`/`BOT` side keys or fixed front/back handler assignments.
 - Made blank-board clearing use the configured SVG runtime and outline IDs.
 - Moved the list of click-selectable trace-geometry fields into the board manifest.
@@ -8,6 +8,13 @@
 - Made data-quality report links optional, including warning links for boards without a separate report page.
 - Added an offline sequential board-package loader; `index.html` now selects a package by board ID instead of listing A600 script paths.
 - Kept the existing A600 electrical data, artwork, adapter mapping and QA report unchanged.
+- Removed the redundant pin-database explanation from the Selected connection pane.
+- Replaced the application-name text in the header with the supplied Amiga PCB Prowler logo. The board identity remains in the board/version pill on the right.
+- Shortened the opposite-side checkbox label to “Show opposite”.
+- Kept opposite-side ghosting off by default, as originally specified.
+- Added a cursor-following tooltip for component pads, showing the component designation and pin number at 75% opacity; it stays hidden for vias and touch input.
+- Updated the regression harness to cover tooltip display, pointer movement, edge placement, touch suppression and the 75% opacity setting.
+- No PCB artwork, pad records, trace records or connectivity data changed.
 
 ## v0.14.14 — SVG rendering performance optimisation
 - Adopted the rendering changes evaluated in the v0.14.13 test branch.
