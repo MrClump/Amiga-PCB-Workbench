@@ -19,7 +19,7 @@ function run(boardId, failAt = null) {
     body,
     getElementById(id) { return id === 'status' ? status : null; },
     createElement(tag) {
-      assert(tag === 'script', \`unexpected element type: \${tag}\`);
+      assert(tag === 'script', `unexpected element type: ${tag}`);
       return { src: '', onload: null, onerror: null };
     }
   };
