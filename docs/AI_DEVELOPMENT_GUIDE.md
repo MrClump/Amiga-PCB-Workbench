@@ -4,12 +4,12 @@ This file is the handover point for any AI assistant or developer continuing the
 
 ## Current status
 
-- **Current application version:** v0.14.14.
+- **Current application version:** v0.14.15.
 - **Stable working branch:** `main`.
 - **Current board dataset:** Amiga 600 Rev 2A only.
 - **Rendering:** SVG DOM. The mainline does not use WebGL/WebGPU.
 - **Runtime:** offline browser application, launched by opening `index.html`; no server, package manager, network access, modules, `fetch()` or worker is required.
-- **Current Git history:** reconstructed release snapshots from v0.2 to v0.14.14, with the previous Git history preserved on `archive/original-*` branches/tags.
+- **Current Git history:** reconstructed release snapshots from v0.2 to v0.14.15, with the previous Git history preserved on `archive/original-*` branches/tags.
 
 The user has specifically excluded Amiga 600 Rev 1.5 from this project. Do not mix Rev 1.5 artwork or data into the Rev 2A dataset.
 
@@ -93,7 +93,7 @@ These checks cover JavaScript syntax, the application interaction/update harness
 
 ## Repository branch map
 
-- `main`: reconstructed chronological development line; the current adopted application content is v0.14.14.
+- `main`: reconstructed chronological development line; the current adopted application content is v0.14.15.
 - `experiment/rendering-v0.14.13`: the rendering test branch based on v0.14.12; merged into main for v0.14.14.
 - `archive/original-git-main`: original short Git history from the v0.14.12 baseline through the v0.14.14 merge/release, before historical reconstruction.
 - `archive/original-rendering-v0.14.13`: original experimental rendering commit from that short history.
