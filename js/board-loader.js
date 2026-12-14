@@ -8,7 +8,7 @@
  const files=['board.js','pads.js','traces.js','components.js','qa.js','adapter.js'];
  const validBoardId=typeof boardId==='string'&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(boardId);
  function fail(file){
-  const message=\`Unable to load PCB data file: \${file}. Check that the selected board package '\${boardId||''}' contains the standard data files.\`;
+  const message=`Unable to load PCB data file: ${file}. Check that the selected board package '${boardId||''}' contains the standard data files.`;
   if(status)status.textContent=message;
   console.error(message);
  }
@@ -22,7 +22,7 @@
  if(!validBoardId){fail('body[data-pcb-board]');return;}
  let index=0;
  const loadNext=()=>{
-  if(index<files.length){const file=files[index++];loadFile(\`data/\${boardId}/\${file}\`,loadNext);return;}
+  if(index<files.length){const file=files[index++];loadFile(`data/${boardId}/${file}`,loadNext);return;}
   loadFile('js/app.js',()=>{});
  };
  loadNext();
