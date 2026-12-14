@@ -74,6 +74,7 @@ function schedulePreferenceSave(key,value){
 async function switchBoard(nextBoardId){
  if(!window.PCB_BOARD_REGISTRY?.some(board=>board.id===nextBoardId))return;
  if(nextBoardId===BOARD.manifest.id)return;
+ if(APP_SETTINGS.storage?.mode==='memory'){const url=new URL(window.location.href);url.searchParams.set('board',nextBoardId);window.location.href=url.toString();return;}
  const selector=$('boardSelect');if(selector)selector.disabled=true;
  await persistBoardViewNow();
  try{await window.PCBStorage.setPreference('lastBoardId',nextBoardId);}
@@ -395,7 +396,7 @@ function init(){
  if(Number.isFinite(savedPanelWidth)&&savedPanelWidth>=270&&savedPanelWidth<=650)mainElement.style.setProperty('--panel-width',savedPanelWidth+'px');
  if(prefs.panelCollapsed===true)mainElement.classList.add('panel-collapsed');
  loadSvg();
- const storageMode=APP_SETTINGS.storage?.mode;const storageNote=storageMode==='indexeddb'?'':storageMode==='localStorage'?' · Settings-only storage':' · Browser storage unavailable';
+ const storageMode=APP_SETTINGS.storage?.mode;const storageNote=storageMode==='indexeddb'?'':storageMode==='localStorage'?' · Settings-only storage':storageMode==='sessionStorage'?' · Session-only storage':' · Browser storage unavailable';
  $('status').textContent=`${BOARD.components.length.toLocaleString()} components · ${BOARD.pads.length.toLocaleString()} pads/vias · ${Object.keys(BOARD.traces).length.toLocaleString()} trace records${storageNote}`;
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('pcbColour').onchange=e=>{applyTheme(e.target.value);persistPreference('pcbColour',e.target.value);};
