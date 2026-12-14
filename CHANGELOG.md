@@ -80,3 +80,7 @@ This is the consolidated release history. Supporting test evidence is retained i
 ## Earlier releases (v0.13 and v0.12 series)
 - Consolidated from the earlier release notes supplied in the project archive. These releases established the current SVG-based explorer, component/pad search, net tracing, connected-pad listing, board-side controls, responsive panels, diagnostics and interface refinements.
 - Detailed legacy test and regression reports are retained under `docs/testing/` where available.
+
+## Historical version records
+
+The original ZIP-based development history from v0.2 onward has been reconstructed as Git commits and tags. See [the detailed version history](docs/history/VERSION_HISTORY.md) and [reconstruction notes](docs/history/RECONSTRUCTION_NOTES.md). This documentation entry does not represent a new application version.

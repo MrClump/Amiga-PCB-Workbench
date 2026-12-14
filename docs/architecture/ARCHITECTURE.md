@@ -26,3 +26,15 @@ Known remaining board-specific presentation: `data-quality.html` and `js/data-qu
 ## Opposite-side selection ghosting (v0.14.2)
 
 The optional “Show opposite side” checkbox is implemented in the generic engine. The engine classifies SVG elements by walking their ancestors and consulting the manifest's `sides[*].groups` entries that are enabled (`true`) for each side. Groups enabled on both sides are treated as shared and are not ghosted. When enabled, selected-net and temporary pad-preview elements owned exclusively by the inactive side are made visible at reduced opacity and have pointer interaction disabled. The setting is unchecked by default and is not persisted. No board-specific IDs or source-database fields are hard-coded into this feature.
+
+
+## Residual board-specific UI coupling (reviewed against v0.14.14)
+
+The v0.14.0 adapter contract isolates much of the board data schema, but the UI is not yet fully driven by manifest configuration:
+
+- The toolbar listeners still bind literal `front` and `back` element IDs and call `setSide('TOP')` / `setSide('BOT')`.
+- Empty-board click clearing recognises literal SVG IDs `pcbSvg` and `pcb_board` (as well as an empty ID) rather than consulting only the configured SVG runtime ID.
+- The board selector/script loading arrangement is fixed in `index.html`, rather than driven by a board registry.
+- The standalone data-quality page and its logic remain A600-specific.
+
+These are known follow-up items, not blockers for current A600 Rev 2A use. They should be addressed before claiming that a second board can be added solely by supplying data and an adapter. Preserve the current A600 behaviour while generalising these contracts.

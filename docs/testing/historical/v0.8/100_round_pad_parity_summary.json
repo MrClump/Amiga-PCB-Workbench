@@ -1,0 +1,52 @@
+{
+  "test": "100 random unique SVG pad pointer/click-event parity rounds; original v0.8 vs modular v0.8",
+  "seed": 20261213,
+  "random_candidate_pool": 2884,
+  "sample_size": 100,
+  "sample_side_distribution": {
+    "TOP": 60,
+    "BOT": 40
+  },
+  "data_counts": {
+    "original": {
+      "components": 582,
+      "pads": 5844,
+      "traceRecords": 660,
+      "svgIds": 43789,
+      "clickTargets": 5788
+    },
+    "modular": {
+      "components": 582,
+      "pads": 5844,
+      "traceRecords": 660,
+      "svgIds": 43789,
+      "clickTargets": 5788
+    }
+  },
+  "identical_selection_results": 100,
+  "original_intended_pad_selected": 100,
+  "modular_intended_pad_selected": 100,
+  "original_clear_success": 100,
+  "modular_clear_success": 100,
+  "original_console_page_errors": [],
+  "modular_console_page_errors": [],
+  "elapsed_seconds": 25.71,
+  "all_100_identical": true,
+  "all_100_select_intended_pad": true,
+  "all_100_clear": true,
+  "failures": [],
+  "screen_coordinate_precheck": {
+    "test_position": "centre of each SVG hit-target at the initial full-board view, before the exact-target event test",
+    "original_hit_expected_pad": 79,
+    "modular_hit_expected_pad": 79,
+    "same_topmost_hit_in_both_builds": 100,
+    "wrong_or_opposite_side_hit": 21,
+    "observation": "For 21 of the 100 sample pads, elementFromPoint at the intended pad centre resolved to a click target on the opposite side even though that side was visually hidden. A separate actual mouse click test of click_TOP_3669 selected click_BOT_10395 and switched to BOT in both builds. This is a shared hit-testing issue in the original and modular builds, not a regression from modularisation."
+  },
+  "test_environment": {
+    "browser": "Chromium 144.0.7559.96",
+    "viewport": "1600x1000",
+    "platform": "Linux container",
+    "execution": "Exact original HTML and exact modular CSS/JS contents loaded into isolated in-memory Chromium pages; local file navigation blocked by environment policy."
+  }
+}

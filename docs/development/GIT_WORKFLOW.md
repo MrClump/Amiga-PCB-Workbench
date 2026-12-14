@@ -42,3 +42,18 @@ A rollback branch is intentionally separate from `main`; later recovery can merg
 ## Backup note
 
 The repository is local and has no remote configured. A Git bundle can be created with `git bundle create <file> --all` and restored with `git clone <file> <directory>`. Keep a copy of the bundle outside the working directory.
+
+
+## Publishing the reconstructed history to GitHub
+
+The full repository can be transferred using a Git bundle. Do not initialise a second history by uploading a ZIP as a file. Clone the bundle, add the empty GitHub repository as `origin`, then push all refs:
+
+```sh
+git clone Amiga_PCB_Prowler_OTG_Reconstructed_History.bundle Amiga-PCB-Prowler-OTG
+cd Amiga-PCB-Prowler-OTG
+git remote add origin https://github.com/MrClump/Amiga-PCB-Prowler-OTG.git
+git push --all origin
+git push --tags origin
+```
+
+The target GitHub repository must be empty for this first push. Authenticate using the user's normal Git credential manager or GitHub CLI; never place passwords or personal access tokens in the repository or scripts. After pushing, confirm that `main`, both experiment branches, the archive branches and all tags are visible on GitHub.

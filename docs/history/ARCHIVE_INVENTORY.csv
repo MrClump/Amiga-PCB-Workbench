@@ -1,0 +1,35 @@
+version_or_description,archive_type,original_filename,zip_bytes,sha256,files_in_zip,uncompressed_bytes,zip_crc_check,imported_as_or_relationship
+v0.13.1,application-development,Amiga600_Rev2A_Offline_Explorer_v0.13.1_Pad_Only_Hover(1).zip,1506005,0151fa814d9c9d81c59bc4206d124be1b464635b77f40c66d32d3d70e20794e1,19,7957260,PASS,mainline:v0.13.1
+v0.13.2,application-development,Amiga600_Rev2A_Offline_Explorer_v0.13.2_Pad_Triggered_Net_Hover(1).zip,1506983,b80907cc6b41167fd5053a002cf3ea959d4ec1709e48586522ea2db813e4e6c7,19,7958326,PASS,mainline:v0.13.2
+v0.13.3,application-development,Amiga600_Rev2A_Offline_Explorer_v0.13.3_Click_To_Deselect(1).zip,1508533,766849d97e4cca813e8003594e63e6c620609bf7d0d0db6d0c01925a87859daa,21,7961267,PASS,mainline:v0.13.3
+v0.13.4,application-development,Amiga600_Rev2A_Offline_Explorer_v0.13.4_Colour_Refinement(1).zip,1510416,c6ea21c4b5f752710421679d2f46f58f97ada05c461b5561c8e52e1eb6b80414,23,7964337,PASS,mainline:v0.13.4
+v0.13.5,application-development,Amiga600_Rev2A_Offline_Explorer_v0.13.5_Panel_Arrow_Indicator(1).zip,1511752,4588c3740ffed3d55a70816dc97ac2dda98f3c20fe5ad34e0d12aa214246f3c2,25,7965183,PASS,mainline:v0.13.5
+v0.13.6,application-development,Amiga600_Rev2A_Offline_Explorer_v0.13.6_Collapsible_Top_Bar(1).zip,1513799,a1cf5c5251b98f3a69ef1bd21cea1043cd1bc251b303d634c817bd06259d3271,28,7968112,PASS,mainline:v0.13.6
+v0.13.7,application-development,Amiga600_Rev2A_Offline_Explorer_v0.13.7_Centered_Toolbar_Control(1).zip,1471747,220ba79250a1780427be894b74078f96a3d2e0f997817cafc24a131f08a48161,31,7970362,PASS,mainline:v0.13.7
+v0.13.8,application-development,Amiga600_Rev2A_Offline_Explorer_v0.13.8_Matched_Tabs_Dynamic_Search(1).zip,1519125,f9e1f6ca2c1df294ae352de0abe8454f02eff19c240fa02eaf32004ecfaa4b84,34,7973954,PASS,mainline:v0.13.8
+v0.13.9,application-development,Amiga600_Rev2A_Offline_Explorer_v0.13.9_Top_Curved_Toolbar_Tab(1).zip,1519884,69e966b5d8e5a3f1afcf38901252e51e071d3c0f4eefbfbc769580509465cb12,36,7974799,PASS,mainline:v0.13.9
+v0.13.10,application-development,Amiga600_Rev2A_Offline_Explorer_v0.13.10_Centred_Toolbar_Arrow(1).zip,1521117,0ce31494699914b4a5b6d6d58bc27f7c7a7a8384bec698f8a232f67f680f8824,38,7975953,PASS,mainline:v0.13.10
+v0.13.11,application-development,Amiga600_Rev2A_Offline_Explorer_v0.13.11_Shared_Triangle_Controls(1).zip,1522204,cba6b329b76322233d7f60d621284030625bab2f00e4c86ad3ad3c7c43c43537,40,7976912,PASS,mainline:v0.13.11
+v0.14.0,application-development,Amiga_PCB_Explorer_v0.14.0_Board_Agnostic_Architecture(1).zip,1519534,394ac6661196055ab3d25f23f81166840040346249c054bbb32863e4c6b13ad9,46,7990400,PASS,mainline:v0.14.0
+v0.14.1,application-development,Amiga_PCB_Explorer_v0.14.1_SVG_Viewport_Fix(1).zip,1533613,83e7fee3180d7e40daee08f6885b5233db902e7459fc0474642252e5dd2d5de1,50,7998774,PASS,mainline:v0.14.1
+v0.14.0 WebGL POC,experimental-webgl,Amiga_PCB_Explorer_v0.14.0_WebGL_POC(1).zip,1536232,f5a74c0811b4c3bbb2cf302640bb18b990d3d427a17adbccbc9e978904301ebc,52,8009379,PASS,experiment/webgl-poc
+v0.14.1 WebGL POC fixed,experimental-webgl,Amiga_PCB_Explorer_v0.14.1_WebGL_POC_Fixed(1).zip,1537796,610afcc1a2207073eb79710244616a9c7d30648fb13bf8e22d41ee32dfc05619,53,8010582,PASS,experiment/webgl-poc
+v0.14.2,application-mainline,Amiga_PCB_Explorer_v0.14.2_Opposite_Side_Highlighting.zip,1494709,72c9b3850d33086bc393944910e1801309a5925087f95883563decef25d9ade4,54,8007015,PASS,mainline:v0.14.2
+v0.14.3,application-mainline,Amiga_PCB_Explorer_v0.14.3_Opposite_Side_Default_On.zip,1544096,22eebc975b472c14bd8eaf5f5efeaefec4c56b3b76c470324dee26bb334cfe4e,58,8015306,PASS,mainline:v0.14.3
+v0.14.4,application-mainline,Amiga_PCB_Explorer_v0.14.4_GND_Opposite_Side_Contrast.zip,1499957,675e54a998d36b4ec1ab8cc2be655a1a83fbdc50f4cb73d8ad073d0aa43270bd,62,8020950,PASS,mainline:v0.14.4
+v0.14.5,application-mainline,Amiga_PCB_Prowler_OTG_v0.14.5_GND_Ghost_Opacity.zip,1544095,17048d439aa1062c650aa28fa745fbfe7dd0b144823705a643158864c70a2fb1,64,8022339,PASS,mainline:v0.14.5
+v0.14.6,application-mainline,Amiga_PCB_Prowler_OTG_v0.14.6_Tablet_Pinch_Zoom.zip,1545673,b10b39db3f8c7c7da045b050f10780ae85a0b1c4ccc0e3082496ce4f733735cf,66,8024989,PASS,mainline:v0.14.6
+v0.14.7,application-mainline,Amiga_PCB_Prowler_OTG_v0.14.7_Amber_Visibility_FIXED.zip,1546092,5609795a9117e5933cc37c4ebecb29f89f86804e76931e56519899131e5ca9bf,67,8025245,PASS,mainline:v0.14.7
+v0.14.8,application-mainline,Amiga_PCB_Prowler_OTG_v0.14.8_Stale_Ghost_Fix.zip,1548905,8b0311f58701401361c09824c9e7c8a1c4c11992e002957fb9b5e65f1cd48331,68,8025670,PASS,mainline:v0.14.8
+v0.14.9,application-mainline,Amiga_PCB_Prowler_OTG_v0.14.9_Origin_Pulse_Docs.zip,1525437,9121d4d8177f19eefce414889e57d78d77bc5742962598a7533b7b917ea205d6,32,8008451,PASS,mainline:v0.14.9
+v0.14.10,application-mainline,Amiga_PCB_Prowler_OTG_v0.14.10_Connected_Pad_Navigation.zip,1528314,51d8fcd4344f723d82e9e5903dfa69aa48df284b0cce8a9e673397201aea95e3,32,8009301,PASS,mainline:v0.14.10
+v0.14.11,application-mainline,Amiga_PCB_Prowler_OTG_v0.14.11_Connected_Pad_List_Fix.zip,1529136,4bdf98751176ca43491e894d6d29dc7f6135782ff7fff74a88c1d739fb0cc297,33,8010603,PASS,mainline:v0.14.11
+v0.14.12,application-mainline,Amiga_PCB_Prowler_OTG_v0.14.12_Connected_Pad_After_Zoom_Fix.zip,1529949,47e0033719879cbd952cb60559af7ffb8bf8b7271551fd1514bf7f0f9485ae83,34,8012115,PASS,mainline:v0.14.12
+v0.14.13,application-experiment,Amiga_PCB_Prowler_OTG_v0.14.13_Rendering_Performance_Test.zip,1543014,5cfbad9b268576157d3e2b616af057c6efa28591c07a0da988d048826e246a96,38,8039302,PASS,experiment/rendering-v0.14.13
+v0.14.14,application-mainline,Amiga_PCB_Prowler_OTG_v0.14.14.zip,1543673,5baff8f77e84e470d71192893d1964eaab1cbb78213d29cf641c428ce74fb608,40,8042425,PASS,mainline:v0.14.14
+v0.8 100-round test results,test-evidence,Amiga600_Rev2A_v0.8_Modular_100_Round_Test_Results(1).zip,5583074,f4146fa52c48cc2a65bbee79b4b126502ae7aa8e7d78a8d14facfb6db56e213c,5,15182015,PASS,docs/testing/historical/v0.8
+A600 Rev 2A board source (copy 1),board-source,Amiga-600-Rev-2A-master(1).zip,1499629,d7df0e53774bbb5f16c44547f7b6af76001b6ee77a086289d82d37c2a225d603,10,5997785,PASS,docs/provenance/Amiga-600-Rev-2A-master.zip
+A600 Rev 2A board source (copy 2),duplicate-board-source,Amiga-600-Rev-2A-master(2).zip,1499629,d7df0e53774bbb5f16c44547f7b6af76001b6ee77a086289d82d37c2a225d603,10,5997785,PASS,duplicate of board-source copy 1
+A600 Rev 2A board source (pre-existing copy),duplicate-board-source,Amiga-600-Rev-2A-master.zip,1499629,d7df0e53774bbb5f16c44547f7b6af76001b6ee77a086289d82d37c2a225d603,10,5997785,PASS,duplicate of board-source copy 1
+v0.14.7 initial wrapper package,duplicate-project-tree,Amiga_PCB_Prowler_OTG_v0.14.7_Amber_Visibility.zip,1546092,df369441a441b1c72b1363490b73a2ba4da84b356159e31623320ef12a973c79,67,8025245,PASS,same project files as v0.14.7 FIXED after wrapper removal
+v0.14.11 rebuilt package,duplicate-project-tree,Amiga_PCB_Prowler_OTG_v0.14.11_REBUILT.zip,1529136,f06606dff90843aaf280944e102f5f4e0549b6b8efb74059f1f27a35c403a97f,33,8010603,PASS,same project files as v0.14.11 original after wrapper removal

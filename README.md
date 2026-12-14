@@ -28,6 +28,12 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 ## Documentation
 
+- [AI development guide](docs/AI_DEVELOPMENT_GUIDE.md) — project state and handover instructions for another AI/developer.
+- [Reconstructed version history](docs/history/VERSION_HISTORY.md) — release-by-release snapshot history.
+- [History reconstruction notes](docs/history/RECONSTRUCTION_NOTES.md) — import method, archive counts and limitations.
+- [Source-data provenance](docs/provenance/SOURCE_DATA_PROVENANCE.md) — Rev 2A source and electrical-data caveats.
+- [Archive inventory](docs/history/ARCHIVE_INVENTORY.csv) — SHA-256 fingerprints and provenance of supplied ZIPs.
+
 - [Changelog](CHANGELOG.md) — consolidated release history.
 - [Testing and regression evidence](docs/testing/) — retained reports from previous releases and the v0.14.13 rendering test.
 - [Rendering performance test report](docs/testing/RENDERING_PERFORMANCE_TEST_v0.14.13.md) — changes, regression coverage and test limitations.

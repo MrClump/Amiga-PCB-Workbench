@@ -1,0 +1,22 @@
+{
+  "test": "Amiga 600 Rev 2A v0.8 modular parity \u2014 100 random pad-selection rounds",
+  "random_seed": 20261213,
+  "original_build": {
+    "path": "a600_v08_release/Amiga600_Rev2A_Offline_Explorer.html",
+    "sha256": "aca809006cc3e0c49bd3b4037b25b0e54f2aa877dedff8caa2fc893dbd8aaad4",
+    "bytes": 7878761
+  },
+  "modular_build_archive": {
+    "path": "Amiga600_Rev2A_Offline_Explorer_v0.8_Modular_Test.zip",
+    "sha256": "6f659fa37ad168ec048db87df8188239e52d297a85b8ee458fd1c55273348f92",
+    "bytes": 1445235
+  },
+  "browser": "Chromium 144.0.7559.96",
+  "rounds": 100,
+  "parity": {
+    "identical_results": 100,
+    "intended_pad_selected_in_both": 100,
+    "clear_selection_passes_in_both": 100
+  },
+  "additional_observation": "21/100 default-view screen-centre hit tests resolve to opposite-side hit targets in both builds; see report."
+}

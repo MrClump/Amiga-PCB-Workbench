@@ -1,0 +1,65 @@
+# Reconstructed version history
+
+This document describes the application snapshots available in the supplied release archives and the associated reconstructed Git history. The archive descriptions below are based on the README, CHANGELOG, source manifest and test reports packaged with each build. Where the archive contains no specific change note, the entry is deliberately limited.
+
+The current adopted application snapshot is **v0.14.14**. The main application line uses SVG rendering. The two WebGL proof-of-concept builds are preserved separately and are not part of the adopted line.
+
+## Main development line
+
+| Version / tag | Snapshot type | Recorded change or milestone |
+|---|---|---|
+| `v0.2` | Embedded prototype | Initial self-contained HTML viewer with eight Gerber layers and Excellon drill data embedded. Layer visibility, front/back presets, fit, zoom and pan. No component search or connected-net tracing. Rev 2A only. |
+| `v0.3` | Renderer correction | Parsed RS-274X Gerber and Excellon geometry, including physical aperture widths, flashes, regions and drill diameters. |
+| `v0.4` | Geometric tracing | Added selection and highlighting of connected outer-layer copper regions. Through-hole joins were inferred geometrically from drill-centre coverage on both outer layers. Internal GND/VCC planes remained visual-only for tracing. Added PCB colour choices. |
+| `v0.5` | Tracing fix | Corrected a highlight visibility condition; strengthened selected-net contrast; added hit targets at mapped plated-hole centres. Connectivity was still geometric rather than schematic/net-name based. |
+| `v0.6` | Reference index | Added a starter component/pin/signal reference index and fixed the surrounding viewer canvas to black. The reference index was not yet linked to physical pad coordinates or geometric nets. |
+| `v0.7` | Database tracing | Replaced inferred geometric connectivity with the supplied Rev 2A database's pad-to-line mapping. Added component/pin identity, PCB net IDs, connected-pad lists and combined search. The archive reports 5,844 pad/via records and 660 line records. |
+| `v0.8` | Click handling fix | Fixed SVG root pointer capture retargeting clicks away from pad/track elements. Drag-to-pan was separated using window-level pointer tracking and a movement threshold. |
+| `v0.8-modular-test` | Packaging/refactor test | Split the single-file application into `index.html`, CSS, classic JS and board-data files. The accompanying report describes this as packaging/refactoring only, with no WebGL and no intended behaviour or data change. |
+| `v0.9` | Hidden-side hit-test fix | Prevented hidden-side SVG hit targets from intercepting visible-side pad clicks using `pointer-events:none` on hidden-side groups. Packaged 100 random screen-coordinate pad-click checks and two overlap probes. |
+| `v0.10` | Data audit corrections | Unified LINE1/LINE129 as GROUND; restored omitted P9 and ground endpoint highlights from FULL_SET; corrected two E588C fingerprints; supplemented four component-index entries; added non-destructive warnings for source-data anomalies. The shared GROUND/`/REGEN` geometry assignment was deliberately left unresolved and flagged. |
+| `v0.11` | Data-quality report separation | Removed global QA panels from the main UI, moved detailed diagnostics to a standalone report and displayed concise warnings only for affected selections. The report remains board-specific. |
+| `v0.12` | Scrollable panels | Added independent scrolling for sidebar, selected-connection details, connected pads, search results and report tables. LINE9 and LINE10 were excluded from generic no-route warnings following the user's ACE review; the cases remain documented. |
+| `v0.13` | UI development build | Moved combined component/pin/signal/net search into the toolbar. Added a collapsible/resizable right information panel. v0.12 remained the stated stable fallback in the development notes. |
+| `v0.13.1` | Hover refinement | Removed automatic hover feedback from copper trace artwork; retained hover feedback on clickable pads. |
+| `v0.13.2` | Pad-triggered net preview | Hovering a clickable pad temporarily highlighted the complete associated net; moving off the pad removed the preview and restored any locked selection. Direct hover over copper traces remained disabled. |
+| `v0.13.3` | Selection toggle | Clicking any object or pad already belonging to the locked net cleared the selection. Clicking a different net or blank board retained the existing selection semantics. |
+| `v0.13.4` | Palette and contrast | Consolidated the palette naming around Green/Black/White and changed locked/temporary highlight colours to blue/purple on the white board palette for contrast. |
+| `v0.13.5` | Side-panel control | Changed the collapsed right-panel tab arrow to indicate that the panel can be reopened. |
+| `v0.13.6` | Top-toolbar collapse | Added a collapsible top controls toolbar with an expand/collapse arrow and increased board workspace height while collapsed. |
+| `v0.13.7` | Toolbar control position | Moved the toolbar collapse control to the centre of the fixed header; the toolbar disappears completely when collapsed. |
+| `v0.13.8` | Tabs and dynamic search | Restyled the centred toolbar toggle as a tab matching the side panel. Search results became dynamically sized to available viewport height and no longer had a fixed 80-result cap. |
+| `v0.13.9` | Toolbar tab refinement | Changed the toolbar tab corner orientation. The archive describes this as a styling-only refinement. |
+| `v0.13.10` | CSS triangle control | Replaced the toolbar font arrow glyph with a fixed-size, centred CSS triangle to avoid vertical shifting between states. |
+| `v0.13.11` | Shared triangle controls | Reused the CSS triangle for the right-panel control, rotated for the panel's horizontal collapse direction. |
+| `v0.14.0` | Board-agnostic architecture | Introduced the `PCB_BOARD` contract, A600 adapter and board manifest. A600 source-schema interpretation, ground aliasing and QA warning logic moved into the A600 adapter. Board dimensions, side groups, geometry fields, SVG runtime ID and pad prefix became manifest data. |
+| `v0.14.1` | SVG viewport fix | Normalised manifest `width`/`height` viewBox dimensions into the engine's `w`/`h` representation. Fit, zoom and pan use the normalised dimensions. The normal SVG branch is the adopted path; WebGL work is separate. |
+| `v0.14.2` | Opposite-side geometry | Added optional translucent ghosting of selected-net and temporary pad-preview geometry on the opposite PCB side. Ghost geometry is non-interactive; shared groups are not ghosted. Initially off by default. |
+| `v0.14.3` | Ghosting default | Enabled opposite-side highlighting by default and placed its checkbox beside the PCB colour selector. |
+| `v0.14.4` | GND ghost contrast | Added a contrasting treatment for opposite-side GND highlighting so the large ground-plane selection remained distinguishable. |
+| `v0.14.5` | Opacity and rename | Reduced opposite-side GND ghost opacity and renamed the application to **Amiga PCB Prowler OTG**. |
+| `v0.14.6` | Tablet gestures and colour | Added two-pointer pinch zoom anchored at the finger midpoint while retaining one-finger touch pan and mouse controls. Changed the GND reverse-side treatment from vivid cyan to muted amber and corrected the runtime adapter title/version. |
+| `v0.14.7` | Amber visibility | Increased the muted amber reverse-side GND ghost opacity from 18% to 38%. The fixed package is used for the Git snapshot because its wrapper directory name is corrected; the source files match the earlier package after normalising the wrapper path. |
+| `v0.14.8` | Stale ghost fix | Cleared previous selection and opposite-side ghost classes before applying a new selection, preventing stale reverse-side geometry from remaining visible. |
+| `v0.14.9` | Origin indicator and docs | Added a subtle pulse to the originating pad/trace for a locked selection. Added README/CHANGELOG/report links in the UI and consolidated documentation. |
+| `v0.14.10` | Connected-pad navigation | Clicking a connected pad in the right-hand list centres the viewport on that pad without changing zoom and switches PCB side when necessary. |
+| `v0.14.11` | Same-net navigation fix | Connected-pad navigation bypasses the normal same-net toggle-off behaviour so clicking a connected pad does not clear the active selection. |
+| `v0.14.12` | Navigation after zoom | Replaced per-row connected-pad click handlers with a delegated handler on the persistent list container, keeping navigation available after list re-rendering, including after zoom changes. |
+| `v0.14.13` | Rendering experiment | Separate test branch. Batches viewport updates with `requestAnimationFrame`; temporarily suppresses glow filters and the origin pulse while moving, restoring the normal appearance after 140 ms idle. Includes a 2,000-round simulated-DOM interaction regression report. |
+| `v0.14.14` | Adopted rendering optimisation | Adopted the v0.14.13 rendering changes into the main application. This is the current application snapshot. |
+
+## Experimental WebGL branch
+
+The two files below are preserved on `experiment/webgl-poc`, branched from the v0.14.0 board-agnostic SVG baseline. They are **not** in the mainline and must not be treated as the current renderer.
+
+- `webgl-poc/v0.14.0`: optional WebGL 1 textured-artwork proof of concept. The SVG DOM remained as the interaction/hit-test and vector-highlight layer; an SVG fallback was retained if WebGL was unavailable or failed.
+- `webgl-poc/v0.14.1`: corrected the blank WebGL board under `file://` when browser policy restricted CSSOM access to local linked stylesheets. The POC copied artwork styles into its texture snapshot rather than scraping stylesheet CSSOM.
+
+The original POC reports and code are preserved on the experimental branch. No WebGL renderer was adopted into the main application.
+
+## Notes on status and testing
+
+- v0.8 modular, v0.13 series, v0.14.0 and several later incremental builds were explicitly described in their archives as development/test builds. Tags record available snapshots, not an assertion that every one was a fully promoted public release.
+- Testing claims must be read with their accompanying report and limitations. Several historical browser tests used in-memory Chromium pages because the test environment blocked direct `file://` navigation. Do not describe those as native local-file launch tests.
+- The v0.14.13 regression harness uses a lightweight simulated DOM. It validates application interaction logic and update scheduling, not actual GPU rendering or frame rate.
+- Current release and code behaviour are defined by the `v0.14.14` tag and current `main` branch, not by older archive notes.

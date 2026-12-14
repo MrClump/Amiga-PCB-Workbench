@@ -1,0 +1,70 @@
+AMIGA 600 REV 2A — 100-ROUND PAD SELECTION PARITY TEST
+====================================================
+
+Purpose
+-------
+Compare the original single-file v0.8 build against the modular v0.8 test build. The same 100 randomly selected unique pad IDs are selected in both builds, and all returned selection results are compared.
+
+Test sample
+-----------
+Random seed: 20261213
+Eligible candidate pool: 2,884 unique clickable physical component pads
+Sample: 100 unique pad IDs (60 TOP, 40 BOT)
+Browser: Chromium 144.0.7559.96
+Viewport: 1600 x 1000
+
+Result
+------
+Identical returned results: 100/100
+Original build selected the intended pad and net: 100/100
+Modular build selected the intended pad and net: 100/100
+Clear-selection passed: original 100/100; modular 100/100
+JavaScript/page errors: original 0; modular 0
+Elapsed browser test time: 25.71 seconds
+
+Data parity
+-----------
+Both builds loaded identical counts:
+- Components: 582
+- Pad/via records: 5,844
+- Trace records: 660
+- SVG elements carrying IDs: 43,789
+- SVG pad click targets: 5,788
+
+What was compared in each round
+--------------------------------
+- Selected pad ID
+- Selected net/line ID
+- Active board side
+- Complete list of highlighted SVG object IDs
+- Selected-connection summary text
+- Complete connected-pad table (all rows and all cell values)
+- Highlight class count
+- Clear-selection state after pressing the application's Clear selection button
+
+How the pad selection was exercised
+-----------------------------------
+For each sampled pad, the correct side was made visible. Synthetic pointerdown, pointerup and click events were dispatched to that exact SVG pad hit-target element. The click bubbled through the application's actual SVG click listener; the selectDot() and traceLine() functions were not called directly. The selected output was captured, then the application's Clear selection button was clicked before the next pad.
+
+This is a browser DOM/pointer-event regression test that deliberately targets the exact pad element. It isolates the event handler and connectivity response from screen-coordinate overlap. It is not 100 independent physical mouse movements to screen coordinates.
+
+Separate screen-space hit-testing finding
+-----------------------------------------
+The test also checked elementFromPoint() at the screen centre of each sample pad at the initial full-board view:
+- Intended pad was the topmost hit target: 79/100
+- A different hit target was topmost: 21/100
+- Both builds reported the same topmost hit target for all 100 sample positions.
+
+The 21 mismatches resolve to a click target on the opposite board side even though that side is visually hidden. I separately confirmed this with a real Chromium mouse click: clicking TOP pad click_TOP_3669 at its screen centre selected BOT pad click_BOT_10395 and switched the side to BOT. This happened identically in both the original and modular builds.
+
+This is an existing hit-testing issue shared by v0.8 and the modular version, not a modularisation regression. SVG elements in the hidden side groups still have pointer-events enabled, so visibility:hidden alone does not prevent the hit-test in this configuration. It should be corrected separately by disabling pointer events on the hidden side's hit-target groups.
+
+Important scope limitation
+--------------------------
+The 100-round parity result proves that the modular build returns the same results as the original when the intended pad target receives the pointer/click event. It does not claim that every screen-coordinate click is correctly routed: the shared opposite-side hit-target problem above remains. It also does not prove OS-level file:// launching on every platform, because this test environment blocks direct file navigation; the exact file contents were executed in in-memory Chromium pages.
+
+Artifacts
+---------
+- 100_round_pad_parity.csv: compact per-pad record of all 100 rounds.
+- 100_round_pad_parity_summary.json: machine-readable overall results and hit-test finding.
+- 100_round_pad_parity_details.json: full per-pad comparison, including the complete highlighted SVG object IDs and connected-pad rows.
