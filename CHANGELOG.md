@@ -1,5 +1,11 @@
 # Amiga PCB Prowler OTG — Changelog
 
+## v0.14.11 — Connected-pad list navigation fix
+- Fixed connected-pad list clicks being interpreted as a request to clear the current selection when the target pad belongs to the already-highlighted net.
+- Connected-pad list navigation now bypasses the same-net toggle behaviour, re-centres the viewport on the chosen pad and preserves the current zoom level.
+- Automatic PCB-side switching remains in place.
+
+
 ## v0.14.10 — Connected-pad navigation
 - Clicking a pad in the Connected pads list now centres the viewport on that pad without changing the current zoom level.
 - Automatically switches to the pad's PCB side when it is on the opposite side.

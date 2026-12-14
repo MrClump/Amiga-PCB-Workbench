@@ -128,17 +128,17 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
  if(visiblePads.length){
   const sorted=[...visiblePads].sort((a,b)=>a.layer.localeCompare(b.layer)||a.name.localeCompare(b.name)||a.pinInfo.localeCompare(b.pinInfo));
   $('connectedPads').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Layer</th><th>Location</th><th>Part / Value</th><th>Pin</th></tr></thead><tbody>${sorted.map(p=>`<tr data-dot="${esc(p.id)}"><td>${esc(p.layer)}</td><td><strong>${esc(p.name)}</strong></td><td>${esc(p.value)}</td><td>${esc(p.pinInfo)}</td></tr>`).join('')}</tbody></table></div>`;
-  $('connectedPads').querySelectorAll('tr[data-dot]').forEach(tr=>tr.addEventListener('click',()=>selectDot(tr.dataset.dot,'preserve-zoom')));
+  $('connectedPads').querySelectorAll('tr[data-dot]').forEach(tr=>tr.addEventListener('click',()=>selectDot(tr.dataset.dot,'preserve-zoom',true)));
  }else $('connectedPads').innerHTML='<span class="muted">No component pads are listed on this connection.</span>';
  if(mode==='lock'){lockedInfoHtml=$('selectedInfo').innerHTML;lockedPadsHtml=$('connectedPads').innerHTML;}
  if(center&&clickedDot)centerOnSvgElement(clickedDot,9);
 }
 function canonicalLineId(lineId){return BOARD.canonicalTraceId(lineId);}
 function isLockedNet(lineId){return !!selectedLine&&canonicalLineId(lineId)===selectedLine;}
-function selectDot(dot,center=false){clearHover();const row=DOT_MAP.get(dot);if(!row){$('selectedInfo').innerHTML=`<strong>No pin record</strong><p>${esc(dot)}</p>`;return}
+function selectDot(dot,center=false,fromConnectedList=false){clearHover();const row=DOT_MAP.get(dot);if(!row){$('selectedInfo').innerHTML=`<strong>No pin record</strong><p>${esc(dot)}</p>`;return}
  // Clicking any pad already included in the locked highlight toggles that
  // selection off. This also covers every endpoint on the same selected net.
- if(selectedElementIds.has(dot)||isLockedNet(row.traceId)){clearTrace();return;}
+ if(!fromConnectedList&&(selectedElementIds.has(dot)||isLockedNet(row.traceId))){clearTrace();return;}
  const targetLayer=BOARD.manifest.layerToSide[row.layer]||BOARD.manifest.defaultSide;if(targetLayer!==side)setSide(targetLayer);
  traceLine(row.traceId,dot,center===true);
  if(center==='preserve-zoom')panCenterOnSvgElement(dot);
