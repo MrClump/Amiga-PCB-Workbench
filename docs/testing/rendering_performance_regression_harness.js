@@ -89,6 +89,14 @@ Object.assign(BOARD.manifest,{
   }
 });
 
+// Add a synthetic edge-finger path and endpoint to test the optional
+// board-specific pad-geometry hover path in the shared engine.
+const p1HoverLineId='LINE_P1_HOVER_TEST';
+const p1HoverGeometryId='p1-contact-test';
+const p1HoverPadId='click_P1_TEST';
+BOARD.manifest.hoverablePadGeometry={x1:1984,x2:2054,yFirst:762.4,yLast:1522.4,pitch:10,tolerance:0.05};
+BOARD.traces[p1HoverLineId]={topCopper:[],bottomCopper:[],componentCopperRuns:[p1HoverGeometryId],solderCopperRuns:[]};
+BOARD.pads.push({id:p1HoverPadId,traceId:p1HoverLineId,name:'P1',value:'150-pin expansion connector',pinInfo:'1 (P1)',layer:'TOP',signal:'P1_TEST',signalLabel:'P1_TEST'});
 // Construct a deliberately small DOM model for all board IDs referenced by the
 // actual engine. It exercises real application logic and class mutations, but
 // is not a browser renderer or a substitute for visual/device testing.
@@ -117,6 +125,10 @@ for(const [id,owners] of fieldOwners){
  const parent=groupsForId.length===1?(groups.get(groupsForId[0])||svg):(groups.get('shared_artwork')||svg);
  const el=new FakeElement(id);el.parentElement=parent;svgNodes.set(id,el);
 }
+// The synthetic edge finger is a path matching the A1200 P1 geometry signature.
+const p1HoverPath=svgNodes.get(p1HoverGeometryId);
+p1HoverPath.tagName='path';
+p1HoverPath.setAttribute('d','M1984 762.4 L2054 762.4');
 // Runtime SVG root is renamed by loadSvg().
 nodes.get('svgHost').svg=svg;
 nodes.get('svgHost').querySelector=sel=>sel==='svg'?svg:null;
@@ -154,6 +166,24 @@ assert(tooltip.hidden===true,'tooltip appeared during touch interaction');
 const viaPad=BOARD.pads.find(p=>p.name==='Via'&&svgNodes.has(p.id));
 if(viaPad)svg.dispatch('pointermove',{target:svgNodes.get(viaPad.id),pointerType:'mouse',clientX:120,clientY:140});
 assert(tooltip.hidden===true,'tooltip appeared for a via instead of a component pad');
+// P1 edge contacts have no component-pad record, but their copper paths must
+// still preview the corresponding net and connected endpoint pads.
+const p1HoverPad=svgNodes.get(p1HoverPadId);
+svg.dispatch('pointermove',{target:p1HoverPath,pointerType:'mouse',clientX:180,clientY:190});
+assert(ev('hoverLine')===p1HoverLineId,'P1 expansion-edge path did not resolve to its trace');
+assert(p1HoverPath.classList.contains('net-hover'),'P1 expansion-edge contact did not receive the hover highlight');
+assert(p1HoverPad.classList.contains('net-hover'),'P1 expansion-edge hover did not highlight its connected endpoint pad');
+assert(tooltip.hidden===true,'P1 copper-path hover showed a component tooltip without a pad record');
+svg.dispatch('pointermove',{target:svg,pointerType:'mouse',clientX:300,clientY:320});
+assert(ev('hoverLine')===null&&!p1HoverPath.classList.contains('net-hover'),'leaving the P1 contact did not clear its preview');
+// Ordinary copper tracks remain click-only.
+const ordinaryTrackId=Array.from(ev('ELEMENT_TO_LINE.keys()')).find(id=>id!==p1HoverGeometryId);
+const ordinaryTrack=svgNodes.get(ordinaryTrackId);
+ordinaryTrack.tagName='path';
+ordinaryTrack.setAttribute('d','M100 100 L120 100');
+svg.dispatch('pointermove',{target:ordinaryTrack,pointerType:'mouse',clientX:300,clientY:320});
+assert(ev('hoverLine')===null&&ev('hoverElements').length===0,'hovering an ordinary copper track unexpectedly previewed its net');
+svg.dispatch('pointerleave');
 const dragDown=(svg.listeners.pointerdown||[])[0],dragMove=(windowListeners.pointermove||[])[0],dragUp=(windowListeners.pointerup||[])[0];
 assert(dragDown&&dragMove&&dragUp,'pointer drag handlers not registered for tooltip-during-drag test');
 dragDown({pointerType:'mouse',button:0,pointerId:77,clientX:100,clientY:100});
