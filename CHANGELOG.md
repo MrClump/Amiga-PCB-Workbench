@@ -1,5 +1,14 @@
 # Amiga PCB Prowler OTG — Changelog
 
+## Unreleased — A1200 Rev 1D.1 and multi-board integration
+- Added the Amiga 1200 Rev 1D.1 as a second offline board package, generated from the pinned upstream SQL archive.
+- Added a toolbar board selector, last-used-board startup and reload-based board switching. The board-switch implementation remains isolated so dynamic switching can replace reloads later.
+- Added per-board viewport / side persistence and shared interface preferences. Board-specific selections, highlights and search state are cleared on switch.
+- Added a versioned IndexedDB storage service with limited localStorage, sessionStorage and in-memory fallbacks. Project, project-event, verified-trace and attachment stores are reserved for future diagnostic-project features.
+- Added an A1200-specific data-quality report and source provenance record. Known source limitations are retained and surfaced rather than patched with invented geometry.
+- Not yet a release. The A1200 board and multi-board interface require manual browser regression before merge.
+
+
 ## v0.14.15 — Board-agnostic engine and interface refinements
 - Made toolbar side selection manifest-driven; the shared engine no longer assumes `TOP`/`BOT` side keys or fixed front/back handler assignments.
 - Made blank-board clearing use the configured SVG runtime and outline IDs.
