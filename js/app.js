@@ -1,4 +1,6 @@
 // Generic Amiga PCB Prowler OTG engine. Board-specific conventions belong in the selected board adapter.
+const APP_SETTINGS=window.PCB_APP_SETTINGS||{};
+const APP_PREFERENCES=APP_SETTINGS.preferences||{};
 const BOARD=window.PCB_BOARD;
 if(!BOARD)throw new Error('No board adapter loaded.');
 const FIELD_ORDER=BOARD.manifest.geometryFields;
@@ -24,7 +26,7 @@ for(const [sideKey,sideConfig] of Object.entries(BOARD.manifest.sides||{})){
  }
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let svg=null,selectedLine=null,selectedDot=null,selectedOriginElement=null,selectedElements=[],selectedElementIds=new Set(),hoverElements=[],hoverElementIds=new Set(),hoverLine=null,hoverPad=null,lockedInfoHtml='',lockedPadsHtml='',side=BOARD.manifest.defaultSide;
+let svg=null,selectedLine=null,selectedDot=null,lastSelectedPadForPersistence=APP_SETTINGS.boardView?.lastSelectedPad||null,selectedOriginElement=null,selectedElements=[],selectedElementIds=new Set(),hoverElements=[],hoverElementIds=new Set(),hoverLine=null,hoverPad=null,lockedInfoHtml='',lockedPadsHtml='',side=(APP_SETTINGS.boardView?.side&&BOARD.manifest.sides?.[APP_SETTINGS.boardView.side]?APP_SETTINGS.boardView.side:BOARD.manifest.defaultSide);
 // Board manifests use SVG-standard width/height names. The renderer uses the
 // shorter w/h names internally; normalise once at the engine boundary so zoom,
 // wheel zoom and drag-pan all operate on finite dimensions.
@@ -37,8 +39,62 @@ function readBoardViewBox(){
  }
  return {x,y,w,h};
 }
-let vb=readBoardViewBox(),drag=null,pointers=new Map(),pinch=null,suppressNextClick=false;
+function readSavedBoardViewBox(){
+ const expectedRevision=BOARD.manifest.viewBoxRevision||1;
+ const savedRevision=APP_SETTINGS.boardView?.viewBoxRevision??1;
+ if(savedRevision!==expectedRevision)return readBoardViewBox();
+ const v=APP_SETTINGS.boardView?.viewBox;
+ if(!v)return readBoardViewBox();
+ const x=Number(v.x??0),y=Number(v.y??0),w=Number(v.w??v.width),h=Number(v.h??v.height);
+ if(![x,y,w,h].every(Number.isFinite)||w<=0||h<=0||w>1e7||h>1e7)return readBoardViewBox();
+ return {x,y,w,h};
+}
+let vb=readSavedBoardViewBox(),drag=null,pointers=new Map(),pinch=null,suppressNextClick=false;
 let viewBoxFrame=0,viewportMotionTimer=null;
+let boardViewSaveTimer=null,preferenceSaveTimers=new Map();
+function currentBoardView(){return {viewBox:{x:vb.x,y:vb.y,w:vb.w,h:vb.h},side,viewBoxRevision:BOARD.manifest.viewBoxRevision||1,lastSelectedPad:lastSelectedPadForPersistence};}
+async function persistBoardViewNow(){
+ if(!window.PCBStorage)return;
+ try{await window.PCBStorage.setBoardView(BOARD.manifest.id,currentBoardView());}
+ catch(error){console.warn('Unable to save this board view.',error);}
+}
+function scheduleBoardViewSave(){
+ if(boardViewSaveTimer!==null)clearTimeout(boardViewSaveTimer);
+ boardViewSaveTimer=setTimeout(()=>{boardViewSaveTimer=null;persistBoardViewNow();},250);
+}
+function persistPreference(key,value){
+ if(!window.PCBStorage)return;
+ window.PCBStorage.setPreference(key,value).catch(error=>console.warn('Unable to save preference '+key,error));
+}
+function schedulePreferenceSave(key,value){
+ const previous=preferenceSaveTimers.get(key);
+ if(previous)clearTimeout(previous.timer);
+ const timer=setTimeout(()=>{
+  preferenceSaveTimers.delete(key);
+  persistPreference(key,value);
+ },250);
+ preferenceSaveTimers.set(key,{timer,value});
+}
+async function flushPreferenceSaves(){
+ const pending=[];
+ for(const [key,item] of preferenceSaveTimers){
+  clearTimeout(item.timer);
+  pending.push(window.PCBStorage.setPreference(key,item.value));
+ }
+ preferenceSaveTimers.clear();
+ await Promise.allSettled(pending);
+}
+async function switchBoard(nextBoardId){
+ if(!window.PCB_BOARD_REGISTRY?.some(board=>board.id===nextBoardId))return;
+ if(nextBoardId===BOARD.manifest.id)return;
+ if(APP_SETTINGS.storage?.mode==='memory'){const url=new URL(window.location.href);url.searchParams.set('board',nextBoardId);url.searchParams.set('boardSwitch','1');window.location.href=url.toString();return;}
+ const selector=$('boardSelect');if(selector)selector.disabled=true;
+ await flushPreferenceSaves();
+ await persistBoardViewNow();
+ try{await window.PCBStorage.setPreference('lastBoardId',nextBoardId);}
+ catch(error){console.warn('Unable to save the last-used board.',error);}
+ const url=new URL(window.location.href);url.searchParams.set('boardSwitch','1');window.location.href=url.toString();
+}
 
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
 const THEMES={
@@ -65,11 +121,11 @@ function writeViewBox(){if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.
 // but collapse bursts of wheel/pointer movement into one SVG update per frame.
 function setViewBox(){
  if(viewBoxFrame){cancelAnimationFrame(viewBoxFrame);viewBoxFrame=0;}
- writeViewBox();
+ writeViewBox();scheduleBoardViewSave();
 }
 function scheduleViewBox(){
  if(!svg||viewBoxFrame)return;
- viewBoxFrame=requestAnimationFrame(()=>{viewBoxFrame=0;writeViewBox();});
+ viewBoxFrame=requestAnimationFrame(()=>{viewBoxFrame=0;writeViewBox();scheduleBoardViewSave();});
 }
 // Preserve the normal static appearance. During continuous viewport movement,
 // temporarily remove only costly glow filters and the origin pulse animation.
@@ -110,12 +166,12 @@ function updateOppositeGhost(el,mode='lock'){
  el.classList.toggle('opposite-side-ghost',ghost);
  el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
 }
-function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;side=next;for(const [id,on] of Object.entries(config.groups||{})){const e=svg.querySelector('#'+CSS.escape(id));if(e)e.setAttribute('visibility',on?'visible':'hidden');}
+function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;const changed=side!==next;side=next;for(const [id,on] of Object.entries(config.groups||{})){const e=svg.querySelector('#'+CSS.escape(id));if(e)e.setAttribute('visibility',on?'visible':'hidden');}
  for(const [key,sideConfig] of Object.entries(BOARD.manifest.sides)){const button=$(sideConfig.button);if(button){button.classList.toggle('active',key===next);button.setAttribute('aria-pressed',String(key===next));}}
- refreshOppositeGhosts();
+ refreshOppositeGhosts();if(changed)scheduleBoardViewSave();
 }
 function clearHover(){for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
-function clearTrace(){clearHover();if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;}
+function clearTrace(){clearHover();if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lastSelectedPadForPersistence=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;scheduleBoardViewSave();}
 function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el,mode)}}
 function getPinParts(pinInfo){const m=String(pinInfo||'').match(/^\s*(.*?)\s*\((.*?)\)\s*$/);return m?{number:m[1].trim(),function:m[2].trim()}:{number:String(pinInfo||'').trim(),function:''}}
 function hidePadTooltip(){
@@ -143,7 +199,7 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
  const effectiveLine=BOARD.canonicalTraceId(lineId);
  const relatedLineIds=BOARD.relatedTraceIds(lineId);
  const line=LINE_BY_ID[effectiveLine];if(!line){$('selectedInfo').innerHTML=`<strong>Connection unavailable</strong><p>No geometry entry was found for ${esc(effectiveLine)}.</p>`;return}
- if(mode==='lock'){if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=effectiveLine;selectedDot=clickedDot;const originId=clickedDot||originElementId;selectedOriginElement=originId?svg.querySelector('#'+CSS.escape(originId)):null;if(selectedOriginElement)selectedOriginElement.classList.add('origin-pulse');}
+ if(mode==='lock'){if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=effectiveLine;selectedDot=clickedDot;lastSelectedPadForPersistence=clickedDot||null;const originId=clickedDot||originElementId;selectedOriginElement=originId?svg.querySelector('#'+CSS.escape(originId)):null;if(selectedOriginElement)selectedOriginElement.classList.add('origin-pulse');scheduleBoardViewSave();}
  // Draw the geometry groups declared by the board adapter.
  for(const relatedId of relatedLineIds){const related=LINE_BY_ID[relatedId];if(related)for(const field of FIELD_ORDER)for(const id of (related[field]||[]))markElement(id,mode);}
  // The canonical pad index supplies every endpoint, independently of artwork overlay arrays.
@@ -192,7 +248,7 @@ function selectSvgTrack(id){clearHover();const line=ELEMENT_TO_LINE.get(id);
 }
 function closeSearchResults(){const box=$('searchResults');if(box)box.classList.remove('is-open');}
 function openSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;box.classList.add('is-open');sizeSearchResults();}
-function sizeSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;const top=box.getBoundingClientRect().top;const available=Math.max(80,window.innerHeight-top-12);box.style.maxHeight=`${available}px`;}
+function sizeSearchResults(){const box=$('searchResults'),input=$('search');if(!box||!box.childElementCount||!input)return;const anchor=input.getBoundingClientRect();const left=Math.max(8,Math.min(anchor.left,window.innerWidth-168));const width=Math.max(160,Math.min(420,window.innerWidth-left-8));box.style.left=`${left}px`;box.style.top=`${anchor.bottom+4}px`;box.style.width=`${width}px`;const top=box.getBoundingClientRect().top;const available=Math.max(80,window.innerHeight-top-12);box.style.maxHeight=`${available}px`;}
 function comparePinInfo(a,b){
  const x=String(a||'').trim(),y=String(b||'').trim();
  if(!x||!y)return x? -1:y?1:0;
@@ -206,6 +262,32 @@ function showSearchResults(query){const q=query.trim().toLowerCase();const box=$
  box.querySelectorAll('button[data-dot]').forEach(b=>b.addEventListener('click',()=>{closeSearchResults();selectDot(b.dataset.dot,true);}));
  openSearchResults();
 }
+function applyBoardViewportClip(){
+ const spec=BOARD.manifest.viewportClip;
+ if(!spec)return;
+ const d=String(spec.d||'').trim(),margin=Number(spec.margin??0);
+ if(!d||!Number.isFinite(margin)||margin<0)throw new Error('Board viewport clip is invalid; expected a path and a non-negative margin.');
+ const drawbox=svg.querySelector('#svg_drawbox');
+ if(!drawbox)throw new Error('Board viewport clip requires the SVG #svg_drawbox group.');
+ const groups=Array.from(drawbox.children).filter(el=>el.localName==='g'&&el.id!=='pcb_board');
+ if(!groups.length)throw new Error('Board viewport clip found no artwork layers to mask.');
+ const ns=svg.namespaceURI||'http://www.w3.org/2000/svg';
+ let defs=svg.querySelector('defs');
+ if(!defs){defs=document.createElementNS(ns,'defs');svg.insertBefore(defs,svg.firstChild);}
+ const clip=document.createElementNS(ns,'clipPath');
+ const clipId='pcb-viewport-clip-'+BOARD.manifest.id;
+ clip.setAttribute('id',clipId);
+ clip.setAttribute('clipPathUnits','userSpaceOnUse');
+ const shape=document.createElementNS(ns,'path');
+ shape.setAttribute('d',d);shape.setAttribute('fill','#fff');
+ if(margin>0){
+  shape.setAttribute('stroke','#fff');shape.setAttribute('stroke-width',String(margin*2));
+  shape.setAttribute('stroke-linecap','round');shape.setAttribute('stroke-linejoin','round');
+ }
+ clip.appendChild(shape);defs.appendChild(clip);
+ // Keep the rectangular frame as the empty backdrop; clip every artwork layer.
+ for(const group of groups)group.setAttribute('clip-path',`url(#${clipId})`);
+}
 function loadSvg(){
  $('svgHost').innerHTML=BOARD.svg;
  svg=$('svgHost').querySelector('svg');
@@ -215,8 +297,9 @@ function loadSvg(){
  const outlineId=BOARD.manifest.svg.outlineId;if(outlineId)svg.querySelector('#'+CSS.escape(outlineId))?.classList.add('pcb-board-outline');
  const sideGroupIds=new Set(Object.values(BOARD.manifest.sides||{}).flatMap(config=>Object.keys(config.groups||{})));
  for(const groupId of sideGroupIds)svg.querySelector('#'+CSS.escape(groupId))?.classList.add('pcb-side-layer');
+ applyBoardViewportClip();
  // The backdrop outside the board is black regardless of PCB palette.
- setSide(BOARD.manifest.defaultSide);applyTheme(BOARD.manifest.defaultTheme);
+ setSide(side);applyTheme($('pcbColour').value||BOARD.manifest.defaultTheme);
  // A click can be on a transparent pad target or on a copper track itself.
  svg.addEventListener('click',ev=>{
   // Do not let a drag gesture turn into a pad/track selection.
@@ -334,18 +417,39 @@ function init(){
  const boardLabel=document.querySelector('.boardarea');if(boardLabel)boardLabel.setAttribute('aria-label',meta.boardAriaLabel);
  const version=document.getElementById('boardVersion');if(version)version.textContent=meta.versionLabel;
  const reportLink=$('qualityReportLink');if(reportLink){reportLink.hidden=!meta.dataQualityPage;if(meta.dataQualityPage){reportLink.href=meta.dataQualityPage;reportLink.target=meta.reportTarget||'_blank';}}
+
+ const prefs=APP_PREFERENCES;
+ const boardSelect=$('boardSelect');
+ if(boardSelect){
+  for(const board of (window.PCB_BOARD_REGISTRY||[])){
+   const option=document.createElement('option');
+   option.value=board.id;option.textContent=board.label;
+   boardSelect.appendChild(option);
+  }
+  boardSelect.value=meta.id;
+  boardSelect.addEventListener('change',()=>switchBoard(boardSelect.value));
+ }
+ const requestedTheme=prefs.pcbColour;
+ $('pcbColour').value=Object.prototype.hasOwnProperty.call(THEMES,requestedTheme)?requestedTheme:meta.defaultTheme;
+ $('showOppositeSide').checked=prefs.showOppositeSide===true;
+ const mainElement=document.querySelector('main');
+ const savedPanelWidth=Number(prefs.panelWidth);
+ if(Number.isFinite(savedPanelWidth)&&savedPanelWidth>=270&&savedPanelWidth<=650)mainElement.style.setProperty('--panel-width',savedPanelWidth+'px');
+ if(prefs.panelCollapsed===true)mainElement.classList.add('panel-collapsed');
  loadSvg();
- $('status').textContent=`${BOARD.components.length.toLocaleString()} components · ${BOARD.pads.length.toLocaleString()} pads/vias · ${Object.keys(BOARD.traces).length.toLocaleString()} trace records`;
+ const storageMode=APP_SETTINGS.storage?.mode;const storageNote=storageMode==='indexeddb'?'':storageMode==='localStorage'?' · Settings-only storage':storageMode==='sessionStorage'?' · Session-only storage':' · Browser storage unavailable';
+ $('status').textContent=`${BOARD.components.length.toLocaleString()} components · ${BOARD.pads.length.toLocaleString()} pads/vias · ${Object.keys(BOARD.traces).length.toLocaleString()} trace records${storageNote}`;
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
- $('pcbColour').onchange=e=>applyTheme(e.target.value);
- $('showOppositeSide').onchange=refreshOppositeGhosts;
- $('panelCollapse').onclick=()=>document.querySelector('main').classList.add('panel-collapsed');
- $('panelExpand').onclick=()=>document.querySelector('main').classList.remove('panel-collapsed');
+ $('pcbColour').onchange=e=>{applyTheme(e.target.value);persistPreference('pcbColour',e.target.value);};
+ $('showOppositeSide').onchange=()=>{refreshOppositeGhosts();persistPreference('showOppositeSide',$('showOppositeSide').checked);};
+ $('panelCollapse').onclick=()=>{document.querySelector('main').classList.add('panel-collapsed');persistPreference('panelCollapsed',true);};
+ $('panelExpand').onclick=()=>{document.querySelector('main').classList.remove('panel-collapsed');persistPreference('panelCollapsed',false);};
  const toolbar=$('toolbar'),toolbarToggle=$('toolbarToggle');
- const setToolbarCollapsed=collapsed=>{document.body.classList.toggle('toolbar-collapsed',collapsed);toolbarToggle.title=collapsed?'Expand top toolbar':'Collapse top toolbar';toolbarToggle.setAttribute('aria-label',toolbarToggle.title);toolbarToggle.setAttribute('aria-expanded',String(!collapsed));if(!collapsed)sizeSearchResults();};
+ const setToolbarCollapsed=(collapsed,save=true)=>{document.body.classList.toggle('toolbar-collapsed',collapsed);toolbarToggle.title=collapsed?'Expand top toolbar':'Collapse top toolbar';toolbarToggle.setAttribute('aria-label',toolbarToggle.title);toolbarToggle.setAttribute('aria-expanded',String(!collapsed));if(save)persistPreference('toolbarCollapsed',collapsed);if(!collapsed)sizeSearchResults();};
+ setToolbarCollapsed(APP_PREFERENCES.toolbarCollapsed===true,false);
  toolbarToggle.onclick=()=>setToolbarCollapsed(!document.body.classList.contains('toolbar-collapsed'));
  window.addEventListener('resize',sizeSearchResults);
- let resizing=false;const grip=$('panelResize');grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});grip.addEventListener('pointermove',e=>{if(!resizing)return;const main=document.querySelector('main'),r=main.getBoundingClientRect();const w=Math.max(270,Math.min(650,r.right-e.clientX));main.style.setProperty('--panel-width',w+'px');});grip.addEventListener('pointerup',()=>resizing=false);grip.addEventListener('pointercancel',()=>resizing=false);
+ let resizing=false;const grip=$('panelResize');grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});grip.addEventListener('pointermove',e=>{if(!resizing)return;const main=document.querySelector('main'),r=main.getBoundingClientRect();const w=Math.max(270,Math.min(650,r.right-e.clientX));main.style.setProperty('--panel-width',w+'px');});grip.addEventListener('pointerup',()=>{resizing=false;const width=parseFloat(document.querySelector('main').style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));});grip.addEventListener('pointercancel',()=>{resizing=false;const width=parseFloat(document.querySelector('main').style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));});
  const searchInput=$('search');
  searchInput.addEventListener('input',e=>showSearchResults(e.target.value));
  searchInput.addEventListener('focus',openSearchResults);
@@ -355,6 +459,11 @@ function init(){
   if(target instanceof Element&&(target.closest('#search')||target.closest('#searchResults')))return;
   closeSearchResults();
  });
- // Start with the full board unselected; users can click pads or search for a reference/signal.
+ // The bootstrap loads the selected board's own saved view. Restoring that
+ // board's pad is safe on both normal reopen and board switching: a board with
+ // no prior selection has no pad to restore, and another board's selection is
+ // never carried across.
 }
 init();
+const lastSelectedPad=APP_SETTINGS.boardView?.lastSelectedPad;
+if(lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false);

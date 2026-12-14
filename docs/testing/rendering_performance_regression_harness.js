@@ -76,6 +76,10 @@ Object.assign(BOARD.manifest,{
   geometryFields:[...BOARD.manifest.geometryFields,'componentCopperRuns','solderCopperRuns'],
   selectableGeometryFields:['componentCopperRuns','solderCopperRuns'],
   dataQualityPage:null,
+  // This harness uses a deliberately synthetic SVG without the source artwork
+  // groups needed by the per-board clipping implementation. Perimeter data is
+  // validated separately by the A1200 package smoke test.
+  viewportClip:null,
   defaultSide:'COMPONENT_SIDE',
   layerToSide:{TOP:'COMPONENT_SIDE',BOT:'SOLDER_SIDE'},
   svg:{...BOARD.manifest.svg,runtimeId:'test-board-svg',outlineId:'test-board-outline'},

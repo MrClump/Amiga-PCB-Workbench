@@ -3,7 +3,7 @@
 (function(){
  const manifest={
   id:'a600-rev2a', name:'Amiga 600', revision:'Rev 2A', title:'Amiga PCB Prowler OTG — Amiga 600 Rev 2A', headerTitle:'Amiga PCB Prowler OTG', headerSubtitle:'', boardAriaLabel:'Amiga 600 Rev 2A PCB', versionLabel:'A600 REV 2A · v0.14.15',
-  viewBox:{x:0,y:0,width:2721.6,height:1686}, defaultSide:'TOP', defaultTheme:'green',
+  viewBox:{x:0,y:0,width:2721.6,height:1686}, viewportClip:{d:'M50 1636 L50 108.8 L2546 108.8 L2546 786 L2522.4 786 L2522.4 1344.8 L2227.2 1344.8 L2227.2 1053.6 L1911.88 1053.6 L1911.88 1124.4 L1503.28 1124.4 L1503.28 1053.6 L1345.4 1053.6 L1345.4 1636 L50 1636 Z',margin:50}, defaultSide:'TOP', defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
   selectableGeometryFields:['topCopper','bottomCopper'],
   layerToSide:{TOP:'TOP',BOT:'BOT'},
