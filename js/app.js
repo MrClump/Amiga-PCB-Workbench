@@ -1,4 +1,4 @@
-// Amiga PCB Explorer v0.12 — scrollable right-side panes and ACE-reviewed no-route cases. Classic script for file:// compatibility.
+// Amiga PCB Explorer v0.13.2 — pad-triggered temporary net hover. Classic script for file:// compatibility.
 const FIELD_ORDER=['LINETOP','LINEBOT','flash_BOT','flash_TOP','flash_SMT','flash_SMB','CPT','CPB','PAD_TOP','PAD_BOT'];
 const DOT_MAP=new Map(FULL_SET.map(r=>[r._DOT,r]));
 const LINE_BY_ID=LINE_DATA;
@@ -135,20 +135,22 @@ function loadSvg(){
   if(ELEMENT_TO_LINE.has(id)){selectSvgTrack(id);return;}
   if(id==='pcbSvg'||id==='pcb_board'||id===''){clearTrace();}
  });
- // Hover is deliberately restricted to individual component/connector pads.
- // Copper tracks never light up merely because the pointer passes over them;
- // users can still click any trace to lock and inspect its complete net.
+ // Pads are the only hover triggers. Hovering a clickable component/connector
+ // pad temporarily previews its complete net; hovering the copper artwork itself
+ // does nothing. Moving off the pad clears that preview and restores any locked net.
  svg.addEventListener('pointermove',ev=>{
   if(drag?.moved)return;
   let t=ev.target;while(t&&t!==svg&&!t.id)t=t.parentNode;
   const id=t?.id||'';
   const padId=id.startsWith('click_')&&DOT_MAP.has(id)?id:null;
   if(hoverPad?.id===padId)return;
-  if(hoverPad)hoverPad.classList.remove('pad-hover');
-  hoverPad=null;
-  if(padId&&padId!==selectedDot){hoverPad=t;hoverPad.classList.add('pad-hover');}
+  if(hoverPad||hoverElements.length)clearHover();
+  if(padId&&padId!==selectedDot){
+   const row=DOT_MAP.get(padId);
+   if(row){hoverPad=t;hoverPad.classList.add('pad-hover');traceLine(row._LINE,padId,false,'hover');}
+  }
  });
- svg.addEventListener('pointerleave',()=>{if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}});
+ svg.addEventListener('pointerleave',()=>clearHover());
  svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14;const rect=svg.getBoundingClientRect();const px=(ev.clientX-rect.left)/rect.width,py=(ev.clientY-rect.top)/rect.height;const x=vb.x+px*vb.w,y=vb.y+py*vb.h;vb.w*=f;vb.h*=f;vb.x=x-px*vb.w;vb.y=y-py*vb.h;setViewBox()},{passive:false});
  // Important: do not capture the pointer on the root SVG at pointerdown.
  // Pointer capture retargets the ensuing click to the root, hiding the pad ID

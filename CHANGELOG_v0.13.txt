@@ -1,15 +1,17 @@
 Amiga 600 Rev 2A Offline PCB Explorer — v0.13 development
 
 Changes from v0.12:
-- Removed automatic trace hover highlighting to prevent distracting flashes while moving the pointer. Hover feedback is restricted to individual pads; clicking a trace still locks and displays its complete net.
-- Combined search moved into the toolbar to reduce permanent panel usage. It continues to search component/pin/net fields.
+- Combined search moved into the toolbar to reduce permanent panel usage. It continues to search component, pin/function, signal and net fields.
 - Information panel can be collapsed to a narrow right-edge tab and restored. Its width can be resized by dragging its left edge.
 - v0.12 source folder and ZIP remain unchanged.
 
-Development build; regression and interactive browser testing still required before promotion to stable.
+v0.13.1 revision:
+- Removed automatic hover feedback from copper trace artwork.
+- Retained hover indication on individual clickable component/connector pads.
 
+v0.13.2 revision:
+- Hovering a clickable pad now temporarily highlights the complete associated net, not just the pad.
+- Moving off the pad removes the temporary net highlight and restores any locked selection.
+- Hovering directly over copper traces still has no effect. Explicit clicks on traces still lock and inspect the complete net.
 
-Revision: pad-only hover
-- Moving the pointer over copper tracks no longer changes the display or information panel.
-- Individual clickable pads retain a subtle yellow hover indication.
-- Explicit trace clicks remain supported and select the complete net.
+Development build; full interactive browser regression testing is still required before promotion to stable.

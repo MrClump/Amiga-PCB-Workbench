@@ -123,3 +123,17 @@ an in-memory Chromium document. The distributed application still uses direct
 relative files, not a server, fetch(), or ES modules. Final native scrollbar look
 and feel should be confirmed on the user's Windows display because scrollbar
 appearance is also affected by OS/browser scrollbar settings.
+
+
+v0.13.2 PAD-TRIGGERED NET HOVER REVISION
+----------------------------------------
+- Pointer hover is restricted to clickable component/connector pad targets.
+- Entering a pad invokes the existing net-highlighting path in temporary-hover mode,
+  which highlights all geometry and associated pad targets for that net.
+- Leaving the pad clears temporary net highlighting and restores the locked selection
+  information, if one exists.
+- Direct pointer movement over copper trace artwork does not initiate hover.
+- Explicit trace clicks continue to use the locked-selection path.
+- JavaScript syntax, local path references and ZIP integrity checked for this revision.
+- Interactive browser behaviour has not been run in this environment; user confirmation
+  is still required before treating this as stable.
