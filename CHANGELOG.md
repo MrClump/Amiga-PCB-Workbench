@@ -12,7 +12,7 @@
 - Replaced the application-name text in the header with the supplied Amiga PCB Prowler logo. The board identity remains in the board/version pill on the right.
 - Shortened the opposite-side checkbox label to “Show opposite”.
 - Kept opposite-side ghosting off by default, as originally specified.
-- Added a cursor-following tooltip for component pads, showing the component designation and pin number at 50% opacity; it stays hidden for vias and touch input.
+- Added a cursor-following tooltip for component pads, showing the component designation and pin number at 75% opacity; it stays hidden for vias and touch input.
 
 ## v0.14.14 — SVG rendering performance optimisation
 - Adopted the rendering changes evaluated in the v0.14.13 test branch.
