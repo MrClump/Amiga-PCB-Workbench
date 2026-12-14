@@ -79,10 +79,12 @@ Node.js is required. From this folder run:
 ```sh
 node docs/testing/rendering_performance_regression_harness.js . 2000
 node docs/testing/board_loader_smoke_test.js
+node docs/testing/a1200_expansion_connector_hover_test.js .
+node docs/testing/a1200_p1_expansion_hover_test.js .
 python docs/testing/verify_svg_data_ids.py .
 ```
 
-The rendering harness exercises the application engine with a lightweight simulated DOM, including non-A600 manifest identifiers. The loader smoke test checks package loading order and failure handling. These do not replace manual testing in a desktop browser and on the user's Android tablet.
+The rendering harness exercises the application engine with a lightweight simulated DOM, including non-A600 manifest identifiers. The CN15 test covers A1200 PCMCIA large-net hover batching; the P1 test validates the trapdoor expansion connector's source geometry. The P1 Playwright browser test is run separately by the GitHub Actions workflow (Chromium and Firefox). Simulated-DOM tests do not replace browser testing or manual acceptance on desktop and tablet devices.
 
 ## Version control and release discipline
 
