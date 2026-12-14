@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - main
+      - fix/13-svg-logo
     types: [opened, synchronize, reopened]
   push:
     branches:
