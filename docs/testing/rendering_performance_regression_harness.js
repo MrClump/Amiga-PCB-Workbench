@@ -38,11 +38,12 @@ const rafs=new Map(), timers=new Map(), windowListeners={};
 const htmlIds=['svgHost','showOppositeSide','selectedInfo','connectedPads','clearTrace','status','front','back','fit','zoomIn','zoomOut','pcbColour','panelCollapse','panelExpand','toolbar','toolbarToggle','search','searchResults','panelResize','qualityReportLink','boardVersion','appTitle','appSubtitle'];
 const nodes=new Map(htmlIds.map(id=>[id,new FakeElement(id)]));
 const body=new FakeElement('body'), main=new FakeElement('main'), boardArea=new FakeElement('boardarea'), docRoot=new FakeElement('documentElement');
+nodes.get('front').dataset.pcbSideControl='1';nodes.get('back').dataset.pcbSideControl='1';
 const document={
   body,documentElement:docRoot,
   getElementById(id){return nodes.get(id)||svgNodes.get(id)||null;},
   querySelector(sel){ if(sel==='main')return main; if(sel==='.boardarea')return boardArea; return null; },
-  querySelectorAll(){return [];}
+  querySelectorAll(sel){return sel==='[data-pcb-side-control]'?[nodes.get('front'),nodes.get('back')]:[];}
 };
 const window={innerHeight:900,PCB_BOARD:null,addEventListener(type,fn){(windowListeners[type] ||= []).push(fn);}};
 const context=vm.createContext({
@@ -61,6 +62,25 @@ for(const rel of [
 ]) vm.runInContext(read(rel),context,{filename:rel});
 const BOARD=window.PCB_BOARD;
 if(!BOARD)throw new Error('board adapter did not initialise');
+// Probe the shared engine with deliberately non-A600 side keys, runtime SVG
+// IDs, outline IDs and layer-group IDs. Electrical records remain the real A600
+// dataset, but the UI metadata is changed to expose accidental board coupling.
+for(const line of Object.values(BOARD.traces)){
+  line.componentCopperRuns=line.topCopper||[];
+  line.solderCopperRuns=line.bottomCopper||[];
+}
+Object.assign(BOARD.manifest,{
+  geometryFields:[...BOARD.manifest.geometryFields,'componentCopperRuns','solderCopperRuns'],
+  selectableGeometryFields:['componentCopperRuns','solderCopperRuns'],
+  dataQualityPage:null,
+  defaultSide:'COMPONENT_SIDE',
+  layerToSide:{TOP:'COMPONENT_SIDE',BOT:'SOLDER_SIDE'},
+  svg:{...BOARD.manifest.svg,runtimeId:'test-board-svg',outlineId:'test-board-outline'},
+  sides:{
+    COMPONENT_SIDE:{button:'front',label:'Component',groups:{component_copper:true,solder_copper:false,shared_artwork:true}},
+    SOLDER_SIDE:{button:'back',label:'Solder',groups:{component_copper:false,solder_copper:true,shared_artwork:true}}
+  }
+});
 
 // Construct a deliberately small DOM model for all board IDs referenced by the
 // actual engine. It exercises real application logic and class mutations, but
@@ -72,8 +92,8 @@ const groups=new Map();
 for(const groupId of new Set(Object.values(BOARD.manifest.sides).flatMap(s=>Object.keys(s.groups)))){
   const g=new FakeElement(groupId);g.parentElement=svg;groups.set(groupId,g);svgNodes.set(groupId,g);
 }
-const rootBoard=new FakeElement('pcb_board');rootBoard.parentElement=groups.get('layer_all')||svg;svgNodes.set('pcb_board',rootBoard);
-const fieldGroup={topCopper:'layer_top',bottomCopper:'layer_bot',bottomFlash:'layer_bot',topFlash:'layer_top',topSolderMask:'layer_CLT',bottomSolderMask:'layer_CLB',topPadOverlay:'layer_CPT',bottomPadOverlay:'layer_CPB',topPadTargets:'layer_all',bottomPadTargets:'layer_all'};
+const rootBoard=new FakeElement('test-board-outline');rootBoard.parentElement=groups.get('shared_artwork')||svg;svgNodes.set('test-board-outline',rootBoard);
+const fieldGroup={topCopper:'component_copper',bottomCopper:'solder_copper',bottomFlash:'solder_copper',topFlash:'component_copper',topSolderMask:'component_copper',bottomSolderMask:'solder_copper',topPadOverlay:'component_copper',bottomPadOverlay:'solder_copper',topPadTargets:'shared_artwork',bottomPadTargets:'shared_artwork',componentCopperRuns:'component_copper',solderCopperRuns:'solder_copper'};
 const fieldOwners=new Map();
 for(const [lineId,line] of Object.entries(BOARD.traces)){
  for(const field of BOARD.manifest.geometryFields){
@@ -87,7 +107,7 @@ for(const [lineId,line] of Object.entries(BOARD.traces)){
 for(const pad of BOARD.pads){ if(!fieldOwners.has(pad.id)){fieldOwners.set(pad.id,new Set([pad.layer==='TOP'?'layer_top':'layer_bot']));} }
 for(const [id,owners] of fieldOwners){
  const groupsForId=[...owners];
- const parent=groupsForId.length===1?(groups.get(groupsForId[0])||svg):(groups.get('layer_all')||svg);
+ const parent=groupsForId.length===1?(groups.get(groupsForId[0])||svg):(groups.get('shared_artwork')||svg);
  const el=new FakeElement(id);el.parentElement=parent;svgNodes.set(id,el);
 }
 // Runtime SVG root is renamed by loadSvg().
@@ -98,6 +118,27 @@ nodes.get('svgHost').querySelector=sel=>sel==='svg'?svg:null;
 vm.runInContext(read('js/app.js'),context,{filename:'js/app.js'});
 function ev(code){return vm.runInContext(code,context);}
 function assert(ok,msg){if(!ok)throw new Error(msg);}
+assert(svg.id==='test-board-svg','runtime SVG ID was not taken from the manifest');
+assert(svg.classList.contains('pcb-board-svg'),'shared SVG class was not applied');
+assert(rootBoard.classList.contains('pcb-board-outline'),'configured outline class was not applied');
+assert(ev('ELEMENT_TO_LINE.size')>1000,'manifest-declared selectable geometry fields were not indexed for clicks');
+for(const groupId of ['component_copper','solder_copper','shared_artwork'])assert(groups.get(groupId).classList.contains('pcb-side-layer'),`side-group class missing for ${groupId}`);
+assert(nodes.get('front').textContent==='Component'&&nodes.get('back').textContent==='Solder','side labels were not taken from the manifest');
+assert(nodes.get('qualityReportLink').hidden===true,'optional QA report link should be hidden when the board manifest has no report page');
+const warningProbeLine=Object.keys(BOARD.traces).find(id=>BOARD.traceWarnings(id,BOARD.relatedTraceIds(id)).length);
+assert(warningProbeLine,'expected source-data warning records for the optional report-link test');
+ev(`traceLine(${JSON.stringify(warningProbeLine)},null,false,'lock',null)`);
+assert(nodes.get('selectedInfo').innerHTML.includes('Source-data note for this connection'),'QA warning did not render for the no-report board');
+assert(!nodes.get('selectedInfo').innerHTML.includes('View details in data quality report'),'per-net QA warning emitted a report link when no report page was configured');
+ev('clearTrace()');
+assert(nodes.get('front').onclick&&nodes.get('back').onclick,'manifest side controls were not bound');
+nodes.get('back').onclick();assert(ev('side')==='SOLDER_SIDE','nonstandard side key did not switch from its manifest-bound button');
+nodes.get('front').onclick();assert(ev('side')==='COMPONENT_SIDE','nonstandard side key did not switch back');
+// Blank-area clearing is tested against a renamed runtime SVG ID and outline ID.
+ev(`traceLine(${JSON.stringify(Object.keys(BOARD.traces)[0])},null,false,'lock',null)`);
+svg.dispatch('click');assert(ev('selectedLine')===null,'clicking the renamed SVG root did not clear selection');
+ev(`traceLine(${JSON.stringify(Object.keys(BOARD.traces)[0])},null,false,'lock',null)`);
+svg.dispatch('click',{target:rootBoard});assert(ev('selectedLine')===null,'clicking the renamed outline group did not clear selection');
 function flushRaf(){const work=[...rafs.entries()];rafs.clear();for(const [,fn] of work)fn();return work.length;}
 function runTimer(){const work=[...timers.entries()];timers.clear();for(const [,t] of work)t.fn();return work.length;}
 function randFactory(seed=0xA6002026){let x=seed>>>0;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;};}
@@ -161,8 +202,8 @@ for(const id of ['LINE1','LINE129','LINE130','LINE333','LINE345','LINE659']){
  if(BOARD.traces[BOARD.canonicalTraceId(id)]){
   ev(`traceLine(${JSON.stringify(id)},null,false,'lock',null)`);
   assert(ev('selectedLine')===BOARD.canonicalTraceId(id),`alias/net selection failed for ${id}`);
-  ev("setSide('TOP')");ev('refreshOppositeGhosts()');
-  ev("setSide('BOT')");ev('refreshOppositeGhosts()');
+  ev("setSide('COMPONENT_SIDE')");ev('refreshOppositeGhosts()');
+  ev("setSide('SOLDER_SIDE')");ev('refreshOppositeGhosts()');
   ev('clearTrace()');
  }
 }
@@ -241,7 +282,7 @@ assert(padRecords.length>5000,`unexpectedly low pad coverage: ${padRecords.lengt
 assert(trackIds.length>1000,`unexpectedly low trace geometry coverage: ${trackIds.length}`);
 
 console.log(JSON.stringify({
-  project:root,mode:optimized?'rendering-optimised':'v0.14.12 baseline',rounds,seed:'0xA6002026',board:'Amiga 600 Rev 2A',
+  project:root,mode:optimized?'rendering-optimised':'v0.14.12 baseline',rounds,seed:'0xA6002026',board:'Amiga 600 Rev 2A',boardAgnosticProbe:{sideKeys:['COMPONENT_SIDE','SOLDER_SIDE'],runtimeSvgId:svg.id,outlineId:'test-board-outline',status:'PASS'},
   records:{padRecords:padRecords.length,uniquePadTargets:padTargetIds.length,traceGeometryIds:trackIds.length,traceRecords:Object.keys(BOARD.traces).length,svgElementIds:svgNodes.size,uniquePadsSampled:sampledPads.size,uniqueTracksSampled:sampledTracks.size},
   checks:{...check,netsExercised,geometryRefsExercised},rafViewBoxCoalescing:optimized?'100 wheel events -> 1 viewBox write; 80 drag moves -> 1 scheduled frame; 40 pinch moves -> 1 scheduled frame':'Baseline reference: wheel, drag and pinch update viewBox synchronously per event',
   status:'PASS'
