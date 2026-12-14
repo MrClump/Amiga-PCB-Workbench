@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="css/explorer.css">
 </head>
 <body>
-<header><div><h1>Amiga 600 PCB Explorer</h1><small>Rev 2A · modular offline component and signal tracing</small></div><span class="pill">REV 2A · v0.9</span></header>
+<header><div><h1>Amiga 600 PCB Explorer</h1><small>Rev 2A · modular offline component and signal tracing</small></div><span class="pill">REV 2A · v0.10</span></header>
 <div class="toolbar">
 <button id="fit">Fit board</button><button id="zoomIn">Zoom +</button><button id="zoomOut">Zoom −</button>
 <button id="front" class="active">Top</button><button id="back">Bottom</button>
@@ -26,14 +26,17 @@
    Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.
   </div><div style="margin-top:9px"><button id="clearTrace" disabled>Clear selection</button></div></div></section>
   <section class="card"><h2>Connected pads</h2><div class="body" id="connectedPads"><span class="muted">No connection selected.</span></div></section>
+
+  <section class="card"><h2>Database quality checks</h2><div class="body" id="qualityInfo"><span class="muted">Loading source-data diagnostics…</span></div></section>
   <section class="card"><h2>Dataset</h2><div class="body" id="dataInfo"><span class="muted">Loading indexed data…</span></div></section>
-  <footer>v0.9: hidden-side pad hit targets are excluded from pointer hit-testing. Clicks are received by the visible side only; drag-to-pan remains supported. Artwork, pin labels and net connections are from the supplied A600 Rev 2A database archive; its layout is marked beta, so verify critical connections with a meter.</footer>
+  <footer>v0.10: source-data audit corrections add missing pad highlights, explicit GROUND handling, component index repairs and visible data-quality warnings. Clicks are received by the visible side only; drag-to-pan remains supported. Artwork, pin labels and net connections are from the supplied A600 Rev 2A database archive; its layout is marked beta, so verify critical connections with a meter.</footer>
  </aside>
 </main>
 <script src="data/a600-rev2a/board.js"></script>
 <script src="data/a600-rev2a/pads.js"></script>
 <script src="data/a600-rev2a/traces.js"></script>
 <script src="data/a600-rev2a/components.js"></script>
+<script src="data/a600-rev2a/qa.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

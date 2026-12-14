@@ -1,8 +1,9 @@
-// Amiga PCB Explorer v0.9 application logic (v0.8 logic plus hidden-side hit-test fix). Classic script for file:// compatibility.
+// Amiga PCB Explorer v0.10 — source-data audit corrections. Classic script for file:// compatibility.
 const FIELD_ORDER=['LINETOP','LINEBOT','flash_BOT','flash_TOP','flash_SMT','flash_SMB','CPT','CPB','PAD_TOP','PAD_BOT'];
 const DOT_MAP=new Map(FULL_SET.map(r=>[r._DOT,r]));
 const LINE_BY_ID=LINE_DATA;
-const COMPONENT_BY_FINGER=new Map(COMPONENTS.map(c=>[c.FINGER,c]));
+const COMPONENT_BY_FINGER=new Map(COMPONENTS.filter(c=>c.FINGER).map(c=>[c.FINGER,c]));
+const COMPONENT_BY_ID=new Map(COMPONENTS.map(c=>[c.ID,c]));
 const PADS_BY_LINE=new Map();
 const ELEMENT_TO_LINE=new Map();
 for(const r of FULL_SET){if(!PADS_BY_LINE.has(r._LINE))PADS_BY_LINE.set(r._LINE,[]);PADS_BY_LINE.get(r._LINE).push(r);}
@@ -11,7 +12,7 @@ for(const [lineId,parts] of Object.entries(LINE_BY_ID)){
 }
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let svg=null,selectedLine=null,selectedDot=null,selectedElements=[],side='TOP';
+let svg=null,selectedLine=null,selectedDot=null,selectedElements=[],selectedElementIds=new Set(),side='TOP';
 let vb={x:0,y:0,w:2721.6,h:1686},drag=null,suppressNextClick=false;
 
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
@@ -39,28 +40,50 @@ function setSide(next){side=next;const top=next==='TOP';const vis=(id,on)=>{cons
  vis('layer_top',top);vis('layer_bot',!top);vis('layer_CLT',top);vis('layer_CLB',!top);vis('layer_CPT',top);vis('layer_CPB',!top);vis('layer_all',true);
  $('front').classList.toggle('active',top);$('back').classList.toggle('active',!top);
 }
-function clearTrace(){for(const el of selectedElements)el.classList.remove('net-selected');selectedElements=[];selectedLine=null;selectedDot=null;$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;}
-function markElement(id){const el=svg.querySelector('#'+CSS.escape(id));if(el){el.classList.add('net-selected');selectedElements.push(el)}}
+function clearTrace(){for(const el of selectedElements)el.classList.remove('net-selected');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;}
+function markElement(id){if(selectedElementIds.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add('net-selected');selectedElements.push(el);selectedElementIds.add(id)}}
 function getPinParts(pinInfo){const m=String(pinInfo||'').match(/^\s*(.*?)\s*\((.*?)\)\s*$/);return m?{number:m[1].trim(),function:m[2].trim()}:{number:String(pinInfo||'').trim(),function:''}}
-function signalName(r){const good=v=>v&&v!=='null'&&v!=='-'?v:'';return good(r.SIGNAL_LINE)||good(r._SIGNAL)||'Unlabelled net'}
+function signalName(r){if(r&& (r._LINE==='LINE1'||r._LINE==='LINE129'))return 'GROUND';const good=v=>v&&v!=='null'&&v!=='-'?v:'';return good(r?.SIGNAL_LINE)||good(r?._SIGNAL)||'Unlabelled net'}
 function traceLine(lineId,clickedDot=null,center=false){
- const line=LINE_BY_ID[lineId];if(!line){$('selectedInfo').innerHTML=`<strong>Connection unavailable</strong><p>No geometry entry was found for ${esc(lineId)}.</p>`;return}
- for(const el of selectedElements)el.classList.remove('net-selected');selectedElements=[];selectedLine=lineId;selectedDot=clickedDot;
- for(const field of FIELD_ORDER)for(const id of (line[field]||[]))markElement(id);
- // Resolve selected pad and all component endpoints on the source's exact net line.
+ // LINE129 is the source database's pad-overlay companion for the global
+ // ground net (LINE1), not an independent electrical signal. Resolve either
+ // entry to the same GROUND selection and combine both geometry records.
+ const effectiveLine=(lineId==='LINE129')?'LINE1':lineId;
+ const relatedLineIds=effectiveLine==='LINE1'?['LINE1','LINE129']:[effectiveLine];
+ const line=LINE_BY_ID[effectiveLine];if(!line){$('selectedInfo').innerHTML=`<strong>Connection unavailable</strong><p>No geometry entry was found for ${esc(effectiveLine)}.</p>`;return}
+ for(const el of selectedElements)el.classList.remove('net-selected');selectedElements=[];selectedElementIds.clear();selectedLine=effectiveLine;selectedDot=clickedDot;
+ // Draw all trace/flash/pad-overlay objects from the line. Ground uses LINE1
+ // plus the LINE129 overlay, because the source keeps these as separate rows.
+ for(const relatedId of relatedLineIds){const related=LINE_BY_ID[relatedId];if(related)for(const field of FIELD_ORDER)for(const id of (related[field]||[]))markElement(id);}
+ // The source PAD_TOP/PAD_BOT arrays omit many valid component/connector pads.
+ // FULL_SET is the canonical pad-to-net index, so add every clickable endpoint
+ // from those records explicitly. This also restores all LINE1 ground contacts.
+ const pads=relatedLineIds.flatMap(id=>PADS_BY_LINE.get(id)||[]);
+ for(const p of pads)markElement(p._DOT);
  const row=clickedDot?DOT_MAP.get(clickedDot):null;
- const pads=PADS_BY_LINE.get(lineId)||[];
  const visiblePads=pads.filter(p=>p._NAME!=='Via');
  const vias=pads.filter(p=>p._NAME==='Via');
  const selectedPin=row?getPinParts(row._PININFO):{number:'',function:''};
  const namedFunctions=[...new Set(visiblePads.map(p=>getPinParts(p._PININFO).function).filter(Boolean))];
- const displayFunction=selectedPin.function|| (namedFunctions.length===1?namedFunctions[0]:'');
+ const isGround=effectiveLine==='LINE1';
+ const displayFunction=isGround?'':(selectedPin.function|| (namedFunctions.length===1?namedFunctions[0]:''));
  const pinFunctionNote=namedFunctions.length?`Pin designations on this net: ${namedFunctions.join(', ')}`:'';
- const net= row?signalName(row):signalName(pads[0]||{});
+ const net=isGround?'GROUND':(row?signalName(row):signalName(pads[0]||{}));
+ const qaWarnings=[];
+ const unpairedForLine=relatedLineIds.flatMap(id=>QA_DATA.unpairedViasByLine[id]||[]);
+ const uniqueUnpaired=[...new Map(unpairedForLine.map(v=>[v.id,v])).values()];
+ if(uniqueUnpaired.length)qaWarnings.push(`The source database has ${uniqueUnpaired.length} via ID(s) on only one layer for this connection (${uniqueUnpaired.map(v=>v.id).join(', ')}). This does not prove the physical via is unplated or open.`);
+ const noGeometry=QA_DATA.singlePadNoGeometryByLine[effectiveLine];
+ if(noGeometry)qaWarnings.push('The source database records no top- or bottom-layer track strokes for this single-pad net. The pad identity is retained, but no routed path can be shown. It may be intentionally unconnected or the source route may be missing.');
+ const conflicts=QA_DATA.sharedGeometryConflictsByLine[effectiveLine]||[];
+ for(const conflict of conflicts)qaWarnings.push(`Unresolved source mapping conflict: copper object ${conflict.geometryId} is also assigned to ${conflict.lineIds.filter(x=>x!==effectiveLine).join(', ')}. It has deliberately not been reassigned.`);
+ if(isGround)qaWarnings.push('GROUND is represented by the global LINE1 record and its LINE129 pad overlay. This viewer combines both and highlights every endpoint from FULL_SET, including contacts omitted from the source overlay arrays.');
+ if(row && COMPONENT_BY_ID.has(row._NAME)){const ci=COMPONENT_BY_ID.get(row._NAME);if(!ci.FINGER)qaWarnings.push(`${row._NAME} has no component-body fingerprint in the source data; pad and pin identification still works.`);}
+ const warningHtml=qaWarnings.length?`<div class="data-warnings"><strong>Source-data notes</strong><ul>${qaWarnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:'';
  const source=row?`${row._NAME}${selectedPin.number?' · pin '+selectedPin.number:''}`:'Search result';
  const part=row?row._PARTVALUE:'';
  $('clearTrace').disabled=false;
- $('selectedInfo').innerHTML=`<div class="hint">${displayFunction?'PIN FUNCTION / DESIGNATION':'PCB SIGNAL'}</div><div class="signal-name">${esc(displayFunction||net)}</div><div class="net-id">PCB net: <strong>${esc(net)}</strong> · ${esc(lineId)}</div><p class="pin-summary">${esc(source)}${part?' · '+esc(part):''}${selectedPin.function?' · pin function: '+esc(selectedPin.function):''}</p><div>${[...new Set(visiblePads.map(p=>p._LAYER))].map(x=>`<span class="pill">${esc(x)}</span>`).join('')}<span class="pill">${visiblePads.length} connected component pads</span><span class="pill">${vias.length} vias</span></div><p class="hint">The pin function comes from the database's pin designation field; the PCB net identifier is shown separately.</p>${pinFunctionNote?`<p class="hint">${esc(pinFunctionNote)}</p>`:''}`;
+ $('selectedInfo').innerHTML=`<div class="hint">${displayFunction?'PIN FUNCTION / DESIGNATION':'PCB SIGNAL'}</div><div class="signal-name">${esc(displayFunction||net)}</div><div class="net-id">PCB net: <strong>${esc(net)}</strong> · ${esc(effectiveLine)}</div><p class="pin-summary">${esc(source)}${part?' · '+esc(part):''}${selectedPin.function?' · pin function: '+esc(selectedPin.function):''}</p><div>${[...new Set(visiblePads.map(p=>p._LAYER))].map(x=>`<span class="pill">${esc(x)}</span>`).join('')}<span class="pill">${visiblePads.length} connected component pads</span><span class="pill">${vias.length} vias</span></div><p class="hint">The pin function comes from the database's pin designation field; the PCB net identifier is shown separately.</p>${pinFunctionNote?`<p class="hint">${esc(pinFunctionNote)}</p>`:''}${warningHtml}`;
  if(visiblePads.length){
   const sorted=[...visiblePads].sort((a,b)=>a._LAYER.localeCompare(b._LAYER)||a._NAME.localeCompare(b._NAME)||a._PININFO.localeCompare(b._PININFO));
   $('connectedPads').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Layer</th><th>Location</th><th>Part / Value</th><th>Pin</th></tr></thead><tbody>${sorted.map(p=>`<tr data-dot="${esc(p._DOT)}"><td>${esc(p._LAYER)}</td><td><strong>${esc(p._NAME)}</strong></td><td>${esc(p._PARTVALUE)}</td><td>${esc(p._PININFO)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -132,6 +155,7 @@ function init(){
  loadSvg();
  $('status').textContent=`${COMPONENTS.length.toLocaleString()} components · ${FULL_SET.length.toLocaleString()} pads/vias · ${Object.keys(LINE_DATA).length.toLocaleString()} trace records`;
  $('dataInfo').innerHTML=`<div><strong>${COMPONENTS.length.toLocaleString()}</strong> component records</div><div><strong>${FULL_SET.length.toLocaleString()}</strong> pad/via records</div><div><strong>${Object.keys(LINE_DATA).length.toLocaleString()}</strong> copper-net geometry records</div><div><strong>${new Set(FULL_SET.map(r=>signalName(r))).size.toLocaleString()}</strong> net labels/aliases</div><p class="hint">All ${FULL_SET.length.toLocaleString()} pad identifiers and ${Object.values(LINE_DATA).flatMap(o=>FIELD_ORDER.flatMap(k=>o[k]||[])).length.toLocaleString()} geometry references resolve to the embedded SVG.</p>`;
+ $('qualityInfo').innerHTML=`<div class="qa-counts"><div><strong>${QA_DATA.counts.unpairedViaIds}</strong><span>one-sided via IDs</span></div><div><strong>${QA_DATA.counts.singlePadNetsWithoutCopperGeometry}</strong><span>single-pad nets without track strokes</span></div><div><strong>${QA_DATA.counts.sharedCopperGeometryConflicts}</strong><span>unresolved shared-copper conflict</span></div></div><ul class="qa-list"><li><strong>${QA_DATA.counts.ordinaryPadOmissionsRecovered}</strong> ordinary connector pads restored to trace highlighting from FULL_SET (the source PAD arrays omitted them).</li><li><strong>${QA_DATA.counts.groundPadOmissionsRecovered}</strong> ground pad endpoints restored from FULL_SET; LINE1/LINE129 are handled as one GROUND selection.</li><li><strong>${QA_DATA.counts.orphanPadArrayIds}</strong> non-ground source pad-array IDs have no matching FULL_SET pin record; <strong>${QA_DATA.counts.extraGroundOverlayIds}</strong> additional IDs exist only in the LINE129 ground overlay.</li><li><strong>${QA_DATA.counts.e588FingerprintCorrections}</strong> E588C pad fingerprint references corrected to the component's own fingerprint.</li><li><strong>${QA_DATA.counts.componentIndexGapsSupplemented}</strong> missing component-index entries added; unavailable body fingerprints are explicitly marked.</li></ul><p class="hint">One-sided vias and single-pad nets without strokes are database exceptions, not proof of physical opens. The GROUND / /REGEN shared geometry assignment remains unchanged pending independent evidence.</p>`;
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('front').onclick=()=>setSide('TOP');$('back').onclick=()=>setSide('BOT');
  $('pcbColour').onchange=e=>applyTheme(e.target.value);

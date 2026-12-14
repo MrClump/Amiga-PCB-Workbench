@@ -1,0 +1,51 @@
+{
+  "passed": 5,
+  "total": 5,
+  "results": [
+    {
+      "dot": "click_TOP_6425",
+      "layer": "TOP",
+      "expectedHit": "click_TOP_6425",
+      "actualHit": "click_TOP_6425",
+      "selectedDot": "click_TOP_6425",
+      "selectedLine": "LINE579",
+      "passed": true
+    },
+    {
+      "dot": "click_BOT_11944",
+      "layer": "BOT",
+      "expectedHit": "click_BOT_11944",
+      "actualHit": "click_BOT_11944",
+      "selectedDot": "click_BOT_11944",
+      "selectedLine": "LINE223",
+      "passed": true
+    },
+    {
+      "dot": "click_TOP_3351",
+      "layer": "TOP",
+      "expectedHit": "click_TOP_3351",
+      "actualHit": "click_TOP_3351",
+      "selectedDot": "click_TOP_3351",
+      "selectedLine": "LINE112",
+      "passed": true
+    },
+    {
+      "dot": "click_BOT_12234",
+      "layer": "BOT",
+      "expectedHit": "click_BOT_12234",
+      "actualHit": "click_BOT_12234",
+      "selectedDot": "click_BOT_12234",
+      "selectedLine": "LINE554",
+      "passed": true
+    },
+    {
+      "dot": "click_TOP_4031",
+      "layer": "TOP",
+      "expectedHit": "click_TOP_4031",
+      "actualHit": "click_TOP_4031",
+      "selectedDot": "click_TOP_4031",
+      "selectedLine": "LINE121",
+      "passed": true
+    }
+  ]
+}

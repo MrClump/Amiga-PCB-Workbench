@@ -1,0 +1,51 @@
+{
+  "colourChecks": [
+    {
+      "theme": "current",
+      "body": "rgb(0, 0, 0)",
+      "area": "rgb(0, 0, 0)",
+      "svg": "rgb(0, 0, 0)"
+    },
+    {
+      "theme": "black",
+      "body": "rgb(0, 0, 0)",
+      "area": "rgb(0, 0, 0)",
+      "svg": "rgb(0, 0, 0)"
+    },
+    {
+      "theme": "white",
+      "body": "rgb(0, 0, 0)",
+      "area": "rgb(0, 0, 0)",
+      "svg": "rgb(0, 0, 0)"
+    },
+    {
+      "theme": "green",
+      "body": "rgb(0, 0, 0)",
+      "area": "rgb(0, 0, 0)",
+      "svg": "rgb(0, 0, 0)"
+    }
+  ],
+  "front": [
+    "visible",
+    "hidden"
+  ],
+  "back": [
+    "hidden",
+    "visible"
+  ],
+  "zoom": true,
+  "fit": {
+    "x": 0,
+    "y": 0,
+    "w": 2721.6,
+    "h": 1686
+  },
+  "pan": {
+    "x": -90.04466501240695,
+    "y": -46.937639198218264,
+    "w": 2721.6,
+    "h": 1686
+  },
+  "pageErrors": [],
+  "passes": true
+}

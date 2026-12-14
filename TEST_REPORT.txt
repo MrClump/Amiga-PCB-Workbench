@@ -1,79 +1,79 @@
-AMIGA 600 REV 2A OFFLINE PCB EXPLORER — TEST REPORT v0.9
+AMIGA 600 REV 2A OFFLINE PCB EXPLORER — v0.10 AUDIT FIXES
+TEST REPORT
 
-PURPOSE
-Fix the hidden-side pad hit-target issue found during the v0.8 modular regression
-run, while preserving the v0.8 modular application's other behaviour.
+Summary
+-------
+The audit corrections were implemented on the modular v0.9 baseline and tested in Chromium.
+The source-data conflict between GROUND and /REGEN remains flagged and unchanged; no unsupported
+net reassignment was made.
 
-ROOT CAUSE
-The SVG contains dedicated transparent clickable pad groups for both sides.
-The stylesheet had a broad pointer-events:all rule on layer_CLT, layer_CLB,
-layer_CPT and layer_CPB, and the .pads_click children also explicitly used
-pointer-events:all. When the opposite side was hidden using visibility:hidden,
-those explicit SVG pointer-event settings could still cause its pad target to
-win elementFromPoint() and receive a real screen-coordinate click.
+Source-data corrections
+-----------------------
+- Unified LINE1 and LINE129 as one GROUND selection; their trace geometry and pad overlay are
+  highlighted together. Selecting a LINE129 entry now reports the canonical LINE1 identifier.
+- Recovered all 70 ordinary P9A/P9B connector pad highlights by using FULL_SET endpoint records.
+- Recovered all 60 ground pad endpoints omitted from the LINE129 overlay arrays, using FULL_SET.
+- Corrected both E588C pad fingerprints to the canonical E588C component fingerprint.
+- Added four missing component-index entries: U7, X2, R951F and E524R. Fingerprints are left blank
+  where the source data does not provide them.
+- Added non-destructive warnings for 57 one-sided via IDs, 39 single-pad nets without copper
+  strokes, three non-ground orphan pad-array IDs, three additional LINE129 overlay IDs, and the
+  unresolved shared geometry object assigned to both LINE1 and LINE659.
+- The shared path a01b606ef791eae2fbb3f705eb945aba was deliberately NOT reassigned.
 
-FIX
-The blanket pointer-events:all rule on the four side-interaction groups was
-removed. When any of those groups has visibility="hidden", pointer-events:none
-!important is applied to the group and every descendant. This overrides the
-child .pads_click rule. Visible-side targets keep their existing hit behaviour.
-No board data, trace records, connected-pad records or trace-selection logic
-were changed.
+Functional checks
+-----------------
+1. Dataset counts: 586 component index entries, 5,844 FULL_SET pad/via records and 660 line
+   records. The source index had 582 components; four missing entries were supplemented.
+2. All 70 ordinary P9 connector pads omitted from source PAD_TOP/PAD_BOT arrays were selected,
+   highlighted and present in their connected-pad tables.
+3. The GROUND test verified combined LINE1 + LINE129 geometry and all FULL_SET endpoints:
+   13,007 highlighted SVG objects and
+   528 listed component pads.
+   The ground P9 endpoints are part of this complete endpoint set.
+4. A LINE129 via selection resolved to GROUND / LINE1, with the canonical LINE1 identifier shown.
+5. E588C fingerprint correction was checked against the component index and matching SVG element.
+   The four supplemental component-index entries were checked; missing source fingerprints were
+   not invented.
+6. A single-pad net with no track strokes displayed the warning and still highlighted its pad.
+7. A one-sided via selection displayed its warning without claiming the physical via is open.
+8. The LINE1 / LINE659 shared geometry conflict was verified to remain in both source records and
+   to produce warnings when either net is selected.
+9. The reference example U12 pin 17 (CHROMA_IN) selected PCB net N$18543 / LINE574 and listed
+   C222 100nF pin 2. Selecting C222 navigated to the bottom side and retained the same net.
+10. 100 random pad selections passed against expected selection, net, geometry and endpoint data.
+11. 100 paired regression rounds compared the same random pads in v0.9 and v0.10. All 100 matched
+    on selected pad, line, side, signal, PCB net and connected-pad list. Geometry differences were
+    limited to the endpoint highlights deliberately restored by this audit fix.
+12. Five additional real screen-coordinate pad clicks hit the intended visible-side pad in all
+    five cases.
+13. Visual checks passed for all four PCB colour choices, black page/viewer background, front/back
+    switching, zoom, fit and pan.
+14. Browser page errors: 0. Browser console errors:
+    0. Visual-test page errors: 0.
 
-ROUND 1 — STATIC AND STRUCTURAL CHECKS: PASS
-- All local files and paths in index.html exist.
-- Loading remains classic script tags in fixed order; no ES modules/imports,
-  fetch(), XHR, workers, remote scripts or remote stylesheets were added.
-- All five JavaScript files pass Node.js syntax checking.
-- Board data declarations and record counts remain unchanged: 582 components,
-  5,844 pad/via records, 660 line geometry records, 43,789 SVG objects with IDs.
+Test method and limits
+----------------------
+The JavaScript and CSS files from the modular package were loaded in an isolated Chromium test
+harness. Automated test harnesses in this environment cannot navigate directly to file:// URLs
+because of an administrator restriction. To avoid silently substituting a server-based test,
+the exact contents of each local script and stylesheet were inserted into a browser page for the
+interaction tests; all relative paths in index.html were separately checked to exist. This validates
+the application scripts and UI behaviour, but it is not a final real-desktop double-click test.
+The user should still launch index.html directly on their target browsers/operating systems.
 
-ROUND 2 — 100 RANDOM SCREEN-COORDINATE PAD CLICKS: PASS (100/100)
-- Random seed: 20261213.
-- Candidate pool: 2,884 clickable component-pad entries (excluding vias).
-- Sample: 100 unique pads; 60 TOP and 40 BOT; 67 distinct components and 79
-  distinct nets were represented.
-- For every round: set the correct board side, zoom to the pad, calculate the
-  actual screen-space centre, inspect document.elementFromPoint(), issue a real
-  Playwright mouse click at that coordinate, and inspect the resulting selected
-  pad, line, side and selected SVG geometry IDs.
-- 100/100 screen hit targets matched the intended pad ID.
-- 100/100 selections matched the intended pad, LINE ID and side.
-- 100/100 highlighted SVG object ID lists exactly matched the deduplicated
-  geometry references in the corresponding LINE_DATA entry.
-- No failures and no JavaScript page errors.
+These checks validate consistency of the supplied Rev 2A database and application behaviour.
+They do not prove the source database is electrically correct or that the physical PCB has no
+faults. The original data contains known unresolved exceptions listed in the application and
+SOURCE_DATA_DIAGNOSTICS.json. Confirm critical repairs with a continuity meter and board revision
+appropriate documentation.
 
-ROUND 3 — DIRECT OVERLAPPING TOP/BOTTOM TARGET PROBES: PASS (2/2)
-- TOP view: at the previously failing overlapping coordinate, click_TOP_3669
-  is now the topmost target; hidden click_BOT_10395 is visibility:hidden and
-  pointer-events:none. Selection returns click_TOP_3669 / LINE401 / TOP.
-- BOT view: the reverse probe returns click_BOT_10395; hidden click_TOP_3669 is
-  visibility:hidden and pointer-events:none.
-
-ROUND 4 — FUNCTIONAL REGRESSION: PASS
-- U12 pin 17 still resolves to CHROMA_IN / N$18543 / LINE574.
-- Its connected component pad list still contains C222 pin 2 and U12 pin 17.
-- Clicking a connected-pad row switches to the correct side and selects that pad.
-- Search, clear selection, front/back switching, fit, zoom in/out, wheel zoom,
-  drag-to-pan and PCB colour choices were checked.
-- The drawing-area background remains black in each PCB colour mode.
-- No JavaScript page errors or console errors.
-
-ROUND 5 — PACKAGE VALIDATION: PASS
-- ZIP integrity check returns no errors.
-- The index, CSS, JS and data files are present in the expected folder layout.
-- No runtime server or installation is introduced.
-
-TEST ENVIRONMENT LIMITATION
-The container's Chromium policy blocks navigation to file:// with
-ERR_BLOCKED_BY_ADMINISTRATOR. Interactive browser testing therefore loaded the
-exact modular CSS and classic script file contents into isolated page contexts;
-local resource references were separately checked. A double-click file:// launch
-on Windows/Linux/macOS was not tested in this container.
-
-CONCLUSION
-The hidden-side hit-target defect is corrected in the tested Chrome/Chromium SVG
-hit-testing environment. The 100-pad test confirms intended screen-coordinate
-selection and exact expected trace geometry for the sampled pads. This does not
-prove exhaustive operation for every browser and every pad; it is a reproducible
-100-pad regression test with zero failures.
+Test totals
+-----------
+- Random selection/geometry checks: 100/100 passed
+- Paired v0.9 vs v0.10 regression checks: 100/100 passed
+- Screen-coordinate pad clicks: 5/5 passed
+- Ordinary omitted P9 endpoints restored: 70/70 passed
+- Ground endpoint test: passed
+- Visual controls: passed
+- JavaScript/page/console errors: 0

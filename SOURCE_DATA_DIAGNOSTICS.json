@@ -1,0 +1,2516 @@
+{
+  "counts": {
+    "componentsInSourceIndex": 582,
+    "componentsInApplicationIndex": 586,
+    "padsAndVias": 5844,
+    "lineRecords": 660,
+    "unpairedViaIds": 57,
+    "singlePadNetsWithoutCopperGeometry": 39,
+    "ordinaryPadOmissionsRecovered": 70,
+    "groundPadOmissionsRecovered": 60,
+    "orphanPadArrayIds": 3,
+    "extraGroundOverlayIds": 3,
+    "sharedCopperGeometryConflicts": 1,
+    "e588FingerprintCorrections": 2,
+    "componentIndexGapsSupplemented": 4
+  },
+  "unpairedVias": [
+    {
+      "id": "#11881",
+      "presentLayers": [
+        "BOT"
+      ],
+      "missingLayers": [
+        "TOP"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "GROUND",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#11882",
+      "presentLayers": [
+        "BOT"
+      ],
+      "missingLayers": [
+        "TOP"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "GROUND",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#11883",
+      "presentLayers": [
+        "BOT"
+      ],
+      "missingLayers": [
+        "TOP"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "GROUND",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#11884",
+      "presentLayers": [
+        "BOT"
+      ],
+      "missingLayers": [
+        "TOP"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "GROUND",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#4138",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#4139",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#4140",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#4141",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#4142",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#4143",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#4144",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#4145",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5186",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5228",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE6"
+      ],
+      "signalLabels": [
+        [
+          "CCKQ_A",
+          "null"
+        ]
+      ]
+    },
+    {
+      "id": "#5348",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5354",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE8"
+      ],
+      "signalLabels": [
+        [
+          "null",
+          "null"
+        ]
+      ]
+    },
+    {
+      "id": "#5365",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5376",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5377",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5386",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5412",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5439",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE12"
+      ],
+      "signalLabels": [
+        [
+          "A_10",
+          "null"
+        ]
+      ]
+    },
+    {
+      "id": "#5440",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE13"
+      ],
+      "signalLabels": [
+        [
+          "null",
+          "null"
+        ]
+      ]
+    },
+    {
+      "id": "#5449",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE14"
+      ],
+      "signalLabels": [
+        [
+          "N$14536",
+          "null"
+        ]
+      ]
+    },
+    {
+      "id": "#5450",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5663",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5677",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5723",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE210"
+      ],
+      "signalLabels": [
+        [
+          "N$21744",
+          "N$21744"
+        ]
+      ]
+    },
+    {
+      "id": "#5724",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE483"
+      ],
+      "signalLabels": [
+        [
+          "DRA_9",
+          "null"
+        ]
+      ]
+    },
+    {
+      "id": "#5725",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE483"
+      ],
+      "signalLabels": [
+        [
+          "DRA_9",
+          "null"
+        ]
+      ]
+    },
+    {
+      "id": "#5726",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE289"
+      ],
+      "signalLabels": [
+        [
+          "N$9807",
+          "N$9807"
+        ]
+      ]
+    },
+    {
+      "id": "#5727",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE326"
+      ],
+      "signalLabels": [
+        [
+          "N$13941",
+          "N$13941"
+        ]
+      ]
+    },
+    {
+      "id": "#5728",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE617"
+      ],
+      "signalLabels": [
+        [
+          "XCLK",
+          "XCLK"
+        ]
+      ]
+    },
+    {
+      "id": "#5729",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "GROUND",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5730",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE637"
+      ],
+      "signalLabels": [
+        [
+          "N$18674",
+          "null"
+        ]
+      ]
+    },
+    {
+      "id": "#5811",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE25"
+      ],
+      "signalLabels": [
+        [
+          "null",
+          "null"
+        ]
+      ]
+    },
+    {
+      "id": "#5822",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5877",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5878",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#5932",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#6007",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#6029",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE130"
+      ],
+      "signalLabels": [
+        [
+          "VCC",
+          "VCC"
+        ]
+      ]
+    },
+    {
+      "id": "#6030",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE152"
+      ],
+      "signalLabels": [
+        [
+          "CCK_A",
+          "CCK_A"
+        ]
+      ]
+    },
+    {
+      "id": "#6031",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE209"
+      ],
+      "signalLabels": [
+        [
+          "N$12829",
+          "N$12829"
+        ]
+      ]
+    },
+    {
+      "id": "#6032",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE511"
+      ],
+      "signalLabels": [
+        [
+          "_CASU",
+          "_CASU"
+        ]
+      ]
+    },
+    {
+      "id": "#6033",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE301"
+      ],
+      "signalLabels": [
+        [
+          "N$6097",
+          "N$6097"
+        ]
+      ]
+    },
+    {
+      "id": "#6034",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE227"
+      ],
+      "signalLabels": [
+        [
+          "N$11588",
+          "N$11588"
+        ]
+      ]
+    },
+    {
+      "id": "#6035",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE38"
+      ],
+      "signalLabels": [
+        [
+          "null",
+          "null"
+        ]
+      ]
+    },
+    {
+      "id": "#6036",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE39"
+      ],
+      "signalLabels": [
+        [
+          "null",
+          "null"
+        ]
+      ]
+    },
+    {
+      "id": "#6057",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#6058",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#6059",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#6060",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#6061",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#6062",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#6063",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE1"
+      ],
+      "signalLabels": [
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "#6141",
+      "presentLayers": [
+        "TOP"
+      ],
+      "missingLayers": [
+        "BOT"
+      ],
+      "lineIds": [
+        "LINE44"
+      ],
+      "signalLabels": [
+        [
+          "null",
+          "null"
+        ]
+      ]
+    }
+  ],
+  "unpairedViasByLine": {
+    "LINE1": [
+      {
+        "id": "#11881",
+        "presentLayers": [
+          "BOT"
+        ],
+        "missingLayers": [
+          "TOP"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "GROUND",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#11882",
+        "presentLayers": [
+          "BOT"
+        ],
+        "missingLayers": [
+          "TOP"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "GROUND",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#11883",
+        "presentLayers": [
+          "BOT"
+        ],
+        "missingLayers": [
+          "TOP"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "GROUND",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#11884",
+        "presentLayers": [
+          "BOT"
+        ],
+        "missingLayers": [
+          "TOP"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "GROUND",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#4138",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#4139",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#4140",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#4141",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#4142",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#4143",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#4144",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#4145",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5186",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5348",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5365",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5376",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5377",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5386",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5412",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5450",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5663",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5677",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5729",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "GROUND",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5822",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5877",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5878",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#5932",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#6007",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#6057",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#6058",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#6059",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#6060",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#6061",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#6062",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "#6063",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE1"
+        ],
+        "signalLabels": [
+          [
+            "",
+            ""
+          ]
+        ]
+      }
+    ],
+    "LINE12": [
+      {
+        "id": "#5439",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE12"
+        ],
+        "signalLabels": [
+          [
+            "A_10",
+            "null"
+          ]
+        ]
+      }
+    ],
+    "LINE13": [
+      {
+        "id": "#5440",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE13"
+        ],
+        "signalLabels": [
+          [
+            "null",
+            "null"
+          ]
+        ]
+      }
+    ],
+    "LINE130": [
+      {
+        "id": "#6029",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE130"
+        ],
+        "signalLabels": [
+          [
+            "VCC",
+            "VCC"
+          ]
+        ]
+      }
+    ],
+    "LINE14": [
+      {
+        "id": "#5449",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE14"
+        ],
+        "signalLabels": [
+          [
+            "N$14536",
+            "null"
+          ]
+        ]
+      }
+    ],
+    "LINE152": [
+      {
+        "id": "#6030",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE152"
+        ],
+        "signalLabels": [
+          [
+            "CCK_A",
+            "CCK_A"
+          ]
+        ]
+      }
+    ],
+    "LINE209": [
+      {
+        "id": "#6031",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE209"
+        ],
+        "signalLabels": [
+          [
+            "N$12829",
+            "N$12829"
+          ]
+        ]
+      }
+    ],
+    "LINE210": [
+      {
+        "id": "#5723",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE210"
+        ],
+        "signalLabels": [
+          [
+            "N$21744",
+            "N$21744"
+          ]
+        ]
+      }
+    ],
+    "LINE227": [
+      {
+        "id": "#6034",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE227"
+        ],
+        "signalLabels": [
+          [
+            "N$11588",
+            "N$11588"
+          ]
+        ]
+      }
+    ],
+    "LINE25": [
+      {
+        "id": "#5811",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE25"
+        ],
+        "signalLabels": [
+          [
+            "null",
+            "null"
+          ]
+        ]
+      }
+    ],
+    "LINE289": [
+      {
+        "id": "#5726",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE289"
+        ],
+        "signalLabels": [
+          [
+            "N$9807",
+            "N$9807"
+          ]
+        ]
+      }
+    ],
+    "LINE301": [
+      {
+        "id": "#6033",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE301"
+        ],
+        "signalLabels": [
+          [
+            "N$6097",
+            "N$6097"
+          ]
+        ]
+      }
+    ],
+    "LINE326": [
+      {
+        "id": "#5727",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE326"
+        ],
+        "signalLabels": [
+          [
+            "N$13941",
+            "N$13941"
+          ]
+        ]
+      }
+    ],
+    "LINE38": [
+      {
+        "id": "#6035",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE38"
+        ],
+        "signalLabels": [
+          [
+            "null",
+            "null"
+          ]
+        ]
+      }
+    ],
+    "LINE39": [
+      {
+        "id": "#6036",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE39"
+        ],
+        "signalLabels": [
+          [
+            "null",
+            "null"
+          ]
+        ]
+      }
+    ],
+    "LINE44": [
+      {
+        "id": "#6141",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE44"
+        ],
+        "signalLabels": [
+          [
+            "null",
+            "null"
+          ]
+        ]
+      }
+    ],
+    "LINE483": [
+      {
+        "id": "#5724",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE483"
+        ],
+        "signalLabels": [
+          [
+            "DRA_9",
+            "null"
+          ]
+        ]
+      },
+      {
+        "id": "#5725",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE483"
+        ],
+        "signalLabels": [
+          [
+            "DRA_9",
+            "null"
+          ]
+        ]
+      }
+    ],
+    "LINE511": [
+      {
+        "id": "#6032",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE511"
+        ],
+        "signalLabels": [
+          [
+            "_CASU",
+            "_CASU"
+          ]
+        ]
+      }
+    ],
+    "LINE6": [
+      {
+        "id": "#5228",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE6"
+        ],
+        "signalLabels": [
+          [
+            "CCKQ_A",
+            "null"
+          ]
+        ]
+      }
+    ],
+    "LINE617": [
+      {
+        "id": "#5728",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE617"
+        ],
+        "signalLabels": [
+          [
+            "XCLK",
+            "XCLK"
+          ]
+        ]
+      }
+    ],
+    "LINE637": [
+      {
+        "id": "#5730",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE637"
+        ],
+        "signalLabels": [
+          [
+            "N$18674",
+            "null"
+          ]
+        ]
+      }
+    ],
+    "LINE8": [
+      {
+        "id": "#5354",
+        "presentLayers": [
+          "TOP"
+        ],
+        "missingLayers": [
+          "BOT"
+        ],
+        "lineIds": [
+          "LINE8"
+        ],
+        "signalLabels": [
+          [
+            "null",
+            "null"
+          ]
+        ]
+      }
+    ]
+  },
+  "singlePadNoGeometryByLine": {
+    "LINE10": {
+      "lineId": "LINE10",
+      "dot": "click_TOP_5380",
+      "component": "U7",
+      "pin": "2 (PA0)",
+      "layer": "TOP",
+      "signal": "N$17013"
+    },
+    "LINE11": {
+      "lineId": "LINE11",
+      "dot": "click_TOP_5431",
+      "component": "U8",
+      "pin": "20 (/PC)",
+      "layer": "TOP",
+      "signal": "N$14681"
+    },
+    "LINE15": {
+      "lineId": "LINE15",
+      "dot": "click_TOP_5532",
+      "component": "U12",
+      "pin": "11 (CS_OUT)",
+      "layer": "TOP",
+      "signal": "N$18447"
+    },
+    "LINE16": {
+      "lineId": "LINE16",
+      "dot": "click_TOP_5538",
+      "component": "U12",
+      "pin": "5 (XO_OUT)",
+      "layer": "TOP",
+      "signal": "N$18446"
+    },
+    "LINE17": {
+      "lineId": "LINE17",
+      "dot": "click_TOP_5615",
+      "component": "U1",
+      "pin": "30 (FC0)",
+      "layer": "TOP",
+      "signal": "N$19409"
+    },
+    "LINE18": {
+      "lineId": "LINE18",
+      "dot": "click_TOP_5616",
+      "component": "U1",
+      "pin": "29 (FC1)",
+      "layer": "TOP",
+      "signal": "N$19410"
+    },
+    "LINE19": {
+      "lineId": "LINE19",
+      "dot": "click_TOP_5617",
+      "component": "U1",
+      "pin": "28 (FC2)",
+      "layer": "TOP",
+      "signal": "N$19411"
+    },
+    "LINE2": {
+      "lineId": "LINE2",
+      "dot": "click_TOP_5163",
+      "component": "U1",
+      "pin": "22 (E)",
+      "layer": "TOP",
+      "signal": "N$19412"
+    },
+    "LINE20": {
+      "lineId": "LINE20",
+      "dot": "click_TOP_5619",
+      "component": "U44",
+      "pin": "1 (OUT)",
+      "layer": "TOP",
+      "signal": "N$23938"
+    },
+    "LINE21": {
+      "lineId": "LINE21",
+      "dot": "click_TOP_5701",
+      "component": "U44",
+      "pin": "4 (OUT)",
+      "layer": "TOP",
+      "signal": "N$23939"
+    },
+    "LINE22": {
+      "lineId": "LINE22",
+      "dot": "click_TOP_5711",
+      "component": "U25",
+      "pin": "4 (/Z)",
+      "layer": "TOP",
+      "signal": "N$23903"
+    },
+    "LINE23": {
+      "lineId": "LINE23",
+      "dot": "click_TOP_5767",
+      "component": "U5",
+      "pin": "26 (/OVR)",
+      "layer": "TOP",
+      "signal": "N$12790"
+    },
+    "LINE24": {
+      "lineId": "LINE24",
+      "dot": "click_TOP_5768",
+      "component": "U5",
+      "pin": "25 (XRDY)",
+      "layer": "TOP",
+      "signal": "N$12789"
+    },
+    "LINE26": {
+      "lineId": "LINE26",
+      "dot": "click_TOP_5943",
+      "component": "U29",
+      "pin": "12 (C)",
+      "layer": "TOP",
+      "signal": "N$14684"
+    },
+    "LINE27": {
+      "lineId": "LINE27",
+      "dot": "click_TOP_5946",
+      "component": "U29",
+      "pin": "5 (C)",
+      "layer": "TOP",
+      "signal": "N$14683"
+    },
+    "LINE28": {
+      "lineId": "LINE28",
+      "dot": "click_TOP_5949",
+      "component": "U29",
+      "pin": "2 (C)",
+      "layer": "TOP",
+      "signal": "N$14685"
+    },
+    "LINE29": {
+      "lineId": "LINE29",
+      "dot": "click_TOP_5959",
+      "component": "U17",
+      "pin": "30 (NC0)",
+      "layer": "TOP",
+      "signal": "N$11638"
+    },
+    "LINE3": {
+      "lineId": "LINE3",
+      "dot": "click_TOP_5164",
+      "component": "U1",
+      "pin": "21 (/VMA)",
+      "layer": "TOP",
+      "signal": "N$19407"
+    },
+    "LINE30": {
+      "lineId": "LINE30",
+      "dot": "click_TOP_5974",
+      "component": "U17",
+      "pin": "15 (NC1)",
+      "layer": "TOP",
+      "signal": "N$11706"
+    },
+    "LINE31": {
+      "lineId": "LINE31",
+      "dot": "click_TOP_5977",
+      "component": "U17",
+      "pin": "12 (P1)",
+      "layer": "TOP",
+      "signal": "N$11646"
+    },
+    "LINE32": {
+      "lineId": "LINE32",
+      "dot": "click_TOP_5978",
+      "component": "U17",
+      "pin": "11 (P0)",
+      "layer": "TOP",
+      "signal": "N$11628"
+    },
+    "LINE33": {
+      "lineId": "LINE33",
+      "dot": "click_TOP_5983",
+      "component": "U16",
+      "pin": "30 (NC0)",
+      "layer": "TOP",
+      "signal": "N$11604"
+    },
+    "LINE34": {
+      "lineId": "LINE34",
+      "dot": "click_TOP_5998",
+      "component": "U16",
+      "pin": "15 (NC1)",
+      "layer": "TOP",
+      "signal": "N$11707"
+    },
+    "LINE35": {
+      "lineId": "LINE35",
+      "dot": "click_TOP_6001",
+      "component": "U16",
+      "pin": "12 (P1)",
+      "layer": "TOP",
+      "signal": "N$11612"
+    },
+    "LINE36": {
+      "lineId": "LINE36",
+      "dot": "click_TOP_6002",
+      "component": "U16",
+      "pin": "11 (P0)",
+      "layer": "TOP",
+      "signal": "N$11594"
+    },
+    "LINE37": {
+      "lineId": "LINE37",
+      "dot": "click_TOP_6027",
+      "component": "U29",
+      "pin": "9 (C)",
+      "layer": "TOP",
+      "signal": "N$14682"
+    },
+    "LINE4": {
+      "lineId": "LINE4",
+      "dot": "click_TOP_5174",
+      "component": "U1",
+      "pin": "11 (/BG)",
+      "layer": "TOP",
+      "signal": "N$19408"
+    },
+    "LINE40": {
+      "lineId": "LINE40",
+      "dot": "click_TOP_6037",
+      "component": "U27",
+      "pin": "9 (/3)",
+      "layer": "TOP",
+      "signal": "N$7862"
+    },
+    "LINE41": {
+      "lineId": "LINE41",
+      "dot": "click_TOP_6038",
+      "component": "U27",
+      "pin": "10 (/2)",
+      "layer": "TOP",
+      "signal": "N$7863"
+    },
+    "LINE42": {
+      "lineId": "LINE42",
+      "dot": "click_TOP_6050",
+      "component": "U27",
+      "pin": "6 (/2)",
+      "layer": "TOP",
+      "signal": "N$7860"
+    },
+    "LINE43": {
+      "lineId": "LINE43",
+      "dot": "click_TOP_6051",
+      "component": "U27",
+      "pin": "7 (/3)",
+      "layer": "TOP",
+      "signal": "N$7861"
+    },
+    "LINE45": {
+      "lineId": "LINE45",
+      "dot": "click_TOP_6179",
+      "component": "CN3",
+      "pin": "2 (SIGNAL)",
+      "layer": "TOP",
+      "signal": "N$15565"
+    },
+    "LINE46": {
+      "lineId": "LINE46",
+      "dot": "click_TOP_6180",
+      "component": "CN3",
+      "pin": "1 (SHORTBAR)",
+      "layer": "TOP",
+      "signal": "N$15572"
+    },
+    "LINE47": {
+      "lineId": "LINE47",
+      "dot": "click_TOP_6181",
+      "component": "CN4",
+      "pin": "2 (SIGNAL)",
+      "layer": "TOP",
+      "signal": "N$15572"
+    },
+    "LINE48": {
+      "lineId": "LINE48",
+      "dot": "click_TOP_6182",
+      "component": "CN4",
+      "pin": "1 (SHORTBAR)",
+      "layer": "TOP",
+      "signal": "N$15565"
+    },
+    "LINE49": {
+      "lineId": "LINE49",
+      "dot": "click_TOP_6184",
+      "component": "CN10",
+      "pin": "1 (SHORTBAR)",
+      "layer": "TOP",
+      "signal": "N$18602"
+    },
+    "LINE5": {
+      "lineId": "LINE5",
+      "dot": "click_TOP_5227",
+      "component": "U4",
+      "pin": "19 (BURST)",
+      "layer": "TOP",
+      "signal": "N$18442"
+    },
+    "LINE7": {
+      "lineId": "LINE7",
+      "dot": "click_TOP_5279",
+      "component": "U5",
+      "pin": "11 (/FLASH)",
+      "layer": "TOP",
+      "signal": "_FLASH"
+    },
+    "LINE9": {
+      "lineId": "LINE9",
+      "dot": "click_TOP_5358",
+      "component": "U13",
+      "pin": "2 (PD7)",
+      "layer": "TOP",
+      "signal": "N$15258"
+    }
+  },
+  "sharedGeometryConflictsByLine": {
+    "LINE1": [
+      {
+        "geometryId": "a01b606ef791eae2fbb3f705eb945aba",
+        "lineIds": [
+          "LINE1",
+          "LINE659"
+        ],
+        "classification": "Unresolved source-database mapping conflict; do not alter automatically."
+      }
+    ],
+    "LINE659": [
+      {
+        "geometryId": "a01b606ef791eae2fbb3f705eb945aba",
+        "lineIds": [
+          "LINE1",
+          "LINE659"
+        ],
+        "classification": "Unresolved source-database mapping conflict; do not alter automatically."
+      }
+    ]
+  },
+  "orphanPadArrayIds": [
+    "click_BOT_10705",
+    "click_BOT_10708",
+    "click_BOT_10709"
+  ],
+  "extraGroundOverlayIds": [
+    "click_BOT_10265",
+    "click_BOT_11865",
+    "click_TOP_3539"
+  ],
+  "componentIndexSupplements": [
+    {
+      "id": "U7",
+      "layer": "TOP",
+      "fingerprintAvailable": false,
+      "note": "Added from FULL_SET pad data; no body fingerprint supplied."
+    },
+    {
+      "id": "X2",
+      "layer": "BOTH",
+      "fingerprintAvailable": false,
+      "note": "Added from FULL_SET pad data; appears on TOP and BOT pad layers; no body fingerprint supplied."
+    },
+    {
+      "id": "R951F",
+      "layer": "BOT",
+      "fingerprintAvailable": true,
+      "note": "Added from FULL_SET pad data; source pad rows provide this fingerprint."
+    },
+    {
+      "id": "E524R",
+      "layer": "TOP",
+      "fingerprintAvailable": false,
+      "note": "Added from FULL_SET pad data; no body fingerprint supplied."
+    }
+  ],
+  "e588FingerprintCorrection": {
+    "component": "E588C",
+    "oldFingerprint": [
+      "9ab7720ef1cf859e83447e41722a2406"
+    ],
+    "newFingerprint": "9d3f0fd56e94addce3836ca912d8e963",
+    "correctedDots": [
+      "click_BOT_12196",
+      "click_BOT_12199"
+    ]
+  },
+  "sourcePadArrayOmissions": {
+    "ordinarySignalPads": 70,
+    "allOrdinaryOmissionsAreP9": true,
+    "groundPadRowsMissingFromLINE129Overlay": 60,
+    "groundP9ContactsAmongThoseOmissions": 9
+  },
+  "sharedGeometryConflicts": [
+    {
+      "geometryId": "a01b606ef791eae2fbb3f705eb945aba",
+      "lineIds": [
+        "LINE1",
+        "LINE659"
+      ],
+      "classification": "Unresolved source-database mapping conflict; do not alter automatically."
+    }
+  ]
+}
