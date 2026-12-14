@@ -1,0 +1,5 @@
+Amiga PCB Prowler OTG v0.14.8 — clear stale opposite-side highlights
+
+- Fixed stale reverse-side ghost styling when replacing a locked selection with a different net.
+- Previous selected elements now have net-selected and both opposite-side ghost classes removed before the new selection is drawn.
+- No board artwork, net connectivity, or colour/opacity settings changed.
