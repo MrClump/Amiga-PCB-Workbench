@@ -1,4 +1,4 @@
-// Amiga PCB Explorer v0.13.4 — PCB palette and contrast refinement. Classic script for file:// compatibility.
+// Amiga PCB Explorer v0.13.6 — collapsible top controls toolbar. Classic script for file:// compatibility.
 const FIELD_ORDER=['LINETOP','LINEBOT','flash_BOT','flash_TOP','flash_SMT','flash_SMB','CPT','CPB','PAD_TOP','PAD_BOT'];
 const DOT_MAP=new Map(FULL_SET.map(r=>[r._DOT,r]));
 const LINE_BY_ID=LINE_DATA;
@@ -202,6 +202,9 @@ function init(){
  $('pcbColour').onchange=e=>applyTheme(e.target.value);
  $('panelCollapse').onclick=()=>document.querySelector('main').classList.add('panel-collapsed');
  $('panelExpand').onclick=()=>document.querySelector('main').classList.remove('panel-collapsed');
+ const toolbar=$('toolbarToggle').parentElement,toolbarToggle=$('toolbarToggle');
+ const setToolbarCollapsed=collapsed=>{toolbar.classList.toggle('toolbar-collapsed',collapsed);document.body.classList.toggle('toolbar-collapsed',collapsed);toolbarToggle.textContent=collapsed?'⌄':'⌃';toolbarToggle.title=collapsed?'Expand top toolbar':'Collapse top toolbar';toolbarToggle.setAttribute('aria-label',toolbarToggle.title);toolbarToggle.setAttribute('aria-expanded',String(!collapsed));};
+ toolbarToggle.onclick=()=>setToolbarCollapsed(!toolbar.classList.contains('toolbar-collapsed'));
  let resizing=false;const grip=$('panelResize');grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});grip.addEventListener('pointermove',e=>{if(!resizing)return;const main=document.querySelector('main'),r=main.getBoundingClientRect();const w=Math.max(270,Math.min(650,r.right-e.clientX));main.style.setProperty('--panel-width',w+'px');});grip.addEventListener('pointerup',()=>resizing=false);grip.addEventListener('pointercancel',()=>resizing=false);
  $('search').addEventListener('input',e=>showSearchResults(e.target.value));$('search').addEventListener('keydown',e=>{if(e.key==='Escape'){$('search').value='';$('searchResults').innerHTML='';}});
  // Start with the full board unselected; users can click pads or search for a reference/signal.

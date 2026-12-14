@@ -103,3 +103,20 @@ main.panel-collapsed .panel-expand{display:block}
 
 /* Subtle pad-only pointer feedback; traces never receive hover highlighting. */
 #pcbSvg .pads_click.pad-hover{fill:var(--highlight-accent)!important;fill-opacity:.28!important;stroke:var(--highlight)!important;stroke-opacity:1!important;stroke-width:2!important}
+
+
+/* v0.13.6: collapsible top controls toolbar. The collapsed bar leaves a slim
+   horizontal tab; the arrow points down to reopen and up to collapse. */
+:root{--main-chrome-height:102px}
+main{height:calc(100% - var(--main-chrome-height))}
+.toolbar{transition:height .15s ease,padding .15s ease;position:relative}
+.toolbar-toggle{flex:0 0 26px;width:26px;height:28px;padding:0;font-size:17px;line-height:1;border-radius:5px;background:#263544}
+.toolbar.toolbar-collapsed{height:20px;min-height:20px;padding:0 12px;justify-content:flex-end;overflow:hidden}
+.toolbar.toolbar-collapsed>*:not(#toolbarToggle){display:none!important}
+.toolbar.toolbar-collapsed .toolbar-toggle{height:20px;width:46px;flex-basis:46px;border-radius:0 0 5px 5px;font-size:16px}
+body.toolbar-collapsed{--main-chrome-height:74px}
+@media(max-width:700px){
+ :root{--main-chrome-height:120px}
+ body.toolbar-collapsed{--main-chrome-height:72px}
+ .toolbar.toolbar-collapsed{height:20px}
+}
