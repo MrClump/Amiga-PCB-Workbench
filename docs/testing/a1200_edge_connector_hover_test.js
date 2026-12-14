@@ -26,7 +26,7 @@ for(const [lineId,line] of Object.entries(lineData)){
 const contacts=[];
 const pathPattern=/<path\b([^>]*)>/g;
 function attr(attributes,name){
- const value=attributes.match(new RegExp(name+'="([^"]*)"'));
+ const value=attributes.match(new RegExp('(?:^|\\s)'+name+'="([^"]*)"'));
  return value?.[1]||'';
 }
 let match;
