@@ -12,7 +12,7 @@ Run these checks from the feature branch after opening `index.html` locally in a
 
 ## 2. A1200 artwork and board-side controls
 
-- Switch to A1200, click Fit board and confirm the entire PCB fits the viewport without clipping.
+- Switch to A1200 and click Fit board. Confirm the view is cropped to the physical board area rather than the larger reversed drawing/reference material, with the board outline and edge components still visible. This build increments the A1200 viewBox revision so any previously saved wider viewport is discarded.
 - Check that the Top and Bottom buttons each show the correct side. Confirm hidden-side geometry does not intercept clicks.
 - Confirm the board outline, copper, pads, vias, silkscreen and holes are visible and aligned.
 - Use zoom, wheel zoom and drag-pan. Confirm the board remains inside the viewport and the toolbar controls remain responsive. Check at tablet CSS widths and a scaled 1920×1200 laptop desktop: toolbar controls should remain readable, touchable and must not be crushed into a single row.
@@ -29,11 +29,11 @@ Run these checks from the feature branch after opening `index.html` locally in a
 
 ## 4. Switching and persisted state
 
-- On A1200, zoom and pan to a recognisable area and select Bottom. Switch to A600, then back to A1200. Confirm the A1200 viewport and side are restored.
+- On A1200, zoom and pan to a recognisable area, select Bottom and highlight a pad. Switch to A600, then back to A1200. Confirm the A1200 viewport, side and its own highlighted pad are restored.
 - Repeat for A600. Confirm its view state is independent of A1200.
-- With a trace selected and search text/results visible, switch boards. Confirm the new board opens with no stale pad/trace highlight, hover, search text or results.
+- With a trace selected and search text/results visible, switch to the other board. Confirm it does not inherit the previous board's selection, hover, search text or results. If that board has its own saved selection from an earlier visit, confirm that selection is restored instead.
 - Change PCB colour and opposite-side visibility. Change information-panel width, collapse state and toolbar collapse state. Switch boards and confirm these shared preferences follow the app.
-- Close and reopen the browser tab on the same board. Confirm last-used board, each board view, interface preferences and the last highlighted pad persist when IndexedDB is available. Then switch boards and confirm the newly opened board is unselected.
+- Close and reopen the browser tab on the same board. Confirm last-used board, each board view, interface preferences and the last highlighted pad persist when IndexedDB is available. Repeat by switching between boards: each board should restore its own last highlighted pad, while a board with no previously saved selection should open unselected.
 
 ## 5. Data-quality report and offline operation
 
