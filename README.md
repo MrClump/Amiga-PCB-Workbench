@@ -38,7 +38,8 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - [Testing and regression evidence](docs/testing/) — retained reports from previous releases and the v0.14.13 rendering test.
 - [Rendering performance test report](docs/testing/RENDERING_PERFORMANCE_TEST_v0.14.13.md) — changes, regression coverage and test limitations.
 - [SVG/data ID verification](docs/testing/verify_svg_data_ids.py) — checks that source pad and trace references exist in the embedded SVG.
-- [Architecture notes](docs/architecture/ARCHITECTURE.md) — engine and board-data separation.
+- [Architecture notes](docs/architecture/ARCHITECTURE.md) — engine, loader and board-package contract.
+- [Issue #1 coupling audit](docs/testing/ISSUE_1_BOARD_AGNOSTIC_AUDIT.md) — confirmed residual board dependencies and verification results.
 
 The application header also provides direct links to this README, the changelog and the data-quality report.
 
@@ -46,8 +47,8 @@ The application header also provides direct links to this README, the changelog 
 
 - `index.html` — application shell.
 - `css/` — interface and board styling.
-- `js/` — generic explorer engine.
-- `data/a600-rev2a/` — Amiga 600 Rev 2A board artwork, pad/trace/component data and board adapter.
+- `js/` — generic explorer engine and offline board-package loader.
+- `data/a600-rev2a/` — Amiga 600 Rev 2A board artwork, pad/trace/component data and board adapter. The active package is selected by `data-pcb-board` on the `index.html` body.
 - `data-quality.html` — board data-quality report.
 - `docs/` — supporting project documentation and test evidence.
 
@@ -61,9 +62,11 @@ Node.js is required. From this folder run:
 
 ```sh
 node docs/testing/rendering_performance_regression_harness.js . 2000
+node docs/testing/board_loader_smoke_test.js
+python docs/testing/verify_svg_data_ids.py .
 ```
 
-The harness exercises the application engine with a lightweight simulated DOM. It checks interaction state and update scheduling; it is not a browser-rendering benchmark.
+The rendering harness exercises the application engine with a lightweight simulated DOM, including non-A600 manifest identifiers. The loader smoke test checks package loading order and failure handling. These do not replace manual testing in a desktop browser and on the user's Android tablet.
 
 ## Version control and release discipline
 
