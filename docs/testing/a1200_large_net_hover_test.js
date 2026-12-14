@@ -194,17 +194,17 @@ ev(`traceLine(${JSON.stringify(Object.keys(BOARD.traces)[0])},null,false,'lock',
 svg.dispatch('click',{target:rootBoard});assert(ev('selectedLine')===null,'clicking the renamed outline group did not clear selection');
 function flushRaf(){const work=[...rafs.entries()];rafs.clear();for(const [,fn] of work)fn();return work.length;}
 function runTimer(){const work=[...timers.entries()];timers.clear();for(const [,t] of work)t.fn();return work.length;}
-// A1200 CN15 is the 70-contact memory/expansion edge connector. Its GROUND
+// A1200 CN15 is the PCMCIA connector. Its GROUND
 // contact shares a 944-pad net with more than eleven thousand copper objects.
 // Confirm the pad feedback is immediate, the net is chunked, and stale chunks
 // are cancelled when the pointer moves to another contact.
 if(BOARD.manifest.id==='a1200-rev1d1'){
  let staleFrames=0;while(rafs.size&&staleFrames<100){flushRaf();staleFrames++;}
  assert(rafs.size===0,'previous regression steps left animation frames queued before the connector hover test');
- const expansionGround=BOARD.pads.find(p=>p.name==='CN15'&&p.traceId==='LINE1'&&p.pinInfo&&svgNodes.has(p.id));
- const expansionSignal=BOARD.pads.find(p=>p.name==='CN15'&&p.traceId!=='LINE1'&&p.pinInfo&&svgNodes.has(p.id));
- assert(expansionGround&&expansionSignal,'CN15 expansion connector ground and signal targets are missing');
- const groundElement=svgNodes.get(expansionGround.id),signalElement=svgNodes.get(expansionSignal.id);
+ const pcmciaGround=BOARD.pads.find(p=>p.name==='CN15'&&p.traceId==='LINE1'&&p.pinInfo&&svgNodes.has(p.id));
+ const pcmciaSignal=BOARD.pads.find(p=>p.name==='CN15'&&p.traceId!=='LINE1'&&p.pinInfo&&svgNodes.has(p.id));
+ assert(pcmciaGround&&pcmciaSignal,'CN15 PCMCIA connector ground and signal targets are missing');
+ const groundElement=svgNodes.get(pcmciaGround.id),signalElement=svgNodes.get(pcmciaSignal.id);
  const lateCopperId=BOARD.traces.LINE1.bottomCopper[BOARD.traces.LINE1.bottomCopper.length-1];
  const lateCopper=svgNodes.get(lateCopperId);
  assert(!!lateCopper,'CN15 GROUND net has no bottom-copper target for the batching test');

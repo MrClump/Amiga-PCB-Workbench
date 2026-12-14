@@ -1,59 +1,51 @@
-# Git workflow
+# Git and pull-request workflow
 
-## Current repository state
+## Source of truth
 
+- GitHub repository: `MrClump/Amiga-PCB-Prowler-OTG`.
 - `main` is the adopted development line.
-- `v0.14.12` is the pre-rendering optimisation baseline.
-- `experiment/rendering-v0.14.13` preserves the separate tested experiment before it was merged.
-- `v0.14.14` identifies the adopted rendering optimisation release.
+- Use GitHub branches and pull requests for all changes; do not assume a local-only repository or an unconfigured remote.
+- The last numbered application release documented by the project is `v0.14.15`. Main can contain unreleased changes beyond that tag.
 
 ## Working rules
 
-1. Make source changes in the authoritative working directory.
-2. Before starting a risky or substantial change, create a named branch from `main`.
-3. Commit each coherent change with a descriptive message.
-4. Run relevant syntax checks and regression tests before merging.
-5. Merge accepted work into `main`; tag an adopted release (for example `v0.14.15`).
-6. Keep experimental work on its own branch until it is explicitly accepted.
-7. Do not rewrite or delete release tags.
+1. Inspect the current `main` head, open pull requests/issues and relevant files before starting.
+2. Create a descriptive branch from the current `main`, for example `fix/...`, `feature/...` or `docs/...`.
+3. Keep each branch focused on one coherent change.
+4. Run syntax checks and the relevant regression tests. Record any tests not run and why.
+5. Commit changes with descriptive messages. Do not amend shared commits or rewrite/delete release tags.
+6. Open a pull request targeting `main`, summarising scope, implementation, tests and limitations.
+7. Keep the pull request open for review. Do not merge unless the user explicitly approves.
+8. Update `CHANGELOG.md` for application changes. Keep `README.md`, `PROJECT_CONTEXT.md` and supporting docs aligned with the actual implementation.
+9. Keep uncertain or experimental work separate until accepted.
 
-## Useful commands
+## Useful local commands
 
 ```sh
 git status --short --branch
 git log --oneline --decorate --graph --all
-git switch -c experiment/short-description
-git add -A && git commit -m "Describe the change"
-git switch main
-git merge --no-ff experiment/short-description
-git tag -a v0.14.15 -m "Release v0.14.15"
+git switch -c docs/short-description
+git add -A
+git commit -m "Describe the change"
+git push -u origin docs/short-description
 ```
 
-## Rollback
+Run tests from the repository root. Consult `PROJECT_CONTEXT.md` for the current test inventory and commands.
 
-To inspect an earlier release without changing the current branch, use `git switch --detach v0.14.12`. To restore the current working tree to a tagged release, create a new rollback branch from that tag rather than deleting or rewriting history. For example:
+## Pull-request review
 
-```sh
-git switch -c rollback/from-v0.14.12 v0.14.12
-```
+A PR should make clear:
+- What changed and why.
+- Which files and user-visible behaviours are affected.
+- Exact tests run, with outcomes.
+- Tests not run, including any required browser/device checks.
+- Any data provenance or electrical-data implications.
 
-A rollback branch is intentionally separate from `main`; later recovery can merge or cherry-pick fixes without losing subsequent history.
+Review the diff and PR checks before merging. A ZIP download of a PR branch is a snapshot for testing; it is not a merge into `main`.
 
-## Backup note
+## Rollback and releases
 
-The repository is local and has no remote configured. A Git bundle can be created with `git bundle create <file> --all` and restored with `git clone <file> <directory>`. Keep a copy of the bundle outside the working directory.
-
-
-## Publishing the reconstructed history to GitHub
-
-The full repository can be transferred using a Git bundle. Do not initialise a second history by uploading a ZIP as a file. Clone the bundle, add the empty GitHub repository as `origin`, then push all refs:
-
-```sh
-git clone Amiga_PCB_Prowler_OTG_Reconstructed_History.bundle Amiga-PCB-Prowler-OTG
-cd Amiga-PCB-Prowler-OTG
-git remote set-url origin https://github.com/MrClump/Amiga-PCB-Prowler-OTG.git
-git push --all origin
-git push --tags origin
-```
-
-The target GitHub repository must be empty for this first push. Authenticate using the user's normal Git credential manager or GitHub CLI; never place passwords or personal access tokens in the repository or scripts. After pushing, confirm that `main`, both experiment branches, the archive branches and all tags are visible on GitHub.
+- Use existing release tags to inspect known snapshots.
+- Do not move or delete tags.
+- For rollback, create a new branch from the desired tag and submit a reviewed PR; do not reset or force-push `main`.
+- Create a new numbered release only when the user explicitly accepts the release and its scope.

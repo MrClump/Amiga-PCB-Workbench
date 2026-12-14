@@ -1,6 +1,6 @@
 # Amiga PCB Prowler OTG — Changelog
 
-## Unreleased — A1200 P1 expansion connector hover
+## Unreleased — A1200 P1 trapdoor expansion connector hover
 - Restore real-time hover highlighting for the A1200 P1 edge fingers, which the source SVG represents as copper paths rather than FULL_SET pad records. Ordinary copper-track hover remains disabled.
 - Record and verify the P1 finger geometry in the board adapter and reproducible package builder.
 
@@ -116,7 +116,7 @@ This is the consolidated release history. Supporting test evidence is retained u
 
 The original ZIP-based development history from v0.2 onward has been reconstructed as Git commits and tags. See [the detailed version history](docs/history/VERSION_HISTORY.md) and [reconstruction notes](docs/history/RECONSTRUCTION_NOTES.md). This documentation entry does not represent a new application version.
 
-## Unreleased — A1200 expansion-connector hover responsiveness
+## Unreleased — A1200 PCMCIA connector hover responsiveness
 - Show the hovered pad immediately and progressively apply large connected-net highlights in cancellable animation-frame batches.
 - Avoid opposite-side ancestry checks when ghosting is disabled and cache side ownership for repeated highlight updates.
-- Add regression coverage for the A1200 CN15 expansion connector, including its high-fanout GROUND net.
+- Add regression coverage for the A1200 CN15 PCMCIA connector, including its high-fanout GROUND net.

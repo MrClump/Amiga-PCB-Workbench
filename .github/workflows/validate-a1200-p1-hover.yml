@@ -11,6 +11,7 @@ on:
       - scripts/build_a1200_rev1d1.py
       - docs/testing/a1200_p1_expansion_hover_test.js
       - docs/testing/a1200_p1_expansion_hover_browser_test.js
+      - docs/testing/a1200_large_net_hover_test.js
       - .github/workflows/validate-a1200-p1-hover.yml
 
 permissions:
@@ -45,6 +46,9 @@ jobs:
 
       - name: Run real-browser hover regression in Chromium and Firefox
         run: node docs/testing/a1200_p1_expansion_hover_browser_test.js .
+
+      - name: Run A1200 PCMCIA large-net hover regression
+        run: node docs/testing/a1200_large_net_hover_test.js . 2000
 
       - name: Run shared rendering regression harness
         run: node docs/testing/rendering_performance_regression_harness.js . 2000

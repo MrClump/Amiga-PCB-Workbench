@@ -13,7 +13,7 @@ The shared Explorer engine is `js/app.js`. It consumes the canonical `window.PCB
 5. `qa.js` — source-data diagnostics
 6. `adapter.js` — publishes `window.PCB_BOARD`
 
-This is deliberately compatible with local `file://` use. It uses sequential classic-script loading, not `fetch`, ES modules or a runtime network request. A second board is added under `data/<board-id>/` using the same filenames; the registry and adapter are the only board-specific additions required. The toolbar selector changes the remembered board and reloads the application. This reload-based switch is a deliberate first implementation; the selector / loader boundary should permit a later dynamic switch without redesigning the board package.
+This is deliberately compatible with local `file://` use. It uses sequential classic-script loading, not `fetch`, ES modules or a runtime network request. A further board requires a complete `data/<board-id>/` package with the six standard scripts, a registry entry, and its board-specific adapter. Provenance, QA reporting and appropriate tests must also be supplied; adding a registry entry alone does not make a board supported. The toolbar selector changes the remembered board and reloads the application. This reload-based switch is a deliberate first implementation; the selector / loader boundary should permit a later dynamic switch without redesigning the board package.
 
 ## Adapter contract
 
@@ -80,3 +80,10 @@ If IndexedDB is unavailable, the service falls back to localStorage, then sessio
 The A1200 adapter maps the upstream SQL tables into the common contract. In particular, the upstream README defines `LINE1` as the shared GROUND connection, including ground points whose per-pad labels say VIDEO or audio. This rule is board-specific; it does not change A600's LINE1 / LINE129 ground mapping.
 
 The generated A1200 QA data records missing source LINE rows, copper-free nets, pad-array omissions, orphan pad-array IDs and click targets missing from the SVG. The adapter preserves endpoint rows even when no LINE record exists by adding empty trace placeholders. It reports missing copper as a source-data limitation and never invents geometry. The board-specific report is `data-quality-a1200-rev1d1.html`.
+
+
+## A1200 connector-specific hover behaviour
+
+The A1200 Rev 1D.1 adapter declares a narrowly scoped `hoverablePadGeometry` signature for the P1 150-pin trapdoor expansion connector. P1 contacts are not ordinary FULL_SET/COMPONENT pad records in the pinned source database; matching edge-finger copper paths are associated with their source trace IDs. The shared engine allows hover preview only when a path matches this manifest signature. Ordinary copper-track hover remains disabled.
+
+CN15 is a separate connector: the A1200 PCMCIA connector. The large-net hover regression test exercises CN15, including its high-fanout GROUND net. Do not describe CN15 as the trapdoor expansion connector. See `docs/provenance/A1200_REV1D1_SOURCE.md` and `PROJECT_CONTEXT.md`.

@@ -29,7 +29,7 @@ The project-related stores include indexes for project, board, trace and timesta
 - Viewport state is saved separately under each board ID.
 - Switching boards saves the current view and the selected board, then reloads the app. Reloading naturally clears search results, hover state and trace selections.
 - The current UI uses IndexedDB where available.
-- Where IndexedDB cannot be opened, the service falls back to localStorage for small preferences and board views only. If localStorage is also unavailable, it falls back to in-memory settings for the current page session.
+- Where IndexedDB cannot be opened, the service falls back to localStorage, then sessionStorage, then in-memory settings. These reduced modes support only small preferences and board views; structured project data requires IndexedDB.
 - Project records, verification history and attachments are not silently written to the reduced fallback. Those features must check `PCBStorage.describe().projectStorageAvailable` and explain the limitation to the user.
 
 ## Future safeguards
