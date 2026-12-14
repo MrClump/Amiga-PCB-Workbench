@@ -1,17 +1,18 @@
 {
   "project": "Amiga PCB Explorer",
-  "version": "0.14.3",
-  "baseline": "v0.14.2 Opposite-Side Highlighting",
+  "version": "0.14.4",
+  "baseline": "v0.14.3 Opposite-Side Default On",
   "renderer": "SVG",
   "architecture": "Board-independent classic HTML/CSS/JavaScript engine with normalized PCB_BOARD adapter; local-file/offline compatible.",
   "changes": [
-    "Opposite-side highlighting enabled by default",
-    "Checkbox moved immediately to the right of PCB colour selector"
+    "High-contrast cyan/white opposite-side rendering for GND selection and temporary GND pad preview",
+    "Non-GND opposite-side rendering retains existing 45% translucent appearance",
+    "Existing Show opposite side checkbox controls both treatments"
   ],
   "browser_interaction_tests": {
-    "passed": 14,
+    "passed": 12,
     "failed": 0,
-    "method": "Headless Chromium DOM harness with inline local HTML/CSS/JavaScript/data"
+    "method": "Headless Chromium DOM harness with inline local HTML/CSS/JavaScript/data; exercised GND lock, GND hover preview, non-GND comparison, checkbox, side switch and cleanup"
   },
   "core_board_data_unchanged": true,
   "files": [
@@ -94,6 +95,21 @@
       "path": "CHANGELOG_v0.14.3.txt",
       "bytes": 326,
       "sha256": "f69277aac0ad72dd3db2fb3216c574f92a55bcdba96e2ae3c65bf5e9ee5d0b50"
+    },
+    {
+      "path": "CHANGELOG_v0.14.4.txt",
+      "bytes": 530,
+      "sha256": "963ad5841eb2433c4071cb5c9f42d8e715f2e0d15f3ddb114df040d947dc229d"
+    },
+    {
+      "path": "GROUND_OPPOSITE_CONTRAST_TEST_REPORT_v0.14.4.txt",
+      "bytes": 844,
+      "sha256": "ba463efbbb0b5564d7eefb9e90b5f16712280976122f7c2103bf1a5e9978ece5"
+    },
+    {
+      "path": "GROUND_OPPOSITE_CONTRAST_TEST_RESULTS_v0.14.4.json",
+      "bytes": 1519,
+      "sha256": "09ace389c286330fe6d40e3d26f1c45ff50d8b265a1f283b088f7ccd93400fea"
     },
     {
       "path": "OPPOSITE_SIDE_DEFAULT_TEST_REPORT_v0.14.3.txt",
@@ -196,6 +212,11 @@
       "sha256": "2eee8ec661f43ece495a5b35713ba6a1da60b4659180d89e188f0c30b3053f84"
     },
     {
+      "path": "README_v0.14.4.txt",
+      "bytes": 507,
+      "sha256": "56eb21fc887c2e68526478aa8bec104db4077ee95cf8759e633d9e874435e591"
+    },
+    {
       "path": "REGRESSION_REPORT_v0.14.0.json",
       "bytes": 1526,
       "sha256": "49cb172a783745d7850351b24d6f3c19985efb9409c881bb314a050d18df3bb9"
@@ -247,13 +268,13 @@
     },
     {
       "path": "css/explorer.css",
-      "bytes": 12809,
-      "sha256": "426f89e6003977ca33a9621fab9aeef6577952c2ede615314e6d3b97666fb838"
+      "bytes": 13650,
+      "sha256": "274ec72e0ccca7af0abd4dac78223f5f4edd0920cd925cb00b483adefc7c99f0"
     },
     {
       "path": "data/a600-rev2a/adapter.js",
       "bytes": 4410,
-      "sha256": "88a7c872e04d7f6624c3280ce7dba42e9e58fae752b4cd590b9420f0af33fc52"
+      "sha256": "bfe518e177d5991fb7ffc31a2efdcba93c6ea9610237bcf5bd1049a1a5429eee"
     },
     {
       "path": "data/a600-rev2a/board.js",
@@ -292,8 +313,8 @@
     },
     {
       "path": "js/app.js",
-      "bytes": 20309,
-      "sha256": "efdb060647b792110526c787524afeed551b01311ed11e381fa07f04d2a3c6de"
+      "bytes": 20812,
+      "sha256": "f1c88b3f06dbbd78bb50d44560619ac8a12bd49f33fe88aee733564198d54e51"
     },
     {
       "path": "js/data-quality.js",

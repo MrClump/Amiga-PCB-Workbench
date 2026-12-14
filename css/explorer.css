@@ -136,3 +136,11 @@ body.toolbar-collapsed .toolbar{display:none!important}
 .toolbar-check{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--muted);font-size:12px;cursor:pointer;margin:0 2px}
 .toolbar-check input[type="checkbox"]{appearance:auto;width:14px;height:14px;margin:0;padding:0;accent-color:var(--accent);cursor:pointer}
 #pcbSvg .opposite-side-ghost{visibility:visible!important;opacity:.45!important;pointer-events:none!important}
+
+/* v0.14.4: when GND is highlighted, make reverse-side geometry cut through
+   the large ground-plane highlight instead of using the usual subdued ghost. */
+#pcbSvg .opposite-side-ground-ghost{opacity:.96!important;filter:drop-shadow(0 0 2px #ffffff)!important}
+#pcbSvg path.draw.opposite-side-ground-ghost{stroke:#00f5ff!important;stroke-width:5!important;stroke-opacity:1!important}
+#pcbSvg circle.draw.opposite-side-ground-ghost,#pcbSvg rect.draw.opposite-side-ground-ghost{fill:#00f5ff!important;stroke:#ffffff!important;stroke-width:3!important}
+#pcbSvg .pads.opposite-side-ground-ghost{fill:#00f5ff!important;stroke:#ffffff!important;stroke-width:3!important}
+#pcbSvg .pads_click.opposite-side-ground-ghost{fill:#00f5ff!important;fill-opacity:.9!important;stroke:#ffffff!important;stroke-opacity:1!important;stroke-width:5!important}

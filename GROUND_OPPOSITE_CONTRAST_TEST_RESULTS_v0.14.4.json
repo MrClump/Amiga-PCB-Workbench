@@ -1,0 +1,71 @@
+{
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "app initializes",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "top-side GND pad exists",
+      "passed": true,
+      "detail": "click_TOP_3289"
+    },
+    {
+      "name": "GND selection creates high-contrast opposite-side geometry",
+      "passed": true,
+      "detail": 6562
+    },
+    {
+      "name": "high-contrast ghost is near full opacity",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "high-contrast ghost uses cyan stroke/fill",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "high-contrast geometry remains non-interactive",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "checkbox disables both ghost treatments",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "non-GND cross-side test pad exists",
+      "passed": true,
+      "detail": "click_TOP_3295"
+    },
+    {
+      "name": "non-GND opposite-side geometry keeps normal ghost treatment",
+      "passed": true,
+      "detail": {
+        "normal": 75,
+        "high": 0
+      }
+    },
+    {
+      "name": "clearing selection removes high-contrast classes",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "temporary GND pad preview uses high-contrast ghosting",
+      "passed": true,
+      "detail": 6562
+    },
+    {
+      "name": "no uncaught JS errors",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "page_errors": []
+}

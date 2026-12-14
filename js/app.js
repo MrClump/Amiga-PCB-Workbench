@@ -72,22 +72,27 @@ function getElementSide(el){
 }
 function refreshOppositeGhosts(){
  const enabled=!!$('showOppositeSide')?.checked;
- for(const el of [...selectedElements,...hoverElements]){
-  const owner=getElementSide(el);
-  el.classList.toggle('opposite-side-ghost',enabled&&!!owner&&owner!==side);
+ for(const [elements,isGround] of [[selectedElements,!!selectedLine&&BOARD.isGroundLine(selectedLine)],[hoverElements,!!hoverLine&&BOARD.isGroundLine(hoverLine)]]){
+  for(const el of elements){
+   const owner=getElementSide(el),ghost=enabled&&!!owner&&owner!==side;
+   el.classList.toggle('opposite-side-ghost',ghost);
+   el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
+  }
  }
 }
-function updateOppositeGhost(el){
- const owner=getElementSide(el);
- el.classList.toggle('opposite-side-ghost',!!$('showOppositeSide')?.checked&&!!owner&&owner!==side);
+function updateOppositeGhost(el,mode='lock'){
+ const owner=getElementSide(el),ghost=!!$('showOppositeSide')?.checked&&!!owner&&owner!==side;
+ const isGround=mode==='hover'?!!hoverLine&&BOARD.isGroundLine(hoverLine):!!selectedLine&&BOARD.isGroundLine(selectedLine);
+ el.classList.toggle('opposite-side-ghost',ghost);
+ el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
 }
 function setSide(next){side=next;const config=BOARD.manifest.sides[next];if(!config) return;for(const [id,on] of Object.entries(config.groups)){const e=svg.querySelector('#'+id);if(e)e.setAttribute('visibility',on?'visible':'hidden');}
  for(const key of Object.keys(BOARD.manifest.sides)){const button=BOARD.manifest.sides[key].button;$(button)?.classList.toggle('active',key===next);}
  refreshOppositeGhosts();
 }
-function clearHover(){for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
-function clearTrace(){clearHover();for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;}
-function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el)}}
+function clearHover(){for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
+function clearTrace(){clearHover();for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;}
+function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el,mode)}}
 function getPinParts(pinInfo){const m=String(pinInfo||'').match(/^\s*(.*?)\s*\((.*?)\)\s*$/);return m?{number:m[1].trim(),function:m[2].trim()}:{number:String(pinInfo||'').trim(),function:''}}
 function signalName(r){return BOARD.signalName(r)}
 function traceLine(lineId,clickedDot=null,center=false,mode='lock'){
