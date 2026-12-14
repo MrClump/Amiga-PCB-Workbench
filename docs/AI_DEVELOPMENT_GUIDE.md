@@ -19,7 +19,7 @@ The user has specifically excluded Amiga 600 Rev 1.5 from this project. Do not m
 2. `CHANGELOG.md` — current release changes.
 3. `docs/history/VERSION_HISTORY.md` — detailed timeline of the ZIP snapshots.
 4. `docs/history/RECONSTRUCTION_NOTES.md` — explains how Git history was reconstructed and its limitations.
-5. `docs/architecture/ARCHITECTURE.md` — board-data adapter design and remaining coupling.
+5. `docs/architecture/ARCHITECTURE.md` — board-package contract, loader and engine/data boundary.
 6. `docs/development/GIT_WORKFLOW.md` — branch, commit, test and rollback rules.
 7. The relevant reports under `docs/testing/` before changing an area that has historical regression coverage.
 
@@ -34,20 +34,16 @@ The user has specifically excluded Amiga 600 Rev 1.5 from this project. Do not m
 - `data/a600-rev2a/traces.js` maps trace/net records to SVG geometry.
 - `data/a600-rev2a/components.js` contains component index records.
 - `data/a600-rev2a/qa.js` holds board-specific diagnostic data.
-- `index.html` loads the selected board package through classic scripts.
+- `js/board-loader.js` loads the selected board package from the `data-pcb-board` value on the `index.html` body. The package uses the standard six classic-script filenames documented in `docs/architecture/ARCHITECTURE.md`.
+- `index.html` is a reusable shell; choosing another board means changing its board ID, not editing a list of A600 script paths.
 
-The adapter/manifest boundary is the intended extension point for future boards. Board-specific source fields, net aliases, signal naming and QA interpretation belong in an adapter, not in generic engine conditionals.
+The adapter/manifest boundary is the extension point for future boards. Board-specific source fields, net aliases, signal naming, side names, SVG IDs, selectable geometry-field names and QA interpretation belong in the package/adapter, not in generic engine conditionals. The shared stylesheet relies on renderer semantic classes; the engine adds shared classes to board-specific SVG outline and side groups at load time.
 
-### Important remaining board-agnostic gaps
+### Remaining board-package work
 
-The v0.14.0 refactor created a good data contract, but the current UI is not completely free of board assumptions. Source review of v0.14.14 found:
+The main Explorer engine's previously identified A600 couplings have been removed for issue #1: side names and button labels are manifest-driven, blank-board clearing uses manifest SVG metadata, SVG styling uses shared engine classes, and board data loading is handled by the generic loader.
 
-- toolbar handlers still bind literal `front` and `back` element IDs and call `setSide('TOP')` / `setSide('BOT')`;
-- blank-board clearing still recognises literal SVG IDs `pcbSvg` and `pcb_board` (plus an empty ID), rather than relying only on the manifest runtime ID;
-- the separate `data-quality.html` / `js/data-quality.js` report remains A600-specific;
-- the board selection/loading mechanism is fixed in `index.html`, not yet a registry-driven board selector.
-
-The engine already reads several manifest values (side groups, default side, SVG runtime ID, layer-to-side mapping, geometry fields and pad prefix), but the hard-coded UI and QA assumptions must be considered when assessing a new board. Do not claim that adding another board is currently a pure data-only operation.
+The A600 data-quality report remains A600-specific by design and is an optional board resource configured through `manifest.dataQualityPage`. A future board needs its own report page or can omit the report link. The current application shell exposes two side-button slots, matching the double-sided Amiga PCB use case.
 
 ## Current rendering behaviour
 
@@ -65,7 +61,7 @@ The engine already reads several manifest values (side groups, default side, SVG
 - LINE1 and LINE129 are treated as the same GROUND net by the A600 adapter.
 - The source has a documented shared geometry assignment involving GROUND and `/REGEN`; it is intentionally reported as a data warning rather than automatically reassigned.
 - Historical diagnostics identify one-sided via records and single-pad/no-track cases. Those warnings describe source data, not proof of a physical board fault.
-- The separate data-quality report is still A600-specific.
+- The separate data-quality report is A600-specific and is configured as an optional board resource.
 - Consult `docs/provenance/SOURCE_DATA_PROVENANCE.md` and the QA report before interpreting source records.
 
 ## Development rules
@@ -87,7 +83,9 @@ Run from the repository root:
 
 ```sh
 node --check js/app.js
+node --check js/board-loader.js
 node docs/testing/rendering_performance_regression_harness.js . 2000
+node docs/testing/board_loader_smoke_test.js
 python docs/testing/verify_svg_data_ids.py
 ```
 
@@ -95,9 +93,8 @@ These checks cover JavaScript syntax, the application interaction/update harness
 
 ## Repository branch map
 
-- `main`: reconstructed chronological development line, ending at v0.14.14.
+- `main`: reconstructed chronological development line; the current adopted application content is v0.14.14.
 - `experiment/rendering-v0.14.13`: the rendering test branch based on v0.14.12; merged into main for v0.14.14.
-- `experiment/webgl-poc`: abandoned WebGL proof-of-concept line based on v0.14.0; retained for reference only.
 - `archive/original-git-main`: original short Git history from the v0.14.12 baseline through the v0.14.14 merge/release, before historical reconstruction.
 - `archive/original-rendering-v0.14.13`: original experimental rendering commit from that short history.
 
