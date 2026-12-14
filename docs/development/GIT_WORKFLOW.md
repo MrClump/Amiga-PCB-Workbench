@@ -51,7 +51,7 @@ The full repository can be transferred using a Git bundle. Do not initialise a s
 ```sh
 git clone Amiga_PCB_Prowler_OTG_Reconstructed_History.bundle Amiga-PCB-Prowler-OTG
 cd Amiga-PCB-Prowler-OTG
-git remote add origin https://github.com/MrClump/Amiga-PCB-Prowler-OTG.git
+git remote set-url origin https://github.com/MrClump/Amiga-PCB-Prowler-OTG.git
 git push --all origin
 git push --tags origin
 ```
