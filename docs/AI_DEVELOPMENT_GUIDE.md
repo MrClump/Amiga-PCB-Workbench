@@ -18,6 +18,14 @@ Use this guide for working rules. [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) is
 - **Tests/CI:** inspect the specific test and workflow being changed. Read historical reports only when investigating the behaviour they cover.
 - **Git/release operations:** read `GIT_WORKFLOW.md` and inspect live branch, PR, tag and check state.
 
+## Test context and reporting
+
+- Do not load an entire test file by default. First inspect its headings, relevant functions or a narrow line range; expand to the full file only when the task requires its overall structure or dependencies.
+- Keep successful test output concise: report the command, pass/fail result and useful summary counts. Do not reproduce routine logs or every successful assertion.
+- Preserve detailed diagnostics for failures. When a test fails, inspect and report the relevant error, assertion, stack trace and diagnostic context rather than suppressing it.
+- Treat historical test reports and archived results as reference material, not routine development context. Open them only when investigating the specific behaviour, regression or historical decision they document.
+- Do not reduce test coverage, iteration counts or regression checks merely to save context or shorten output. Run the relevant tests and distinguish simulated-DOM, real-browser and manual device results.
+
 ## Development rules
 
 - Create a named branch from the latest `main`. Never commit directly to `main`.
