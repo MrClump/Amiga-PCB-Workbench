@@ -324,7 +324,7 @@ function init(){
  const searchInput=$('search');
  searchInput.addEventListener('input',e=>showSearchResults(e.target.value));
  searchInput.addEventListener('focus',openSearchResults);
- searchInput.addEventListener('keydown',e=>{if(e.key==='Escape')closeSearchResults();});
+ searchInput.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeSearchResults();}});
  document.addEventListener('pointerdown',ev=>{
   const target=ev.target;
   if(target instanceof Element&&(target.closest('#search')||target.closest('#searchResults')))return;
