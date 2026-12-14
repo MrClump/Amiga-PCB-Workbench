@@ -1,30 +1,29 @@
-Amiga 600 Rev 2A Offline Explorer — v0.6
+Amiga 600 Rev 2A Offline PCB Explorer — v0.7
 
 START
 1. Extract this ZIP to a folder.
 2. Double-click Amiga600_Rev2A_Offline_Explorer.html.
-3. All PCB artwork, geometric connectivity data and the starter reference index are embedded.
+3. The SVG artwork and pin/net database load automatically. No network, server, database engine or installation is required.
 
-NEW IN v0.6
-- The surrounding board-view canvas remains black for every palette choice.
-- Current, Black, White and PCB green palette choices retained for the PCB artwork layers. The viewing canvas remains black in every choice.
-- Searchable starter reference index for the main custom ICs and common system signals.
-- Schematic pin-reference tables transcribed for U1 MC68000, U2 8375 Agnus HR, U5 Gayle and U7/U8 8520 CIA (selected explicit pin/signal pairs only; ambiguous pairings are deliberately left out).
-- Signal descriptions for common processor, chipset, memory, video, keyboard, floppy and I/O signals.
+WHAT CHANGED IN v0.7
+- Replaced inferred geometric connectivity with the supplied Rev 2A database's exact pad-to-line mappings.
+- Clicking a pad identifies its component, package/value, pin number and pin-function label.
+- Displays the PCB net identifier separately from the IC pin function.
+- Highlights every associated top/bottom trace segment, pad flash, solder-mask marker and pad hit target using the source LINE record.
+- Lists all connected component pads with layer, reference, part/value and pin designation; vias are counted separately.
+- Searching supports component references, part values, PCB net labels and pin functions (for example U12, N$18543 or CHROMA_IN).
+- PCB colour selector remains available; the area surrounding the board stays black and silkscreen switches between light/dark for contrast.
 
-IMPORTANT DATA LIMITS
-The colour choices recolour the visible Gerber artwork layers; they do not fill the whole board substrate. The supplied layer bundle has no board-outline or complete solder-mask substrate boundary, so I have not drawn an invented board silhouette.
+VERIFIED EXAMPLE
+Clicking U12 pin 17 selects pin function CHROMA_IN, PCB net N$18543, LINE574. It highlights the actual source geometry and lists C222, Capacitor 100nF, pin 2 (POS), plus two via entries. The embedded source has 5,844/5,844 pad IDs and 28,888/28,888 trace geometry IDs resolving against the SVG.
 
-The component list and pin tables are not yet linked to the physical pad coordinates or geometric network IDs. A search result such as U2 / pin 37 / 7MHz is a schematic cross-reference, not a clickable board pad identification. Physical component locations and pad numbering need to be attached to the Gerber geometry in a later step.
+SOURCE DATA
+The HTML embeds the database content from the supplied A600_REV2A.7z archive. Its database tables include DATA_SVG (the original vector board artwork), FULL_SET (pad, part, pin, signal and line lookup), LINE (the SVG objects making up each copper net), and COMPONENT (part reference/value/fingerprint).
 
-The pinout source available here is the A600 Rev 2 schematic, Rev 1.37, whose drawing title block identifies an A600 Rev 2D PCB. The Rev 2A board is described by the board-reference site as a pre-production board with Gayle -02. These are close revision-family references, but they must not be silently treated as identical pin-for-pin. The Rev 2A board-reference source states 598 parts, 33 chips, 275 named signals and 2,578 pins, but its layout is beta and may contain errors.
+SIGNAL-NAME DISTINCTION
+Pin function labels such as CHROMA_IN are stored in FULL_SET._PININFO (for example “17 (CHROMA_IN)”). The PCB net label is stored separately in SIGNAL_LINE/_SIGNAL (for example N$18543). The app displays both because they are not interchangeable. The source archive does not explain the provenance of every pin-function label; it does contain the labels themselves.
 
-The Gerber-derived geometric tracing from v0.5 is retained. It still reports geometric network IDs, not electrically named nets. Internal GND/VCC planes remain visual-only in tracing. Verify continuity with a meter before repair.
+LIMITATION
+The archive's own project README warns that the A600 Rev 2A layout is beta and may contain errors. The application reports the source database exactly; it does not independently verify every net against physical continuity. Verify critical repair decisions with a meter.
 
-GPU / RENDERING
-The app uses SVG in the browser DOM. It does not use WebGL or WebGPU. The browser may hardware-accelerate some SVG painting/compositing depending on browser and graphics-driver settings, but JavaScript connectivity logic executes on the CPU.
-
-SOURCE REFERENCES
-- Gerber source: https://github.com/aliastra/Amiga-600-Rev-2A
-- Rev 2A board/component reference: https://retrodreams.eu/en/tips/boards/a600-rev2a
-- A600 Rev 2 schematic: https://www.amigawiki.org/dnl/schematics/A600_R2.pdf
+This is a private offline project build. The supplied archive is not included in the ZIP because its data is embedded in the HTML.
