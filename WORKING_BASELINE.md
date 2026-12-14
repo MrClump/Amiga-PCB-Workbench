@@ -1,10 +1,10 @@
-# Amiga PCB Prowler OTG — Working Project Baseline
+# Amiga PCB Prowler OTG — Experimental branch baseline
 
-- Working project directory: `/mnt/data/Amiga_PCB_Prowler_OTG_Working`
-- Baseline release: **v0.14.11**
-- Baseline source: `Amiga_PCB_Prowler_OTG_v0.14.11_Connected_Pad_List_Fix.zip`
-- Board dataset currently included: Amiga 600 Rev 2A.
+- Branch: **v0.14.13 Rendering Performance Test**.
+- Baseline release: **v0.14.12 Connected-pad navigation after zoom**.
+- Baseline archive: `Amiga_PCB_Prowler_OTG_v0.14.12_Connected_Pad_After_Zoom_Fix.zip`.
+- Board dataset: Amiga 600 Rev 2A.
 
-This directory is the authoritative working copy for subsequent changes in this development session. Make changes here; do not reopen an older release ZIP for each incremental task. Build a release ZIP from this directory only when a release is ready. Keep `README.md` and `CHANGELOG.md` consolidated, and retain supporting reports under `docs/`.
+This directory is an isolated experiment. The v0.14.12 source archive and the full source snapshot used to establish this branch matched byte-for-byte across all 34 packaged files. The only application-source changes in this branch are the viewport update scheduler, motion-only visual simplification, and the experimental version label.
 
-The source ZIP is retained separately under `/mnt/data/files/` as the immutable v0.14.11 baseline.
+Do not copy this branch back into the main development project unless the user explicitly approves adopting the changes after device testing.
