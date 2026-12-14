@@ -58,6 +58,18 @@ jobs:
             node --check "$file"
           done
 
+      - name: Run A1200 board-package smoke test
+        run: node docs/testing/a1200_rev1d1_package_smoke_test.js .
+
+      - name: Run shared board-loader smoke test
+        run: node docs/testing/board_loader_smoke_test.js
+
+      - name: Run existing rendering regression harness
+        run: node docs/testing/rendering_performance_regression_harness.js . 2000
+
+      - name: Verify existing A600 SVG references
+        run: python docs/testing/verify_svg_data_ids.py .
+
       - name: Commit generated offline data package
         run: |
           git config user.name "github-actions[bot]"
