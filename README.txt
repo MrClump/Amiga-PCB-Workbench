@@ -30,3 +30,5 @@ OPPOSITE-SIDE HIGHLIGHTING
 - Enabled by default. Highlighted trace sections and pads on the other PCB side appear at 45% opacity.
 - The “Show opposite side” checkbox is immediately to the right of the PCB colour dropdown and can be switched off at any time.
 - Ghosted geometry cannot intercept mouse clicks.
+
+Current release note (v0.14.5): GND reverse-side routing remains cyan/white at 18% opacity so it does not obscure the visible PCB side. The project is now named Amiga PCB Prowler OTG.

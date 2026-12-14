@@ -1,4 +1,4 @@
-Amiga PCB Explorer v0.14.3 — Opposite-side highlighting default and toolbar placement
+Amiga PCB Prowler OTG v0.14.3 — Opposite-side highlighting default and toolbar placement
 
 Changes from v0.14.2:
 - Opposite-side highlighting is now enabled by default when the application starts.

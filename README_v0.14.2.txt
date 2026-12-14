@@ -1,4 +1,4 @@
-Amiga PCB Explorer v0.14.2 – Opposite-side highlighted geometry
+Amiga PCB Prowler OTG v0.14.2 – Opposite-side highlighted geometry
 
 Based on v0.14.1 SVG Viewport Fix. The normal SVG renderer remains the development baseline.
 

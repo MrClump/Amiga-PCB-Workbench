@@ -1,4 +1,4 @@
-Amiga PCB Explorer v0.14.1 — SVG viewport regression report
+Amiga PCB Prowler OTG v0.14.1 — SVG viewport regression report
 
 Root cause
 The v0.14.0 board adapter declared its SVG viewBox as {x, y, width, height}, which is the SVG-style manifest shape. The generic engine copied that object directly into an internal state object but subsequently used vb.w and vb.h. Those fields were undefined. The initial SVG attribute was still set using width/height, so the board initially appeared, but button zoom, wheel zoom, Fit Board state restoration and drag-pan were operating on invalid dimensions.

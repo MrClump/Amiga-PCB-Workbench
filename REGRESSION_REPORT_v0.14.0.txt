@@ -1,4 +1,4 @@
-Regression report — Amiga PCB Explorer v0.14.0
+Regression report — Amiga PCB Prowler OTG v0.14.0
 Baseline: v0.13.11 (user-confirmed working build)
 
 Regression cases: 1000

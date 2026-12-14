@@ -1,4 +1,4 @@
-Amiga PCB Explorer v0.14.2 – Opposite-side highlighting regression report
+Amiga PCB Prowler OTG v0.14.2 – Opposite-side highlighting regression report
 
 Baseline: v0.14.1 SVG Viewport Fix
 Renderer: original SVG renderer (no WebGL code)

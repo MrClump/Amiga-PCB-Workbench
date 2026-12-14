@@ -1,4 +1,4 @@
-Amiga PCB Explorer v0.14.4 — high-contrast opposite-side GND highlighting
+Amiga PCB Prowler OTG v0.14.4 — high-contrast opposite-side GND highlighting
 
 - When a locked GND connection is highlighted, opposite-side traces, pads and vias switch from the usual 45% ghost to a vivid cyan/white treatment.
 - The same treatment applies to a temporary GND pad-hover preview.

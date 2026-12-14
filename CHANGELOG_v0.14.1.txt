@@ -1,4 +1,4 @@
-Amiga PCB Explorer v0.14.1 — SVG viewport correction
+Amiga PCB Prowler OTG v0.14.1 — SVG viewport correction
 
 Fixed a board-manifest/viewer coordinate-size mismatch introduced during the v0.14.0 board-agnostic refactor.
 The board manifest stores SVG viewBox dimensions as width/height, while the generic engine expected w/h.

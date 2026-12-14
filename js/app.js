@@ -1,4 +1,4 @@
-// Generic Amiga PCB Explorer engine. Board-specific conventions belong in the selected board adapter.
+// Generic Amiga PCB Prowler OTG engine. Board-specific conventions belong in the selected board adapter.
 const BOARD=window.PCB_BOARD;
 if(!BOARD)throw new Error('No board adapter loaded.');
 const FIELD_ORDER=BOARD.manifest.geometryFields;
