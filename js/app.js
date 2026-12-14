@@ -65,17 +65,28 @@ function persistPreference(key,value){
 }
 function schedulePreferenceSave(key,value){
  const previous=preferenceSaveTimers.get(key);
- if(previous!==undefined)clearTimeout(previous);
- preferenceSaveTimers.set(key,setTimeout(()=>{
+ if(previous)clearTimeout(previous.timer);
+ const timer=setTimeout(()=>{
   preferenceSaveTimers.delete(key);
   persistPreference(key,value);
- },250));
+ },250);
+ preferenceSaveTimers.set(key,{timer,value});
+}
+async function flushPreferenceSaves(){
+ const pending=[];
+ for(const [key,item] of preferenceSaveTimers){
+  clearTimeout(item.timer);
+  pending.push(window.PCBStorage.setPreference(key,item.value));
+ }
+ preferenceSaveTimers.clear();
+ await Promise.allSettled(pending);
 }
 async function switchBoard(nextBoardId){
  if(!window.PCB_BOARD_REGISTRY?.some(board=>board.id===nextBoardId))return;
  if(nextBoardId===BOARD.manifest.id)return;
  if(APP_SETTINGS.storage?.mode==='memory'){const url=new URL(window.location.href);url.searchParams.set('board',nextBoardId);window.location.href=url.toString();return;}
  const selector=$('boardSelect');if(selector)selector.disabled=true;
+ await flushPreferenceSaves();
  await persistBoardViewNow();
  try{await window.PCBStorage.setPreference('lastBoardId',nextBoardId);}
  catch(error){console.warn('Unable to save the last-used board.',error);}
