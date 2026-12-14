@@ -1,4 +1,0 @@
-v0.13.9 — Toolbar tab corner orientation
-
-- Reversed the toolbar collapse control corner treatment so its rounded corners are on the top edge, as requested.
-- No other styling, behaviour, search logic, PCB data, or connectivity logic changed.

@@ -1,5 +1,0 @@
-v0.14.3
-- Changed opposite-side highlighting to be enabled by default.
-- Moved the “Show opposite side” checkbox to immediately follow the PCB colour dropdown in the toolbar.
-- Retained user-controlled on/off behaviour and 45% opacity for opposite-side geometry.
-- No board data, connectivity or routing geometry changed.

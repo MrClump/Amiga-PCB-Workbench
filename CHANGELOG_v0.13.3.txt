@@ -1,9 +1,0 @@
-Amiga 600 Rev 2A Offline Explorer — v0.13.3
-
-Selection toggle refinement
-- Clicking any copper/flash object belonging to the currently highlighted net now clears the locked selection.
-- Clicking any pad already included in the highlighted net also clears the locked selection.
-- Clicking a different trace or pad still selects that other net.
-- Clicking blank board space still clears the selection.
-- Pad-triggered temporary net hover, combined search, collapsible information panel, and all v0.13.2 behaviour are retained.
-- The v0.12 stable release is not modified.

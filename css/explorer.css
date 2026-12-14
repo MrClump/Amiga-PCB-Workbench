@@ -144,3 +144,11 @@ body.toolbar-collapsed .toolbar{display:none!important}
 #pcbSvg circle.draw.opposite-side-ground-ghost,#pcbSvg rect.draw.opposite-side-ground-ghost{fill:#d7ad62!important;stroke:#4b3920!important;stroke-width:2!important}
 #pcbSvg .pads.opposite-side-ground-ghost{fill:#d7ad62!important;stroke:#4b3920!important;stroke-width:2!important}
 #pcbSvg .pads_click.opposite-side-ground-ghost{fill:#d7ad62!important;fill-opacity:.9!important;stroke:#4b3920!important;stroke-opacity:1!important;stroke-width:3!important}
+
+
+/* v0.14.9: gently pulse the original pad or track that initiated a locked net highlight. */
+@keyframes originTargetPulse{0%,100%{opacity:1;filter:drop-shadow(0 0 1px #fff)}50%{opacity:.58;filter:drop-shadow(0 0 5px #fff)}}
+#pcbSvg .origin-pulse{animation:originTargetPulse 1.45s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+#pcbSvg path.draw.origin-pulse{stroke-width:7!important}
+#pcbSvg .pads_click.origin-pulse{stroke-width:5!important;fill-opacity:.6!important}
+@media(prefers-reduced-motion:reduce){#pcbSvg .origin-pulse{animation:none;filter:drop-shadow(0 0 4px #fff)}}

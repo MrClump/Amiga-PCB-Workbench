@@ -1,7 +1,0 @@
-Amiga PCB Prowler OTG v0.14.5 — GND ghost opacity and project rename
-
-- Reduced opposite-side GND geometry opacity from 96% to 18% so the visible PCB side remains clear.
-- Retained cyan contrast and a much subtler white edge to keep reverse-side routing identifiable.
-- Non-GND opposite-side ghosting remains at its existing 45% opacity.
-- Renamed the application to Amiga PCB Prowler OTG throughout the UI and current project documentation.
-- No board artwork, routing or connectivity records were changed.

@@ -1,7 +1,0 @@
-v0.14.0
-- Introduced the PCB_BOARD adapter contract between the generic Explorer engine and board datasets.
-- Moved A600 Rev 2A source-schema interpretation, ground-line aliasing, and trace QA warning classification into its board adapter.
-- Moved board viewBox, side-layer group IDs, geometry field names, runtime SVG ID, and pad ID prefix into the board manifest.
-- Kept the main UI and interactions in classic JS and local-file compatible.
-- No source PCB artwork or raw electrical records changed.
-- Data-quality report narrative remains A600-specific and is documented as a follow-up architecture task.

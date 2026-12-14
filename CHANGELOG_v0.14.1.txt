@@ -1,9 +1,0 @@
-Amiga PCB Prowler OTG v0.14.1 — SVG viewport correction
-
-Fixed a board-manifest/viewer coordinate-size mismatch introduced during the v0.14.0 board-agnostic refactor.
-The board manifest stores SVG viewBox dimensions as width/height, while the generic engine expected w/h.
-The engine now normalises the manifest viewBox once at the boundary and uses the normalised values for
-initialisation, Fit Board, button zoom, wheel zoom and drag-pan.
-
-No PCB data, adapter connectivity logic, SVG artwork, selection logic, search logic or interface styling changed.
-WebGL proof-of-concept work is not included.

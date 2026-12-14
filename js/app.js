@@ -24,7 +24,7 @@ for(const [sideKey,sideConfig] of Object.entries(BOARD.manifest.sides||{})){
  }
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let svg=null,selectedLine=null,selectedDot=null,selectedElements=[],selectedElementIds=new Set(),hoverElements=[],hoverElementIds=new Set(),hoverLine=null,hoverPad=null,lockedInfoHtml='',lockedPadsHtml='',side=BOARD.manifest.defaultSide;
+let svg=null,selectedLine=null,selectedDot=null,selectedOriginElement=null,selectedElements=[],selectedElementIds=new Set(),hoverElements=[],hoverElementIds=new Set(),hoverLine=null,hoverPad=null,lockedInfoHtml='',lockedPadsHtml='',side=BOARD.manifest.defaultSide;
 // Board manifests use SVG-standard width/height names. The renderer uses the
 // shorter w/h names internally; normalise once at the engine boundary so zoom,
 // wheel zoom and drag-pan all operate on finite dimensions.
@@ -91,18 +91,18 @@ function setSide(next){side=next;const config=BOARD.manifest.sides[next];if(!con
  refreshOppositeGhosts();
 }
 function clearHover(){for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
-function clearTrace(){clearHover();for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;}
+function clearTrace(){clearHover();if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;}
 function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el,mode)}}
 function getPinParts(pinInfo){const m=String(pinInfo||'').match(/^\s*(.*?)\s*\((.*?)\)\s*$/);return m?{number:m[1].trim(),function:m[2].trim()}:{number:String(pinInfo||'').trim(),function:''}}
 function signalName(r){return BOARD.signalName(r)}
-function traceLine(lineId,clickedDot=null,center=false,mode='lock'){
+function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElementId=null){
  if(mode==='hover'&&lockedInfoHtml===''){lockedInfoHtml=$('selectedInfo').innerHTML;lockedPadsHtml=$('connectedPads').innerHTML;}
  const activeElements=mode==='hover'?hoverElements:selectedElements;for(const el of activeElements)el.classList.remove(mode==='hover'?'net-hover':'net-selected');if(mode==='hover'){hoverElements=[];hoverElementIds.clear();hoverLine=lineId;}else{clearHover();}
  // Resolve board-specific aliases and companion geometry through the adapter.
  const effectiveLine=BOARD.canonicalTraceId(lineId);
  const relatedLineIds=BOARD.relatedTraceIds(lineId);
  const line=LINE_BY_ID[effectiveLine];if(!line){$('selectedInfo').innerHTML=`<strong>Connection unavailable</strong><p>No geometry entry was found for ${esc(effectiveLine)}.</p>`;return}
- if(mode==='lock'){for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=effectiveLine;selectedDot=clickedDot;}
+ if(mode==='lock'){if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=effectiveLine;selectedDot=clickedDot;const originId=clickedDot||originElementId;selectedOriginElement=originId?svg.querySelector('#'+CSS.escape(originId)):null;if(selectedOriginElement)selectedOriginElement.classList.add('origin-pulse');}
  // Draw the geometry groups declared by the board adapter.
  for(const relatedId of relatedLineIds){const related=LINE_BY_ID[relatedId];if(related)for(const field of FIELD_ORDER)for(const id of (related[field]||[]))markElement(id,mode);}
  // The canonical pad index supplies every endpoint, independently of artwork overlay arrays.
@@ -145,7 +145,7 @@ function selectSvgTrack(id){clearHover();const line=ELEMENT_TO_LINE.get(id);
  // selectedElementIds, so clicking any highlighted segment clears the lock.
  // The line comparison is retained as a fallback for shared/mapped geometry.
  if(selectedElementIds.has(id)||isLockedNet(line)){clearTrace();return;}
- if(line)traceLine(line,null,false,'lock');
+ if(line)traceLine(line,null,false,'lock',id);
 }
 function sizeSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;const top=box.getBoundingClientRect().top;const available=Math.max(80,window.innerHeight-top-12);box.style.maxHeight=`${available}px`;}
 function showSearchResults(query){const q=query.trim().toLowerCase();const box=$('searchResults');if(!q){box.innerHTML='';box.style.maxHeight='';return}

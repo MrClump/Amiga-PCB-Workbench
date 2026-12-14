@@ -1,7 +1,0 @@
-Amiga PCB Prowler OTG v0.14.4 — high-contrast opposite-side GND highlighting
-
-- When a locked GND connection is highlighted, opposite-side traces, pads and vias switch from the usual 45% ghost to a vivid cyan/white treatment.
-- The same treatment applies to a temporary GND pad-hover preview.
-- Opposite-side geometry for non-GND nets retains the existing 45% translucent appearance.
-- The existing “Show opposite side” checkbox still controls both treatments.
-- No board artwork, routing or connectivity records were changed.

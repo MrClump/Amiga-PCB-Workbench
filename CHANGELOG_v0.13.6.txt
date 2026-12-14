@@ -1,8 +1,0 @@
-Amiga 600 Rev 2A Offline Explorer — v0.13.6
-
-Collapsible top toolbar
-- Added an arrow control to collapse the top controls toolbar to a slim horizontal tab.
-- The arrow points up while open and down while collapsed.
-- The board workspace expands vertically while the toolbar is collapsed.
-- Existing toolbar controls and state are retained when re-expanded.
-- No PCB data or other interactions changed.

@@ -1,4 +1,0 @@
-v0.13.11
-- Replaced the right-panel font arrow glyphs with the same CSS triangle used by the top-toolbar control.
-- Rotated the shared triangle 90 degrees for the panel's left/right collapse directions.
-- No other application behaviour or PCB data changed.

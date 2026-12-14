@@ -1,5 +1,0 @@
-v0.14.2
-- Added optional opposite-side ghosting for selected-net and temporary pad-preview geometry.
-- Added an unchecked toolbar checkbox; ghosted elements are visible at 45% opacity and have pointer-events disabled.
-- Side ownership is derived from the board manifest's side-group definitions; common groups remain unchanged.
-- No board data files changed.

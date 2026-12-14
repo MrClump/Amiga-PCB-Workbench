@@ -1,8 +1,0 @@
-Amiga 600 Rev 2A Offline Explorer — v0.13.7
-
-Centered top-toolbar control
-- Moved the toolbar collapse/expand control into the centre of the fixed header.
-- The toolbar now hides completely when collapsed; no residual tab remains in the toolbar.
-- The header control remains visible and changes arrow direction to indicate the available action.
-- The board workspace expands vertically when the toolbar is hidden.
-- No PCB data or other interaction behaviour changed.
