@@ -177,4 +177,4 @@ body.toolbar-collapsed .toolbar{display:none!important}
 /* Board selector added for multi-board operation. */
 .toolbar-board-select{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--muted);font-size:12px}
 #boardSelect{width:215px;max-width:28vw}
-.search-popover{left:257px}
+.search-popover{left:270px}
