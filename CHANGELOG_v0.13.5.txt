@@ -1,0 +1,7 @@
+Amiga 600 Rev 2A Offline Explorer — v0.13.5
+
+Collapsed information-panel arrow
+- Changed the collapsed panel tab arrow to point left, indicating that the panel can be reopened.
+- The open-panel collapse control continues to point right.
+- No other behaviour or PCB data changed.
+- The v0.12 stable release is not modified.
