@@ -1,6 +1,14 @@
 # Amiga PCB Prowler OTG — Changelog
 
-## v0.14.13 — Experimental SVG rendering performance test (not mainline)
+## v0.14.14 — SVG rendering performance optimisation
+- Adopted the rendering changes evaluated in the v0.14.13 test branch.
+- Wheel zoom, drag-pan and pinch-zoom now coalesce SVG viewBox writes through `requestAnimationFrame`.
+- During viewport movement, SVG glow filters and the origin pulse are temporarily suppressed; the existing colours, fills, strokes and geometry are retained.
+- The original static appearance returns 140 ms after the last movement event.
+- No PCB artwork, pad records, trace records or connectivity data changed.
+- Retained the v0.14.13 regression harness and test report under `docs/testing/`.
+
+## v0.14.13 — Experimental SVG rendering performance test
 - Coalesced wheel zoom, drag-pan and pinch-zoom viewBox writes through `requestAnimationFrame`.
 - During active viewport movement only, temporarily suppress SVG glow filters and the origin-pulse animation. Existing selection colours, strokes, fills and geometry are retained.
 - Restore the original static rendering 140 ms after the last viewport movement event.
