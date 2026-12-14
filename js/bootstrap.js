@@ -9,7 +9,15 @@
       const registry = window.PCB_BOARD_REGISTRY || [];
       const defaultBoard = document.body.dataset.pcbBoard || 'a600-rev2a';
       const remembered = await storage.getPreference('lastBoardId', defaultBoard);
-      const requested = new URLSearchParams(window.location.search).get('board');
+      const params = new URLSearchParams(window.location.search);
+      const requested = params.get('board');
+      const restoreSelection = !params.has('boardSwitch');
+      if(!restoreSelection){
+        params.delete('boardSwitch');
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.search = params.toString();
+        window.history.replaceState(window.history.state, '', cleanUrl.toString());
+      }
       const candidate = requested || remembered;
       const validBoard = registry.some(board => board.id === candidate);
       const boardId = validBoard ? candidate : defaultBoard;
@@ -19,6 +27,7 @@
       window.PCB_APP_SETTINGS = {
         preferences,
         boardView,
+        restoreSelection,
         storage: storage.describe()
       };
       const script = document.createElement('script');
