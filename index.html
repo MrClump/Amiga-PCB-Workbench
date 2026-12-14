@@ -18,7 +18,7 @@
 <button id="fit">Fit board</button><button id="zoomIn">Zoom +</button><button id="zoomOut">Zoom −</button>
 <button id="front" data-pcb-side-control hidden>Top</button><button id="back" data-pcb-side-control hidden>Bottom</button>
 <label class="muted">PCB colour <select id="pcbColour"><option value="green" selected>Green</option><option value="black">Black</option><option value="white">White</option></select></label>
-<label class="toolbar-check" title="Temporarily show highlighted geometry from the opposite PCB side"><input id="showOppositeSide" type="checkbox" checked> Show opposite side</label>
+<label class="toolbar-check" title="Temporarily show highlighted geometry from the opposite PCB side"><input id="showOppositeSide" type="checkbox" checked> Show opposite</label>
 <span id="status">Loading board data…</span>
 </div>
 <main>
@@ -31,6 +31,7 @@
  </aside>
 <button id="panelExpand" class="panel-expand" title="Expand information panel" aria-label="Expand information panel"></button>
 </main>
+<div id="padTooltip" class="pad-tooltip" role="tooltip" aria-hidden="true" hidden></div>
 <script src="js/board-loader.js"></script>
 </body>
 </html>
