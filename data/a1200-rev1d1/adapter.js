@@ -5,7 +5,8 @@
   title:'Amiga PCB Prowler OTG — Amiga 1200 Rev 1D.1',
   headerTitle:'Amiga PCB Prowler OTG',headerSubtitle:'',
   boardAriaLabel:'Amiga 1200 Rev 1D.1 PCB',versionLabel:'A1200 REV 1D.1',
-  viewBox:{x:0,y:0,width:3253.4,height:1686},defaultSide:'TOP',defaultTheme:'green',
+  // Crop to the physical PCB outline (x 50–3103, y 108.8–1548.8), excluding the drawing-reference area.
+  viewBox:{x:40,y:98.8,width:3073.4,height:1460},viewBoxRevision:2,defaultSide:'TOP',defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
   selectableGeometryFields:['topCopper','bottomCopper'],layerToSide:{TOP:'TOP',BOT:'BOT'},
   svg:{rootId:'pcb_view',runtimeId:'pcbSvg',outlineId:'pcb_board',padIdPrefix:'click_'},
@@ -15,10 +16,10 @@
   },
   themes:['green','black','white'],dataQualityPage:'data-quality-a1200-rev1d1.html',reportTarget:'A1200DataQuality'
  };
- const map={topCopper:'LINETOP',bottomCopper:'LINEBOT',bottomFlash:'flash_BOT',topFlash:'flash_TOP',topSolderMask:'flash_SMT',bottomSolderMask:'flash_SMB',topPadOverlay:'CPT',bottomPadOverlay:'CPB',topPadTargets:'PAD_TOP',bottomPadTargets:'PAD_BOT'};
+ // The generated LINE_DATA records already use the canonical field names in the manifest.
  const pads=FULL_SET.map(r=>({id:r._DOT,traceId:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
  const components=COMPONENTS.map(c=>({id:c.ID,fingerprint:c.FINGER,type:c.COMPONENT,value:c.PART_VALUE||''}));
- const traces=Object.fromEntries(Object.entries(LINE_DATA).map(([id,line])=>[id,Object.fromEntries(Object.entries(map).map(([key,source])=>[key,line[source]||[]]))]));
+ const traces=LINE_DATA;
  const isGroundLine=id=>id==='LINE1';
  const canonicalTraceId=id=>id;
  const relatedTraceIds=id=>[id];
