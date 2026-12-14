@@ -1,86 +1,46 @@
 {
   "project": "Amiga 600 Rev 2A Offline PCB Explorer",
-  "version": "0.10",
-  "based_on": "v0.9 modular hidden-side hit-test fix",
-  "runtime": "Browser only; open index.html directly; no server or installation.",
-  "script_loading": "Classic synchronous JavaScript scripts, local CSS; no ES modules, import/export, fetch, XHR or workers.",
-  "source_database": "User-supplied A600_REV2A.7z / A600_REV2A.sql",
-  "corrections": {
-    "componentsInSourceIndex": 582,
-    "componentsInApplicationIndex": 586,
-    "padsAndVias": 5844,
-    "lineRecords": 660,
-    "unpairedViaIds": 57,
-    "singlePadNetsWithoutCopperGeometry": 39,
-    "ordinaryPadOmissionsRecovered": 70,
-    "groundPadOmissionsRecovered": 60,
-    "orphanPadArrayIds": 3,
-    "extraGroundOverlayIds": 3,
-    "sharedCopperGeometryConflicts": 1,
-    "e588FingerprintCorrections": 2,
-    "componentIndexGapsSupplemented": 4
-  },
-  "shared_geometry_conflict": "Not altered; displayed as warning pending independent evidence.",
+  "version": "0.11",
+  "architecture": "Platform-independent local HTML/CSS/classic-JavaScript application; no server or external network requests.",
+  "changes": [
+    "Removed global diagnostics and dataset panels from the main page.",
+    "Added a separate data-quality report window/page.",
+    "Added concise warnings only when the selected trace is affected by source-data exceptions.",
+    "Warning links jump to the relevant line in the detailed report.",
+    "No electrical source data or artwork changed from v0.10."
+  ],
+  "trace_warning_types": [
+    "Via records represented on one copper layer only",
+    "Single-pad net with no recorded copper strokes",
+    "Pad overlay target without a matching component/pin record",
+    "Extra ground overlay target without a matching pin record",
+    "Unresolved shared SVG geometry assignment"
+  ],
   "files": [
     {
-      "path": "AUDIT_CORRECTIONS.csv",
-      "bytes": 1461,
-      "sha256": "fd9dde32272fd98b99d6f3eb13dd2c61ba12a6374decc86a88af16dbbe74d242"
-    },
-    {
-      "path": "HIT_TEST_RESULTS.csv",
-      "bytes": 12109,
-      "sha256": "68cd6d8f2fce1733d5283d300b69ad3de3969910a4b1cc7d4374ab3a86156956"
-    },
-    {
-      "path": "HIT_TEST_RESULTS.json",
-      "bytes": 49856,
-      "sha256": "d46a47d520f82587033461da2e687ba6d5f06dff899d332c6e2f6d87310f4f18"
-    },
-    {
-      "path": "PAIRED_V09_V010_REGRESSION_100.json",
-      "bytes": 24994,
-      "sha256": "6eb61f641ea743ec99fabecc31b68a13e29a35ec5d39d3486993dd200c1701d1"
-    },
-    {
-      "path": "RANDOM_PAD_SELECTION_100.csv",
-      "bytes": 12100,
-      "sha256": "c14290ef4151c4a474f7db1c53034264f695998ec3a28d88f165c63dda3e95c6"
-    },
-    {
-      "path": "RANDOM_PAD_SELECTION_100.json",
-      "bytes": 45606,
-      "sha256": "9b62f1bb25f84cb5351eed48c1e41aa06f31fafe6da5da018b8eaf38f2a5e959"
+      "path": "PAIRED_V010_V011_100.json",
+      "bytes": 15994,
+      "sha256": "1c0a82c03e65c939ae3ed70688459f831ddd08ae3c4fbca27f35368e7f108302"
     },
     {
       "path": "README.txt",
-      "bytes": 3922,
-      "sha256": "0251f92da4168a7e1c10f6ae475a567d52919f7a21a2e04eefbe06d7c3a126c1"
-    },
-    {
-      "path": "SCREEN_COORDINATE_TESTS.json",
-      "bytes": 1233,
-      "sha256": "9755c16acab7fc4d66ab17e807c4d1acec574c7c1696c2fb97c41a1e650dd3ec"
-    },
-    {
-      "path": "SOURCE_DATA_DIAGNOSTICS.json",
-      "bytes": 41750,
-      "sha256": "4468802a32c653a583bbd9bf1d17481fa82c15ae86ff25ee501b359633f2ead8"
+      "bytes": 1984,
+      "sha256": "c1b7bf22b524f3e38ee7fa2acf4a51745fb3d5763932302808ec3f9b534f6cef"
     },
     {
       "path": "TEST_REPORT.txt",
-      "bytes": 4896,
-      "sha256": "e5f40b1339191f99635260f893400607f6d26276911dc831624b444fd01a7100"
+      "bytes": 4071,
+      "sha256": "b11ed6a887beac88554203c15e20537ceb3735aa82e6ed1d804c2e662bc488e2"
     },
     {
-      "path": "VISUAL_CONTROLS_TEST.json",
-      "bytes": 850,
-      "sha256": "5435def272b221bab577a411a6a47c6db9a837890bb76a306f6eb8636d8a87aa"
+      "path": "css/data-quality.css",
+      "bytes": 1831,
+      "sha256": "ac0f9c6658168c427c6b48c1ee4fea30a82fc955b57736811113addf7f2905bc"
     },
     {
       "path": "css/explorer.css",
-      "bytes": 6619,
-      "sha256": "4d748715f7e8125e98b3b0088f189cee697eea096984838f1575197a3d45df36"
+      "bytes": 5849,
+      "sha256": "95f18b8c9d4e514ab574f96a4d1d6810bb8edcc1f63e062eacafac777c9c9310"
     },
     {
       "path": "data/a600-rev2a/board.js",
@@ -99,8 +59,8 @@
     },
     {
       "path": "data/a600-rev2a/qa.js",
-      "bytes": 20060,
-      "sha256": "bdaa95de62310e894feb219621c8a56894e8e63cbd5a9d1d813c47723b8b8514"
+      "bytes": 20273,
+      "sha256": "16e97851dc9afca71e40cab7c74da50dea710fa492b09b509414b11c012fa8d0"
     },
     {
       "path": "data/a600-rev2a/traces.js",
@@ -108,49 +68,24 @@
       "sha256": "d7e5d9b121bef2b6b161121079821c88fa5e800daeb5f69e42a51f570b20c03f"
     },
     {
+      "path": "data-quality.html",
+      "bytes": 599,
+      "sha256": "9d12681790b2a7bb0cf59f18edb1125a93f777a3e561dd5572743537fc072e50"
+    },
+    {
       "path": "index.html",
-      "bytes": 2959,
-      "sha256": "fbbd17a730ddedee9f95738000e42eb7539e1a562a66b85c66341ea2ddc10191"
+      "bytes": 2360,
+      "sha256": "5c48e38670a57594252092eb71de6222d3a361604fca1c591d7bd058a0393a14"
     },
     {
       "path": "js/app.js",
-      "bytes": 16716,
-      "sha256": "f12638a56b11329a2da3aeda6e6b5b12d44186e95103214c283f0c9a115ffd6c"
+      "bytes": 14979,
+      "sha256": "83e0ec7afaf826ab4eb6431e33d792eb5993dfa5dd75a20441a570f7a30c1b72"
+    },
+    {
+      "path": "js/data-quality.js",
+      "bytes": 7685,
+      "sha256": "10a027041a3caa286cf63d7d11af5c9b4a0603f5bde089e6f338ce1d2cfde707"
     }
-  ],
-  "verification": {
-    "randomPadSelections": {
-      "passed": 100,
-      "failed": 0,
-      "method": "direct application selection handler checked against expected net geometry and endpoint list"
-    },
-    "pairedRegressionAgainstV09": {
-      "passed": 100,
-      "failed": 0,
-      "compared": [
-        "selected pad",
-        "line",
-        "side",
-        "signal name",
-        "PCB net name",
-        "connected-pad list"
-      ],
-      "expectedGeometryDelta": "only newly restored endpoint hit objects"
-    },
-    "realScreenCoordinateClicks": {
-      "passed": 5,
-      "total": 5
-    },
-    "omittedP9EndpointChecks": {
-      "passed": 70,
-      "total": 70
-    },
-    "groundCombinedTrace": "passed; LINE1 and LINE129; 13,007 SVG objects; 528 connected component pads",
-    "visualControls": "passed; four board colours, black background, front/back, zoom, fit and pan",
-    "browserErrors": {
-      "page": 0,
-      "console": 0
-    },
-    "localFileLaunch": "not tested directly in this environment; browser automation blocks file:// navigation. Relative paths verified; classic scripts and CSS in exact package were tested in Chromium."
-  }
+  ]
 }

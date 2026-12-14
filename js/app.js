@@ -1,4 +1,4 @@
-// Amiga PCB Explorer v0.10 — source-data audit corrections. Classic script for file:// compatibility.
+// Amiga PCB Explorer v0.11 — clean main UI with contextual trace warnings. Classic script for file:// compatibility.
 const FIELD_ORDER=['LINETOP','LINEBOT','flash_BOT','flash_TOP','flash_SMT','flash_SMB','CPT','CPB','PAD_TOP','PAD_BOT'];
 const DOT_MAP=new Map(FULL_SET.map(r=>[r._DOT,r]));
 const LINE_BY_ID=LINE_DATA;
@@ -72,14 +72,19 @@ function traceLine(lineId,clickedDot=null,center=false){
  const qaWarnings=[];
  const unpairedForLine=relatedLineIds.flatMap(id=>QA_DATA.unpairedViasByLine[id]||[]);
  const uniqueUnpaired=[...new Map(unpairedForLine.map(v=>[v.id,v])).values()];
- if(uniqueUnpaired.length)qaWarnings.push(`The source database has ${uniqueUnpaired.length} via ID(s) on only one layer for this connection (${uniqueUnpaired.map(v=>v.id).join(', ')}). This does not prove the physical via is unplated or open.`);
+ if(uniqueUnpaired.length)qaWarnings.push(`<li><strong>${uniqueUnpaired.length} via record${uniqueUnpaired.length===1?'':'s'} represented on one copper layer only.</strong> This is a source-data omission; it does not establish a physical open circuit.</li>`);
  const noGeometry=QA_DATA.singlePadNoGeometryByLine[effectiveLine];
- if(noGeometry)qaWarnings.push('The source database records no top- or bottom-layer track strokes for this single-pad net. The pad identity is retained, but no routed path can be shown. It may be intentionally unconnected or the source route may be missing.');
+ if(noGeometry)qaWarnings.push('<li><strong>No routed copper strokes are recorded for this single-pad net.</strong> The pad may be intentionally unconnected, or route geometry may be absent from the source data.</li>');
+ const orphanOverlays=QA_DATA.orphanPadArrayIdsByLine[effectiveLine]||[];
+ if(orphanOverlays.length)qaWarnings.push(`<li><strong>${orphanOverlays.length} pad overlay target${orphanOverlays.length===1?' has':'s have'} no matching component/pin record.</strong> They are retained in the copper highlight but cannot appear as identified endpoints in the connected-pad list.</li>`);
+ const extraGroundOverlays=QA_DATA.extraGroundOverlayIdsByLine[effectiveLine]||[];
+ if(extraGroundOverlays.length)qaWarnings.push(`<li><strong>${extraGroundOverlays.length} additional ground overlay target${extraGroundOverlays.length===1?' has':'s have'} no matching ground pin record.</strong> They remain visible as part of the source artwork.</li>`);
  const conflicts=QA_DATA.sharedGeometryConflictsByLine[effectiveLine]||[];
- for(const conflict of conflicts)qaWarnings.push(`Unresolved source mapping conflict: copper object ${conflict.geometryId} is also assigned to ${conflict.lineIds.filter(x=>x!==effectiveLine).join(', ')}. It has deliberately not been reassigned.`);
- if(isGround)qaWarnings.push('GROUND is represented by the global LINE1 record and its LINE129 pad overlay. This viewer combines both and highlights every endpoint from FULL_SET, including contacts omitted from the source overlay arrays.');
- if(row && COMPONENT_BY_ID.has(row._NAME)){const ci=COMPONENT_BY_ID.get(row._NAME);if(!ci.FINGER)qaWarnings.push(`${row._NAME} has no component-body fingerprint in the source data; pad and pin identification still works.`);}
- const warningHtml=qaWarnings.length?`<div class="data-warnings"><strong>Source-data notes</strong><ul>${qaWarnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:'';
+ for(const conflict of conflicts){
+  const otherLines=conflict.lineIds.filter(x=>x!==effectiveLine);
+  qaWarnings.push(`<li><strong>Conflicting source mapping.</strong> One copper object is also assigned to ${esc(otherLines.join(', '))}. The original assignment has been preserved pending verification.</li>`);
+ }
+ const warningHtml=qaWarnings.length?`<div class="trace-qa-warning"><strong>Source-data note for this connection</strong><ul>${qaWarnings.join('')}</ul><a href="data-quality.html#line-${encodeURIComponent(effectiveLine)}" target="A600DataQuality">View details in data quality report</a></div>`:'';
  const source=row?`${row._NAME}${selectedPin.number?' · pin '+selectedPin.number:''}`:'Search result';
  const part=row?row._PARTVALUE:'';
  $('clearTrace').disabled=false;
@@ -154,8 +159,6 @@ function loadSvg(){
 function init(){
  loadSvg();
  $('status').textContent=`${COMPONENTS.length.toLocaleString()} components · ${FULL_SET.length.toLocaleString()} pads/vias · ${Object.keys(LINE_DATA).length.toLocaleString()} trace records`;
- $('dataInfo').innerHTML=`<div><strong>${COMPONENTS.length.toLocaleString()}</strong> component records</div><div><strong>${FULL_SET.length.toLocaleString()}</strong> pad/via records</div><div><strong>${Object.keys(LINE_DATA).length.toLocaleString()}</strong> copper-net geometry records</div><div><strong>${new Set(FULL_SET.map(r=>signalName(r))).size.toLocaleString()}</strong> net labels/aliases</div><p class="hint">All ${FULL_SET.length.toLocaleString()} pad identifiers and ${Object.values(LINE_DATA).flatMap(o=>FIELD_ORDER.flatMap(k=>o[k]||[])).length.toLocaleString()} geometry references resolve to the embedded SVG.</p>`;
- $('qualityInfo').innerHTML=`<div class="qa-counts"><div><strong>${QA_DATA.counts.unpairedViaIds}</strong><span>one-sided via IDs</span></div><div><strong>${QA_DATA.counts.singlePadNetsWithoutCopperGeometry}</strong><span>single-pad nets without track strokes</span></div><div><strong>${QA_DATA.counts.sharedCopperGeometryConflicts}</strong><span>unresolved shared-copper conflict</span></div></div><ul class="qa-list"><li><strong>${QA_DATA.counts.ordinaryPadOmissionsRecovered}</strong> ordinary connector pads restored to trace highlighting from FULL_SET (the source PAD arrays omitted them).</li><li><strong>${QA_DATA.counts.groundPadOmissionsRecovered}</strong> ground pad endpoints restored from FULL_SET; LINE1/LINE129 are handled as one GROUND selection.</li><li><strong>${QA_DATA.counts.orphanPadArrayIds}</strong> non-ground source pad-array IDs have no matching FULL_SET pin record; <strong>${QA_DATA.counts.extraGroundOverlayIds}</strong> additional IDs exist only in the LINE129 ground overlay.</li><li><strong>${QA_DATA.counts.e588FingerprintCorrections}</strong> E588C pad fingerprint references corrected to the component's own fingerprint.</li><li><strong>${QA_DATA.counts.componentIndexGapsSupplemented}</strong> missing component-index entries added; unavailable body fingerprints are explicitly marked.</li></ul><p class="hint">One-sided vias and single-pad nets without strokes are database exceptions, not proof of physical opens. The GROUND / /REGEN shared geometry assignment remains unchanged pending independent evidence.</p>`;
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('front').onclick=()=>setSide('TOP');$('back').onclick=()=>setSide('BOT');
  $('pcbColour').onchange=e=>applyTheme(e.target.value);
