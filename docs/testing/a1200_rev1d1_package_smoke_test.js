@@ -1,0 +1,72 @@
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const root = path.resolve(process.argv[2] || '.');
+const data = path.join(root, 'data', 'a1200-rev1d1');
+const context = vm.createContext({ window: {} });
+
+for (const name of ['board.js', 'pads.js', 'traces.js', 'components.js', 'qa.js', 'adapter.js']) {
+  const source = fs.readFileSync(path.join(data, name), 'utf8');
+  vm.runInContext(source, context, { filename: 'data/a1200-rev1d1/' + name });
+}
+
+const board = context.window.PCB_BOARD;
+function assert(ok, message) {
+  if (!ok) throw new Error(message);
+}
+assert(board, 'A1200 adapter did not publish PCB_BOARD');
+assert(board.manifest.id === 'a1200-rev1d1', 'Unexpected board ID');
+assert(board.manifest.name === 'Amiga 1200', 'Unexpected board name');
+assert(board.manifest.revision === 'Rev 1D.1', 'Unexpected board revision');
+assert(board.manifest.viewBox.width === 3253.4 && board.manifest.viewBox.height === 1686,
+  'Unexpected board viewBox');
+assert(board.manifest.sides.TOP && board.manifest.sides.BOT, 'Top/bottom side configuration missing');
+assert(board.pads.length === 7759, 'Unexpected pad/via count: ' + board.pads.length);
+assert(board.components.length === 658, 'Unexpected component-index count: ' + board.components.length);
+assert(board.qa.counts.lineRecords === 1052, 'Unexpected source LINE row count');
+assert(board.qa.counts.missingLineRecords === 13, 'Unexpected missing LINE row count');
+assert(board.qa.counts.padsOnMissingLineRecords === 40, 'Unexpected pad count on missing LINE rows');
+
+const padIds = new Set(board.pads.map(row => row.id));
+const svgIds = new Set(Array.from(board.svg.matchAll(/\bid="([^"]+)"/g), match => match[1]));
+const missingSvgPads = board.pads.filter(row => !svgIds.has(row.id)).map(row => row.id).sort();
+const qaMissingSvgPads = Object.values(board.qa.missingSvgPadIdsByLine).flat().sort();
+assert(JSON.stringify(missingSvgPads) === JSON.stringify(qaMissingSvgPads),
+  'SVG click-target omissions do not match QA report');
+
+for (const pad of board.pads) {
+  assert(Object.prototype.hasOwnProperty.call(board.traces, pad.traceId),
+    'Pad ' + pad.id + ' points to absent trace object ' + pad.traceId);
+}
+for (const [lineId, line] of Object.entries(board.traces)) {
+  for (const field of board.manifest.geometryFields) {
+    for (const id of line[field] || []) {
+      assert(svgIds.has(id), 'Trace geometry ' + id + ' on ' + lineId + ' is absent from the SVG');
+    }
+  }
+}
+assert(board.isGroundLine('LINE1'), 'LINE1 is not recognised as GROUND');
+assert(!board.isGroundLine('LINE2'), 'Non-ground line incorrectly recognised as GROUND');
+assert(board.signalName({ traceId: 'LINE1', signal: 'VIDEO', signalLabel: 'VIDEO' }) === 'GROUND',
+  'LINE1 was not normalised to GROUND');
+assert(board.canonicalTraceId('LINE1') === 'LINE1', 'Unexpected trace canonicalisation');
+assert(board.relatedTraceIds('LINE1').join(',') === 'LINE1', 'Unexpected related trace mapping');
+
+const missingLine = Object.keys(board.qa.missingLineRecordsByLine)[0];
+assert(board.traceWarnings(missingLine).some(text => text.includes('No LINE geometry record')),
+  'Missing LINE record warning is not surfaced');
+const noCopper = Object.keys(board.qa.noCopperGeometryByLine).find(id => !board.qa.missingLineRecordsByLine[id]);
+assert(noCopper && board.traceWarnings(noCopper).some(text => text.includes('No top- or bottom-copper strokes')),
+  'Copper-free source warning is not surfaced');
+
+console.log(JSON.stringify({
+  status: 'PASS',
+  board: board.manifest.id,
+  pads: board.pads.length,
+  components: board.components.length,
+  sourceLineRows: board.qa.counts.lineRecords,
+  missingLineRecords: board.qa.counts.missingLineRecords,
+  missingSvgPadTargets: missingSvgPads
+}, null, 2));
