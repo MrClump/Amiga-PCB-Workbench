@@ -262,6 +262,32 @@ function showSearchResults(query){const q=query.trim().toLowerCase();const box=$
  box.querySelectorAll('button[data-dot]').forEach(b=>b.addEventListener('click',()=>{closeSearchResults();selectDot(b.dataset.dot,true);}));
  openSearchResults();
 }
+function applyBoardViewportClip(){
+ const spec=BOARD.manifest.viewportClip;
+ if(!spec)return;
+ const d=String(spec.d||'').trim(),margin=Number(spec.margin??0);
+ if(!d||!Number.isFinite(margin)||margin<0)throw new Error('Board viewport clip is invalid; expected a path and a non-negative margin.');
+ const drawbox=svg.querySelector('#svg_drawbox');
+ if(!drawbox)throw new Error('Board viewport clip requires the SVG #svg_drawbox group.');
+ const groups=Array.from(drawbox.children).filter(el=>el.localName==='g'&&el.id!=='pcb_board');
+ if(!groups.length)throw new Error('Board viewport clip found no artwork layers to mask.');
+ const ns=svg.namespaceURI||'http://www.w3.org/2000/svg';
+ let defs=svg.querySelector('defs');
+ if(!defs){defs=document.createElementNS(ns,'defs');svg.insertBefore(defs,svg.firstChild);}
+ const clip=document.createElementNS(ns,'clipPath');
+ const clipId='pcb-viewport-clip-'+BOARD.manifest.id;
+ clip.setAttribute('id',clipId);
+ clip.setAttribute('clipPathUnits','userSpaceOnUse');
+ const shape=document.createElementNS(ns,'path');
+ shape.setAttribute('d',d);shape.setAttribute('fill','#fff');
+ if(margin>0){
+  shape.setAttribute('stroke','#fff');shape.setAttribute('stroke-width',String(margin*2));
+  shape.setAttribute('stroke-linecap','round');shape.setAttribute('stroke-linejoin','round');
+ }
+ clip.appendChild(shape);defs.appendChild(clip);
+ // Keep the rectangular frame as the empty backdrop; clip every artwork layer.
+ for(const group of groups)group.setAttribute('clip-path',`url(#${clipId})`);
+}
 function loadSvg(){
  $('svgHost').innerHTML=BOARD.svg;
  svg=$('svgHost').querySelector('svg');
@@ -271,6 +297,7 @@ function loadSvg(){
  const outlineId=BOARD.manifest.svg.outlineId;if(outlineId)svg.querySelector('#'+CSS.escape(outlineId))?.classList.add('pcb-board-outline');
  const sideGroupIds=new Set(Object.values(BOARD.manifest.sides||{}).flatMap(config=>Object.keys(config.groups||{})));
  for(const groupId of sideGroupIds)svg.querySelector('#'+CSS.escape(groupId))?.classList.add('pcb-side-layer');
+ applyBoardViewportClip();
  // The backdrop outside the board is black regardless of PCB palette.
  setSide(side);applyTheme($('pcbColour').value||BOARD.manifest.defaultTheme);
  // A click can be on a transparent pad target or on a copper track itself.

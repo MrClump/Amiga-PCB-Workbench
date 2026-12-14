@@ -5,8 +5,8 @@
   title:'Amiga PCB Prowler OTG — Amiga 1200 Rev 1D.1',
   headerTitle:'Amiga PCB Prowler OTG',headerSubtitle:'',
   boardAriaLabel:'Amiga 1200 Rev 1D.1 PCB',versionLabel:'A1200 REV 1D.1',
-  // Crop to the physical PCB outline, excluding the drawing-reference area below it.
-  viewBox:{x:40,y:98.8,width:3073.4,height:1460},viewBoxRevision:3,defaultSide:'TOP',defaultTheme:'green',
+  // Mask artwork to the PCB perimeter with a 50-unit allowance around the edge.
+  viewBox:{x:0,y:58.8,width:3153.4,height:1540},viewBoxRevision:4,viewportClip:{d:'M50 108.8 H3103 V904.4 H2550 V697.2 H1984 V769 H2054 V1531.4 H1984 V1548.8 H50 Z',margin:50},defaultSide:'TOP',defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
   selectableGeometryFields:['topCopper','bottomCopper'],layerToSide:{TOP:'TOP',BOT:'BOT'},
   svg:{rootId:'pcb_view',runtimeId:'pcbSvg',outlineId:'pcb_board',padIdPrefix:'click_'},

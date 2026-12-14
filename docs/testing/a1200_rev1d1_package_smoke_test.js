@@ -20,10 +20,13 @@ assert(board, 'A1200 adapter did not publish PCB_BOARD');
 assert(board.manifest.id === 'a1200-rev1d1', 'Unexpected board ID');
 assert(board.manifest.name === 'Amiga 1200', 'Unexpected board name');
 assert(board.manifest.revision === 'Rev 1D.1', 'Unexpected board revision');
-assert(board.manifest.viewBox.x === 40 && board.manifest.viewBox.y === 98.8 &&
-  board.manifest.viewBox.width === 3073.4 && board.manifest.viewBox.height === 1460 &&
-  board.manifest.viewBoxRevision === 3,
-  'Unexpected cropped board viewBox or revision');
+assert(board.manifest.viewBox.x === 0 && board.manifest.viewBox.y === 58.8 &&
+  board.manifest.viewBox.width === 3153.4 && board.manifest.viewBox.height === 1540 &&
+  board.manifest.viewBoxRevision === 4,
+  'Unexpected board viewBox or revision');
+assert(board.manifest.viewportClip && board.manifest.viewportClip.margin === 50 &&
+  board.manifest.viewportClip.d.includes('H3103') && board.manifest.viewportClip.d.includes('V904.4'),
+  'A1200 physical-perimeter viewport clip is missing or incomplete');
 assert(board.manifest.sides.TOP && board.manifest.sides.BOT, 'Top/bottom side configuration missing');
 assert(board.pads.length === 7759, 'Unexpected pad/via count: ' + board.pads.length);
 assert(board.components.length === 658, 'Unexpected component-index count: ' + board.components.length);
@@ -84,6 +87,17 @@ assert(board.traceWarnings(missingLine).some(text => text.includes('No LINE geom
 const noCopper = Object.keys(board.qa.noCopperGeometryByLine).find(id => !board.qa.missingLineRecordsByLine[id]);
 assert(noCopper && board.traceWarnings(noCopper).some(text => text.includes('No top- or bottom-copper strokes')),
   'Copper-free source warning is not surfaced');
+
+
+const a600Context = vm.createContext({ window: {}, FULL_SET: [], COMPONENTS: [], LINE_DATA: {}, QA_DATA: {} });
+vm.runInContext(fs.readFileSync(path.join(root, 'data', 'a600-rev2a', 'adapter.js'), 'utf8'),
+  a600Context, { filename: 'data/a600-rev2a/adapter.js' });
+const a600Board = a600Context.window.PCB_BOARD;
+assert(a600Board && a600Board.manifest.viewportClip &&
+  a600Board.manifest.viewportClip.margin === 50 &&
+  a600Board.manifest.viewportClip.d.startsWith('M50 1636') &&
+  a600Board.manifest.viewportClip.d.endsWith('Z'),
+  'A600 physical-perimeter viewport clip is missing or incomplete');
 
 console.log(JSON.stringify({
   status: 'PASS',
