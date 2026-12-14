@@ -1,0 +1,57 @@
+{
+  "project": "Amiga 600 Rev 2A Offline Explorer",
+  "source_repository": "https://github.com/aliastra/Amiga-600-Rev-2A",
+  "source_note": "Repository README describes these Gerber files as converted from SVG data at amigapcb.org.",
+  "embedded_files": [
+    {
+      "file": "A600Rev2A_GND.gbr",
+      "bytes": 2210922,
+      "sha256": "109485cd2697313ee825c50671a4b0d5899ac7419c9e673aa8e676986dd59e3e"
+    },
+    {
+      "file": "A600Rev2A_VCC.gbr",
+      "bytes": 1842392,
+      "sha256": "530657d065b215201f7ebeb98cd7d32c7d6b87af90c52201cb90fa886eabe0aa"
+    },
+    {
+      "file": "A600Rev2A_bottom_signal.gbr",
+      "bytes": 494052,
+      "sha256": "f174801e4d1ed113deba5f32185816b877eaa79b1dcb7d2754562199d91bc08d"
+    },
+    {
+      "file": "A600Rev2A_bottom_silkscreen.gbr",
+      "bytes": 304197,
+      "sha256": "120faf0f3ddec64c1f35b02ff9e2ab31787115614d89f6e2c8ddde0c5bfa4d9a"
+    },
+    {
+      "file": "A600Rev2A_bottom_soldermask.gbr",
+      "bytes": 62579,
+      "sha256": "5beb5d2066edc2d3012c5f649a51883a100453b9ca6c13d05db03aadc40ce9e7"
+    },
+    {
+      "file": "A600Rev2A_drillholes.drl",
+      "bytes": 26164,
+      "sha256": "ec9f4153ec396fbe05395d124ce6e53009cbb9888259ef0700ee1bc600558f90"
+    },
+    {
+      "file": "A600Rev2A_top_signal.gbr",
+      "bytes": 628043,
+      "sha256": "7f7522ad27f6b4e0cdb5c5fe535af8b732e0719982dec26ab35c58ca456ce501"
+    },
+    {
+      "file": "A600Rev2A_top_silkscreen.gbr",
+      "bytes": 348639,
+      "sha256": "743d7db2ec33b6dcb296c0003c920be6739b64b95be510f8cb33a265b546285d"
+    },
+    {
+      "file": "A600Rev2A_top_soldermask.gbr",
+      "bytes": 80495,
+      "sha256": "38e8c3d4aaab1e2c8758d0fc0266085a39a90f9fb25b00264e8cd3978c8f4d70"
+    }
+  ],
+  "limitations": [
+    "This is Rev 2A PCB data and must not be treated as Rev 1.5 artwork.",
+    "The viewer is a prototype and does not yet provide component placement search or connected-net tracing.",
+    "The lightweight Gerber renderer may simplify or omit unsupported Gerber features; it is not a certified CAM viewer."
+  ]
+}
