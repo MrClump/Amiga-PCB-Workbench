@@ -26,9 +26,9 @@ for(const [lineId,line] of Object.entries(lineData)){
  }
 }
 const contacts=[];
-const pathPattern=/<path\\b([^>]*)>/g;
+const pathPattern=/<path\b([^>]*)>/g;
 function attr(attributes,name){
- const value=attributes.match(new RegExp('(?:^|\\\\s)'+name+'="([^"]*)"'));
+ const value=attributes.match(new RegExp('(?:^|\\s)'+name+'="([^"]*)"'));
  return value?.[1]||'';
 }
 let match;
@@ -37,7 +37,7 @@ while((match=pathPattern.exec(svgMarkup))){
  const mapped=geometry.get(id);
  if(!mapped)continue;
  const d=attr(match[1],'d');
- const values=(d.match(/[-+]?(?:\\d*\\.)?\\d+(?:[eE][-+]?\\d+)?/g)||[]).map(Number);
+ const values=(d.match(/[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g)||[]).map(Number);
  if(values.length!==4)continue;
  const [x1,y1,x2,y2]=values;
  const row=(y1-762.4)/10;
