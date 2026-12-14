@@ -1,26 +1,9 @@
-Amiga 600 Rev 2A Offline Explorer — embedded build
+Amiga 600 Rev 2A Offline Explorer v0.3
 
-START
-1. Extract this ZIP to any folder.
-2. Double-click Amiga600_Rev2A_Offline_Explorer.html.
-3. The board artwork loads automatically. No server, install, internet connection,
-   or separate Gerber files are needed.
+Open Amiga600_Rev2A_Offline_Explorer.html directly in a modern browser. All vector geometry is embedded; no server, install, network access, or separate Gerber files are required.
 
-WHAT IS INCLUDED
-The HTML contains the original eight Gerber layers and the Excellon drill file
-from https://github.com/aliastra/Amiga-600-Rev-2A:
-top/bottom copper, GND, VCC, top/bottom silkscreen, top/bottom soldermask,
-and drill locations. File sizes and SHA-256 hashes are in source_manifest.json.
+This version uses parsed RS-274X Gerber and Excellon geometry with physical aperture widths, circular/rectangular flashes, filled copper regions, and drill diameters. Top copper + top silkscreen + drill locations are selected by default. Ground and power planes are separate optional layers.
 
-IMPORTANT REVISION NOTE
-This is Rev 2A data. It is not the A600 Rev 1.5 board. Do not use it as a
-substitute for Rev 1.5 when locating components, vias, or traces.
+IMPORTANT: This is Rev 2A artwork, not Rev 1.5. It must not be used as a Rev 1.5 reference.
 
-CURRENT LIMITATIONS
-This prototype provides layer visibility, front/back presets, fit, zoom and pan.
-It does not yet provide component search, pad hover metadata, connected-net
-highlighting, or signal tabs. The lightweight renderer may simplify some Gerber
-features, so use a dedicated CAM/Gerber viewer if exact manufacturing geometry
-is required.
-
-The HTML is self-contained; the accompanying manifest is documentation only.
+The viewer currently provides layer toggles, front/back presets, fit, zoom and pan. It does not yet provide component search, hover pad metadata or connected-net tracing. This is a private-use prototype, not CAM-certified manufacturing software.
