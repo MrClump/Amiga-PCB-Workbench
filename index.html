@@ -6,7 +6,7 @@
 <title>Amiga PCB Prowler OTG</title>
 <link rel="stylesheet" href="css/explorer.css">
 </head>
-<body>
+<body data-pcb-board="a600-rev2a">
 <header>
  <div><h1 id="appTitle">Amiga PCB Prowler OTG</h1><small id="appSubtitle">Offline component and signal tracing</small></div>
  <button id="toolbarToggle" class="header-toolbar-toggle" type="button" title="Collapse top toolbar" aria-label="Collapse top toolbar" aria-expanded="true" aria-controls="toolbar">⌃</button>
@@ -16,7 +16,7 @@
 <input id="search" type="search" placeholder="Search components, pin functions or net IDs…" autocomplete="off" aria-label="Search components, pin functions or net IDs">
 <div id="searchResults" class="search-popover"></div>
 <button id="fit">Fit board</button><button id="zoomIn">Zoom +</button><button id="zoomOut">Zoom −</button>
-<button id="front" class="active">Top</button><button id="back">Bottom</button>
+<button id="front" data-pcb-side-control hidden>Top</button><button id="back" data-pcb-side-control hidden>Bottom</button>
 <label class="muted">PCB colour <select id="pcbColour"><option value="green" selected>Green</option><option value="black">Black</option><option value="white">White</option></select></label>
 <label class="toolbar-check" title="Temporarily show highlighted geometry from the opposite PCB side"><input id="showOppositeSide" type="checkbox" checked> Show opposite side</label>
 <span id="status">Loading board data…</span>
@@ -31,12 +31,6 @@
  </aside>
 <button id="panelExpand" class="panel-expand" title="Expand information panel" aria-label="Expand information panel"></button>
 </main>
-<script src="data/a600-rev2a/board.js"></script>
-<script src="data/a600-rev2a/pads.js"></script>
-<script src="data/a600-rev2a/traces.js"></script>
-<script src="data/a600-rev2a/components.js"></script>
-<script src="data/a600-rev2a/qa.js"></script>
-<script src="data/a600-rev2a/adapter.js"></script>
-<script src="js/app.js"></script>
+<script src="js/board-loader.js"></script>
 </body>
 </html>
