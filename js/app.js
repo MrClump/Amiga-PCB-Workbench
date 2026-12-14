@@ -40,6 +40,9 @@ function readBoardViewBox(){
  return {x,y,w,h};
 }
 function readSavedBoardViewBox(){
+ const expectedRevision=BOARD.manifest.viewBoxRevision||1;
+ const savedRevision=APP_SETTINGS.boardView?.viewBoxRevision??1;
+ if(savedRevision!==expectedRevision)return readBoardViewBox();
  const v=APP_SETTINGS.boardView?.viewBox;
  if(!v)return readBoardViewBox();
  const x=Number(v.x??0),y=Number(v.y??0),w=Number(v.w??v.width),h=Number(v.h??v.height);
@@ -49,7 +52,7 @@ function readSavedBoardViewBox(){
 let vb=readSavedBoardViewBox(),drag=null,pointers=new Map(),pinch=null,suppressNextClick=false;
 let viewBoxFrame=0,viewportMotionTimer=null;
 let boardViewSaveTimer=null,preferenceSaveTimers=new Map();
-function currentBoardView(){return {viewBox:{x:vb.x,y:vb.y,w:vb.w,h:vb.h},side};}
+function currentBoardView(){return {viewBox:{x:vb.x,y:vb.y,w:vb.w,h:vb.h},side,viewBoxRevision:BOARD.manifest.viewBoxRevision||1,lastSelectedPad:selectedDot};}
 async function persistBoardViewNow(){
  if(!window.PCBStorage)return;
  try{await window.PCBStorage.setBoardView(BOARD.manifest.id,currentBoardView());}
@@ -84,13 +87,13 @@ async function flushPreferenceSaves(){
 async function switchBoard(nextBoardId){
  if(!window.PCB_BOARD_REGISTRY?.some(board=>board.id===nextBoardId))return;
  if(nextBoardId===BOARD.manifest.id)return;
- if(APP_SETTINGS.storage?.mode==='memory'){const url=new URL(window.location.href);url.searchParams.set('board',nextBoardId);window.location.href=url.toString();return;}
+ if(APP_SETTINGS.storage?.mode==='memory'){const url=new URL(window.location.href);url.searchParams.set('board',nextBoardId);url.searchParams.set('boardSwitch','1');window.location.href=url.toString();return;}
  const selector=$('boardSelect');if(selector)selector.disabled=true;
  await flushPreferenceSaves();
  await persistBoardViewNow();
  try{await window.PCBStorage.setPreference('lastBoardId',nextBoardId);}
  catch(error){console.warn('Unable to save the last-used board.',error);}
- window.location.reload();
+ const url=new URL(window.location.href);url.searchParams.set('boardSwitch','1');window.location.href=url.toString();
 }
 
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
@@ -168,7 +171,7 @@ function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return
  refreshOppositeGhosts();scheduleBoardViewSave();
 }
 function clearHover(){for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
-function clearTrace(){clearHover();if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;}
+function clearTrace(){clearHover();if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;scheduleBoardViewSave();}
 function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el,mode)}}
 function getPinParts(pinInfo){const m=String(pinInfo||'').match(/^\s*(.*?)\s*\((.*?)\)\s*$/);return m?{number:m[1].trim(),function:m[2].trim()}:{number:String(pinInfo||'').trim(),function:''}}
 function hidePadTooltip(){
@@ -196,7 +199,7 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
  const effectiveLine=BOARD.canonicalTraceId(lineId);
  const relatedLineIds=BOARD.relatedTraceIds(lineId);
  const line=LINE_BY_ID[effectiveLine];if(!line){$('selectedInfo').innerHTML=`<strong>Connection unavailable</strong><p>No geometry entry was found for ${esc(effectiveLine)}.</p>`;return}
- if(mode==='lock'){if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=effectiveLine;selectedDot=clickedDot;const originId=clickedDot||originElementId;selectedOriginElement=originId?svg.querySelector('#'+CSS.escape(originId)):null;if(selectedOriginElement)selectedOriginElement.classList.add('origin-pulse');}
+ if(mode==='lock'){if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=effectiveLine;selectedDot=clickedDot;const originId=clickedDot||originElementId;selectedOriginElement=originId?svg.querySelector('#'+CSS.escape(originId)):null;if(selectedOriginElement)selectedOriginElement.classList.add('origin-pulse');scheduleBoardViewSave();}
  // Draw the geometry groups declared by the board adapter.
  for(const relatedId of relatedLineIds){const related=LINE_BY_ID[relatedId];if(related)for(const field of FIELD_ORDER)for(const id of (related[field]||[]))markElement(id,mode);}
  // The canonical pad index supplies every endpoint, independently of artwork overlay arrays.
@@ -245,7 +248,7 @@ function selectSvgTrack(id){clearHover();const line=ELEMENT_TO_LINE.get(id);
 }
 function closeSearchResults(){const box=$('searchResults');if(box)box.classList.remove('is-open');}
 function openSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;box.classList.add('is-open');sizeSearchResults();}
-function sizeSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;const top=box.getBoundingClientRect().top;const available=Math.max(80,window.innerHeight-top-12);box.style.maxHeight=`${available}px`;}
+function sizeSearchResults(){const box=$('searchResults'),input=$('search');if(!box||!box.childElementCount||!input)return;const anchor=input.getBoundingClientRect();const left=Math.max(8,Math.min(anchor.left,window.innerWidth-168));const width=Math.max(160,Math.min(420,window.innerWidth-left-8));box.style.left=`${left}px`;box.style.top=`${anchor.bottom+4}px`;box.style.width=`${width}px`;const top=box.getBoundingClientRect().top;const available=Math.max(80,window.innerHeight-top-12);box.style.maxHeight=`${available}px`;}
 function comparePinInfo(a,b){
  const x=String(a||'').trim(),y=String(b||'').trim();
  if(!x||!y)return x? -1:y?1:0;
@@ -429,6 +432,10 @@ function init(){
   if(target instanceof Element&&(target.closest('#search')||target.closest('#searchResults')))return;
   closeSearchResults();
  });
- // Start with the full board unselected; users can click pads or search for a reference/signal.
+ // Restore the last pad only on a normal reopen. Board switches deliberately start unselected.
 }
 init();
+if(APP_SETTINGS.restoreSelection!==false){
+ const lastSelectedPad=APP_SETTINGS.boardView?.lastSelectedPad;
+ if(lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false);
+}
