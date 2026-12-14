@@ -104,7 +104,7 @@ Relevant retained tests include:
 - `docs/testing/a1200_large_net_hover_test.js` — simulated-DOM regression coverage for pad hover, batching/cancellation, CN15 PCMCIA large-net behaviour and other engine interactions.
 - `docs/testing/a1200_p1_expansion_hover_test.js` — P1 source-geometry signature validation.
 - `docs/testing/a1200_p1_expansion_hover_browser_test.js` — Playwright browser test for P1 top- and bottom-side hover in Chromium and Firefox.
-- `.github/workflows/validate-a1200-p1-hover.yml` — PR/manual workflow installing Node 22, Playwright, Chromium and Firefox; runs syntax checks, P1 geometry validation, real-browser P1 tests and the shared 2,000-round harness.
+- `.github/workflows/validate-a1200-p1-hover.yml` — PR/manual workflow installing Node 22, Playwright, Chromium and Firefox; runs syntax checks, the CN15 PCMCIA large-net test, P1 geometry validation, real-browser P1 tests and the shared 2,000-round harness.
 
 Useful commands from the repository root:
 
