@@ -79,7 +79,7 @@ Node.js is required. From this folder run:
 ```sh
 node docs/testing/rendering_performance_regression_harness.js . 2000
 node docs/testing/board_loader_smoke_test.js
-node docs/testing/a1200_expansion_connector_hover_test.js .
+node docs/testing/a1200_large_net_hover_test.js .
 node docs/testing/a1200_p1_expansion_hover_test.js .
 python docs/testing/verify_svg_data_ids.py .
 ```
