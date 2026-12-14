@@ -149,7 +149,7 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
  if(mode==='lock')$('clearTrace').disabled=false;
  $('selectedInfo').innerHTML=`<div class="hint">${displayFunction?'PIN FUNCTION / DESIGNATION':'PCB SIGNAL'}</div><div class="signal-name">${esc(displayFunction||net)}</div><div class="net-id">PCB net: <strong>${esc(net)}</strong> · ${esc(effectiveLine)}</div><p class="pin-summary">${esc(source)}${part?' · '+esc(part):''}${selectedPin.function?' · pin function: '+esc(selectedPin.function):''}</p><div>${[...new Set(visiblePads.map(p=>p.layer))].map(x=>`<span class="pill">${esc(x)}</span>`).join('')}<span class="pill">${visiblePads.length} connected component pads</span><span class="pill">${vias.length} vias</span></div><p class="hint">The pin function comes from the database's pin designation field; the PCB net identifier is shown separately.</p>${pinFunctionNote?`<p class="hint">${esc(pinFunctionNote)}</p>`:''}${warningHtml}`;
  if(visiblePads.length){
-  const sorted=[...visiblePads].sort((a,b)=>a.layer.localeCompare(b.layer)||a.name.localeCompare(b.name)||a.pinInfo.localeCompare(b.pinInfo));
+  const sorted=[...visiblePads].sort((a,b)=>a.layer.localeCompare(b.layer)||a.name.localeCompare(b.name)||String(a.pinInfo||'').localeCompare(String(b.pinInfo||''),undefined,{numeric:true,sensitivity:'base'}));
   $('connectedPads').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Layer</th><th>Location</th><th>Part / Value</th><th>Pin</th></tr></thead><tbody>${sorted.map(p=>`<tr data-dot="${esc(p.id)}"><td>${esc(p.layer)}</td><td><strong>${esc(p.name)}</strong></td><td>${esc(p.value)}</td><td>${esc(p.pinInfo)}</td></tr>`).join('')}</tbody></table></div>`;
   // Connected-pad clicks are handled by one delegated listener on the stable container.
  }else $('connectedPads').innerHTML='<span class="muted">No component pads are listed on this connection.</span>';
@@ -173,13 +173,15 @@ function selectSvgTrack(id){clearHover();const line=ELEMENT_TO_LINE.get(id);
  if(selectedElementIds.has(id)||isLockedNet(line)){clearTrace();return;}
  if(line)traceLine(line,null,false,'lock',id);
 }
+function closeSearchResults(){const box=$('searchResults');if(box)box.classList.remove('is-open');}
+function openSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;box.classList.add('is-open');sizeSearchResults();}
 function sizeSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;const top=box.getBoundingClientRect().top;const available=Math.max(80,window.innerHeight-top-12);box.style.maxHeight=`${available}px`;}
-function showSearchResults(query){const q=query.trim().toLowerCase();const box=$('searchResults');if(!q){box.innerHTML='';box.style.maxHeight='';return}
+function showSearchResults(query){const q=query.trim().toLowerCase();const box=$('searchResults');if(!q){box.innerHTML='';closeSearchResults();box.style.maxHeight='';return}
  const found=[];for(const r of BOARD.pads){const fields=[r.name,r.value,r.pinInfo,r.signal,r.signalLabel,r.traceId].join(' ').toLowerCase();if(fields.includes(q))found.push(r);}
- if(!found.length){box.innerHTML='<div class="hint">No matching pad, component or signal.</div>';sizeSearchResults();return}
+ if(!found.length){box.innerHTML='<div class="hint">No matching pad, component or signal.</div>';openSearchResults();return}
  box.innerHTML=found.map(r=>{const p=getPinParts(r.pinInfo);const fn=p.function?` · ${p.function}`:'';return `<button class="result" data-dot="${esc(r.id)}"><strong>${esc(r.name)}</strong> · ${esc(r.layer)} · pin ${esc(p.number||'—')}<small>${esc(r.value)}${esc(fn)} · ${esc(signalName(r))}</small></button>`}).join('');
- sizeSearchResults();
- box.querySelectorAll('button[data-dot]').forEach(b=>b.addEventListener('click',()=>selectDot(b.dataset.dot,true)));
+ box.querySelectorAll('button[data-dot]').forEach(b=>b.addEventListener('click',()=>{closeSearchResults();selectDot(b.dataset.dot,true);}));
+ openSearchResults();
 }
 function loadSvg(){
  $('svgHost').innerHTML=BOARD.svg;
@@ -319,7 +321,15 @@ function init(){
  toolbarToggle.onclick=()=>setToolbarCollapsed(!document.body.classList.contains('toolbar-collapsed'));
  window.addEventListener('resize',sizeSearchResults);
  let resizing=false;const grip=$('panelResize');grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});grip.addEventListener('pointermove',e=>{if(!resizing)return;const main=document.querySelector('main'),r=main.getBoundingClientRect();const w=Math.max(270,Math.min(650,r.right-e.clientX));main.style.setProperty('--panel-width',w+'px');});grip.addEventListener('pointerup',()=>resizing=false);grip.addEventListener('pointercancel',()=>resizing=false);
- $('search').addEventListener('input',e=>showSearchResults(e.target.value));$('search').addEventListener('keydown',e=>{if(e.key==='Escape'){$('search').value='';$('searchResults').innerHTML='';}});
+ const searchInput=$('search');
+ searchInput.addEventListener('input',e=>showSearchResults(e.target.value));
+ searchInput.addEventListener('focus',openSearchResults);
+ searchInput.addEventListener('keydown',e=>{if(e.key==='Escape')closeSearchResults();});
+ document.addEventListener('pointerdown',ev=>{
+  const target=ev.target;
+  if(target instanceof Element&&(target.closest('#search')||target.closest('#searchResults')))return;
+  closeSearchResults();
+ });
  // Start with the full board unselected; users can click pads or search for a reference/signal.
 }
 init();
