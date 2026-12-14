@@ -25,7 +25,8 @@ jobs:
       - name: Check out feature branch
         uses: actions/checkout@v4
         with:
-          ref: feature/a1200-rev1d1-integration
+          # Validate the pull request head, or the triggering commit for a manual/push run.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
