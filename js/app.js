@@ -1,4 +1,4 @@
-// Amiga PCB Explorer v0.13.2 — pad-triggered temporary net hover. Classic script for file:// compatibility.
+// Amiga PCB Explorer v0.13.4 — PCB palette and contrast refinement. Classic script for file:// compatibility.
 const FIELD_ORDER=['LINETOP','LINEBOT','flash_BOT','flash_TOP','flash_SMT','flash_SMB','CPT','CPB','PAD_TOP','PAD_BOT'];
 const DOT_MAP=new Map(FULL_SET.map(r=>[r._DOT,r]));
 const LINE_BY_ID=LINE_DATA;
@@ -17,17 +17,20 @@ let vb={x:0,y:0,w:2721.6,h:1686},drag=null,suppressNextClick=false;
 
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
 const THEMES={
- current:{surface:'#107010',edge:'#076707',trace:'#30c030',pad:'#d0d0d0',padEdge:'#f0f0f0',silk:'#ffffff'},
- black:{surface:'#101010',edge:'#4a4a4a',trace:'#9a9a9a',pad:'#c9c9c9',padEdge:'#eeeeee',silk:'#ffffff'},
- white:{surface:'#eeeeea',edge:'#b8b8b2',trace:'#555b60',pad:'#aab0b5',padEdge:'#4d545a',silk:'#101010'},
- green:{surface:'#0b6335',edge:'#074629',trace:'#25b45d',pad:'#d0d0d0',padEdge:'#f0f0f0',silk:'#ffffff'}
+ // Green is the former "Current" palette and remains the default.
+ green:{surface:'#107010',edge:'#076707',trace:'#30c030',pad:'#d0d0d0',padEdge:'#f0f0f0',silk:'#ffffff',highlight:'#fff000',highlightAccent:'#ff18d0',highlightGlow:'#ffffff'},
+ black:{surface:'#101010',edge:'#4a4a4a',trace:'#9a9a9a',pad:'#c9c9c9',padEdge:'#eeeeee',silk:'#ffffff',highlight:'#fff000',highlightAccent:'#ff18d0',highlightGlow:'#ffffff'},
+ // Deep blue/purple replaces yellow/pink on the white PCB for much stronger contrast.
+ white:{surface:'#eeeeea',edge:'#b8b8b2',trace:'#555b60',pad:'#aab0b5',padEdge:'#4d545a',silk:'#101010',highlight:'#0047ab',highlightAccent:'#8a00cc',highlightGlow:'#0047ab'}
 };
 function applyTheme(name){
- const t=THEMES[name]||THEMES.current;
+ const t=THEMES[name]||THEMES.green;
  const root=document.documentElement;
  root.style.setProperty('--pcb-surface',t.surface);root.style.setProperty('--pcb-edge',t.edge);
  root.style.setProperty('--trace',t.trace);root.style.setProperty('--pad-fill',t.pad);
  root.style.setProperty('--pad-edge',t.padEdge);root.style.setProperty('--silk',t.silk);
+ root.style.setProperty('--highlight',t.highlight);root.style.setProperty('--highlight-accent',t.highlightAccent);
+ root.style.setProperty('--highlight-glow',t.highlightGlow);
  // Explicitly pin both the page and the viewer backdrop to black.
  document.body.style.backgroundColor='#000';document.querySelector('.boardarea').style.backgroundColor='#000';
  if(svg)svg.style.backgroundColor='#000';
@@ -131,7 +134,7 @@ function loadSvg(){
  svg=$('svgHost').querySelector('svg');
  svg.id='pcbSvg';svg.removeAttribute('style');svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('viewBox','0 0 2721.6 1686');svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.style.backgroundColor='#000';
  // The backdrop outside the board is black regardless of PCB palette.
- setSide('TOP');applyTheme('current');
+ setSide('TOP');applyTheme('green');
  // A click can be on a transparent pad target or on a copper track itself.
  svg.addEventListener('click',ev=>{
   // Do not let a drag gesture turn into a pad/track selection.

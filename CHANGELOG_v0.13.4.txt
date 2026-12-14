@@ -1,0 +1,10 @@
+Amiga 600 Rev 2A Offline Explorer — v0.13.4
+
+PCB palette and selection contrast
+- Removed the separate "PCB green" palette option.
+- Renamed the former "Current colour" option to "Green" and retained that palette as the default.
+- When the white PCB palette is selected, locked and temporary net highlights change from yellow/pink to deep blue/purple for substantially stronger contrast.
+- Green and black palettes retain their existing yellow/pink selection colours.
+- The board workspace and surrounding page remain black.
+- All v0.13.3 selection, pad-hover, search and panel behaviour is retained.
+- The v0.12 stable release is not modified.

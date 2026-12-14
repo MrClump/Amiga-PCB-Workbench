@@ -1,5 +1,5 @@
 /* Extracted from the v0.8 single-file build; appearance retained. */
-:root{color-scheme:dark;--bg:#000;--panel:#171d25;--panel2:#202a35;--line:#354352;--text:#e8edf2;--muted:#a6b1bc;--accent:#7ed7b1;--pcb-surface:#107010;--pcb-edge:#076707;--trace:#30c030;--pad-fill:#d0d0d0;--pad-edge:#eef2f5;--silk:#fff}
+:root{color-scheme:dark;--bg:#000;--panel:#171d25;--panel2:#202a35;--line:#354352;--text:#e8edf2;--muted:#a6b1bc;--accent:#7ed7b1;--pcb-surface:#107010;--pcb-edge:#076707;--trace:#30c030;--pad-fill:#d0d0d0;--pad-edge:#eef2f5;--silk:#fff;--highlight:#fff000;--highlight-accent:#ff18d0;--highlight-glow:#fff}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:#000;color:var(--text);font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif;overflow:hidden}
 header{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#111820;border-bottom:1px solid var(--line);gap:12px}
 h1{font-size:17px;margin:0}header small{color:var(--muted);font-size:11px}
@@ -30,12 +30,12 @@ main{height:calc(100% - 102px);display:grid;grid-template-columns:minmax(0,1fr) 
 #pcbSvg #layer_CLB[visibility="hidden"] *,
 #pcbSvg #layer_CPT[visibility="hidden"] *,
 #pcbSvg #layer_CPB[visibility="hidden"] * { pointer-events:none !important; }
-#pcbSvg .net-selected{filter:drop-shadow(0 0 2px #fff)}
-#pcbSvg path.draw.net-selected{stroke:#fff000!important;stroke-width:5!important;stroke-opacity:1!important}
-#pcbSvg circle.draw.net-selected,#pcbSvg rect.draw.net-selected{fill:#fff000!important;stroke:#ff18d0!important;stroke-width:3!important}
-#pcbSvg .pads.net-selected{fill:#fff000!important;stroke:#ff18d0!important;stroke-width:3!important}
-#pcbSvg .pads_click.net-selected{fill:#ff18d0!important;fill-opacity:.48!important;stroke:#fff000!important;stroke-opacity:1!important;stroke-width:5!important}
-#pcbSvg .silk.net-selected{stroke:#fff000!important;stroke-width:4!important}
+#pcbSvg .net-selected{filter:drop-shadow(0 0 2px var(--highlight-glow))}
+#pcbSvg path.draw.net-selected{stroke:var(--highlight)!important;stroke-width:5!important;stroke-opacity:1!important}
+#pcbSvg circle.draw.net-selected,#pcbSvg rect.draw.net-selected{fill:var(--highlight)!important;stroke:var(--highlight-accent)!important;stroke-width:3!important}
+#pcbSvg .pads.net-selected{fill:var(--highlight)!important;stroke:var(--highlight-accent)!important;stroke-width:3!important}
+#pcbSvg .pads_click.net-selected{fill:var(--highlight-accent)!important;fill-opacity:.48!important;stroke:var(--highlight)!important;stroke-opacity:1!important;stroke-width:5!important}
+#pcbSvg .silk.net-selected{stroke:var(--highlight)!important;stroke-width:4!important}
 .side{background:#121820;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:11px;min-height:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:7px;overflow:hidden}.card h2{font-size:13px;font-weight:650;margin:0;padding:9px 11px;background:#1c2631;border-bottom:1px solid var(--line)}.card .body{padding:10px 11px}
 #search{width:100%;margin-bottom:7px}.hint{color:var(--muted);font-size:11px;margin:0 0 7px}
@@ -93,13 +93,13 @@ main{position:relative;grid-template-columns:minmax(0,1fr) var(--panel-width,390
 main.panel-collapsed{grid-template-columns:minmax(0,1fr) 0}
 main.panel-collapsed .side{display:none}
 main.panel-collapsed .panel-expand{display:block}
-#pcbSvg .net-hover{filter:drop-shadow(0 0 1px #ffeb3b)}
-#pcbSvg path.draw.net-hover{stroke:#ffeb3b!important;stroke-width:2.2!important;stroke-opacity:1!important}
-#pcbSvg circle.draw.net-hover,#pcbSvg rect.draw.net-hover{fill:#ffeb3b!important;stroke:#ffeb3b!important;stroke-width:1.5!important}
-#pcbSvg .pads.net-hover{fill:#ffeb3b!important;stroke:#ffeb3b!important;stroke-width:1.5!important}
-#pcbSvg .pads_click.net-hover{fill:#ffeb3b!important;fill-opacity:.22!important;stroke:#ffeb3b!important;stroke-opacity:1!important;stroke-width:2!important}
-#pcbSvg .silk.net-hover{stroke:#ffeb3b!important;stroke-width:2!important}
+#pcbSvg .net-hover{filter:drop-shadow(0 0 1px var(--highlight-glow))}
+#pcbSvg path.draw.net-hover{stroke:var(--highlight)!important;stroke-width:2.2!important;stroke-opacity:1!important}
+#pcbSvg circle.draw.net-hover,#pcbSvg rect.draw.net-hover{fill:var(--highlight)!important;stroke:var(--highlight-accent)!important;stroke-width:1.5!important}
+#pcbSvg .pads.net-hover{fill:var(--highlight)!important;stroke:var(--highlight-accent)!important;stroke-width:1.5!important}
+#pcbSvg .pads_click.net-hover{fill:var(--highlight-accent)!important;fill-opacity:.22!important;stroke:var(--highlight)!important;stroke-opacity:1!important;stroke-width:2!important}
+#pcbSvg .silk.net-hover{stroke:var(--highlight)!important;stroke-width:2!important}
 @media(max-width:700px){main{grid-template-columns:minmax(0,1fr) var(--panel-width,320px)}main.panel-collapsed{grid-template-columns:minmax(0,1fr) 0}.toolbar{overflow-x:auto}.search-popover{position:fixed;left:8px;top:102px;width:min(420px,calc(100vw - 16px))}}
 
 /* Subtle pad-only pointer feedback; traces never receive hover highlighting. */
-#pcbSvg .pads_click.pad-hover{fill:#ffeb3b!important;fill-opacity:.28!important;stroke:#ffeb3b!important;stroke-opacity:1!important;stroke-width:2!important}
+#pcbSvg .pads_click.pad-hover{fill:var(--highlight-accent)!important;fill-opacity:.28!important;stroke:var(--highlight)!important;stroke-opacity:1!important;stroke-width:2!important}
