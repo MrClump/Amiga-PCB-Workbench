@@ -1,0 +1,12 @@
+v0.12 — Scrollable information panels and ACE-reviewed isolated pads
+
+- Made the right sidebar, selected-connection details, connected-pad list,
+  search results and data-quality report tables independently scrollable.
+- Added stable scrollbar gutters and styled scrollbar tracks/thumbs for desktop
+  browsers.
+- LINE10 (U7 pin 2 / PA0) and LINE9 (U13 pin 2 / PD7) are no longer flagged as
+  missing-route issues, following the user's ACE check showing neither has a
+  connecting trace. Both remain documented as reviewed cases in the QA report.
+- Other no-track warnings and the unresolved GROUND / /REGEN conflict remain.
+- No board geometry, source net assignments, pad coordinates or component data
+  were changed in this version.

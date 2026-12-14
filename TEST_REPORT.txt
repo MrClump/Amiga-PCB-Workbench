@@ -1,4 +1,4 @@
-AMIGA 600 REV 2A OFFLINE PCB EXPLORER — v0.11
+AMIGA 600 REV 2A OFFLINE PCB EXPLORER — v0.12
 TEST REPORT
 
 Summary
@@ -72,3 +72,54 @@ This test report verifies parity and UI behaviour; it does not prove that the
 source Rev 2A database is electrically perfect. Its known uncertainties remain
 listed in the separate report and should be checked against a physical board when
 repair decisions depend on them.
+
+
+v0.12 ADDITIONAL TESTING
+-----------------------
+- U7 pin 2 / PA0 (LINE10): selected result has no generic no-track warning.
+- U13 pin 2 / PD7 (LINE9): selected result has no generic no-track warning.
+- These two records remain listed in the separate QA report with status
+  'ACE checked: no route shown'.
+- A representative ordinary no-geometry record (LINE2) still produces its warning.
+- U12 pin 17 CHROMA_IN remains warning-free and still lists C222 pin 2.
+- Shared GROUND / /REGEN conflict remains flagged when either affected net is selected.
+- CSS exposes independent scroll areas for sidebar, search results, selected
+  connection details, connected-pad list and QA report tables.
+- Automated viewport checks are performed at 1920x1200, 1366x768 and 1024x768.
+
+
+v0.12 SCREEN AND NO-ROUTE CLASSIFICATION TESTS
+-----------------------------------------------
+- LINE10 / U7 pin 2 (PA0): generic single-pad/no-track warning suppressed after
+  the user checked the same point in ACE and confirmed no connecting trace there.
+- LINE9 / U13 pin 2 (PD7): same treatment, based on the user's ACE comparison.
+  Both remain documented in the report as ACE-checked no-route entries.
+- The SQL dataset itself labels U7 as IC 8520 and U13 as IC 6570, with different
+  pin-2 designations (PA0 and PD7). The application does not assume they are the
+  same part type; it only records the ACE-confirmed absence of a trace for both.
+- An ordinary unverified single-pad/no-track case (LINE2) continues to produce a
+  contextual warning.
+- U12 pin 17 CHROMA_IN still resolves to N$18543 and lists C222 pin 2.
+- The shared GROUND / /REGEN conflict continues to be flagged for affected nets.
+
+Scrollable panel tests (Chromium layout and interaction checks):
+- Viewports tested: 1920x1200, 1366x768, 1024x768.
+- Selected-connection details: overflow-y=scroll; scrollTop changed successfully.
+- Connected-pad list: overflow-y=scroll; the 528-pad GROUND list scrolls from top
+  to bottom in its own pane (15,328 CSS pixels of content in this test rendering).
+- Search results: overflow-y=scroll; 80 matching results were independently
+  scrolled from top to bottom.
+- Right-hand sidebar: overflow-y=scroll; the complete panel stack scrolled on all
+  three viewport sizes.
+- Standalone report tables: overflow-y=scroll; LINE9 and LINE10 show the ACE-reviewed
+  no-route assessment in the detailed single-pad table, and are removed from the
+  table of active trace warnings.
+- No page errors or console errors were generated in the in-memory Chromium tests.
+
+Test method note:
+The environment blocks navigation to both file:// and localhost URLs. Therefore
+these layout checks used the exact package HTML, CSS and classic scripts loaded into
+an in-memory Chromium document. The distributed application still uses direct
+relative files, not a server, fetch(), or ES modules. Final native scrollbar look
+and feel should be confirmed on the user's Windows display because scrollbar
+appearance is also affected by OS/browser scrollbar settings.

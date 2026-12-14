@@ -47,3 +47,35 @@ footer{color:#8e9ba8;font-size:10px;padding:8px 11px;border-top:1px solid var(--
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr) 320px}.side{padding:8px}}
 @media(max-width:700px){header{height:auto;min-height:52px}.toolbar{height:auto}.toolbar #status{display:none}main{height:calc(100% - 120px);grid-template-columns:1fr;grid-template-rows:minmax(320px,1fr) 45vh}.boardarea{border-right:0;border-bottom:1px solid var(--line)}}
 
+
+
+/* v0.12: explicit scroll controls for the right-hand work panels.
+   These are independent scroll areas; the whole sidebar also remains scrollable. */
+:root{--scroll-track:#202a35;--scroll-thumb:#607487;--scroll-thumb-hover:#8ba0b3}
+.side{
+  height:100%;min-height:0;overflow-x:hidden;overflow-y:scroll;
+  scrollbar-width:auto;scrollbar-color:var(--scroll-thumb) var(--scroll-track);
+  scrollbar-gutter:stable;
+}
+.side>.card{flex:0 0 auto;min-height:0}
+.card .body{min-height:0}
+#searchResults{
+  max-height:min(20vh,240px);overflow-x:hidden;overflow-y:scroll;
+  scrollbar-width:auto;scrollbar-color:var(--scroll-thumb) var(--scroll-track);
+  scrollbar-gutter:stable;
+}
+#selectedInfo{
+  max-height:min(34vh,400px);min-height:0;overflow-x:hidden;overflow-y:scroll;
+  padding-right:7px;scrollbar-width:auto;
+  scrollbar-color:var(--scroll-thumb) var(--scroll-track);scrollbar-gutter:stable;
+}
+#connectedPads{
+  max-height:min(46vh,540px);min-height:0;overflow-x:auto;overflow-y:scroll;
+  padding-right:7px;scrollbar-width:auto;
+  scrollbar-color:var(--scroll-thumb) var(--scroll-track);scrollbar-gutter:stable;
+}
+#connectedPads .tablewrap{max-height:none;overflow:visible;margin-top:0;border:0}
+.side::-webkit-scrollbar,#searchResults::-webkit-scrollbar,#selectedInfo::-webkit-scrollbar,#connectedPads::-webkit-scrollbar{width:13px;height:13px}
+.side::-webkit-scrollbar-track,#searchResults::-webkit-scrollbar-track,#selectedInfo::-webkit-scrollbar-track,#connectedPads::-webkit-scrollbar-track{background:var(--scroll-track);border-radius:6px}
+.side::-webkit-scrollbar-thumb,#searchResults::-webkit-scrollbar-thumb,#selectedInfo::-webkit-scrollbar-thumb,#connectedPads::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border:2px solid var(--scroll-track);border-radius:8px}
+.side::-webkit-scrollbar-thumb:hover,#searchResults::-webkit-scrollbar-thumb:hover,#selectedInfo::-webkit-scrollbar-thumb:hover,#connectedPads::-webkit-scrollbar-thumb:hover{background:var(--scroll-thumb-hover)}

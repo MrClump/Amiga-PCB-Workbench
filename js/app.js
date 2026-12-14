@@ -1,4 +1,4 @@
-// Amiga PCB Explorer v0.11 — clean main UI with contextual trace warnings. Classic script for file:// compatibility.
+// Amiga PCB Explorer v0.12 — scrollable right-side panes and ACE-reviewed no-route cases. Classic script for file:// compatibility.
 const FIELD_ORDER=['LINETOP','LINEBOT','flash_BOT','flash_TOP','flash_SMT','flash_SMB','CPT','CPB','PAD_TOP','PAD_BOT'];
 const DOT_MAP=new Map(FULL_SET.map(r=>[r._DOT,r]));
 const LINE_BY_ID=LINE_DATA;
@@ -74,7 +74,11 @@ function traceLine(lineId,clickedDot=null,center=false){
  const uniqueUnpaired=[...new Map(unpairedForLine.map(v=>[v.id,v])).values()];
  if(uniqueUnpaired.length)qaWarnings.push(`<li><strong>${uniqueUnpaired.length} via record${uniqueUnpaired.length===1?'':'s'} represented on one copper layer only.</strong> This is a source-data omission; it does not establish a physical open circuit.</li>`);
  const noGeometry=QA_DATA.singlePadNoGeometryByLine[effectiveLine];
- if(noGeometry)qaWarnings.push('<li><strong>No routed copper strokes are recorded for this single-pad net.</strong> The pad may be intentionally unconnected, or route geometry may be absent from the source data.</li>');
+ const aceReviewedNoRoute=QA_DATA.aceConfirmedNoRouteByLine?.[effectiveLine];
+ // LINE9 (U13 pin 2) and LINE10 (U7 pin 2) were checked against ACE by the user:
+ // neither has a connecting trace there. Treat these as expected isolated pins,
+ // not missing-source-data warnings. Their audit entries remain in the report.
+ if(noGeometry && !aceReviewedNoRoute)qaWarnings.push('<li><strong>No routed copper strokes are recorded for this single-pad net.</strong> This may be an intentional no-connect, or route geometry may be absent from the source data.</li>');
  const orphanOverlays=QA_DATA.orphanPadArrayIdsByLine[effectiveLine]||[];
  if(orphanOverlays.length)qaWarnings.push(`<li><strong>${orphanOverlays.length} pad overlay target${orphanOverlays.length===1?' has':'s have'} no matching component/pin record.</strong> They are retained in the copper highlight but cannot appear as identified endpoints in the connected-pad list.</li>`);
  const extraGroundOverlays=QA_DATA.extraGroundOverlayIdsByLine[effectiveLine]||[];

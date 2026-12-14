@@ -1,13 +1,15 @@
 {
   "project": "Amiga 600 Rev 2A Offline PCB Explorer",
-  "version": "0.11",
+  "version": "0.12",
   "architecture": "Platform-independent local HTML/CSS/classic-JavaScript application; no server or external network requests.",
   "changes": [
     "Removed global diagnostics and dataset panels from the main page.",
     "Added a separate data-quality report window/page.",
     "Added concise warnings only when the selected trace is affected by source-data exceptions.",
     "Warning links jump to the relevant line in the detailed report.",
-    "No electrical source data or artwork changed from v0.10."
+    "No electrical source data or artwork changed from v0.10.",
+    "Visible independent scrollbars for right-hand information panels and report tables.",
+    "LINE9 and LINE10 are classified as ACE-reviewed no-route pins and no longer emit generic no-geometry warnings."
   ],
   "trace_warning_types": [
     "Via records represented on one copper layer only",
@@ -87,5 +89,9 @@
       "bytes": 7685,
       "sha256": "10a027041a3caa286cf63d7d11af5c9b4a0603f5bde089e6f338ce1d2cfde707"
     }
+  ],
+  "ace_reviewed_no_route_lines": [
+    "LINE9",
+    "LINE10"
   ]
 }
