@@ -12,7 +12,7 @@ for(const [lineId,parts] of Object.entries(LINE_BY_ID)){
 }
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let svg=null,selectedLine=null,selectedDot=null,selectedElements=[],selectedElementIds=new Set(),hoverElements=[],hoverElementIds=new Set(),hoverLine=null,lockedInfoHtml='',lockedPadsHtml='',side='TOP';
+let svg=null,selectedLine=null,selectedDot=null,selectedElements=[],selectedElementIds=new Set(),hoverElements=[],hoverElementIds=new Set(),hoverLine=null,hoverPad=null,lockedInfoHtml='',lockedPadsHtml='',side='TOP';
 let vb={x:0,y:0,w:2721.6,h:1686},drag=null,suppressNextClick=false;
 
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
@@ -40,7 +40,7 @@ function setSide(next){side=next;const top=next==='TOP';const vis=(id,on)=>{cons
  vis('layer_top',top);vis('layer_bot',!top);vis('layer_CLT',top);vis('layer_CLB',!top);vis('layer_CPT',top);vis('layer_CPB',!top);vis('layer_all',true);
  $('front').classList.toggle('active',top);$('back').classList.toggle('active',!top);
 }
-function clearHover(){for(const el of hoverElements)el.classList.remove('net-hover');hoverElements=[];hoverElementIds.clear();hoverLine=null;if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
+function clearHover(){for(const el of hoverElements)el.classList.remove('net-hover');hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
 function clearTrace(){clearHover();for(const el of selectedElements)el.classList.remove('net-selected');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;}
 function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id)}}
 function getPinParts(pinInfo){const m=String(pinInfo||'').match(/^\s*(.*?)\s*\((.*?)\)\s*$/);return m?{number:m[1].trim(),function:m[2].trim()}:{number:String(pinInfo||'').trim(),function:''}}
@@ -135,8 +135,20 @@ function loadSvg(){
   if(ELEMENT_TO_LINE.has(id)){selectSvgTrack(id);return;}
   if(id==='pcbSvg'||id==='pcb_board'||id===''){clearTrace();}
  });
- let lastHoverTarget='';
- svg.addEventListener('pointermove',ev=>{if(drag?.moved)return;let t=ev.target;while(t&&t!==svg&&!t.id)t=t.parentNode;const id=t?.id||'';const line=ELEMENT_TO_LINE.get(id);if(line&&line!==selectedLine){if(line!==hoverLine)traceLine(line,null,false,'hover');lastHoverTarget=id;}else if(hoverLine!==null){clearHover();lastHoverTarget='';}});
+ // Hover is deliberately restricted to individual component/connector pads.
+ // Copper tracks never light up merely because the pointer passes over them;
+ // users can still click any trace to lock and inspect its complete net.
+ svg.addEventListener('pointermove',ev=>{
+  if(drag?.moved)return;
+  let t=ev.target;while(t&&t!==svg&&!t.id)t=t.parentNode;
+  const id=t?.id||'';
+  const padId=id.startsWith('click_')&&DOT_MAP.has(id)?id:null;
+  if(hoverPad?.id===padId)return;
+  if(hoverPad)hoverPad.classList.remove('pad-hover');
+  hoverPad=null;
+  if(padId&&padId!==selectedDot){hoverPad=t;hoverPad.classList.add('pad-hover');}
+ });
+ svg.addEventListener('pointerleave',()=>{if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}});
  svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14;const rect=svg.getBoundingClientRect();const px=(ev.clientX-rect.left)/rect.width,py=(ev.clientY-rect.top)/rect.height;const x=vb.x+px*vb.w,y=vb.y+py*vb.h;vb.w*=f;vb.h*=f;vb.x=x-px*vb.w;vb.y=y-py*vb.h;setViewBox()},{passive:false});
  // Important: do not capture the pointer on the root SVG at pointerdown.
  // Pointer capture retargets the ensuing click to the root, hiding the pad ID
