@@ -41,11 +41,17 @@ const missingSvgPads = board.pads.filter(row => !svgIds.has(row.id)).map(row => 
 const qaMissingSvgPads = Object.values(board.qa.missingSvgPadIdsByLine).flat().sort();
 assert(JSON.stringify(missingSvgPads) === JSON.stringify(qaMissingSvgPads),
   'SVG click-target omissions do not match QA report');
+assert(missingSvgPads.join(',') === 'click_TOP_5405,click_TOP_5407',
+  'Unexpected missing SVG pad-target IDs: ' + missingSvgPads.join(', '));
 
 for (const pad of board.pads) {
   assert(Object.prototype.hasOwnProperty.call(board.traces, pad.traceId),
     'Pad ' + pad.id + ' points to absent trace object ' + pad.traceId);
 }
+const selectableGeometryCount = Object.values(board.traces).reduce((total, line) =>
+  total + board.manifest.selectableGeometryFields.reduce((count, field) => count + (line[field] || []).length, 0), 0);
+assert(selectableGeometryCount > 10000,
+  'Selectable copper geometry is unexpectedly empty or incomplete: ' + selectableGeometryCount);
 const documentedNonSvgIds = new Set([
   ...Object.values(board.qa.orphanPadArrayIdsByLine).flat(),
   ...Object.values(board.qa.missingSvgPadIdsByLine).flat()
