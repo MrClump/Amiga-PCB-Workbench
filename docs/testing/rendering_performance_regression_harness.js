@@ -1,0 +1,248 @@
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const root = path.resolve(process.argv[2]);
+const optimized = fs.readFileSync(path.join(root,'js/app.js'),'utf8').includes('function scheduleViewBox()');
+const rounds = Number(process.argv[3] || 2000);
+
+class ClassList {
+  constructor(){ this.s = new Set(); }
+  add(...xs){ for(const x of xs)this.s.add(x); }
+  remove(...xs){ for(const x of xs)this.s.delete(x); }
+  contains(x){ return this.s.has(x); }
+  toggle(x, force){ if(force===undefined){ if(this.s.has(x)){this.s.delete(x);return false;}this.s.add(x);return true;} if(force)this.s.add(x);else this.s.delete(x);return !!force; }
+}
+class FakeElement {
+  constructor(id=''){
+    this.id=id; this.parentElement=null; this.attributes={}; this.style={setProperty(k,v){this[k]=v;}}; this.classList=new ClassList();
+    this.dataset={}; this.listeners={}; this.innerHTML=''; this.value=''; this.checked=false; this.disabled=false;
+    this.title=''; this.href=''; this.target=''; this.childElementCount=0; this.clientWidth=1200; this.clientHeight=800;
+    this._bbox={x:25,y:35,width:10,height:10}; this.viewBoxWrites=0;
+  }
+  addEventListener(type,fn){ (this.listeners[type] ||= []).push(fn); }
+  setAttribute(k,v){ this.attributes[k]=String(v); if(k==='id')this.id=String(v); if(k==='viewBox')this.viewBoxWrites++; }
+  getAttribute(k){ return this.attributes[k] ?? null; }
+  removeAttribute(k){ delete this.attributes[k]; }
+  querySelector(sel){ if(sel==='svg' && this.svg)return this.svg; if(sel.startsWith('#'))return this._nodes?.get(sel.slice(1))||null; return null; }
+  querySelectorAll(){ return []; }
+  getBBox(){ return {...this._bbox}; }
+  getBoundingClientRect(){ return {left:0,top:0,right:1200,bottom:800,width:1200,height:800}; }
+  setPointerCapture(){}
+  contains(el){ for(let n=el;n;n=n.parentElement)if(n===this)return true;return false; }
+  dispatch(type,event={}){ for(const fn of this.listeners[type]||[])fn({preventDefault(){},stopPropagation(){},target:this,...event}); }
+}
+
+let rafNext=1, timerNext=1;
+const rafs=new Map(), timers=new Map(), windowListeners={};
+const htmlIds=['svgHost','showOppositeSide','selectedInfo','connectedPads','clearTrace','status','front','back','fit','zoomIn','zoomOut','pcbColour','panelCollapse','panelExpand','toolbar','toolbarToggle','search','searchResults','panelResize','qualityReportLink','boardVersion','appTitle','appSubtitle'];
+const nodes=new Map(htmlIds.map(id=>[id,new FakeElement(id)]));
+const body=new FakeElement('body'), main=new FakeElement('main'), boardArea=new FakeElement('boardarea'), docRoot=new FakeElement('documentElement');
+const document={
+  body,documentElement:docRoot,
+  getElementById(id){return nodes.get(id)||svgNodes.get(id)||null;},
+  querySelector(sel){ if(sel==='main')return main; if(sel==='.boardarea')return boardArea; return null; },
+  querySelectorAll(){return [];}
+};
+const window={innerHeight:900,PCB_BOARD:null,addEventListener(type,fn){(windowListeners[type] ||= []).push(fn);}};
+const context=vm.createContext({
+  console,window,document,CSS:{escape:s=>String(s)},
+  requestAnimationFrame(fn){const id=rafNext++;rafs.set(id,fn);return id;},
+  cancelAnimationFrame(id){rafs.delete(id);},
+  setTimeout(fn,ms){const id=timerNext++;timers.set(id,{fn,ms});return id;},
+  clearTimeout(id){timers.delete(id);},
+  Math,Map,Set,Array,Object,String,Number,Boolean,RegExp,JSON,Date,Error,Infinity,NaN,
+});
+
+function read(rel){return fs.readFileSync(path.join(root,rel),'utf8');}
+for(const rel of [
+  'data/a600-rev2a/board.js','data/a600-rev2a/pads.js','data/a600-rev2a/traces.js',
+  'data/a600-rev2a/components.js','data/a600-rev2a/qa.js','data/a600-rev2a/adapter.js'
+]) vm.runInContext(read(rel),context,{filename:rel});
+const BOARD=window.PCB_BOARD;
+if(!BOARD)throw new Error('board adapter did not initialise');
+
+// Construct a deliberately small DOM model for all board IDs referenced by the
+// actual engine. It exercises real application logic and class mutations, but
+// is not a browser renderer or a substitute for visual/device testing.
+const svgNodes=new Map();
+const svg=new FakeElement(BOARD.manifest.svg.rootId);
+svg._nodes=svgNodes; svg._bbox={x:0,y:0,width:2721.6,height:1686};
+const groups=new Map();
+for(const groupId of new Set(Object.values(BOARD.manifest.sides).flatMap(s=>Object.keys(s.groups)))){
+  const g=new FakeElement(groupId);g.parentElement=svg;groups.set(groupId,g);svgNodes.set(groupId,g);
+}
+const rootBoard=new FakeElement('pcb_board');rootBoard.parentElement=groups.get('layer_all')||svg;svgNodes.set('pcb_board',rootBoard);
+const fieldGroup={topCopper:'layer_top',bottomCopper:'layer_bot',bottomFlash:'layer_bot',topFlash:'layer_top',topSolderMask:'layer_CLT',bottomSolderMask:'layer_CLB',topPadOverlay:'layer_CPT',bottomPadOverlay:'layer_CPB',topPadTargets:'layer_all',bottomPadTargets:'layer_all'};
+const fieldOwners=new Map();
+for(const [lineId,line] of Object.entries(BOARD.traces)){
+ for(const field of BOARD.manifest.geometryFields){
+  const group=fieldGroup[field]||'layer_all';
+  for(const id of (line[field]||[])){
+   if(!fieldOwners.has(id))fieldOwners.set(id,new Set());
+   fieldOwners.get(id).add(group);
+  }
+ }
+}
+for(const pad of BOARD.pads){ if(!fieldOwners.has(pad.id)){fieldOwners.set(pad.id,new Set([pad.layer==='TOP'?'layer_top':'layer_bot']));} }
+for(const [id,owners] of fieldOwners){
+ const groupsForId=[...owners];
+ const parent=groupsForId.length===1?(groups.get(groupsForId[0])||svg):(groups.get('layer_all')||svg);
+ const el=new FakeElement(id);el.parentElement=parent;svgNodes.set(id,el);
+}
+// Runtime SVG root is renamed by loadSvg().
+nodes.get('svgHost').svg=svg;
+nodes.get('svgHost').querySelector=sel=>sel==='svg'?svg:null;
+
+// Initialize the real app source against the simulated DOM.
+vm.runInContext(read('js/app.js'),context,{filename:'js/app.js'});
+function ev(code){return vm.runInContext(code,context);}
+function assert(ok,msg){if(!ok)throw new Error(msg);}
+function flushRaf(){const work=[...rafs.entries()];rafs.clear();for(const [,fn] of work)fn();return work.length;}
+function runTimer(){const work=[...timers.entries()];timers.clear();for(const [,t] of work)t.fn();return work.length;}
+function randFactory(seed=0xA6002026){let x=seed>>>0;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;};}
+const rnd=randFactory();
+const padRecords=BOARD.pads.filter(p=>BOARD.traces[BOARD.canonicalTraceId(p.traceId)]);
+const padTargetIds=Array.from(new Set(padRecords.map(p=>p.id)));
+const trackIds=Array.from(ev('ELEMENT_TO_LINE.keys()'));
+const check={padSelections:0,trackSelections:0,clears:0,connectedPadCentres:0,zoomActions:0,rafBursts:0,panEvents:0,pinchEvents:0,staticStateChecks:0};
+const errors=[];
+const sampledPads=new Set(),sampledTracks=new Set();
+
+// Deterministic random object regression: pad selections and copper-object selections.
+for(let i=0;i<rounds;i++){
+ const usePad=(rnd()<0.72);
+ const id=usePad?padTargetIds[Math.floor(rnd()*padTargetIds.length)]:trackIds[Math.floor(rnd()*trackIds.length)];
+ if(usePad){
+  sampledPads.add(id);
+  const row=BOARD.pads.find(p=>p.id===id);
+  ev(`selectDot(${JSON.stringify(id)},false)`);
+  assert(ev('selectedDot')===id,`round ${i}: selectedDot mismatch for ${id}`);
+  assert(ev('selectedLine')===BOARD.canonicalTraceId(row.traceId),`round ${i}: selectedLine mismatch for ${id}`);
+  assert(nodes.get('clearTrace').disabled===false,`round ${i}: clear button not enabled for ${id}`);
+  check.padSelections++;
+ }else{
+  sampledTracks.add(id);
+  const line=ev(`ELEMENT_TO_LINE.get(${JSON.stringify(id)})`);
+  ev(`selectSvgTrack(${JSON.stringify(id)})`);
+  assert(ev('selectedLine')===BOARD.canonicalTraceId(line),`round ${i}: track selection mismatch for ${id}`);
+  assert(ev('selectedDot')===null,`round ${i}: track selection unexpectedly has a selected pad`);
+  check.trackSelections++;
+ }
+ const selected=ev('selectedElements');
+ const ids=ev('selectedElementIds');
+ assert(selected.length===ids.size,`round ${i}: selected element array/set count mismatch`);
+ if(selected.length){
+  const probe=selected[Math.floor(rnd()*selected.length)];
+  assert(probe.classList.contains('net-selected'),`round ${i}: selected object missing net-selected class`);
+ }
+ assert(ev('selectedOriginElement')?.classList.contains('origin-pulse'),`round ${i}: origin pulse not applied`);
+ check.staticStateChecks++;
+ if(rnd()<0.13){
+  const oldW=ev('vb.w'),oldH=ev('vb.h');
+  const related=BOARD.relatedTraceIds(usePad?BOARD.pads.find(p=>p.id===id).traceId:ev(`ELEMENT_TO_LINE.get(${JSON.stringify(id)})`));
+  const candidates=related.flatMap(l=>(BOARD.pads.filter(p=>p.traceId===l&&p.name!=='Via')).map(p=>p.id));
+  if(candidates.length){
+   const next=candidates[Math.floor(rnd()*candidates.length)];
+   ev(`selectDot(${JSON.stringify(next)},'preserve-zoom',true)`);
+   assert(ev('selectedDot')===next,`round ${i}: connected-pad navigation failed for ${next}`);
+   assert(Math.abs(ev('vb.w')-oldW)<1e-7&&Math.abs(ev('vb.h')-oldH)<1e-7,`round ${i}: connected-pad navigation changed zoom`);
+   check.connectedPadCentres++;
+  }
+ }
+ ev('clearTrace()');
+ assert(ev('selectedLine')===null&&ev('selectedElements').length===0&&ev('selectedElementIds').size===0,`round ${i}: clearTrace left selection state behind`);
+ assert(nodes.get('clearTrace').disabled===true,`round ${i}: clear button did not disable after clear`);
+ check.clears++;
+}
+
+// Explicit alias/large-net cases and side/ghost state transitions.
+for(const id of ['LINE1','LINE129','LINE130','LINE333','LINE345','LINE659']){
+ if(BOARD.traces[BOARD.canonicalTraceId(id)]){
+  ev(`traceLine(${JSON.stringify(id)},null,false,'lock',null)`);
+  assert(ev('selectedLine')===BOARD.canonicalTraceId(id),`alias/net selection failed for ${id}`);
+  ev("setSide('TOP')");ev('refreshOppositeGhosts()');
+  ev("setSide('BOT')");ev('refreshOppositeGhosts()');
+  ev('clearTrace()');
+ }
+}
+
+// Exhaustive pass over every net record, including the exceptional ground net.
+// It is enabled for the candidate; the earlier baseline run is used as the
+// 2,000-round behavioural comparator without repeating this expensive sweep.
+let netsExercised=0, geometryRefsExercised=0;
+if(optimized){
+ for(const [lineId,line] of Object.entries(BOARD.traces)){
+  ev(`traceLine(${JSON.stringify(lineId)},null,false,'lock',null)`);
+  assert(ev('selectedLine')===BOARD.canonicalTraceId(lineId),`net record selection failed for ${lineId}`);
+  const related=BOARD.relatedTraceIds(lineId);
+  const expected=new Set(related.flatMap(rel=>BOARD.manifest.geometryFields.flatMap(field=>BOARD.traces[rel]?.[field]||[])));
+  for(const id of expected){
+   const element=svgNodes.get(id);
+   assert(!!element,`net ${lineId}: geometry ${id} missing from simulated SVG node map`);
+   assert(element.classList.contains('net-selected'),`net ${lineId}: geometry ${id} was not highlighted`);
+   geometryRefsExercised++;
+  }
+  ev('clearTrace()');
+  assert(ev('selectedLine')===null&&ev('selectedElements').length===0,`net ${lineId}: clear failed`);
+  netsExercised++;
+ }
+}
+
+// Wheel burst: many input events must produce one viewBox write in one frame.
+const wheel=(svg.listeners.wheel||[])[0];
+assert(typeof wheel==='function','wheel handler not registered');
+const beforeWheel=svg.viewBoxWrites;
+for(let i=0;i<100;i++)wheel({deltaY:i%2?-1:1,clientX:500,clientY:400,preventDefault(){}});
+if(optimized){
+ assert(rafs.size===1,'wheel burst scheduled more than one animation frame');
+ assert(svg.classList.contains('viewport-moving'),'wheel burst did not enter viewport-moving mode');
+ assert(flushRaf()===1,'wheel burst did not flush exactly one animation frame');
+ assert(svg.viewBoxWrites-beforeWheel===1,'wheel burst wrote viewBox more than once per animation frame');
+ check.rafBursts++;
+}else{
+ assert(rafs.size===0,'baseline unexpectedly scheduled an animation frame');
+ assert(svg.viewBoxWrites-beforeWheel===100,'baseline wheel reference behaviour changed');
+}
+
+// Drag-pan burst, using the registered pointer listeners.
+const down=(svg.listeners.pointerdown||[])[0], move=(windowListeners.pointermove||[])[0], up=(windowListeners.pointerup||[])[0];
+assert(down&&move&&up,'pointer drag handlers not registered');
+down({pointerType:'mouse',button:0,pointerId:1,clientX:100,clientY:100});
+const beforePan=svg.viewBoxWrites;
+for(let i=0;i<80;i++)move({pointerId:1,clientX:110+i,clientY:120+i/2});
+if(optimized){assert(rafs.size===1,'drag burst scheduled more than one animation frame');flushRaf();assert(svg.classList.contains('viewport-moving'),'drag pan failed to enter motion mode');}
+else{assert(rafs.size===0&&svg.viewBoxWrites-beforePan===80,'baseline drag-pan reference behaviour changed');}
+up({pointerId:1});check.panEvents++;
+
+// Two-finger pinch burst.
+down({pointerType:'touch',button:0,pointerId:2,clientX:300,clientY:300});
+down({pointerType:'touch',button:0,pointerId:3,clientX:500,clientY:300});
+const beforePinch=svg.viewBoxWrites;
+for(let i=0;i<40;i++)move({pointerId:3,clientX:500+i*2,clientY:300+i});
+if(optimized){assert(rafs.size===1,'pinch burst scheduled more than one animation frame');flushRaf();assert(svg.classList.contains('viewport-moving'),'pinch failed to enter motion mode');}
+else{assert(rafs.size===0&&svg.viewBoxWrites-beforePinch===40,'baseline pinch reference behaviour changed');}
+up({pointerId:2});up({pointerId:3});check.pinchEvents++;
+
+// Immediate discrete changes must remain immediate and cancel any pending frame.
+const preZoom=svg.viewBoxWrites;
+ev('zoom(0.8)');
+assert(svg.viewBoxWrites===preZoom+1,'toolbar zoom no longer updates viewBox immediately');
+ev('fitBoard()');
+assert(svg.viewBoxWrites===preZoom+2,'fitBoard no longer updates viewBox immediately');
+check.zoomActions+=2;
+
+// Motion-only rendering class must clear after the idle timer; static class/style state is restored.
+if(optimized){runTimer();assert(!svg.classList.contains('viewport-moving'),'viewport-moving class remained after the idle timer');}
+check.staticStateChecks++;
+
+// Sanity-check the board data index coverage used by the random sampling.
+assert(padRecords.length>5000,`unexpectedly low pad coverage: ${padRecords.length}`);
+assert(trackIds.length>1000,`unexpectedly low trace geometry coverage: ${trackIds.length}`);
+
+console.log(JSON.stringify({
+  project:root,mode:optimized?'rendering-optimised':'v0.14.12 baseline',rounds,seed:'0xA6002026',board:'Amiga 600 Rev 2A',
+  records:{padRecords:padRecords.length,uniquePadTargets:padTargetIds.length,traceGeometryIds:trackIds.length,traceRecords:Object.keys(BOARD.traces).length,svgElementIds:svgNodes.size,uniquePadsSampled:sampledPads.size,uniqueTracksSampled:sampledTracks.size},
+  checks:{...check,netsExercised,geometryRefsExercised},rafViewBoxCoalescing:optimized?'100 wheel events -> 1 viewBox write; 80 drag moves -> 1 scheduled frame; 40 pinch moves -> 1 scheduled frame':'Baseline reference: wheel, drag and pinch update viewBox synchronously per event',
+  status:'PASS'
+},null,2));

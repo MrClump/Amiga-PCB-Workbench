@@ -38,6 +38,7 @@ function readBoardViewBox(){
  return {x,y,w,h};
 }
 let vb=readBoardViewBox(),drag=null,pointers=new Map(),pinch=null,suppressNextClick=false;
+let viewBoxFrame=0,viewportMotionTimer=null;
 
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
 const THEMES={
@@ -59,7 +60,28 @@ function applyTheme(name){
  document.body.style.backgroundColor='#000';document.querySelector('.boardarea').style.backgroundColor='#000';
  if(svg)svg.style.backgroundColor='#000';
 }
-function setViewBox(){if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
+function writeViewBox(){if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
+// Keep immediate updates for discrete actions (selection, fit and toolbar zoom),
+// but collapse bursts of wheel/pointer movement into one SVG update per frame.
+function setViewBox(){
+ if(viewBoxFrame){cancelAnimationFrame(viewBoxFrame);viewBoxFrame=0;}
+ writeViewBox();
+}
+function scheduleViewBox(){
+ if(!svg||viewBoxFrame)return;
+ viewBoxFrame=requestAnimationFrame(()=>{viewBoxFrame=0;writeViewBox();});
+}
+// Preserve the normal static appearance. During continuous viewport movement,
+// temporarily remove only costly glow filters and the origin pulse animation.
+function markViewportMoving(){
+ if(!svg)return;
+ svg.classList.add('viewport-moving');
+ if(viewportMotionTimer!==null)clearTimeout(viewportMotionTimer);
+ viewportMotionTimer=setTimeout(()=>{
+  viewportMotionTimer=null;
+  svg?.classList.remove('viewport-moving');
+ },140);
+}
 function fitBoard(){vb=readBoardViewBox();setViewBox()}
 function zoom(f){const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w*=f;vb.h*=f;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;setViewBox()}
 function centerOnSvgElement(id,scale=8){const el=svg?.querySelector('#'+CSS.escape(id));if(!el)return;let b;try{b=el.getBBox()}catch{return}if(!b||!Number.isFinite(b.x))return;const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:b.x+b.width/2-w/2,y:b.y+b.height/2-h/2,w,h};setViewBox()}
@@ -194,7 +216,7 @@ function loadSvg(){
   }
  });
  svg.addEventListener('pointerleave',()=>clearHover());
- svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14;const rect=svg.getBoundingClientRect();const px=(ev.clientX-rect.left)/rect.width,py=(ev.clientY-rect.top)/rect.height;const x=vb.x+px*vb.w,y=vb.y+py*vb.h;vb.w*=f;vb.h*=f;vb.x=x-px*vb.w;vb.y=y-py*vb.h;setViewBox()},{passive:false});
+ svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14;const rect=svg.getBoundingClientRect();const px=(ev.clientX-rect.left)/rect.width,py=(ev.clientY-rect.top)/rect.height;const x=vb.x+px*vb.w,y=vb.y+py*vb.h;vb.w*=f;vb.h*=f;vb.x=x-px*vb.w;vb.y=y-py*vb.h;markViewportMoving();scheduleViewBox()},{passive:false});
  // Pointer events support mouse drag-pan and two-finger touch pinch. No pointer
  // capture is used: delegated clicks must still see the original pad element.
  const pointDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -225,7 +247,7 @@ function loadSvg(){
    const anchorX=pinch.view.x+px*pinch.view.w,anchorY=pinch.view.y+py*pinch.view.h;
    vb.w=pinch.view.w*factor;vb.h=pinch.view.h*factor;
    vb.x=anchorX-px*vb.w;vb.y=anchorY-py*vb.h;
-   suppressNextClick=true;setViewBox();return;
+   suppressNextClick=true;markViewportMoving();scheduleViewBox();return;
   }
   if(!drag)return;
   const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;
@@ -234,7 +256,7 @@ function loadSvg(){
    svg.classList.add('dragging');
    vb.x=drag.view.x-dx*drag.view.w/rect.width;
    vb.y=drag.view.y-dy*drag.view.h/rect.height;
-   setViewBox();
+   markViewportMoving();scheduleViewBox();
   }
  });
  const endPointer=ev=>{
