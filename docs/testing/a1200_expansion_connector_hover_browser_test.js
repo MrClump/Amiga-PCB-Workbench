@@ -3,8 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
-const { pathToFileURL } = require('node:url');
-const { chromium } = require('playwright');
+const { chromium, firefox } = require('playwright');
 
 const root = path.resolve(process.argv[2] || '.');
 const mime = {
@@ -34,13 +33,9 @@ function startServer() {
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
-(async () => {
-  const server = await startServer();
-  let browser;
+async function testBrowser(name, browserType, base) {
+  const browser = await browserType.launch({ headless: true });
   try {
-    const address = server.address();
-    const base = `http://127.0.0.1:${address.port}`;
-    browser = await chromium.launch({ headless: true });
     const context = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
     const page = await context.newPage();
     const pageErrors = [];
@@ -78,16 +73,13 @@ function startServer() {
     const result = await pad.evaluate(el => ({
       padHover: el.classList.contains('pad-hover'),
       netHover: el.classList.contains('net-hover'),
-      tooltipVisible: !document.getElementById('padTooltip').hidden,
-      eventTarget: window.__lastPcbHoverTarget || null
+      tooltipVisible: !document.getElementById('padTooltip').hidden
     }));
     if (!result.padHover || !result.netHover) {
-      throw new Error('Browser hover did not highlight CN15 pin 35. Diagnostic: ' +
+      throw new Error(`${name}: Browser hover did not highlight CN15 pin 35. Diagnostic: ` +
         JSON.stringify({ diagnostic, result, pageErrors }));
     }
 
-    // Move to a normal CN15 signal pin and ensure the previous pad preview is
-    // cleared while the new pad and its net are highlighted.
     const signalPad = page.locator('#click_TOP_4845');
     await signalPad.hover();
     await page.waitForTimeout(50);
@@ -96,21 +88,27 @@ function startServer() {
       netHover: el.classList.contains('net-hover')
     }));
     if (!signalResult.padHover || !signalResult.netHover) {
-      throw new Error('Browser hover did not highlight CN15 pin 36. Result: ' +
+      throw new Error(`${name}: Browser hover did not highlight CN15 pin 36. Result: ` +
         JSON.stringify({ signalResult, pageErrors }));
     }
 
-    console.log(JSON.stringify({
-      status: 'PASS',
-      test: 'real Chromium SVG pointer hit-testing and CN15 pad/net hover',
-      groundPin: result,
-      signalPin: signalResult,
-      hitTest: diagnostic,
-      pageErrors
-    }, null, 2));
     await context.close();
+    return { browser: name, status: 'PASS', groundPin: result, signalPin: signalResult, hitTest: diagnostic, pageErrors };
   } finally {
-    if (browser) await browser.close();
+    await browser.close();
+  }
+}
+
+(async () => {
+  const server = await startServer();
+  try {
+    const address = server.address();
+    const base = `http://127.0.0.1:${address.port}`;
+    const results = [];
+    results.push(await testBrowser('Chromium', chromium, base));
+    results.push(await testBrowser('Firefox', firefox, base));
+    console.log(JSON.stringify({ status: 'PASS', tests: results }, null, 2));
+  } finally {
     await new Promise(resolve => server.close(resolve));
   }
 })().catch(error => {
