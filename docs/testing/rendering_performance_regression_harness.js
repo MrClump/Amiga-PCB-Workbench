@@ -171,6 +171,7 @@ assert(pageShell.includes('<img id="appLogo" src="assets/amiga-pcb-prowler-logo.
 assert(!pageShell.includes('id="appTitle"'),'text masthead remains alongside the project logo');
 assert(fs.existsSync(logoFile)&&fs.statSync(logoFile).size>0&&fs.statSync(logoFile).size<50000,'bundled logo asset is missing or larger than 50 KB');
 assert(pageStyles.includes('.header-brand img{display:block;width:auto;height:62px')&&pageStyles.includes('.header-brand img{height:42px;max-width:140px}'),'desktop/mobile logo sizing styles are missing');
+assert(/\.pad-tooltip\s*\{[^}]*opacity:\s*0?\.5\s*;/.test(pageStyles),'component-pad tooltip should be 50% transparent');
 assert(nodes.get('qualityReportLink').hidden===true,'optional QA report link should be hidden when the board manifest has no report page');
 const warningProbeLine=Object.keys(BOARD.traces).find(id=>BOARD.traceWarnings(id,BOARD.relatedTraceIds(id)).length);
 assert(warningProbeLine,'expected source-data warning records for the optional report-link test');
