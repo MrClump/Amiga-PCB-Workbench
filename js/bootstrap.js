@@ -11,8 +11,7 @@
       const remembered = await storage.getPreference('lastBoardId', defaultBoard);
       const params = new URLSearchParams(window.location.search);
       const requested = params.get('board');
-      const restoreSelection = !params.has('boardSwitch');
-      if(!restoreSelection){
+      if(params.has('boardSwitch')){
         params.delete('boardSwitch');
         const cleanUrl = new URL(window.location.href);
         cleanUrl.search = params.toString();
@@ -27,7 +26,6 @@
       window.PCB_APP_SETTINGS = {
         preferences,
         boardView,
-        restoreSelection,
         storage: storage.describe()
       };
       const script = document.createElement('script');
