@@ -1,0 +1,45 @@
+{
+  "version": "0.14.0",
+  "baseline": "v0.13.11",
+  "regressionCases": 1000,
+  "assertions": 45518,
+  "areas": {
+    "source-data byte parity": 5,
+    "board contract": 1,
+    "board manifest": 1,
+    "component count": 1,
+    "pad count": 1,
+    "trace count": 1,
+    "qa deep parity": 1,
+    "SVG byte parity": 1,
+    "unique SVG ids": 1,
+    "all clickable pads exist in SVG": 1,
+    "all trace geometry refs exist": 1,
+    "component IDs unique": 1,
+    "pad IDs unique": 1,
+    "all pad trace references resolve": 1,
+    "component fingerprints unique where populated": 1,
+    "adapter owns A600 ground alias": 1,
+    "adapter side mappings complete": 1,
+    "paired pad selection regression": 785,
+    "search parity": 150,
+    "generic engine source boundary": 1,
+    "local-only script loading": 1,
+    "UI contract element": 22,
+    "required local asset": 10,
+    "UI style contract": 10
+  },
+  "sourceFilesByteIdentical": [
+    "board.js",
+    "pads.js",
+    "traces.js",
+    "components.js",
+    "qa.js"
+  ],
+  "notes": [
+    "785 paired pad-selection cases compare legacy vs adapter-driven trace identity, companion lines, connected pads, highlight geometry, signal labels and QA warnings.",
+    "150 search query cases compare exact result pad IDs.",
+    "Dataset-wide structural checks validate every pad SVG target and every trace geometry reference.",
+    "Main browser UI could not be fully exercised in a headless browser in this environment; interactive mouse/resize/scroll checks are not included."
+  ]
+}

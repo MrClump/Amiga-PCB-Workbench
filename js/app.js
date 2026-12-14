@@ -1,0 +1,290 @@
+// Generic Amiga PCB Prowler OTG engine. Board-specific conventions belong in the selected board adapter.
+const BOARD=window.PCB_BOARD;
+if(!BOARD)throw new Error('No board adapter loaded.');
+const FIELD_ORDER=BOARD.manifest.geometryFields;
+const DOT_MAP=new Map(BOARD.pads.map(r=>[r.id,r]));
+const LINE_BY_ID=BOARD.traces;
+const COMPONENT_BY_FINGER=new Map(BOARD.components.filter(c=>c.fingerprint).map(c=>[c.fingerprint,c]));
+const COMPONENT_BY_ID=new Map(BOARD.components.map(c=>[c.id,c]));
+const PADS_BY_LINE=new Map();
+const ELEMENT_TO_LINE=new Map();
+for(const r of BOARD.pads){if(!PADS_BY_LINE.has(r.traceId))PADS_BY_LINE.set(r.traceId,[]);PADS_BY_LINE.get(r.traceId).push(r);}
+for(const [lineId,parts] of Object.entries(LINE_BY_ID)){
+ for(const field of ['topCopper','bottomCopper'])for(const id of parts[field]||[])ELEMENT_TO_LINE.set(id,lineId);
+}
+const $=id=>document.getElementById(id);
+// Determine which declared side owns an SVG layer group. Groups shared by
+// both sides (for example drill/hole artwork) are intentionally not ghosted.
+const SIDE_GROUP_OWNERS=new Map();
+for(const [sideKey,sideConfig] of Object.entries(BOARD.manifest.sides||{})){
+ for(const [groupId,isVisible] of Object.entries(sideConfig.groups||{})){
+  if(!isVisible)continue;
+  if(!SIDE_GROUP_OWNERS.has(groupId))SIDE_GROUP_OWNERS.set(groupId,new Set());
+  SIDE_GROUP_OWNERS.get(groupId).add(sideKey);
+ }
+}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let svg=null,selectedLine=null,selectedDot=null,selectedOriginElement=null,selectedElements=[],selectedElementIds=new Set(),hoverElements=[],hoverElementIds=new Set(),hoverLine=null,hoverPad=null,lockedInfoHtml='',lockedPadsHtml='',side=BOARD.manifest.defaultSide;
+// Board manifests use SVG-standard width/height names. The renderer uses the
+// shorter w/h names internally; normalise once at the engine boundary so zoom,
+// wheel zoom and drag-pan all operate on finite dimensions.
+function readBoardViewBox(){
+ const v=BOARD.manifest.viewBox||{};
+ const x=Number(v.x??0),y=Number(v.y??0);
+ const w=Number(v.w??v.width),h=Number(v.h??v.height);
+ if(![x,y,w,h].every(Number.isFinite)||w<=0||h<=0){
+  throw new Error('Board manifest contains an invalid viewBox; expected finite x/y and positive width/height.');
+ }
+ return {x,y,w,h};
+}
+let vb=readBoardViewBox(),drag=null,pointers=new Map(),pinch=null,suppressNextClick=false;
+
+// The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
+const THEMES={
+ // Green is the former "Current" palette and remains the default.
+ green:{surface:'#107010',edge:'#076707',trace:'#30c030',pad:'#d0d0d0',padEdge:'#f0f0f0',silk:'#ffffff',highlight:'#fff000',highlightAccent:'#ff18d0',highlightGlow:'#ffffff'},
+ black:{surface:'#101010',edge:'#4a4a4a',trace:'#9a9a9a',pad:'#c9c9c9',padEdge:'#eeeeee',silk:'#ffffff',highlight:'#fff000',highlightAccent:'#ff18d0',highlightGlow:'#ffffff'},
+ // Deep blue/purple replaces yellow/pink on the white PCB for much stronger contrast.
+ white:{surface:'#eeeeea',edge:'#b8b8b2',trace:'#555b60',pad:'#aab0b5',padEdge:'#4d545a',silk:'#101010',highlight:'#0047ab',highlightAccent:'#8a00cc',highlightGlow:'#0047ab'}
+};
+function applyTheme(name){
+ const t=THEMES[name]||THEMES.green;
+ const root=document.documentElement;
+ root.style.setProperty('--pcb-surface',t.surface);root.style.setProperty('--pcb-edge',t.edge);
+ root.style.setProperty('--trace',t.trace);root.style.setProperty('--pad-fill',t.pad);
+ root.style.setProperty('--pad-edge',t.padEdge);root.style.setProperty('--silk',t.silk);
+ root.style.setProperty('--highlight',t.highlight);root.style.setProperty('--highlight-accent',t.highlightAccent);
+ root.style.setProperty('--highlight-glow',t.highlightGlow);
+ // Explicitly pin both the page and the viewer backdrop to black.
+ document.body.style.backgroundColor='#000';document.querySelector('.boardarea').style.backgroundColor='#000';
+ if(svg)svg.style.backgroundColor='#000';
+}
+function setViewBox(){if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
+function fitBoard(){vb=readBoardViewBox();setViewBox()}
+function zoom(f){const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w*=f;vb.h*=f;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;setViewBox()}
+function centerOnSvgElement(id,scale=8){const el=svg?.querySelector('#'+CSS.escape(id));if(!el)return;let b;try{b=el.getBBox()}catch{return}if(!b||!Number.isFinite(b.x))return;const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:b.x+b.width/2-w/2,y:b.y+b.height/2-h/2,w,h};setViewBox()}
+// Re-centre a target while preserving the user's current zoom level.
+function panCenterOnSvgElement(id){const el=svg?.querySelector('#'+CSS.escape(id));if(!el)return;let b;try{b=el.getBBox()}catch{return}if(!b||!Number.isFinite(b.x))return;vb.x=b.x+b.width/2-vb.w/2;vb.y=b.y+b.height/2-vb.h/2;setViewBox()}
+function getElementSide(el){
+ for(let node=el;node&&node!==svg;node=node.parentElement){
+  const owners=SIDE_GROUP_OWNERS.get(node.id);
+  if(owners&&owners.size===1)return owners.values().next().value;
+ }
+ return null;
+}
+function refreshOppositeGhosts(){
+ const enabled=!!$('showOppositeSide')?.checked;
+ for(const [elements,isGround] of [[selectedElements,!!selectedLine&&BOARD.isGroundLine(selectedLine)],[hoverElements,!!hoverLine&&BOARD.isGroundLine(hoverLine)]]){
+  for(const el of elements){
+   const owner=getElementSide(el),ghost=enabled&&!!owner&&owner!==side;
+   el.classList.toggle('opposite-side-ghost',ghost);
+   el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
+  }
+ }
+}
+function updateOppositeGhost(el,mode='lock'){
+ const owner=getElementSide(el),ghost=!!$('showOppositeSide')?.checked&&!!owner&&owner!==side;
+ const isGround=mode==='hover'?!!hoverLine&&BOARD.isGroundLine(hoverLine):!!selectedLine&&BOARD.isGroundLine(selectedLine);
+ el.classList.toggle('opposite-side-ghost',ghost);
+ el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
+}
+function setSide(next){side=next;const config=BOARD.manifest.sides[next];if(!config) return;for(const [id,on] of Object.entries(config.groups)){const e=svg.querySelector('#'+id);if(e)e.setAttribute('visibility',on?'visible':'hidden');}
+ for(const key of Object.keys(BOARD.manifest.sides)){const button=BOARD.manifest.sides[key].button;$(button)?.classList.toggle('active',key===next);}
+ refreshOppositeGhosts();
+}
+function clearHover(){for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
+function clearTrace(){clearHover();if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;}
+function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el,mode)}}
+function getPinParts(pinInfo){const m=String(pinInfo||'').match(/^\s*(.*?)\s*\((.*?)\)\s*$/);return m?{number:m[1].trim(),function:m[2].trim()}:{number:String(pinInfo||'').trim(),function:''}}
+function signalName(r){return BOARD.signalName(r)}
+function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElementId=null){
+ if(mode==='hover'&&lockedInfoHtml===''){lockedInfoHtml=$('selectedInfo').innerHTML;lockedPadsHtml=$('connectedPads').innerHTML;}
+ const activeElements=mode==='hover'?hoverElements:selectedElements;for(const el of activeElements)el.classList.remove(mode==='hover'?'net-hover':'net-selected');if(mode==='hover'){hoverElements=[];hoverElementIds.clear();hoverLine=lineId;}else{clearHover();}
+ // Resolve board-specific aliases and companion geometry through the adapter.
+ const effectiveLine=BOARD.canonicalTraceId(lineId);
+ const relatedLineIds=BOARD.relatedTraceIds(lineId);
+ const line=LINE_BY_ID[effectiveLine];if(!line){$('selectedInfo').innerHTML=`<strong>Connection unavailable</strong><p>No geometry entry was found for ${esc(effectiveLine)}.</p>`;return}
+ if(mode==='lock'){if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=effectiveLine;selectedDot=clickedDot;const originId=clickedDot||originElementId;selectedOriginElement=originId?svg.querySelector('#'+CSS.escape(originId)):null;if(selectedOriginElement)selectedOriginElement.classList.add('origin-pulse');}
+ // Draw the geometry groups declared by the board adapter.
+ for(const relatedId of relatedLineIds){const related=LINE_BY_ID[relatedId];if(related)for(const field of FIELD_ORDER)for(const id of (related[field]||[]))markElement(id,mode);}
+ // The canonical pad index supplies every endpoint, independently of artwork overlay arrays.
+ const pads=relatedLineIds.flatMap(id=>PADS_BY_LINE.get(id)||[]);
+ for(const p of pads)markElement(p.id,mode);
+ const row=clickedDot?DOT_MAP.get(clickedDot):null;
+ const visiblePads=pads.filter(p=>p.name!=='Via');
+ const vias=pads.filter(p=>p.name==='Via');
+ const selectedPin=row?getPinParts(row.pinInfo):{number:'',function:''};
+ const namedFunctions=[...new Set(visiblePads.map(p=>getPinParts(p.pinInfo).function).filter(Boolean))];
+ const isGround=BOARD.isGroundLine(effectiveLine);
+ const displayFunction=isGround?'':(selectedPin.function|| (namedFunctions.length===1?namedFunctions[0]:''));
+ const pinFunctionNote=namedFunctions.length?`Pin designations on this net: ${namedFunctions.join(', ')}`:'';
+ const net=isGround?'GROUND':(row?signalName(row):signalName(pads[0]||{}));
+ const qaWarnings=BOARD.traceWarnings(effectiveLine,relatedLineIds);
+ const warningHtml=qaWarnings.length?`<div class="trace-qa-warning"><strong>Source-data note for this connection</strong><ul>${qaWarnings.join('')}</ul><a href="${esc(BOARD.manifest.dataQualityPage)}#line-${encodeURIComponent(effectiveLine)}" target="${esc(BOARD.manifest.reportTarget)}">View details in data quality report</a></div>`:'';
+ const source=row?`${row.name}${selectedPin.number?' · pin '+selectedPin.number:''}`:'Search result';
+ const part=row?row.value:'';
+ if(mode==='lock')$('clearTrace').disabled=false;
+ $('selectedInfo').innerHTML=`<div class="hint">${displayFunction?'PIN FUNCTION / DESIGNATION':'PCB SIGNAL'}</div><div class="signal-name">${esc(displayFunction||net)}</div><div class="net-id">PCB net: <strong>${esc(net)}</strong> · ${esc(effectiveLine)}</div><p class="pin-summary">${esc(source)}${part?' · '+esc(part):''}${selectedPin.function?' · pin function: '+esc(selectedPin.function):''}</p><div>${[...new Set(visiblePads.map(p=>p.layer))].map(x=>`<span class="pill">${esc(x)}</span>`).join('')}<span class="pill">${visiblePads.length} connected component pads</span><span class="pill">${vias.length} vias</span></div><p class="hint">The pin function comes from the database's pin designation field; the PCB net identifier is shown separately.</p>${pinFunctionNote?`<p class="hint">${esc(pinFunctionNote)}</p>`:''}${warningHtml}`;
+ if(visiblePads.length){
+  const sorted=[...visiblePads].sort((a,b)=>a.layer.localeCompare(b.layer)||a.name.localeCompare(b.name)||a.pinInfo.localeCompare(b.pinInfo));
+  $('connectedPads').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Layer</th><th>Location</th><th>Part / Value</th><th>Pin</th></tr></thead><tbody>${sorted.map(p=>`<tr data-dot="${esc(p.id)}"><td>${esc(p.layer)}</td><td><strong>${esc(p.name)}</strong></td><td>${esc(p.value)}</td><td>${esc(p.pinInfo)}</td></tr>`).join('')}</tbody></table></div>`;
+  // Connected-pad clicks are handled by one delegated listener on the stable container.
+ }else $('connectedPads').innerHTML='<span class="muted">No component pads are listed on this connection.</span>';
+ if(mode==='lock'){lockedInfoHtml=$('selectedInfo').innerHTML;lockedPadsHtml=$('connectedPads').innerHTML;}
+ if(center&&clickedDot)centerOnSvgElement(clickedDot,9);
+}
+function canonicalLineId(lineId){return BOARD.canonicalTraceId(lineId);}
+function isLockedNet(lineId){return !!selectedLine&&canonicalLineId(lineId)===selectedLine;}
+function selectDot(dot,center=false,fromConnectedList=false){clearHover();const row=DOT_MAP.get(dot);if(!row){$('selectedInfo').innerHTML=`<strong>No pin record</strong><p>${esc(dot)}</p>`;return}
+ // Clicking any pad already included in the locked highlight toggles that
+ // selection off. This also covers every endpoint on the same selected net.
+ if(!fromConnectedList&&(selectedElementIds.has(dot)||isLockedNet(row.traceId))){clearTrace();return;}
+ const targetLayer=BOARD.manifest.layerToSide[row.layer]||BOARD.manifest.defaultSide;if(targetLayer!==side)setSide(targetLayer);
+ traceLine(row.traceId,dot,center===true);
+ if(center==='preserve-zoom')panCenterOnSvgElement(dot);
+}
+function selectSvgTrack(id){clearHover();const line=ELEMENT_TO_LINE.get(id);
+ // Every copper/flash object in a selected net is recorded in
+ // selectedElementIds, so clicking any highlighted segment clears the lock.
+ // The line comparison is retained as a fallback for shared/mapped geometry.
+ if(selectedElementIds.has(id)||isLockedNet(line)){clearTrace();return;}
+ if(line)traceLine(line,null,false,'lock',id);
+}
+function sizeSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;const top=box.getBoundingClientRect().top;const available=Math.max(80,window.innerHeight-top-12);box.style.maxHeight=`${available}px`;}
+function showSearchResults(query){const q=query.trim().toLowerCase();const box=$('searchResults');if(!q){box.innerHTML='';box.style.maxHeight='';return}
+ const found=[];for(const r of BOARD.pads){const fields=[r.name,r.value,r.pinInfo,r.signal,r.signalLabel,r.traceId].join(' ').toLowerCase();if(fields.includes(q))found.push(r);}
+ if(!found.length){box.innerHTML='<div class="hint">No matching pad, component or signal.</div>';sizeSearchResults();return}
+ box.innerHTML=found.map(r=>{const p=getPinParts(r.pinInfo);const fn=p.function?` · ${p.function}`:'';return `<button class="result" data-dot="${esc(r.id)}"><strong>${esc(r.name)}</strong> · ${esc(r.layer)} · pin ${esc(p.number||'—')}<small>${esc(r.value)}${esc(fn)} · ${esc(signalName(r))}</small></button>`}).join('');
+ sizeSearchResults();
+ box.querySelectorAll('button[data-dot]').forEach(b=>b.addEventListener('click',()=>selectDot(b.dataset.dot,true)));
+}
+function loadSvg(){
+ $('svgHost').innerHTML=BOARD.svg;
+ svg=$('svgHost').querySelector('svg');
+ svg.id=BOARD.manifest.svg.runtimeId;svg.removeAttribute('style');svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.style.backgroundColor='#000';
+ // The backdrop outside the board is black regardless of PCB palette.
+ setSide(BOARD.manifest.defaultSide);applyTheme(BOARD.manifest.defaultTheme);
+ // A click can be on a transparent pad target or on a copper track itself.
+ svg.addEventListener('click',ev=>{
+  // Do not let a drag gesture turn into a pad/track selection.
+  if(suppressNextClick){suppressNextClick=false;return;}
+  // Do not rely on Element.closest() for SVG click targets; walk to the
+  // nearest identified SVG object explicitly.
+  let target=ev.target;
+  while(target && target!==svg && !target.id) target=target.parentNode;
+  if(!target || !target.id)return;
+  const id=target.id;
+  if(id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)){ev.stopPropagation();selectDot(id,false);return;}
+  if(ELEMENT_TO_LINE.has(id)){selectSvgTrack(id);return;}
+  if(id==='pcbSvg'||id==='pcb_board'||id===''){clearTrace();}
+ });
+ // Pads are the only hover triggers. Hovering a clickable component/connector
+ // pad temporarily previews its complete net; hovering the copper artwork itself
+ // does nothing. Moving off the pad clears that preview and restores any locked net.
+ svg.addEventListener('pointermove',ev=>{
+  if(drag?.moved)return;
+  let t=ev.target;while(t&&t!==svg&&!t.id)t=t.parentNode;
+  const id=t?.id||'';
+  const padId=id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)?id:null;
+  if(hoverPad?.id===padId)return;
+  if(hoverPad||hoverElements.length)clearHover();
+  if(padId&&padId!==selectedDot){
+   const row=DOT_MAP.get(padId);
+   if(row){hoverPad=t;hoverPad.classList.add('pad-hover');traceLine(row.traceId,padId,false,'hover');}
+  }
+ });
+ svg.addEventListener('pointerleave',()=>clearHover());
+ svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14;const rect=svg.getBoundingClientRect();const px=(ev.clientX-rect.left)/rect.width,py=(ev.clientY-rect.top)/rect.height;const x=vb.x+px*vb.w,y=vb.y+py*vb.h;vb.w*=f;vb.h*=f;vb.x=x-px*vb.w;vb.y=y-py*vb.h;setViewBox()},{passive:false});
+ // Pointer events support mouse drag-pan and two-finger touch pinch. No pointer
+ // capture is used: delegated clicks must still see the original pad element.
+ const pointDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const pointMid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+ const beginPinch=()=>{
+  const pts=[...pointers.values()].slice(0,2);if(pts.length!==2)return;
+  drag=null;svg.classList.remove('dragging');
+  pinch={distance:Math.max(1,pointDistance(pts[0],pts[1])),view:{...vb},mid:pointMid(pts[0],pts[1])};
+  suppressNextClick=true;
+ };
+ svg.addEventListener('pointerdown',ev=>{
+  if(ev.pointerType==='mouse'&&ev.button!==0)return;
+  pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  if(pointers.size>=2){beginPinch();return;}
+  suppressNextClick=false;
+  drag={x:ev.clientX,y:ev.clientY,view:{...vb},moved:false};
+ });
+ window.addEventListener('pointermove',ev=>{
+  if(!pointers.has(ev.pointerId))return;
+  pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  const rect=svg.getBoundingClientRect();
+  if(pointers.size>=2){
+   const pts=[...pointers.values()].slice(0,2),mid=pointMid(pts[0],pts[1]);
+   if(!pinch)beginPinch();
+   const distance=Math.max(1,pointDistance(pts[0],pts[1]));
+   const factor=pinch.distance/distance;
+   const px=(mid.x-rect.left)/rect.width,py=(mid.y-rect.top)/rect.height;
+   const anchorX=pinch.view.x+px*pinch.view.w,anchorY=pinch.view.y+py*pinch.view.h;
+   vb.w=pinch.view.w*factor;vb.h=pinch.view.h*factor;
+   vb.x=anchorX-px*vb.w;vb.y=anchorY-py*vb.h;
+   suppressNextClick=true;setViewBox();return;
+  }
+  if(!drag)return;
+  const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;
+  if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
+  if(drag.moved){
+   svg.classList.add('dragging');
+   vb.x=drag.view.x-dx*drag.view.w/rect.width;
+   vb.y=drag.view.y-dy*drag.view.h/rect.height;
+   setViewBox();
+  }
+ });
+ const endPointer=ev=>{
+  if(!pointers.has(ev.pointerId))return;
+  pointers.delete(ev.pointerId);
+  if(pinch){pinch=null;suppressNextClick=true;}
+  if(pointers.size===1){
+   const remaining=[...pointers.values()][0];
+   drag={x:remaining.x,y:remaining.y,view:{...vb},moved:true};
+  }else if(pointers.size===0){
+   if(drag)suppressNextClick=drag.moved||suppressNextClick;
+   drag=null;svg.classList.remove('dragging');
+  }
+ };
+ window.addEventListener('pointerup',endPointer);
+ window.addEventListener('pointercancel',endPointer);
+}
+function init(){
+ const connectedPadsContainer=$('connectedPads');
+ if(connectedPadsContainer&&!connectedPadsContainer.dataset.navigationBound){
+  connectedPadsContainer.dataset.navigationBound='1';
+  connectedPadsContainer.addEventListener('click',ev=>{
+   const row=ev.target.closest('tr[data-dot]');
+   if(!row||!connectedPadsContainer.contains(row))return;
+   ev.preventDefault();
+   selectDot(row.dataset.dot,'preserve-zoom',true);
+  });
+ }
+
+ const meta=BOARD.manifest;
+ document.title=meta.title;
+ const heading=document.getElementById('appTitle');if(heading)heading.textContent=meta.headerTitle;
+ const subtitle=document.getElementById('appSubtitle');if(subtitle)subtitle.textContent=meta.headerSubtitle;
+ const boardLabel=document.querySelector('.boardarea');if(boardLabel)boardLabel.setAttribute('aria-label',meta.boardAriaLabel);
+ const version=document.getElementById('boardVersion');if(version)version.textContent=meta.versionLabel;
+ const reportLink=$('qualityReportLink');if(reportLink){reportLink.href=meta.dataQualityPage;reportLink.target=meta.reportTarget;}
+ loadSvg();
+ $('status').textContent=`${BOARD.components.length.toLocaleString()} components · ${BOARD.pads.length.toLocaleString()} pads/vias · ${Object.keys(BOARD.traces).length.toLocaleString()} trace records`;
+ $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
+ $('front').onclick=()=>setSide('TOP');$('back').onclick=()=>setSide('BOT');
+ $('pcbColour').onchange=e=>applyTheme(e.target.value);
+ $('showOppositeSide').checked=true;$('showOppositeSide').onchange=refreshOppositeGhosts;
+ $('panelCollapse').onclick=()=>document.querySelector('main').classList.add('panel-collapsed');
+ $('panelExpand').onclick=()=>document.querySelector('main').classList.remove('panel-collapsed');
+ const toolbar=$('toolbar'),toolbarToggle=$('toolbarToggle');
+ const setToolbarCollapsed=collapsed=>{document.body.classList.toggle('toolbar-collapsed',collapsed);toolbarToggle.title=collapsed?'Expand top toolbar':'Collapse top toolbar';toolbarToggle.setAttribute('aria-label',toolbarToggle.title);toolbarToggle.setAttribute('aria-expanded',String(!collapsed));if(!collapsed)sizeSearchResults();};
+ toolbarToggle.onclick=()=>setToolbarCollapsed(!document.body.classList.contains('toolbar-collapsed'));
+ window.addEventListener('resize',sizeSearchResults);
+ let resizing=false;const grip=$('panelResize');grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});grip.addEventListener('pointermove',e=>{if(!resizing)return;const main=document.querySelector('main'),r=main.getBoundingClientRect();const w=Math.max(270,Math.min(650,r.right-e.clientX));main.style.setProperty('--panel-width',w+'px');});grip.addEventListener('pointerup',()=>resizing=false);grip.addEventListener('pointercancel',()=>resizing=false);
+ $('search').addEventListener('input',e=>showSearchResults(e.target.value));$('search').addEventListener('keydown',e=>{if(e.key==='Escape'){$('search').value='';$('searchResults').innerHTML='';}});
+ // Start with the full board unselected; users can click pads or search for a reference/signal.
+}
+init();

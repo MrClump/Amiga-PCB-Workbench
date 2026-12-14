@@ -1,0 +1,21 @@
+Amiga 600 Rev 2A Offline PCB Explorer — v0.13.6 test report
+
+Change under test
+- Added a collapse/expand control to the top controls toolbar.
+- Expanded state: the toolbar controls are visible and the arrow points up (collapse).
+- Collapsed state: the toolbar is reduced to a narrow horizontal tab and the arrow points down (expand).
+- The PCB workspace height is increased while the toolbar is collapsed.
+- The right information panel controls and existing PCB application code are retained.
+
+Checks completed
+- JavaScript syntax check (node --check): passed.
+- HTML ID duplication check: no duplicate IDs.
+- Local script and stylesheet references: all present in the package.
+- Static checks for toolbar state class, body layout state, height adjustment and arrow change: passed.
+- ZIP integrity: checked after packaging.
+
+Not completed
+- Interactive browser test could not be run: the browser environment blocked both file:// and localhost navigation with ERR_BLOCKED_BY_ADMINISTRATOR.
+- Cross-browser testing remains outstanding. Please check the toolbar collapse/reopen interaction in the browsers you use.
+
+The v0.12 stable package remains unchanged.

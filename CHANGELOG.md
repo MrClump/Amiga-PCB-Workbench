@@ -1,0 +1,67 @@
+## v0.14.12 — Connected-pad navigation after zoom
+
+- Replaced per-row click handlers in the Connected pads list with one delegated handler on the persistent list container.
+- This keeps pad navigation active when the list contents are re-rendered, including after zoom-level changes and selection updates.
+- Preserves the current zoom, centres the chosen pad, and switches board side when required.
+
+# Amiga PCB Prowler OTG — Changelog
+
+## v0.14.11 — Connected-pad list navigation fix
+- Fixed connected-pad list clicks being interpreted as a request to clear the current selection when the target pad belongs to the already-highlighted net.
+- Connected-pad list navigation now bypasses the same-net toggle behaviour, re-centres the viewport on the chosen pad and preserves the current zoom level.
+- Automatic PCB-side switching remains in place.
+
+
+## v0.14.10 — Connected-pad navigation
+- Clicking a pad in the Connected pads list now centres the viewport on that pad without changing the current zoom level.
+- Automatically switches to the pad's PCB side when it is on the opposite side.
+- Search-result navigation and its existing zoom behaviour remain unchanged.
+
+
+This is the consolidated release history. Supporting test evidence is retained in `docs/testing/`.
+
+## v0.14.9 — Origin indicator and documentation consolidation
+- Added a subtle repeating pulse to the original pad or track that initiated the locked connection highlight. The rest of the selected net remains steady.
+- Added README and Changelog links to the application header alongside Data quality report.
+- Consolidated project documentation into `README.md` and `CHANGELOG.md`; supporting reports are grouped under `docs/`.
+
+## v0.14.8 — Stale opposite-side highlight fix
+- Fixed stale reverse-side ghost styling when replacing a locked selection with a different net.
+- Previous selected elements now have net-selected and both opposite-side ghost classes removed before the new selection is drawn.
+- No board artwork, net connectivity, or colour/opacity settings changed.
+
+## v0.14.7 — Amber visibility
+- Increased muted amber opposite-side GND ghost opacity from 18% to 38% so reverse-side routing is easier to see while preserving visibility of the active board side.
+- No connectivity, board artwork, or interaction changes.
+
+## v0.14.6 — Tablet pinch zoom and softer GND ghost colour
+- Added two-pointer pinch zoom to the PCB viewport, anchored around the midpoint of the fingers.
+- Retained one-pointer touch panning and mouse drag panning.
+- Kept wheel zoom and toolbar zoom controls unchanged.
+- Changed the GND reverse-side highlight from vivid cyan to muted amber.
+- Corrected the runtime board adapter title and version label.
+- No board artwork, connectivity records or electrical net data changed.
+
+## v0.14.5 — GND ghost opacity and project rename
+- Reduced GND reverse-side ghost opacity to make the visible board side easier to inspect.
+- Renamed the application to Amiga PCB Prowler OTG.
+
+## v0.14.4 — GND opposite-side contrast
+- Added a contrasting reverse-side treatment for GND highlights to make opposite-side routing visible through large ground-plane highlights.
+
+## v0.14.3 — Opposite-side highlighting default
+- Made opposite-side highlighting enabled by default and positioned its checkbox beside the PCB colour selector.
+
+## v0.14.2 — Opposite-side highlighting
+- Added translucent display of highlighted geometry on the reverse PCB side, controlled by a toolbar checkbox.
+
+## v0.14.1 — SVG viewport correction
+- Corrected viewBox dimension normalisation so fit, zoom and pan use valid board dimensions.
+
+## v0.14.0 — Board-agnostic architecture
+- Separated the generic explorer engine from board-specific manifests and datasets to support additional Amiga boards.
+- Initial reference dataset: Amiga 600 Rev 2A.
+
+## Earlier releases (v0.13 and v0.12 series)
+- Consolidated from the earlier release notes supplied in the project archive. These releases established the current SVG-based explorer, component/pad search, net tracing, connected-pad listing, board-side controls, responsive panels, diagnostics and interface refinements.
+- Detailed legacy test and regression reports are retained under `docs/testing/` where available.

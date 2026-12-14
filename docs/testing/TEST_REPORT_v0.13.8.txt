@@ -1,0 +1,17 @@
+Amiga 600 Rev 2A Offline Explorer — v0.13.8 test report
+
+Static checks completed
+- JavaScript syntax check (node --check): passed.
+- HTML duplicate-ID check: passed.
+- Local script and stylesheet references: all present.
+- Search implementation has no fixed 80-result cap: passed.
+- Search result max-height is calculated from the popover's viewport position and current window height: passed by source inspection.
+- Search height recalculation is registered on browser resize: passed by source inspection.
+- Toolbar control remains centred in the fixed header and has a horizontal tab profile matching the side-panel control's tab styling: passed by source inspection.
+- ZIP integrity: checked after packaging.
+
+Interactive browser checks not completed
+- The available browser test harness blocked navigation to both file:// and the local static test URL, so interactive display and scrolling could not be verified here.
+- Please verify that the horizontal header tab matches the side-panel control visually and that short search lists do not scroll while long lists scroll at the viewport bottom.
+
+The v0.12 stable package remains unchanged.

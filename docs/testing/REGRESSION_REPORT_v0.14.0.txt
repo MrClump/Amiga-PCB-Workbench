@@ -1,0 +1,37 @@
+Regression report — Amiga PCB Prowler OTG v0.14.0
+Baseline: v0.13.11 (user-confirmed working build)
+
+Regression cases: 1000
+Assertions: 45518
+
+Areas:
+- source-data byte parity: 5
+- board contract: 1
+- board manifest: 1
+- component count: 1
+- pad count: 1
+- trace count: 1
+- qa deep parity: 1
+- SVG byte parity: 1
+- unique SVG ids: 1
+- all clickable pads exist in SVG: 1
+- all trace geometry refs exist: 1
+- component IDs unique: 1
+- pad IDs unique: 1
+- all pad trace references resolve: 1
+- component fingerprints unique where populated: 1
+- adapter owns A600 ground alias: 1
+- adapter side mappings complete: 1
+- paired pad selection regression: 785
+- search parity: 150
+- generic engine source boundary: 1
+- local-only script loading: 1
+- UI contract element: 22
+- required local asset: 10
+- UI style contract: 10
+
+The 785 paired pad-selection scenarios compare canonical trace identity, companion trace IDs, connected-pad lists, complete highlighted geometry, signal labels and data-quality warnings against the v0.13.11 interpretation. A further 150 search queries compare exact result pad IDs. The remaining 65 cases cover source integrity, UI contract elements, local assets, style hooks and dataset-wide structural checks validating all 5,844 pad SVG targets and all trace geometry references.
+
+Raw board.js, pads.js, traces.js, components.js and qa.js are byte-identical to v0.13.11.
+
+Limitation: interactive browser automation (actual pointer events, collapsible controls, resizing and viewport scrolling) could not be completed in this environment. These remain to be checked manually. The separate data-quality report page still contains A600-specific report content and is documented as a follow-up to make that page multi-board generic.

@@ -1,0 +1,164 @@
+AMIGA 600 REV 2A OFFLINE PCB EXPLORER — v0.12
+TEST REPORT
+
+Summary
+-------
+The global diagnostic panels have been removed from the main application. A small
+header link opens a separate, self-contained Data Quality Report. Only connections
+with known source-data exceptions display a concise warning when selected.
+
+Main interface changes
+----------------------
+- Removed the global Database quality checks panel.
+- Removed the Dataset statistics card from the sidebar; dataset counts remain in the
+  compact status text in the toolbar.
+- Added a discreet “Data quality report” link in the header. It points to the local
+  data-quality.html page and uses a named browsing context (A600DataQuality).
+- The detailed report is a separate page with its own CSS and JavaScript. It loads
+  only the bundled QA data and makes no network requests.
+- Added short per-trace warnings for:
+    * via IDs present on only one copper layer;
+    * single-pad nets without recorded copper track strokes;
+    * pad overlay IDs with no matching component/pin record;
+    * extra ground overlay IDs with no corresponding ground pin record;
+    * the unresolved shared GROUND / /REGEN copper geometry assignment.
+- Warnings link to the corresponding line in the separate report.
+- Removed the prior GROUND/LINE129 implementation explanation from trace warnings;
+  it is not itself a source-data fault.
+
+Validation tests
+----------------
+1. Main page contains no global Database quality checks or Dataset panels.
+2. Header report link references data-quality.html and opens a named browsing context.
+3. Data quality report loads 8 summary cards and all expected report sections.
+4. Report line anchors are unique and LINE659 anchor lookup succeeds.
+5. U12 pin 17 CHROMA_IN selects N$18543 / LINE574, lists C222 100nF pin 2 and
+   produces no data-quality warning.
+6. A one-sided via on LINE6 produces a concise via warning.
+7. Single-pad net LINE2 produces a no-track-geometry warning.
+8. /REGEN on LINE659 produces a shared geometry conflict warning referencing LINE1.
+9. GROUND selection produces only its relevant one-sided-via, extra-ground-overlay
+   and shared-geometry warnings; it no longer displays implementation commentary.
+10. The three orphan pad overlay IDs are correctly associated with LINE166, LINE249
+    and LINE343; selecting a real pin on each line produces the corresponding warning.
+11. Four PCB colour choices, fixed black background, front/back switching, zoom in,
+    zoom out and fit-to-board controls pass.
+12. 100 paired pad selections compared v0.10 and v0.11. All 100 matched on selected
+    pad, line, side, pin/signal label, PCB net, connected-pad list and highlighted
+    geometry. The UI warning text is intentionally different.
+13. Browser page errors: 0. Browser console errors: 0.
+14. JavaScript syntax checks and local-file-reference checks pass. ZIP integrity passes.
+
+Paired regression results
+-------------------------
+100 random pads compared in two browser contexts:
+- 100 passed
+- 0 failed
+The comparison includes the full selected net and highlighted geometry, not just
+whether a click handler fired.
+
+Test method and limitation
+--------------------------
+The exact JavaScript/CSS from the package was loaded into isolated Chromium test
+pages. The automated environment blocks direct navigation to file:// URLs with
+ERR_BLOCKED_BY_ADMINISTRATOR. Therefore the final direct double-click launch and
+actual native popup behaviour could not be exercised in this environment. The
+relative local paths, link target, report rendering and per-trace warning links
+were independently checked in the browser harness.
+
+The application continues to use external classic JavaScript and CSS files. It
+does not use ES modules, fetch(), XMLHttpRequest, a server, or external resources.
+This test report verifies parity and UI behaviour; it does not prove that the
+source Rev 2A database is electrically perfect. Its known uncertainties remain
+listed in the separate report and should be checked against a physical board when
+repair decisions depend on them.
+
+
+v0.12 ADDITIONAL TESTING
+-----------------------
+- U7 pin 2 / PA0 (LINE10): selected result has no generic no-track warning.
+- U13 pin 2 / PD7 (LINE9): selected result has no generic no-track warning.
+- These two records remain listed in the separate QA report with status
+  'ACE checked: no route shown'.
+- A representative ordinary no-geometry record (LINE2) still produces its warning.
+- U12 pin 17 CHROMA_IN remains warning-free and still lists C222 pin 2.
+- Shared GROUND / /REGEN conflict remains flagged when either affected net is selected.
+- CSS exposes independent scroll areas for sidebar, search results, selected
+  connection details, connected-pad list and QA report tables.
+- Automated viewport checks are performed at 1920x1200, 1366x768 and 1024x768.
+
+
+v0.12 SCREEN AND NO-ROUTE CLASSIFICATION TESTS
+-----------------------------------------------
+- LINE10 / U7 pin 2 (PA0): generic single-pad/no-track warning suppressed after
+  the user checked the same point in ACE and confirmed no connecting trace there.
+- LINE9 / U13 pin 2 (PD7): same treatment, based on the user's ACE comparison.
+  Both remain documented in the report as ACE-checked no-route entries.
+- The SQL dataset itself labels U7 as IC 8520 and U13 as IC 6570, with different
+  pin-2 designations (PA0 and PD7). The application does not assume they are the
+  same part type; it only records the ACE-confirmed absence of a trace for both.
+- An ordinary unverified single-pad/no-track case (LINE2) continues to produce a
+  contextual warning.
+- U12 pin 17 CHROMA_IN still resolves to N$18543 and lists C222 pin 2.
+- The shared GROUND / /REGEN conflict continues to be flagged for affected nets.
+
+Scrollable panel tests (Chromium layout and interaction checks):
+- Viewports tested: 1920x1200, 1366x768, 1024x768.
+- Selected-connection details: overflow-y=scroll; scrollTop changed successfully.
+- Connected-pad list: overflow-y=scroll; the 528-pad GROUND list scrolls from top
+  to bottom in its own pane (15,328 CSS pixels of content in this test rendering).
+- Search results: overflow-y=scroll; 80 matching results were independently
+  scrolled from top to bottom.
+- Right-hand sidebar: overflow-y=scroll; the complete panel stack scrolled on all
+  three viewport sizes.
+- Standalone report tables: overflow-y=scroll; LINE9 and LINE10 show the ACE-reviewed
+  no-route assessment in the detailed single-pad table, and are removed from the
+  table of active trace warnings.
+- No page errors or console errors were generated in the in-memory Chromium tests.
+
+Test method note:
+The environment blocks navigation to both file:// and localhost URLs. Therefore
+these layout checks used the exact package HTML, CSS and classic scripts loaded into
+an in-memory Chromium document. The distributed application still uses direct
+relative files, not a server, fetch(), or ES modules. Final native scrollbar look
+and feel should be confirmed on the user's Windows display because scrollbar
+appearance is also affected by OS/browser scrollbar settings.
+
+
+v0.13.2 PAD-TRIGGERED NET HOVER REVISION
+----------------------------------------
+- Pointer hover is restricted to clickable component/connector pad targets.
+- Entering a pad invokes the existing net-highlighting path in temporary-hover mode,
+  which highlights all geometry and associated pad targets for that net.
+- Leaving the pad clears temporary net highlighting and restores the locked selection
+  information, if one exists.
+- Direct pointer movement over copper trace artwork does not initiate hover.
+- Explicit trace clicks continue to use the locked-selection path.
+- JavaScript syntax, local path references and ZIP integrity checked for this revision.
+- Interactive browser behaviour has not been run in this environment; user confirmation
+  is still required before treating this as stable.
+
+v0.13.3 incremental check — click-to-deselect
+
+Change:
+- Clicking any SVG object recorded as part of the locked net highlight clears the locked selection.
+- Clicking a pad belonging to the locked net also clears the selection, including pads other than the pad originally used to select the net.
+- Clicking a different pad/net or a different trace continues to select that net.
+- Existing blank-board clear behaviour is retained.
+
+Checks performed in this increment:
+- Node.js syntax check of js/app.js: passed.
+- Static verification that the toggle checks both selectedElementIds and the canonical net ID (including the LINE129-to-LINE1 ground alias): passed.
+- HTML local script/style reference check: passed.
+- ZIP integrity check: passed.
+- Interactive browser check could not be completed: the available browser harness blocked navigation to the local test server (ERR_BLOCKED_BY_ADMINISTRATOR). The change therefore remains pending user testing in a normal browser.
+
+
+v0.13.4 incremental check — PCB palette and highlight contrast
+- Removed the obsolete PCB green palette option from the selector and theme map.
+- Verified Green is the first/default selector option and maps to the former Current palette values.
+- Verified White uses deep blue (#0047ab) and purple (#8a00cc) highlight colours for both locked and pad-triggered temporary net highlights.
+- Relative luminance contrast ratios against the white PCB surface (#eeeeea): blue 7.25:1; purple 6.11:1.
+- Verified Black and Green retain the previous yellow/pink highlight palette.
+- JavaScript syntax, local script/style paths, selector values/theme keys, and ZIP integrity checked.
+- Interactive browser appearance not verified in this environment.

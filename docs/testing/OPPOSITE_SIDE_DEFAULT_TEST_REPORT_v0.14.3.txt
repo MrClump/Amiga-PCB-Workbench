@@ -1,0 +1,22 @@
+Amiga PCB Prowler OTG v0.14.3 — opposite-side default/toolbar placement test report
+
+Interactive Chromium checks: 14/14 passed; 0 failed.
+
+1. PASS — application initializes with board data: 586 components · 5,844 pads/vias · 660 trace records
+2. PASS — opposite-side checkbox defaults checked: 
+3. PASS — checkbox is immediately after PCB colour control: {'colour': 7, 'opposite': 8}
+4. PASS — cross-side test pad exists: click_TOP_3302
+5. PASS — default-on ghosting appears on opposite side after selection: {'ghost_count': 2, 'style': {'opacity': '0.45', 'pointerEvents': 'none', 'visibility': 'visible'}}
+6. PASS — ghosted geometry has 45% opacity: {'opacity': '0.45', 'pointerEvents': 'none', 'visibility': 'visible'}
+7. PASS — ghosted geometry cannot intercept pointer events: {'opacity': '0.45', 'pointerEvents': 'none', 'visibility': 'visible'}
+8. PASS — unchecking removes ghosting without clearing selection: {'ghost_count': 0, 'info': 'PIN FUNCTION / DESIGNATION\nA\nPCB net: N$18452 · LINE50\n\nZ222 · pin 4 · LC · pin function: A\n\nBOTTOP2'}
+9. PASS — rechecking restores ghosting for current selection: {'ghost_count': 2}
+10. PASS — switching board side recalculates ghosting: {'ghost_count': 2}
+11. PASS — clearing selection removes all ghosting: {'ghost_count': 0}
+12. PASS — checkbox remains visible at 1024px toolbar width: {'viewport': 1024, 'box': {'x': 602.28125, 'y': 70.484375, 'width': 14, 'height': 14}}
+13. PASS — checkbox remains after colour dropdown at 1024px: {'colour': 7, 'opposite': 8}
+14. PASS — no uncaught JavaScript errors: []
+
+Page errors: []
+
+The full app HTML/CSS/JavaScript/data files were loaded into Chromium with local scripts and styles inlined, to exercise the exact source while avoiding the environment's file:// navigation restriction. This checks application behaviour, but the user's own Edge file:// launch still merits confirmation.

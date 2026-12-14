@@ -1,0 +1,154 @@
+/* Extracted from the v0.8 single-file build; appearance retained. */
+:root{color-scheme:dark;--bg:#000;--panel:#171d25;--panel2:#202a35;--line:#354352;--text:#e8edf2;--muted:#a6b1bc;--accent:#7ed7b1;--pcb-surface:#107010;--pcb-edge:#076707;--trace:#30c030;--pad-fill:#d0d0d0;--pad-edge:#eef2f5;--silk:#fff;--highlight:#fff000;--highlight-accent:#ff18d0;--highlight-glow:#fff}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#000;color:var(--text);font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif;overflow:hidden}
+header{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#111820;border-bottom:1px solid var(--line);gap:12px}
+h1{font-size:17px;margin:0}header small{color:var(--muted);font-size:11px}
+.toolbar{height:48px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px 12px;background:#151c24;border-bottom:1px solid var(--line)}
+button,select,input{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:6px 9px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}button.active{border-color:var(--accent);color:var(--accent)}
+#status{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
+main{height:calc(100% - 102px);display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:0;min-height:0}
+.boardarea{background:#000;position:relative;overflow:hidden;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line)}
+#svgHost{width:100%;height:100%;background:#000;min-width:0;min-height:0}#svgHost svg{display:block;width:100%;height:100%;background:#000;touch-action:none;cursor:grab}#svgHost svg.dragging{cursor:grabbing}
+#pcbSvg #pcb_board .frame{fill:var(--pcb-surface);stroke:none}
+#pcbSvg path.board{fill:none;stroke:var(--pcb-edge);stroke-linecap:round;stroke-linejoin:round}
+#pcbSvg path.draw{fill:none;stroke:var(--trace);stroke-linecap:round;stroke-linejoin:round;pointer-events:stroke;cursor:pointer}
+#pcbSvg circle.draw,#pcbSvg rect.draw{fill:var(--trace);stroke:none;cursor:pointer;pointer-events:visiblePainted}
+#pcbSvg path.pads{fill:none;stroke:var(--pad-edge);stroke-width:1.2}
+#pcbSvg circle.pads,#pcbSvg rect.pads{fill:var(--pad-fill);stroke:var(--pad-edge);stroke-width:.7}
+#pcbSvg .silk{fill:none;stroke:var(--silk);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;pointer-events:stroke}
+#pcbSvg .hole{fill:#000;stroke:#d9d9d9;stroke-width:1}
+#pcbSvg .pads_click{fill:#ff00ff;fill-opacity:0;stroke:#ff00ff;stroke-opacity:0;pointer-events:all;cursor:pointer}
+/* Hidden-side SVG hit groups must not intercept pointer input.
+   Their pad children declare pointer-events:all, so visibility:hidden alone
+   is not a sufficient hit-test guard in all SVG/browser combinations. */
+#pcbSvg #layer_CLT[visibility="hidden"],
+#pcbSvg #layer_CLB[visibility="hidden"],
+#pcbSvg #layer_CPT[visibility="hidden"],
+#pcbSvg #layer_CPB[visibility="hidden"] { pointer-events:none !important; }
+#pcbSvg #layer_CLT[visibility="hidden"] *,
+#pcbSvg #layer_CLB[visibility="hidden"] *,
+#pcbSvg #layer_CPT[visibility="hidden"] *,
+#pcbSvg #layer_CPB[visibility="hidden"] * { pointer-events:none !important; }
+#pcbSvg .net-selected{filter:drop-shadow(0 0 2px var(--highlight-glow))}
+#pcbSvg path.draw.net-selected{stroke:var(--highlight)!important;stroke-width:5!important;stroke-opacity:1!important}
+#pcbSvg circle.draw.net-selected,#pcbSvg rect.draw.net-selected{fill:var(--highlight)!important;stroke:var(--highlight-accent)!important;stroke-width:3!important}
+#pcbSvg .pads.net-selected{fill:var(--highlight)!important;stroke:var(--highlight-accent)!important;stroke-width:3!important}
+#pcbSvg .pads_click.net-selected{fill:var(--highlight-accent)!important;fill-opacity:.48!important;stroke:var(--highlight)!important;stroke-opacity:1!important;stroke-width:5!important}
+#pcbSvg .silk.net-selected{stroke:var(--highlight)!important;stroke-width:4!important}
+.side{background:#121820;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:11px;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:7px;overflow:hidden}.card h2{font-size:13px;font-weight:650;margin:0;padding:9px 11px;background:#1c2631;border-bottom:1px solid var(--line)}.card .body{padding:10px 11px}
+#search{width:100%;margin-bottom:7px}.hint{color:var(--muted);font-size:11px;margin:0 0 7px}
+#searchResults{max-height:210px;overflow:auto;border-top:1px solid var(--line)}.result{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #293541;border-radius:0;padding:7px 5px;font-size:12px}.result:hover{background:#263544}.result small{display:block;color:var(--muted);font-size:10px}
+#selectedInfo{font-size:12px;color:var(--muted)}.signal-name{font-size:19px;color:#ffe66a;font-weight:750;margin:0 0 3px;overflow-wrap:anywhere}.net-id{font-size:12px;color:#a8bacb}.pin-summary{margin:7px 0 0;line-height:1.5}.pill{display:inline-block;padding:2px 6px;border:1px solid #506172;border-radius:99px;color:#c5d0da;font-size:10px;margin:2px 3px 2px 0}
+.tablewrap{max-height:350px;overflow:auto;margin-top:8px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{text-align:left;padding:6px 5px;border-bottom:1px solid #2c3946;vertical-align:top}th{position:sticky;top:0;background:#222e39;color:#b9c5d0;z-index:1}tbody tr{cursor:pointer}tbody tr:hover{background:#273747}.muted{color:var(--muted)}
+#componentInfo{max-height:210px;overflow:auto;font-size:11px}
+footer{color:#8e9ba8;font-size:10px;padding:8px 11px;border-top:1px solid var(--line);background:#10161d}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr) 320px}.side{padding:8px}}
+@media(max-width:700px){header{height:auto;min-height:52px}.toolbar{height:auto}.toolbar #status{display:none}main{height:calc(100% - 120px);grid-template-columns:1fr;grid-template-rows:minmax(320px,1fr) 45vh}.boardarea{border-right:0;border-bottom:1px solid var(--line)}}
+
+
+
+/* v0.12: explicit scroll controls for the right-hand work panels.
+   These are independent scroll areas; the whole sidebar also remains scrollable. */
+:root{--scroll-track:#202a35;--scroll-thumb:#607487;--scroll-thumb-hover:#8ba0b3}
+.side{
+  height:100%;min-height:0;overflow-x:hidden;overflow-y:scroll;
+  scrollbar-width:auto;scrollbar-color:var(--scroll-thumb) var(--scroll-track);
+  scrollbar-gutter:stable;
+}
+.side>.card{flex:0 0 auto;min-height:0}
+.card .body{min-height:0}
+#searchResults{
+  max-height:min(20vh,240px);overflow-x:hidden;overflow-y:scroll;
+  scrollbar-width:auto;scrollbar-color:var(--scroll-thumb) var(--scroll-track);
+  scrollbar-gutter:stable;
+}
+#selectedInfo{
+  max-height:min(34vh,400px);min-height:0;overflow-x:hidden;overflow-y:scroll;
+  padding-right:7px;scrollbar-width:auto;
+  scrollbar-color:var(--scroll-thumb) var(--scroll-track);scrollbar-gutter:stable;
+}
+#connectedPads{
+  max-height:min(46vh,540px);min-height:0;overflow-x:auto;overflow-y:scroll;
+  padding-right:7px;scrollbar-width:auto;
+  scrollbar-color:var(--scroll-thumb) var(--scroll-track);scrollbar-gutter:stable;
+}
+#connectedPads .tablewrap{max-height:none;overflow:visible;margin-top:0;border:0}
+.side::-webkit-scrollbar,#searchResults::-webkit-scrollbar,#selectedInfo::-webkit-scrollbar,#connectedPads::-webkit-scrollbar{width:13px;height:13px}
+.side::-webkit-scrollbar-track,#searchResults::-webkit-scrollbar-track,#selectedInfo::-webkit-scrollbar-track,#connectedPads::-webkit-scrollbar-track{background:var(--scroll-track);border-radius:6px}
+.side::-webkit-scrollbar-thumb,#searchResults::-webkit-scrollbar-thumb,#selectedInfo::-webkit-scrollbar-thumb,#connectedPads::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border:2px solid var(--scroll-track);border-radius:8px}
+.side::-webkit-scrollbar-thumb:hover,#searchResults::-webkit-scrollbar-thumb:hover,#selectedInfo::-webkit-scrollbar-thumb:hover,#connectedPads::-webkit-scrollbar-thumb:hover{background:var(--scroll-thumb-hover)}
+
+/* v0.13 development UI */
+.toolbar{position:relative;z-index:5;flex-wrap:nowrap;overflow:visible}
+#search{width:min(310px,26vw);flex:0 1 310px;margin:0;min-width:170px}
+.search-popover{display:none;position:absolute;left:12px;top:43px;width:min(420px,45vw);height:auto;max-height:calc(100vh - 110px);overflow-x:hidden;overflow-y:auto;background:#121820;border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px #000b;z-index:20;scrollbar-width:auto;scrollbar-color:var(--scroll-thumb) var(--scroll-track);scrollbar-gutter:stable}
+.search-popover:not(:empty){display:block}
+main{position:relative;grid-template-columns:minmax(0,1fr) var(--panel-width,390px)}
+.side{position:relative;width:100%;padding-left:14px}
+.panel-collapse{position:absolute;left:0;top:50%;z-index:4;width:18px;height:48px;padding:0;border-radius:0 5px 5px 0;background:#263544;font-size:0;line-height:0}
+.resize-grip{position:absolute;left:0;top:0;bottom:0;width:6px;cursor:ew-resize;z-index:3}
+.panel-expand{display:none;position:absolute;right:0;top:50%;height:72px;width:24px;padding:0;border-radius:5px 0 0 5px;z-index:6;font-size:0;line-height:0}
+main.panel-collapsed{grid-template-columns:minmax(0,1fr) 0}
+main.panel-collapsed .side{display:none}
+main.panel-collapsed .panel-expand{display:block}
+#pcbSvg .net-hover{filter:drop-shadow(0 0 1px var(--highlight-glow))}
+#pcbSvg path.draw.net-hover{stroke:var(--highlight)!important;stroke-width:2.2!important;stroke-opacity:1!important}
+#pcbSvg circle.draw.net-hover,#pcbSvg rect.draw.net-hover{fill:var(--highlight)!important;stroke:var(--highlight-accent)!important;stroke-width:1.5!important}
+#pcbSvg .pads.net-hover{fill:var(--highlight)!important;stroke:var(--highlight-accent)!important;stroke-width:1.5!important}
+#pcbSvg .pads_click.net-hover{fill:var(--highlight-accent)!important;fill-opacity:.22!important;stroke:var(--highlight)!important;stroke-opacity:1!important;stroke-width:2!important}
+#pcbSvg .silk.net-hover{stroke:var(--highlight)!important;stroke-width:2!important}
+@media(max-width:700px){main{grid-template-columns:minmax(0,1fr) var(--panel-width,320px)}main.panel-collapsed{grid-template-columns:minmax(0,1fr) 0}.toolbar{overflow-x:auto}.search-popover{position:fixed;left:8px;top:102px;width:min(420px,calc(100vw - 16px))}}
+
+/* Subtle pad-only pointer feedback; traces never receive hover highlighting. */
+#pcbSvg .pads_click.pad-hover{fill:var(--highlight-accent)!important;fill-opacity:.28!important;stroke:var(--highlight)!important;stroke-opacity:1!important;stroke-width:2!important}
+
+
+/* v0.13.8: toolbar toggle uses a tab-style control matching the right panel.
+   Search results grow naturally to the bottom of the viewport before scrolling. */
+:root{--main-chrome-height:102px}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);position:relative}
+header>div:first-child{grid-column:1;min-width:0}
+.header-actions{grid-column:3;justify-self:end;display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
+.header-toolbar-toggle{grid-column:2;grid-row:1;position:relative;display:flex;align-items:center;justify-content:center;width:48px;height:18px;padding:0;font-size:0;line-height:0;border-radius:5px 5px 0 0;background:#263544;border:1px solid var(--line);border-bottom:0;justify-self:center;align-self:end}
+.header-toolbar-toggle::before,
+.panel-collapse::before,
+.panel-expand::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:6px;background:var(--text);clip-path:polygon(50% 0,0 100%,100% 100%)}
+.header-toolbar-toggle::before{transform:translate(-50%,-50%) rotate(0deg)}
+body.toolbar-collapsed .header-toolbar-toggle::before{transform:translate(-50%,-50%) rotate(180deg)}
+.panel-collapse::before{transform:translate(-50%,-50%) rotate(90deg)}
+.panel-expand::before{transform:translate(-50%,-50%) rotate(-90deg)}
+main{height:calc(100% - var(--main-chrome-height))}
+body.toolbar-collapsed{--main-chrome-height:54px}
+body.toolbar-collapsed .toolbar{display:none!important}
+@media(max-width:700px){
+ :root{--main-chrome-height:120px}
+ header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+ .header-actions{gap:4px}
+ .header-actions .pill{font-size:9px}
+ .header-toolbar-toggle{width:48px;height:18px}
+ body.toolbar-collapsed{--main-chrome-height:52px}
+}
+
+
+/* v0.14.2: optional, non-interactive ghosting of selected geometry on the hidden PCB side. */
+.toolbar-check{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--muted);font-size:12px;cursor:pointer;margin:0 2px}
+.toolbar-check input[type="checkbox"]{appearance:auto;width:14px;height:14px;margin:0;padding:0;accent-color:var(--accent);cursor:pointer}
+#pcbSvg .opposite-side-ghost{visibility:visible!important;opacity:.45!important;pointer-events:none!important}
+
+/* v0.14.4: when GND is highlighted, make reverse-side geometry cut through
+   the large ground-plane highlight instead of using the usual subdued ghost. */
+#pcbSvg .opposite-side-ground-ghost{opacity:.38!important;filter:drop-shadow(0 0 1px #ffffff)!important}
+#pcbSvg path.draw.opposite-side-ground-ghost{stroke:#d7ad62!important;stroke-width:4!important;stroke-opacity:1!important}
+#pcbSvg circle.draw.opposite-side-ground-ghost,#pcbSvg rect.draw.opposite-side-ground-ghost{fill:#d7ad62!important;stroke:#4b3920!important;stroke-width:2!important}
+#pcbSvg .pads.opposite-side-ground-ghost{fill:#d7ad62!important;stroke:#4b3920!important;stroke-width:2!important}
+#pcbSvg .pads_click.opposite-side-ground-ghost{fill:#d7ad62!important;fill-opacity:.9!important;stroke:#4b3920!important;stroke-opacity:1!important;stroke-width:3!important}
+
+
+/* v0.14.9: gently pulse the original pad or track that initiated a locked net highlight. */
+@keyframes originTargetPulse{0%,100%{opacity:1;filter:drop-shadow(0 0 1px #fff)}50%{opacity:.58;filter:drop-shadow(0 0 5px #fff)}}
+#pcbSvg .origin-pulse{animation:originTargetPulse 1.45s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+#pcbSvg path.draw.origin-pulse{stroke-width:7!important}
+#pcbSvg .pads_click.origin-pulse{stroke-width:5!important;fill-opacity:.6!important}
+@media(prefers-reduced-motion:reduce){#pcbSvg .origin-pulse{animation:none;filter:drop-shadow(0 0 4px #fff)}}

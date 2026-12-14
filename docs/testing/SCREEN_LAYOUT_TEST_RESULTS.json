@@ -1,0 +1,140 @@
+{
+  "1920x1200": {
+    "selectedInfo": {
+      "h": 400,
+      "sh": 495,
+      "oy": "scroll",
+      "top": 0
+    },
+    "selectedInfoAfter": {
+      "top": 95,
+      "h": 400,
+      "sh": 495
+    },
+    "connectedPads": {
+      "h": 540,
+      "sh": 15328,
+      "oy": "scroll",
+      "top": 0
+    },
+    "connectedPadsAfter": {
+      "top": 14788,
+      "h": 540,
+      "sh": 15328
+    },
+    "searchResults": {
+      "h": 239,
+      "sh": 3751,
+      "oy": "scroll",
+      "children": 80
+    },
+    "searchResultsAfter": {
+      "top": 3512,
+      "h": 239,
+      "sh": 3751
+    },
+    "side": {
+      "h": 1098,
+      "sh": 1509,
+      "oy": "scroll",
+      "top": 0
+    },
+    "sideAfter": {
+      "top": 411,
+      "h": 1098,
+      "sh": 1509
+    }
+  },
+  "1366x768": {
+    "selectedInfo": {
+      "h": 261,
+      "sh": 495,
+      "oy": "scroll",
+      "top": 0
+    },
+    "selectedInfoAfter": {
+      "top": 234,
+      "h": 261,
+      "sh": 495
+    },
+    "connectedPads": {
+      "h": 353,
+      "sh": 15328,
+      "oy": "scroll",
+      "top": 0
+    },
+    "connectedPadsAfter": {
+      "top": 14975,
+      "h": 353,
+      "sh": 15328
+    },
+    "searchResults": {
+      "h": 153,
+      "sh": 3751,
+      "oy": "scroll",
+      "children": 80
+    },
+    "searchResultsAfter": {
+      "top": 3598,
+      "h": 153,
+      "sh": 3751
+    },
+    "side": {
+      "h": 666,
+      "sh": 1097,
+      "oy": "scroll",
+      "top": 0
+    },
+    "sideAfter": {
+      "top": 431,
+      "h": 666,
+      "sh": 1097
+    }
+  },
+  "1024x768": {
+    "selectedInfo": {
+      "h": 261,
+      "sh": 495,
+      "oy": "scroll",
+      "top": 0
+    },
+    "selectedInfoAfter": {
+      "top": 234,
+      "h": 261,
+      "sh": 495
+    },
+    "connectedPads": {
+      "h": 353,
+      "sh": 15328,
+      "oy": "scroll",
+      "top": 0
+    },
+    "connectedPadsAfter": {
+      "top": 14975,
+      "h": 353,
+      "sh": 15328
+    },
+    "searchResults": {
+      "h": 153,
+      "sh": 3751,
+      "oy": "scroll",
+      "children": 80
+    },
+    "searchResultsAfter": {
+      "top": 3598,
+      "h": 153,
+      "sh": 3751
+    },
+    "side": {
+      "h": 666,
+      "sh": 1097,
+      "oy": "scroll",
+      "top": 0
+    },
+    "sideAfter": {
+      "top": 431,
+      "h": 666,
+      "sh": 1097
+    }
+  }
+}

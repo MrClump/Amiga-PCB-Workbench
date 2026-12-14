@@ -1,0 +1,18 @@
+Amiga PCB Prowler OTG v0.14.4 — GND opposite-side contrast tests
+
+Chromium interactive checks: 12/12 passed; 0 failed.
+
+PASS — app initializes: None
+PASS — top-side GND pad exists: click_TOP_3289
+PASS — GND selection creates high-contrast opposite-side geometry: 6562
+PASS — high-contrast ghost is near full opacity: None
+PASS — high-contrast ghost uses cyan stroke/fill: None
+PASS — high-contrast geometry remains non-interactive: None
+PASS — checkbox disables both ghost treatments: None
+PASS — non-GND cross-side test pad exists: click_TOP_3295
+PASS — non-GND opposite-side geometry keeps normal ghost treatment: {'normal': 75, 'high': 0}
+PASS — clearing selection removes high-contrast classes: None
+PASS — temporary GND pad preview uses high-contrast ghosting: 6562
+PASS — no uncaught JS errors: []
+
+Page errors: []
