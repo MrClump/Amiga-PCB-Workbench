@@ -1,16 +1,24 @@
 {
   "project": "Amiga PCB Explorer",
-  "version": "0.14.0",
-  "baseline": "v0.13.11",
-  "architecture": "Board-independent classic HTML/CSS/JavaScript engine consuming a normalized PCB_BOARD adapter contract; local-file/offline compatible.",
-  "regression_cases": 1000,
-  "regression_assertions": 45518,
-  "source_dataset_unchanged": true,
+  "version": "0.14.3",
+  "baseline": "v0.14.2 Opposite-Side Highlighting",
+  "renderer": "SVG",
+  "architecture": "Board-independent classic HTML/CSS/JavaScript engine with normalized PCB_BOARD adapter; local-file/offline compatible.",
+  "changes": [
+    "Opposite-side highlighting enabled by default",
+    "Checkbox moved immediately to the right of PCB colour selector"
+  ],
+  "browser_interaction_tests": {
+    "passed": 14,
+    "failed": 0,
+    "method": "Headless Chromium DOM harness with inline local HTML/CSS/JavaScript/data"
+  },
+  "core_board_data_unchanged": true,
   "files": [
     {
       "path": "ARCHITECTURE.md",
-      "bytes": 2178,
-      "sha256": "16f3c07663631924b5651804a462489fbf11a4746541a17ad8f4e0cb616d84a8"
+      "bytes": 2859,
+      "sha256": "d7ef9e04c887c4d9f7086df1ab1dfd5be293cdb62efafd9b600d26842a52d7a9"
     },
     {
       "path": "CHANGELOG_v0.12.txt",
@@ -73,14 +81,49 @@
       "sha256": "88308cc9c71574b87b8f6741d7756852b71291d6471e0fca0f11e494d00cd87f"
     },
     {
+      "path": "CHANGELOG_v0.14.1.txt",
+      "bytes": 599,
+      "sha256": "4d4358c3d61459886644c0ab82e38415c34e7b103d8694f462171edf2f4f62c1"
+    },
+    {
+      "path": "CHANGELOG_v0.14.2.txt",
+      "bytes": 359,
+      "sha256": "d7e7acde4df1fd8c9938ed14ffc64024780542ed6841958d674b36c0aa15b602"
+    },
+    {
+      "path": "CHANGELOG_v0.14.3.txt",
+      "bytes": 326,
+      "sha256": "f69277aac0ad72dd3db2fb3216c574f92a55bcdba96e2ae3c65bf5e9ee5d0b50"
+    },
+    {
+      "path": "OPPOSITE_SIDE_DEFAULT_TEST_REPORT_v0.14.3.txt",
+      "bytes": 1919,
+      "sha256": "c045f03e2c66374dd3cdd3f21e15441f80dbffa4c4d52206e9bb3f48207f0e9f"
+    },
+    {
+      "path": "OPPOSITE_SIDE_DEFAULT_TEST_RESULTS_v0.14.3.json",
+      "bytes": 2665,
+      "sha256": "1d343c87d435caa8412147c65804bc7de1e063152b37040e9964aa0ada553156"
+    },
+    {
+      "path": "OPPOSITE_SIDE_GHOST_TEST_REPORT_v0.14.2.json",
+      "bytes": 2233,
+      "sha256": "d91072d20297cf9274cbf8015b3c8679d256252ca81c71b09a253f073799fa41"
+    },
+    {
+      "path": "OPPOSITE_SIDE_GHOST_TEST_REPORT_v0.14.2.txt",
+      "bytes": 2108,
+      "sha256": "4bf3e8cf11129d66a54cbd79e19057387e087b5530da43bd55f6d1d893e1305d"
+    },
+    {
       "path": "PAIRED_V010_V011_100.json",
       "bytes": 15994,
       "sha256": "1c0a82c03e65c939ae3ed70688459f831ddd08ae3c4fbca27f35368e7f108302"
     },
     {
       "path": "README.txt",
-      "bytes": 2310,
-      "sha256": "6844ed381e748f72936ceaab754ff9bd5c824464bbc811d1570bb0d456be5065"
+      "bytes": 2623,
+      "sha256": "cbe8fb06daf1c9dbaaf8f70bde275eb635ecd6206404172e89b72198d050dc91"
     },
     {
       "path": "README_v0.13.10.txt",
@@ -138,6 +181,21 @@
       "sha256": "f71d2cf41698a6522e8983560c47da042a5e019324a90f0daaffc9b160441ac0"
     },
     {
+      "path": "README_v0.14.1.txt",
+      "bytes": 424,
+      "sha256": "b761b35dcb0c8b8e8963e6a774f68382c4007569f66e8f4d5ad42f60a97720c0"
+    },
+    {
+      "path": "README_v0.14.2.txt",
+      "bytes": 841,
+      "sha256": "82c00b29f5deaaa05043474cce769e5ba6cfe7b26c88340a2e868f5e64158d26"
+    },
+    {
+      "path": "README_v0.14.3.txt",
+      "bytes": 798,
+      "sha256": "2eee8ec661f43ece495a5b35713ba6a1da60b4659180d89e188f0c30b3053f84"
+    },
+    {
       "path": "REGRESSION_REPORT_v0.14.0.json",
       "bytes": 1526,
       "sha256": "49cb172a783745d7850351b24d6f3c19985efb9409c881bb314a050d18df3bb9"
@@ -173,19 +231,29 @@
       "sha256": "07a08f06c3bf3db2fa4abe21965bbfd3ab91f48881ea95289051aec330dbdb10"
     },
     {
+      "path": "VIEWPORT_REGRESSION_REPORT_v0.14.1.json",
+      "bytes": 4754,
+      "sha256": "5cff60ef53415cde1f371e25dc00b9fbfeafd6c083b8be08a537fd7e383142f9"
+    },
+    {
+      "path": "VIEWPORT_REGRESSION_REPORT_v0.14.1.txt",
+      "bytes": 2133,
+      "sha256": "50fc63f5c8f09cec9e0705df6bcf4b66f4889ad0473c929dee976b47d8a76573"
+    },
+    {
       "path": "css/data-quality.css",
       "bytes": 2463,
       "sha256": "bedd4e216ca3d6d3192c2da8c4409b939bc913158780fb4a1c599f15a0c4dd99"
     },
     {
       "path": "css/explorer.css",
-      "bytes": 12318,
-      "sha256": "acdb8d77ea7bd10c7dedf923357b5c61cd4be13fcaf48e1a0e45d3f5241355ea"
+      "bytes": 12809,
+      "sha256": "426f89e6003977ca33a9621fab9aeef6577952c2ede615314e6d3b97666fb838"
     },
     {
       "path": "data/a600-rev2a/adapter.js",
       "bytes": 4410,
-      "sha256": "0ae20e3405ef9b915ee91a824db54c5cdc40b86e8678f130580c8b13c09b7923"
+      "sha256": "88a7c872e04d7f6624c3280ce7dba42e9e58fae752b4cd590b9420f0af33fc52"
     },
     {
       "path": "data/a600-rev2a/board.js",
@@ -219,13 +287,13 @@
     },
     {
       "path": "index.html",
-      "bytes": 2801,
-      "sha256": "e676951b58ba818eb7313f99c933fc11663d4af77978e4ea1688ac1f3472fb58"
+      "bytes": 2984,
+      "sha256": "ae6d4bd9642740ed472d1b9fb56f699be1899aa4620e7643c07405a5b3bd5d48"
     },
     {
       "path": "js/app.js",
-      "bytes": 18491,
-      "sha256": "c6484940979f138dd8d5a1bbca6007da9a24f419e9c6ba4f6b8378079da742a2"
+      "bytes": 20309,
+      "sha256": "efdb060647b792110526c787524afeed551b01311ed11e381fa07f04d2a3c6de"
     },
     {
       "path": "js/data-quality.js",

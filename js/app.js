@@ -228,7 +228,7 @@ function init(){
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('front').onclick=()=>setSide('TOP');$('back').onclick=()=>setSide('BOT');
  $('pcbColour').onchange=e=>applyTheme(e.target.value);
- $('showOppositeSide').checked=false;$('showOppositeSide').onchange=refreshOppositeGhosts;
+ $('showOppositeSide').checked=true;$('showOppositeSide').onchange=refreshOppositeGhosts;
  $('panelCollapse').onclick=()=>document.querySelector('main').classList.add('panel-collapsed');
  $('panelExpand').onclick=()=>document.querySelector('main').classList.remove('panel-collapsed');
  const toolbar=$('toolbar'),toolbarToggle=$('toolbarToggle');

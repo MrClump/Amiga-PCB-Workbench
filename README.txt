@@ -1,4 +1,4 @@
-Amiga 600 Rev 2A Offline PCB Explorer — v0.13.8 DEVELOPMENT BUILD
+Amiga 600 Rev 2A Offline PCB Explorer — v0.14.3 DEVELOPMENT BUILD
 
 START
 1. Extract the entire ZIP, preserving the folder structure.
@@ -25,3 +25,8 @@ This is a development build. Keep v0.12 as the stable fallback until the newer i
 
 SOURCE DATA CAVEAT
 The source A600 Rev 2A dataset is marked beta. Warnings identify source-data exceptions; they do not establish physical faults on a board. Verify critical connections with a continuity meter.
+
+OPPOSITE-SIDE HIGHLIGHTING
+- Enabled by default. Highlighted trace sections and pads on the other PCB side appear at 45% opacity.
+- The “Show opposite side” checkbox is immediately to the right of the PCB colour dropdown and can be switched off at any time.
+- Ghosted geometry cannot intercept mouse clicks.

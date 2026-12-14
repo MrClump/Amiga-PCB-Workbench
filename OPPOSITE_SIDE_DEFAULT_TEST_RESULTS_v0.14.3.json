@@ -1,0 +1,116 @@
+{
+  "total": 14,
+  "passed": 14,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "application initializes with board data",
+      "passed": true,
+      "detail": "586 components \u00b7 5,844 pads/vias \u00b7 660 trace records"
+    },
+    {
+      "name": "opposite-side checkbox defaults checked",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "checkbox is immediately after PCB colour control",
+      "passed": true,
+      "detail": {
+        "colour": 7,
+        "opposite": 8
+      }
+    },
+    {
+      "name": "cross-side test pad exists",
+      "passed": true,
+      "detail": "click_TOP_3302"
+    },
+    {
+      "name": "default-on ghosting appears on opposite side after selection",
+      "passed": true,
+      "detail": {
+        "ghost_count": 2,
+        "style": {
+          "opacity": "0.45",
+          "pointerEvents": "none",
+          "visibility": "visible"
+        }
+      }
+    },
+    {
+      "name": "ghosted geometry has 45% opacity",
+      "passed": true,
+      "detail": {
+        "opacity": "0.45",
+        "pointerEvents": "none",
+        "visibility": "visible"
+      }
+    },
+    {
+      "name": "ghosted geometry cannot intercept pointer events",
+      "passed": true,
+      "detail": {
+        "opacity": "0.45",
+        "pointerEvents": "none",
+        "visibility": "visible"
+      }
+    },
+    {
+      "name": "unchecking removes ghosting without clearing selection",
+      "passed": true,
+      "detail": {
+        "ghost_count": 0,
+        "info": "PIN FUNCTION / DESIGNATION\nA\nPCB net: N$18452 \u00b7 LINE50\n\nZ222 \u00b7 pin 4 \u00b7 LC \u00b7 pin function: A\n\nBOTTOP2"
+      }
+    },
+    {
+      "name": "rechecking restores ghosting for current selection",
+      "passed": true,
+      "detail": {
+        "ghost_count": 2
+      }
+    },
+    {
+      "name": "switching board side recalculates ghosting",
+      "passed": true,
+      "detail": {
+        "ghost_count": 2
+      }
+    },
+    {
+      "name": "clearing selection removes all ghosting",
+      "passed": true,
+      "detail": {
+        "ghost_count": 0
+      }
+    },
+    {
+      "name": "checkbox remains visible at 1024px toolbar width",
+      "passed": true,
+      "detail": {
+        "viewport": 1024,
+        "box": {
+          "x": 602.28125,
+          "y": 70.484375,
+          "width": 14,
+          "height": 14
+        }
+      }
+    },
+    {
+      "name": "checkbox remains after colour dropdown at 1024px",
+      "passed": true,
+      "detail": {
+        "colour": 7,
+        "opposite": 8
+      }
+    },
+    {
+      "name": "no uncaught JavaScript errors",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "page_errors": []
+}
