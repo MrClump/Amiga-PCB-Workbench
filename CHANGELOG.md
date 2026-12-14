@@ -1,5 +1,9 @@
 # Amiga PCB Prowler OTG — Changelog
 
+## Unreleased — A1200 P1 expansion connector hover
+- Restore real-time hover highlighting for the A1200 P1 edge fingers, which the source SVG represents as copper paths rather than FULL_SET pad records. Ordinary copper-track hover remains disabled.
+- Record and verify the P1 finger geometry in the board adapter and reproducible package builder.
+
 ## Unreleased — A1200 Rev 1D.1 and multi-board integration
 - Added the Amiga 1200 Rev 1D.1 as a second offline board package, generated from the pinned upstream SQL archive.
 - Added a toolbar board selector, last-used-board startup and reload-based board switching. The board-switch implementation remains isolated so dynamic switching can replace reloads later.

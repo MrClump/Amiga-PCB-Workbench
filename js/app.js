@@ -194,6 +194,25 @@ function scheduleHoverElements(ids){
  pendingHoverFrame=requestAnimationFrame(addChunk);
 }
 function getPinParts(pinInfo){const m=String(pinInfo||'').match(/^\s*(.*?)\s*\((.*?)\)\s*$/);return m?{number:m[1].trim(),function:m[2].trim()}:{number:String(pinInfo||'').trim(),function:''}}
+// P1's edge fingers are represented by copper paths, not FULL_SET pad records.
+// Only the exact board-declared finger geometry is eligible for hover preview;
+// ordinary copper tracks remain click-only.
+function hoverablePadGeometryLine(target,id){
+ const geometry=BOARD.manifest.hoverablePadGeometry;
+ if(!geometry||!ELEMENT_TO_LINE.has(id)||target?.tagName?.toLowerCase()!=='path')return null;
+ const values=(target.getAttribute('d')||'').match(/[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g);
+ if(!values||values.length!==4)return null;
+ const [x1,y1,x2,y2]=values.map(Number),tolerance=Number(geometry.tolerance??0.05);
+ if(![x1,y1,x2,y2].every(Number.isFinite))return null;
+ const pitchIndex=(y1-Number(geometry.yFirst))/Number(geometry.pitch);
+ if(Math.abs(x1-Number(geometry.x1))>tolerance||
+    Math.abs(x2-Number(geometry.x2))>tolerance||
+    Math.abs(y1-y2)>tolerance||
+    y1<Number(geometry.yFirst)-tolerance||
+    y1>Number(geometry.yLast)+tolerance||
+    !Number.isFinite(pitchIndex)||Math.abs(pitchIndex-Math.round(pitchIndex))>0.01)return null;
+ return ELEMENT_TO_LINE.get(id)||null;
+}
 function hidePadTooltip(){
  const tip=$('padTooltip');if(!tip)return;
  tip.hidden=true;tip.setAttribute('aria-hidden','true');
@@ -342,21 +361,24 @@ function loadSvg(){
   if(ELEMENT_TO_LINE.has(id)){selectSvgTrack(id);return;}
   if(target===svg||id===svg.id||(BOARD.manifest.svg.outlineId&&id===BOARD.manifest.svg.outlineId)){clearTrace();}
  });
- // Pads are the only hover triggers. Hovering a clickable component/connector
- // pad temporarily previews its complete net; hovering the copper artwork itself
- // does nothing. Moving off the pad clears that preview and restores any locked net.
+ // Hover previews are limited to source pads plus explicitly declared board-specific
+ // pad-shaped copper paths. Ordinary copper-track hover remains disabled.
  svg.addEventListener('pointermove',ev=>{
   if(drag?.moved){hidePadTooltip();return;}
   let t=ev.target;while(t&&t!==svg&&!t.id)t=t.parentNode;
   const id=t?.id||'';
   const padId=id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)?id:null;
   const row=padId?DOT_MAP.get(padId):null;
+  const geometryLineId=padId?null:hoverablePadGeometryLine(t,id);
+  const hoverTargetId=padId||(geometryLineId?id:null);
   if(ev.pointerType==='touch'||!row||row.name==='Via')hidePadTooltip();
   else showPadTooltip(row,ev);
-  if(hoverPad?.id===padId)return;
+  if(hoverPad?.id===hoverTargetId)return;
   if(hoverPad||hoverElements.length)clearHover();
   if(padId&&padId!==selectedDot&&row){
    hoverPad=t;hoverPad.classList.add('pad-hover');traceLine(row.traceId,padId,false,'hover');
+  }else if(geometryLineId&&!isLockedNet(geometryLineId)){
+   hoverPad=t;traceLine(geometryLineId,null,false,'hover');
   }
  });
  svg.addEventListener('pointerleave',()=>{clearHover();hidePadTooltip();});
