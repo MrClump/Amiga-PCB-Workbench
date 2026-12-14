@@ -338,7 +338,7 @@ function init(){
  $('status').textContent=`${BOARD.components.length.toLocaleString()} components · ${BOARD.pads.length.toLocaleString()} pads/vias · ${Object.keys(BOARD.traces).length.toLocaleString()} trace records`;
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('pcbColour').onchange=e=>applyTheme(e.target.value);
- $('showOppositeSide').checked=true;$('showOppositeSide').onchange=refreshOppositeGhosts;
+ $('showOppositeSide').onchange=refreshOppositeGhosts;
  $('panelCollapse').onclick=()=>document.querySelector('main').classList.add('panel-collapsed');
  $('panelExpand').onclick=()=>document.querySelector('main').classList.remove('panel-collapsed');
  const toolbar=$('toolbar'),toolbarToggle=$('toolbarToggle');
