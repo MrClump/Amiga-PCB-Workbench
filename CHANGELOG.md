@@ -1,6 +1,6 @@
 # Amiga PCB Prowler OTG — Changelog
 
-## Unreleased — GitHub issues #1 and #4
+## v0.14.15 — Board-agnostic engine and interface refinements
 - Made toolbar side selection manifest-driven; the shared engine no longer assumes `TOP`/`BOT` side keys or fixed front/back handler assignments.
 - Made blank-board clearing use the configured SVG runtime and outline IDs.
 - Moved the list of click-selectable trace-geometry fields into the board manifest.
@@ -13,6 +13,8 @@
 - Shortened the opposite-side checkbox label to “Show opposite”.
 - Kept opposite-side ghosting off by default, as originally specified.
 - Added a cursor-following tooltip for component pads, showing the component designation and pin number at 75% opacity; it stays hidden for vias and touch input.
+- Updated the regression harness to cover tooltip display, pointer movement, edge placement, touch suppression and the 75% opacity setting.
+- No PCB artwork, pad records, trace records or connectivity data changed.
 
 ## v0.14.14 — SVG rendering performance optimisation
 - Adopted the rendering changes evaluated in the v0.14.13 test branch.
