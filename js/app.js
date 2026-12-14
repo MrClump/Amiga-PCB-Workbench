@@ -10,7 +10,7 @@ const PADS_BY_LINE=new Map();
 const ELEMENT_TO_LINE=new Map();
 for(const r of BOARD.pads){if(!PADS_BY_LINE.has(r.traceId))PADS_BY_LINE.set(r.traceId,[]);PADS_BY_LINE.get(r.traceId).push(r);}
 for(const [lineId,parts] of Object.entries(LINE_BY_ID)){
- for(const field of ['topCopper','bottomCopper'])for(const id of parts[field]||[])ELEMENT_TO_LINE.set(id,lineId);
+ for(const field of BOARD.manifest.selectableGeometryFields)for(const id of parts[field]||[])ELEMENT_TO_LINE.set(id,lineId);
 }
 const $=id=>document.getElementById(id);
 // Determine which declared side owns an SVG layer group. Groups shared by
@@ -110,8 +110,8 @@ function updateOppositeGhost(el,mode='lock'){
  el.classList.toggle('opposite-side-ghost',ghost);
  el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
 }
-function setSide(next){side=next;const config=BOARD.manifest.sides[next];if(!config) return;for(const [id,on] of Object.entries(config.groups)){const e=svg.querySelector('#'+id);if(e)e.setAttribute('visibility',on?'visible':'hidden');}
- for(const key of Object.keys(BOARD.manifest.sides)){const button=BOARD.manifest.sides[key].button;$(button)?.classList.toggle('active',key===next);}
+function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;side=next;for(const [id,on] of Object.entries(config.groups||{})){const e=svg.querySelector('#'+CSS.escape(id));if(e)e.setAttribute('visibility',on?'visible':'hidden');}
+ for(const [key,sideConfig] of Object.entries(BOARD.manifest.sides)){const button=$(sideConfig.button);if(button){button.classList.toggle('active',key===next);button.setAttribute('aria-pressed',String(key===next));}}
  refreshOppositeGhosts();
 }
 function clearHover(){for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
@@ -142,7 +142,8 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
  const pinFunctionNote=namedFunctions.length?`Pin designations on this net: ${namedFunctions.join(', ')}`:'';
  const net=isGround?'GROUND':(row?signalName(row):signalName(pads[0]||{}));
  const qaWarnings=BOARD.traceWarnings(effectiveLine,relatedLineIds);
- const warningHtml=qaWarnings.length?`<div class="trace-qa-warning"><strong>Source-data note for this connection</strong><ul>${qaWarnings.join('')}</ul><a href="${esc(BOARD.manifest.dataQualityPage)}#line-${encodeURIComponent(effectiveLine)}" target="${esc(BOARD.manifest.reportTarget)}">View details in data quality report</a></div>`:'';
+ const reportLink=BOARD.manifest.dataQualityPage?`<a href="${esc(BOARD.manifest.dataQualityPage)}#line-${encodeURIComponent(effectiveLine)}" target="${esc(BOARD.manifest.reportTarget||'_blank')}">View details in data quality report</a>`:'';
+ const warningHtml=qaWarnings.length?`<div class="trace-qa-warning"><strong>Source-data note for this connection</strong><ul>${qaWarnings.join('')}</ul>${reportLink}</div>`:'';
  const source=row?`${row.name}${selectedPin.number?' · pin '+selectedPin.number:''}`:'Search result';
  const part=row?row.value:'';
  if(mode==='lock')$('clearTrace').disabled=false;
@@ -183,7 +184,12 @@ function showSearchResults(query){const q=query.trim().toLowerCase();const box=$
 function loadSvg(){
  $('svgHost').innerHTML=BOARD.svg;
  svg=$('svgHost').querySelector('svg');
- svg.id=BOARD.manifest.svg.runtimeId;svg.removeAttribute('style');svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.style.backgroundColor='#000';
+ svg.id=BOARD.manifest.svg.runtimeId;svg.classList.add('pcb-board-svg');svg.removeAttribute('style');svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.style.backgroundColor='#000';
+ // Mark board-defined structural elements with engine-level classes so the
+ // shared stylesheet never depends on a board's SVG IDs.
+ const outlineId=BOARD.manifest.svg.outlineId;if(outlineId)svg.querySelector('#'+CSS.escape(outlineId))?.classList.add('pcb-board-outline');
+ const sideGroupIds=new Set(Object.values(BOARD.manifest.sides||{}).flatMap(config=>Object.keys(config.groups||{})));
+ for(const groupId of sideGroupIds)svg.querySelector('#'+CSS.escape(groupId))?.classList.add('pcb-side-layer');
  // The backdrop outside the board is black regardless of PCB palette.
  setSide(BOARD.manifest.defaultSide);applyTheme(BOARD.manifest.defaultTheme);
  // A click can be on a transparent pad target or on a copper track itself.
@@ -198,7 +204,7 @@ function loadSvg(){
   const id=target.id;
   if(id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)){ev.stopPropagation();selectDot(id,false);return;}
   if(ELEMENT_TO_LINE.has(id)){selectSvgTrack(id);return;}
-  if(id==='pcbSvg'||id==='pcb_board'||id===''){clearTrace();}
+  if(target===svg||id===svg.id||(BOARD.manifest.svg.outlineId&&id===BOARD.manifest.svg.outlineId)){clearTrace();}
  });
  // Pads are the only hover triggers. Hovering a clickable component/connector
  // pad temporarily previews its complete net; hovering the copper artwork itself
@@ -287,16 +293,23 @@ function init(){
  }
 
  const meta=BOARD.manifest;
+ // Side controls are mapped by the board manifest; side keys are opaque to the engine.
+ for(const button of document.querySelectorAll('[data-pcb-side-control]')){button.hidden=true;button.onclick=null;}
+ for(const [sideKey,sideConfig] of Object.entries(meta.sides||{})){
+  const button=$(sideConfig.button);
+  if(!button)throw new Error(`Missing toolbar button for PCB side '${sideKey}'.`);
+  button.hidden=false;if(sideConfig.label)button.textContent=sideConfig.label;
+  button.onclick=()=>setSide(sideKey);
+ }
  document.title=meta.title;
  const heading=document.getElementById('appTitle');if(heading)heading.textContent=meta.headerTitle;
  const subtitle=document.getElementById('appSubtitle');if(subtitle)subtitle.textContent=meta.headerSubtitle;
  const boardLabel=document.querySelector('.boardarea');if(boardLabel)boardLabel.setAttribute('aria-label',meta.boardAriaLabel);
  const version=document.getElementById('boardVersion');if(version)version.textContent=meta.versionLabel;
- const reportLink=$('qualityReportLink');if(reportLink){reportLink.href=meta.dataQualityPage;reportLink.target=meta.reportTarget;}
+ const reportLink=$('qualityReportLink');if(reportLink){reportLink.hidden=!meta.dataQualityPage;if(meta.dataQualityPage){reportLink.href=meta.dataQualityPage;reportLink.target=meta.reportTarget||'_blank';}}
  loadSvg();
  $('status').textContent=`${BOARD.components.length.toLocaleString()} components · ${BOARD.pads.length.toLocaleString()} pads/vias · ${Object.keys(BOARD.traces).length.toLocaleString()} trace records`;
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
- $('front').onclick=()=>setSide('TOP');$('back').onclick=()=>setSide('BOT');
  $('pcbColour').onchange=e=>applyTheme(e.target.value);
  $('showOppositeSide').checked=true;$('showOppositeSide').onchange=refreshOppositeGhosts;
  $('panelCollapse').onclick=()=>document.querySelector('main').classList.add('panel-collapsed');

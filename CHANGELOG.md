@@ -1,5 +1,14 @@
 # Amiga PCB Prowler OTG — Changelog
 
+## Unreleased — GitHub issue #1: remove remaining A600 coupling
+- Made toolbar side selection manifest-driven; the shared engine no longer assumes `TOP`/`BOT` side keys or fixed front/back handler assignments.
+- Made blank-board clearing use the configured SVG runtime and outline IDs.
+- Moved the list of click-selectable trace-geometry fields into the board manifest.
+- Replaced hard-coded SVG root and A600 side-layer selectors in shared CSS with engine-assigned semantic classes.
+- Made data-quality report links optional, including warning links for boards without a separate report page.
+- Added an offline sequential board-package loader; `index.html` now selects a package by board ID instead of listing A600 script paths.
+- Kept the existing A600 electrical data, artwork, adapter mapping and QA report unchanged.
+
 ## v0.14.14 — SVG rendering performance optimisation
 - Adopted the rendering changes evaluated in the v0.14.13 test branch.
 - Wheel zoom, drag-pan and pinch-zoom now coalesce SVG viewBox writes through `requestAnimationFrame`.
