@@ -60,6 +60,8 @@ async function testBrowser(name, browserType, base) {
         padLayerVisibility: group?.getAttribute('visibility'),
         padLayerComputedVisibility: group ? getComputedStyle(group).visibility : null,
         padPointerEvents: getComputedStyle(pad).pointerEvents,
+        hitRadius: Number(pad.getAttribute('r')),
+        screenScale: pad.getScreenCTM()?.a || null,
         elementFromPoint: hit ? { tag: hit.tagName, id: hit.id, className: hit.getAttribute('class') } : null,
         elementsFromPoint: document.elementsFromPoint(x, y).slice(0, 8).map(el => ({
           tag: el.tagName, id: el.id, className: el.getAttribute('class')
@@ -78,6 +80,28 @@ async function testBrowser(name, browserType, base) {
     if (!result.padHover || !result.netHover) {
       throw new Error(`${name}: Browser hover did not highlight CN15 pin 35. Diagnostic: ` +
         JSON.stringify({ diagnostic, result, pageErrors }));
+    }
+    if (diagnostic.hitRadius < 8) {
+      throw new Error(`${name}: CN15 hit target radius was not enlarged. Diagnostic: ` +
+        JSON.stringify(diagnostic));
+    }
+    // Move six SVG units away from the centre: outside the original 4.59-unit
+    // hit circle but inside the new 8-unit target. This verifies the useful
+    // finger-area margin rather than only testing a pinpoint centre hit.
+    const offset = await pad.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const scale = el.getScreenCTM().a;
+      return { x: r.left + r.width / 2 + 6 * scale, y: r.top + r.height / 2 };
+    });
+    await page.mouse.move(offset.x, offset.y);
+    await page.waitForTimeout(50);
+    const edgeResult = await pad.evaluate(el => ({
+      padHover: el.classList.contains('pad-hover'),
+      netHover: el.classList.contains('net-hover')
+    }));
+    if (!edgeResult.padHover || !edgeResult.netHover) {
+      throw new Error(`${name}: CN15 hover failed in the enlarged edge area. Result: ` +
+        JSON.stringify({ diagnostic, edgeResult, pageErrors }));
     }
 
     const signalPad = page.locator('#click_TOP_4845');
