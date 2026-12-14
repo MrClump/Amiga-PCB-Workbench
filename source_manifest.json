@@ -1,102 +1,26 @@
 {
-  "project": "Amiga 600 Rev 2A Offline Explorer v0.3",
+  "project": "Amiga 600 Rev 2A Offline Explorer v0.4",
   "repository": "https://github.com/aliastra/Amiga-600-Rev-2A",
-  "coordinate_units": "millimetres",
-  "shared_bounds_mm": [
-    3.1664849999999998,
-    27.989904999999997,
-    293.44010999999995,
-    212.44713
-  ],
-  "files": [
-    {
-      "file": "A600Rev2A_GND.gbr",
-      "bytes": 2210922,
-      "sha256": "109485cd2697313ee825c50671a4b0d5899ac7419c9e673aa8e676986dd59e3e",
-      "parsed": {
-        "regions": 2,
-        "draws": 124517
-      },
-      "primitive_groups": 2
+  "source_note": "The repository README describes the Gerbers as converted from SVG data at amigapcb.org.",
+  "connectivity": {
+    "method": "Geometric union of top and bottom signal copper shapes; inferred through-hole joins where a drill centre is covered by copper on both outer signal layers. Internal GND/VCC planes are excluded from circuit tracing until their connectivity is independently validated.",
+    "net_count": 1332,
+    "inferred_multilayer_drill_joins": 1283,
+    "layer_component_counts": {
+      "top": 1548,
+      "bottom": 957
     },
-    {
-      "file": "A600Rev2A_VCC.gbr",
-      "bytes": 1842392,
-      "sha256": "530657d065b215201f7ebeb98cd7d32c7d6b87af90c52201cb90fa886eabe0aa",
-      "parsed": {
-        "regions": 5,
-        "draws": 103285
-      },
-      "primitive_groups": 5
-    },
-    {
-      "file": "A600Rev2A_bottom_signal.gbr",
-      "bytes": 494052,
-      "sha256": "f174801e4d1ed113deba5f32185816b877eaa79b1dcb7d2754562199d91bc08d",
-      "parsed": {
-        "flashes": 2418,
-        "draws": 12699
-      },
-      "primitive_groups": 115
-    },
-    {
-      "file": "A600Rev2A_bottom_silkscreen.gbr",
-      "bytes": 304197,
-      "sha256": "120faf0f3ddec64c1f35b02ff9e2ab31787115614d89f6e2c8ddde0c5bfa4d9a",
-      "parsed": {
-        "draws": 9419
-      },
-      "primitive_groups": 2
-    },
-    {
-      "file": "A600Rev2A_bottom_soldermask.gbr",
-      "bytes": 62579,
-      "sha256": "5beb5d2066edc2d3012c5f649a51883a100453b9ca6c13d05db03aadc40ce9e7",
-      "parsed": {
-        "flashes": 2416,
-        "regions": 70,
-        "draws": 210
-      },
-      "primitive_groups": 173
-    },
-    {
-      "file": "A600Rev2A_drillholes.drl",
-      "bytes": 26164,
-      "sha256": "ec9f4153ec396fbe05395d124ce6e53009cbb9888259ef0700ee1bc600558f90",
-      "parsed": {
-        "drill_hits": 1289
-      },
-      "primitive_groups": 1
-    },
-    {
-      "file": "A600Rev2A_top_signal.gbr",
-      "bytes": 628043,
-      "sha256": "7f7522ad27f6b4e0cdb5c5fe535af8b732e0719982dec26ab35c58ca456ce501",
-      "parsed": {
-        "flashes": 3354,
-        "draws": 16053
-      },
-      "primitive_groups": 241
-    },
-    {
-      "file": "A600Rev2A_top_silkscreen.gbr",
-      "bytes": 348639,
-      "sha256": "743d7db2ec33b6dcb296c0003c920be6739b64b95be510f8cb33a265b546285d",
-      "parsed": {
-        "draws": 10515
-      },
-      "primitive_groups": 4
-    },
-    {
-      "file": "A600Rev2A_top_soldermask.gbr",
-      "bytes": 80495,
-      "sha256": "38e8c3d4aaab1e2c8758d0fc0266085a39a90f9fb25b00264e8cd3978c8f4d70",
-      "parsed": {
-        "flashes": 3352,
-        "regions": 91,
-        "draws": 273
-      },
-      "primitive_groups": 324
-    }
-  ]
+    "limitations": [
+      "Only top and bottom signal copper are included in tracing; GND and VCC planes are visual-only.",
+      "Network IDs are not named from the schematic.",
+      "Component references and pin numbers are not yet mapped.",
+      "Drill-file plating is not specified; top-to-bottom joins are inferred from copper overlap.",
+      "Some source Rev 2A layout data is documented by Amiga PCB Explorer as having errors."
+    ]
+  },
+  "embedded_source_sha256": {
+    "A600Rev2A_top_signal.gbr": "7f7522ad27f6b4e0cdb5c5fe535af8b732e0719982dec26ab35c58ca456ce501",
+    "A600Rev2A_bottom_signal.gbr": "f174801e4d1ed113deba5f32185816b877eaa79b1dcb7d2754562199d91bc08d",
+    "A600Rev2A_drillholes.drl": "ec9f4153ec396fbe05395d124ce6e53009cbb9888259ef0700ee1bc600558f90"
+  }
 }
