@@ -2,7 +2,7 @@
 // A different motherboard supplies its own manifest, source data and adapter implementing this contract.
 (function(){
  const manifest={
-  id:'a600-rev2a', name:'Amiga 600', revision:'Rev 2A', title:'Amiga 600 Rev 2A — Offline PCB Explorer', headerTitle:'Amiga 600 PCB Explorer', headerSubtitle:'Rev 2A · offline component and signal tracing', boardAriaLabel:'Amiga 600 Rev 2A PCB', versionLabel:'A600 REV 2A · v0.14.4',
+  id:'a600-rev2a', name:'Amiga 600', revision:'Rev 2A', title:'Amiga PCB Prowler OTG — Amiga 600 Rev 2A', headerTitle:'Amiga PCB Prowler OTG', headerSubtitle:'Amiga 600 Rev 2A · offline component and signal tracing', boardAriaLabel:'Amiga 600 Rev 2A PCB', versionLabel:'A600 REV 2A · v0.14.6',
   viewBox:{x:0,y:0,width:2721.6,height:1686}, defaultSide:'TOP', defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
   layerToSide:{TOP:'TOP',BOT:'BOT'},

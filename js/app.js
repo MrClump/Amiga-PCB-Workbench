@@ -37,7 +37,7 @@ function readBoardViewBox(){
  }
  return {x,y,w,h};
 }
-let vb=readBoardViewBox(),drag=null,suppressNextClick=false;
+let vb=readBoardViewBox(),drag=null,pointers=new Map(),pinch=null,suppressNextClick=false;
 
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
 const THEMES={
@@ -192,17 +192,40 @@ function loadSvg(){
  });
  svg.addEventListener('pointerleave',()=>clearHover());
  svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14;const rect=svg.getBoundingClientRect();const px=(ev.clientX-rect.left)/rect.width,py=(ev.clientY-rect.top)/rect.height;const x=vb.x+px*vb.w,y=vb.y+py*vb.h;vb.w*=f;vb.h*=f;vb.x=x-px*vb.w;vb.y=y-py*vb.h;setViewBox()},{passive:false});
- // Important: do not capture the pointer on the root SVG at pointerdown.
- // Pointer capture retargets the ensuing click to the root, hiding the pad ID
- // from the delegated click handler. Track drags at window level instead.
+ // Pointer events support mouse drag-pan and two-finger touch pinch. No pointer
+ // capture is used: delegated clicks must still see the original pad element.
+ const pointDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const pointMid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+ const beginPinch=()=>{
+  const pts=[...pointers.values()].slice(0,2);if(pts.length!==2)return;
+  drag=null;svg.classList.remove('dragging');
+  pinch={distance:Math.max(1,pointDistance(pts[0],pts[1])),view:{...vb},mid:pointMid(pts[0],pts[1])};
+  suppressNextClick=true;
+ };
  svg.addEventListener('pointerdown',ev=>{
-  if(ev.button!==0)return;
+  if(ev.pointerType==='mouse'&&ev.button!==0)return;
+  pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  if(pointers.size>=2){beginPinch();return;}
   suppressNextClick=false;
   drag={x:ev.clientX,y:ev.clientY,view:{...vb},moved:false};
  });
  window.addEventListener('pointermove',ev=>{
+  if(!pointers.has(ev.pointerId))return;
+  pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  const rect=svg.getBoundingClientRect();
+  if(pointers.size>=2){
+   const pts=[...pointers.values()].slice(0,2),mid=pointMid(pts[0],pts[1]);
+   if(!pinch)beginPinch();
+   const distance=Math.max(1,pointDistance(pts[0],pts[1]));
+   const factor=pinch.distance/distance;
+   const px=(mid.x-rect.left)/rect.width,py=(mid.y-rect.top)/rect.height;
+   const anchorX=pinch.view.x+px*pinch.view.w,anchorY=pinch.view.y+py*pinch.view.h;
+   vb.w=pinch.view.w*factor;vb.h=pinch.view.h*factor;
+   vb.x=anchorX-px*vb.w;vb.y=anchorY-py*vb.h;
+   suppressNextClick=true;setViewBox();return;
+  }
   if(!drag)return;
-  const rect=svg.getBoundingClientRect(),dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;
+  const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;
   if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
   if(drag.moved){
    svg.classList.add('dragging');
@@ -211,14 +234,20 @@ function loadSvg(){
    setViewBox();
   }
  });
- const endDrag=()=>{
-  if(!drag)return;
-  suppressNextClick=drag.moved;
-  drag=null;
-  svg.classList.remove('dragging');
+ const endPointer=ev=>{
+  if(!pointers.has(ev.pointerId))return;
+  pointers.delete(ev.pointerId);
+  if(pinch){pinch=null;suppressNextClick=true;}
+  if(pointers.size===1){
+   const remaining=[...pointers.values()][0];
+   drag={x:remaining.x,y:remaining.y,view:{...vb},moved:true};
+  }else if(pointers.size===0){
+   if(drag)suppressNextClick=drag.moved||suppressNextClick;
+   drag=null;svg.classList.remove('dragging');
+  }
  };
- window.addEventListener('pointerup',endDrag);
- window.addEventListener('pointercancel',endDrag);
+ window.addEventListener('pointerup',endPointer);
+ window.addEventListener('pointercancel',endPointer);
 }
 function init(){
  const meta=BOARD.manifest;

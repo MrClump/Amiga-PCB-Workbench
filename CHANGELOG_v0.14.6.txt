@@ -1,0 +1,8 @@
+Amiga PCB Prowler OTG v0.14.6 — tablet pinch zoom and softer GND ghost colour
+
+- Added two-pointer pinch zoom to the PCB viewport, anchored around the midpoint of the fingers.
+- Retained one-pointer touch panning and mouse drag panning.
+- Kept wheel zoom and toolbar zoom controls unchanged.
+- Changed the GND reverse-side highlight from vivid cyan to a muted amber, retaining the low-opacity treatment.
+- Corrected the runtime board adapter title and version label so the application header displays the project name and v0.14.6.
+- No board artwork, connectivity records or electrical net data changed.
