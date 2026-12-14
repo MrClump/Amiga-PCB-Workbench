@@ -45,7 +45,8 @@ const document={
   body,documentElement:docRoot,
   getElementById(id){return nodes.get(id)||svgNodes.get(id)||null;},
   querySelector(sel){ if(sel==='main')return main; if(sel==='.boardarea')return boardArea; return null; },
-  querySelectorAll(sel){return sel==='[data-pcb-side-control]'?[nodes.get('front'),nodes.get('back')]:[];}
+  querySelectorAll(sel){return sel==='[data-pcb-side-control]'?[nodes.get('front'),nodes.get('back')]:[];},
+  addEventListener(type,fn){(this.listeners ||= {})[type]=fn;}
 };
 const window={innerWidth:1200,innerHeight:900,PCB_BOARD:null,addEventListener(type,fn){(windowListeners[type] ||= []).push(fn);}};
 const context=vm.createContext({
