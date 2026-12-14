@@ -43,6 +43,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - [Source-data provenance](docs/provenance/SOURCE_DATA_PROVENANCE.md) — A600 Rev 2A source and electrical-data caveats.
 - [A1200 Rev 1D.1 provenance](docs/provenance/A1200_REV1D1_SOURCE.md) — pinned database archive, import details and board-specific data limitations.
 - [Storage architecture](docs/architecture/STORAGE_ARCHITECTURE.md) — persistent preferences now and the planned project / trace-verification data model.
+- [A1200 multi-board manual acceptance checklist](docs/testing/A1200_MULTIBOARD_MANUAL_ACCEPTANCE.md) — real-browser and tablet checks required before merge.
 - [Archive inventory](docs/history/ARCHIVE_INVENTORY.csv) — SHA-256 fingerprints and provenance of supplied ZIPs.
 
 - [Changelog](CHANGELOG.md) — consolidated release history.
