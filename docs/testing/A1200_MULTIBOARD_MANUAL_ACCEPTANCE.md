@@ -15,16 +15,17 @@ Run these checks from the feature branch after opening `index.html` locally in a
 - Switch to A1200, click Fit board and confirm the entire PCB fits the viewport without clipping.
 - Check that the Top and Bottom buttons each show the correct side. Confirm hidden-side geometry does not intercept clicks.
 - Confirm the board outline, copper, pads, vias, silkscreen and holes are visible and aligned.
-- Use zoom, wheel zoom and drag-pan. Confirm the board remains inside the viewport and the toolbar controls remain responsive.
+- Use zoom, wheel zoom and drag-pan. Confirm the board remains inside the viewport and the toolbar controls remain responsive. Check at tablet CSS widths and a scaled 1920×1200 laptop desktop: toolbar controls should remain readable, touchable and must not be crushed into a single row.
 
 ## 3. Pads, search and trace highlighting
 
 - Click several known component pads on both sides. Confirm the originating pad is highlighted and the connected pad list shows endpoints from the selected net.
 - Search for a component reference, pin designation and a signal/net label. Confirm results select the correct pad/connection.
 - Select a copper track directly and confirm the connected route is highlighted.
-- Verify a net on LINE1 is displayed as **GROUND**, even when the source pin label says VIDEO.
-- Check at least one line listed as missing source geometry and one line with no copper strokes. The viewer should report a source-data limitation, not claim that the physical board has an open circuit.
-- Confirm `click_TOP_5405` and `click_TOP_5407` are documented missing SVG targets; do not treat those two records as selectable on-artwork pads.
+- In Search, enter `LINE1` and select any result. The Selected connection panel should show **PCB SIGNAL: GROUND** and `PCB net: GROUND · LINE1`, even if the selected pad's source signal label is VIDEO.
+- To test a missing source LINE record, search for `E113C` pin `2` and select the pad. It belongs to `LINE328`; the panel should state that no LINE geometry record exists in the source database.
+- To test a line with no copper strokes, search for `CN15` pin `37` and select the pad. It belongs to `LINE3`; the panel should say no top- or bottom-copper strokes are recorded and explicitly avoid implying a physical open circuit.
+- Open the A1200 Data quality report and find **Pad records without SVG targets**. The row for `LINE1345` lists `click_TOP_5405` and `click_TOP_5407`. These identifiers are missing from the SVG, so they cannot be clicked on the artwork; the check is that the report documents them.
 
 ## 4. Switching and persisted state
 
@@ -32,7 +33,7 @@ Run these checks from the feature branch after opening `index.html` locally in a
 - Repeat for A600. Confirm its view state is independent of A1200.
 - With a trace selected and search text/results visible, switch boards. Confirm the new board opens with no stale pad/trace highlight, hover, search text or results.
 - Change PCB colour and opposite-side visibility. Change information-panel width, collapse state and toolbar collapse state. Switch boards and confirm these shared preferences follow the app.
-- Close and reopen the browser tab. Confirm last-used board, each board view and interface preferences persist when IndexedDB is available.
+- Close and reopen the browser tab on the same board. Confirm last-used board, each board view, interface preferences and the last highlighted pad persist when IndexedDB is available. Then switch boards and confirm the newly opened board is unselected.
 
 ## 5. Data-quality report and offline operation
 
