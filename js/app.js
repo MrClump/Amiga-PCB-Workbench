@@ -335,6 +335,23 @@ function applyBoardViewportClip(){
  // Keep the rectangular frame as the empty backdrop; clip every artwork layer.
  for(const group of groups)group.setAttribute('clip-path',`url(#${clipId})`);
 }
+function applyPadHitTargetRadii(){
+ const overrides=BOARD.manifest.padHitTargetRadii||{};
+ if(!overrides||typeof overrides!=='object')return;
+ const adjusted=new Set();
+ for(const pad of BOARD.pads){
+  if(adjusted.has(pad.id))continue;
+  const radius=Number(overrides[pad.name]);
+  if(!Number.isFinite(radius)||radius<=0)continue;
+  const target=svg.querySelector('#'+CSS.escape(pad.id));
+  if(!target||target.localName!=='circle')continue;
+  const current=Number(target.getAttribute('r'));
+  if(Number.isFinite(current)&&radius>current){
+   target.setAttribute('r',String(radius));
+   adjusted.add(pad.id);
+  }
+ }
+}
 function loadSvg(){
  $('svgHost').innerHTML=BOARD.svg;
  svg=$('svgHost').querySelector('svg');
@@ -344,6 +361,7 @@ function loadSvg(){
  const outlineId=BOARD.manifest.svg.outlineId;if(outlineId)svg.querySelector('#'+CSS.escape(outlineId))?.classList.add('pcb-board-outline');
  const sideGroupIds=new Set(Object.values(BOARD.manifest.sides||{}).flatMap(config=>Object.keys(config.groups||{})));
  for(const groupId of sideGroupIds)svg.querySelector('#'+CSS.escape(groupId))?.classList.add('pcb-side-layer');
+ applyPadHitTargetRadii();
  applyBoardViewportClip();
  // The backdrop outside the board is black regardless of PCB palette.
  setSide(side);applyTheme($('pcbColour').value||BOARD.manifest.defaultTheme);
