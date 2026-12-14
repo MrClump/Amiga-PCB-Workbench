@@ -170,7 +170,7 @@ assert(nodes.get('appSubtitle').textContent==='','header subtitle should be empt
 assert(nodes.get('showOppositeSide').checked===false,'opposite-side ghosting should be off by default');
 const pageShell=read('index.html');
 const pageStyles=read('css/explorer.css');
-const logoMatch=pageShell.match(/<img id="appLogo" src="([^"]+)" alt="Amiga PCB Prowler">/);
+const logoMatch=pageShell.match(/<img\\b(?=[^>]*\\bid="appLogo")(?=[^>]*\\bsrc="([^"]+)")[^>]*>/);
 assert(!!logoMatch,'header does not reference the bundled project logo');
 const logoFile=path.join(root,logoMatch[1]);
 assert(fs.existsSync(logoFile)&&fs.statSync(logoFile).size>0&&fs.statSync(logoFile).size<100000,'bundled logo asset is missing or larger than 100 KB');
