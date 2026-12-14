@@ -1,0 +1,43 @@
+# Browser storage architecture
+
+## Purpose
+
+Prowler keeps the bundled motherboard datasets separate from user-owned working data. Selecting a different board must not mix connection identities, project records or verification history.
+
+The application currently persists interface state. The storage service is deliberately designed to support the later project and trace-verification features without scattering browser-storage calls through the PCB renderer.
+
+## Storage backend
+
+IndexedDB is the primary backend. The database is named `amiga-pcb-prowler`, and schema changes are versioned through the IndexedDB database version.
+
+The initial object stores are:
+
+| Store | Key | Intended content |
+|---|---|---|
+| `preferences` | `key` | Shared interface settings and last-used board |
+| `boardViews` | `boardId` | Per-board viewport and selected PCB side |
+| `projects` | `id` | Saved diagnostic projects |
+| `projectEvents` | `id` | Append-only project activity and notes |
+| `verifiedTraces` | `id` | User verification records for a specific board and trace |
+| `attachments` | `id` | Project attachments and supporting files |
+
+The project-related stores include indexes for project, board, trace and timestamp queries. New records should include a `schemaVersion` and stable IDs. Verification records must include the exact board ID and should also record the source-data/package version used when the trace was checked.
+
+## Current behaviour
+
+- Global preferences are shared between boards.
+- Viewport state is saved separately under each board ID.
+- Switching boards saves the current view and the selected board, then reloads the app. Reloading naturally clears search results, hover state and trace selections.
+- The current UI uses IndexedDB where available.
+- Where IndexedDB cannot be opened, the service falls back to localStorage for small preferences and board views only. If localStorage is also unavailable, it falls back to in-memory settings for the current page session.
+- Project records, verification history and attachments are not silently written to the reduced fallback. Those features must check `PCBStorage.describe().projectStorageAvailable` and explain the limitation to the user.
+
+## Future safeguards
+
+Browser storage is not a backup. Project export/import and a user-controlled backup format should be implemented before diagnostic projects become important. Avoid storing a single opaque project blob: keep searchable records and activity entries as structured data, with binary attachments stored separately.
+
+The application is intended to remain usable offline. Browser behaviour for storage on `file://` URLs varies, so capability detection is required rather than assuming IndexedDB is always available. If a target browser does not provide reliable persistent storage from a local file, a small localhost-only static server is a possible future launch option; it would not require an internet connection.
+
+## Design boundary
+
+Application code should call the `PCBStorage` service rather than access IndexedDB or localStorage directly. Database migrations, export/import, backup and future synchronisation belong behind this boundary. Static files in `data/<board-id>/` remain read-only application data and are not part of the user's project database.
