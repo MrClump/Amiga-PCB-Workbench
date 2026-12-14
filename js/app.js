@@ -205,7 +205,7 @@ function init(){
  $('panelCollapse').onclick=()=>document.querySelector('main').classList.add('panel-collapsed');
  $('panelExpand').onclick=()=>document.querySelector('main').classList.remove('panel-collapsed');
  const toolbar=$('toolbar'),toolbarToggle=$('toolbarToggle');
- const setToolbarCollapsed=collapsed=>{document.body.classList.toggle('toolbar-collapsed',collapsed);toolbarToggle.textContent=collapsed?'⌄':'⌃';toolbarToggle.title=collapsed?'Expand top toolbar':'Collapse top toolbar';toolbarToggle.setAttribute('aria-label',toolbarToggle.title);toolbarToggle.setAttribute('aria-expanded',String(!collapsed));if(!collapsed)sizeSearchResults();};
+ const setToolbarCollapsed=collapsed=>{document.body.classList.toggle('toolbar-collapsed',collapsed);toolbarToggle.title=collapsed?'Expand top toolbar':'Collapse top toolbar';toolbarToggle.setAttribute('aria-label',toolbarToggle.title);toolbarToggle.setAttribute('aria-expanded',String(!collapsed));if(!collapsed)sizeSearchResults();};
  toolbarToggle.onclick=()=>setToolbarCollapsed(!document.body.classList.contains('toolbar-collapsed'));
  window.addEventListener('resize',sizeSearchResults);
  let resizing=false;const grip=$('panelResize');grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});grip.addEventListener('pointermove',e=>{if(!resizing)return;const main=document.querySelector('main'),r=main.getBoundingClientRect();const w=Math.max(270,Math.min(650,r.right-e.clientX));main.style.setProperty('--panel-width',w+'px');});grip.addEventListener('pointerup',()=>resizing=false);grip.addEventListener('pointercancel',()=>resizing=false);

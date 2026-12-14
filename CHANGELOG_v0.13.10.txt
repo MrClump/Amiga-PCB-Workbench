@@ -1,0 +1,5 @@
+Amiga 600 Rev 2A Offline PCB Explorer — v0.13.10
+
+- Replaced the toolbar toggle font glyph with a fixed-size CSS triangle.
+- The triangle is centred with absolute positioning and transforms in place, so the up/down state change does not shift it vertically.
+- No changes to trace selection, pad hover, search, panel collapse, PCB data, or colour themes.

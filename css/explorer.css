@@ -111,7 +111,9 @@ main.panel-collapsed .panel-expand{display:block}
 header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);position:relative}
 header>div:first-child{grid-column:1;min-width:0}
 .header-actions{grid-column:3;justify-self:end;display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
-.header-toolbar-toggle{grid-column:2;grid-row:1;width:48px;height:18px;padding:0;font-size:17px;line-height:16px;border-radius:5px 5px 0 0;background:#263544;border:1px solid var(--line);border-bottom:0;justify-self:center;align-self:end}
+.header-toolbar-toggle{grid-column:2;grid-row:1;position:relative;display:flex;align-items:center;justify-content:center;width:48px;height:18px;padding:0;font-size:0;line-height:0;border-radius:5px 5px 0 0;background:#263544;border:1px solid var(--line);border-bottom:0;justify-self:center;align-self:end}
+.header-toolbar-toggle::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:6px;transform:translate(-50%,-50%);background:var(--text);clip-path:polygon(50% 0,0 100%,100% 100%)}
+body.toolbar-collapsed .header-toolbar-toggle::before{transform:translate(-50%,-50%) rotate(180deg)}
 main{height:calc(100% - var(--main-chrome-height))}
 body.toolbar-collapsed{--main-chrome-height:54px}
 body.toolbar-collapsed .toolbar{display:none!important}
@@ -120,6 +122,6 @@ body.toolbar-collapsed .toolbar{display:none!important}
  header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
  .header-actions{gap:4px}
  .header-actions .pill{font-size:9px}
- .header-toolbar-toggle{width:48px;height:18px;font-size:17px}
+ .header-toolbar-toggle{width:48px;height:18px}
  body.toolbar-collapsed{--main-chrome-height:52px}
 }
