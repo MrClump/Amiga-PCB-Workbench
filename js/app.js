@@ -181,6 +181,25 @@ function cancelPendingHoverRender(){hoverRenderGeneration++;if(pendingHoverFrame
 function clearHover(){cancelPendingHoverRender();for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
 function clearTrace(){clearHover();if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lastSelectedPadForPersistence=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;scheduleBoardViewSave();}
 function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el,mode)}}
+function findPadHoverTarget(ev){
+ const isPadTarget=node=>{
+  if(!node||!node.id||!node.id.startsWith(BOARD.manifest.svg.padIdPrefix))return false;
+  const row=DOT_MAP.get(node.id);
+  return !!row&&row.name!=='Via'&&!!svg&&svg.contains(node);
+ };
+ const parent=node=>node?.parentElement||node?.parentNode||null;
+ // Prefer the event target and its ancestors. This is the common, cheap path.
+ for(let node=ev.target;node&&node!==svg;node=parent(node))if(isPadTarget(node))return node;
+ // If another SVG object is painted above the transparent pad hit target,
+ // inspect the full browser hit-test stack at the pointer coordinates.
+ if(typeof document.elementsFromPoint==='function'){
+  const stack=document.elementsFromPoint(ev.clientX,ev.clientY)||[];
+  for(const hit of stack){
+   for(let node=hit;node&&node!==svg;node=parent(node))if(isPadTarget(node))return node;
+  }
+ }
+ return null;
+}
 const HOVER_BATCH_THRESHOLD=300,HOVER_BATCH_SIZE=600;
 function scheduleHoverElements(ids){
  const generation=++hoverRenderGeneration;let offset=0;
@@ -347,16 +366,15 @@ function loadSvg(){
  // does nothing. Moving off the pad clears that preview and restores any locked net.
  svg.addEventListener('pointermove',ev=>{
   if(drag?.moved){hidePadTooltip();return;}
-  let t=ev.target;while(t&&t!==svg&&!t.id)t=t.parentNode;
-  const id=t?.id||'';
-  const padId=id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)?id:null;
+  const padTarget=findPadHoverTarget(ev);
+  const padId=padTarget?.id||null;
   const row=padId?DOT_MAP.get(padId):null;
   if(ev.pointerType==='touch'||!row||row.name==='Via')hidePadTooltip();
   else showPadTooltip(row,ev);
   if(hoverPad?.id===padId)return;
   if(hoverPad||hoverElements.length)clearHover();
   if(padId&&padId!==selectedDot&&row){
-   hoverPad=t;hoverPad.classList.add('pad-hover');traceLine(row.traceId,padId,false,'hover');
+   hoverPad=padTarget;hoverPad.classList.add('pad-hover');traceLine(row.traceId,padId,false,'hover');
   }
  });
  svg.addEventListener('pointerleave',()=>{clearHover();hidePadTooltip();});
