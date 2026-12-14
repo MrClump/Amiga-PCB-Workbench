@@ -1,6 +1,6 @@
 # Amiga PCB Prowler OTG
 
-> **Experimental rendering test branch — v0.14.13.** This package is based on v0.14.12 and is kept separate from the main development project. It is for evaluation only; its changes have not been adopted into the main branch.
+> **Current mainline release: v0.14.14.** The SVG rendering optimisations evaluated in the v0.14.13 test build have now been adopted.
 
 An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current bundled board dataset is the **Amiga 600 Rev 2A**.
 
@@ -23,7 +23,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - GND reverse-side geometry uses a muted amber treatment to distinguish it from the visible side.
 - Choose green, black or white PCB presentation.
 - Zoom and pan using toolbar controls, mouse/wheel or touch gestures.
-- Experimental rendering optimisation: wheel zoom, drag-pan and pinch updates are coalesced to one SVG viewBox write per animation frame. During viewport movement, glow filters and the origin pulse are temporarily suppressed; the normal appearance returns after 140 ms idle.
+- Rendering optimisation: wheel zoom, drag-pan and pinch updates are coalesced to one SVG viewBox write per animation frame. During viewport movement, glow filters and the origin pulse are temporarily suppressed; the normal appearance returns after 140 ms idle.
 - Open the data-quality report from the application header.
 
 ## Documentation
@@ -59,6 +59,8 @@ node docs/testing/rendering_performance_regression_harness.js . 2000
 
 The harness exercises the application engine with a lightweight simulated DOM. It checks interaction state and update scheduling; it is not a browser-rendering benchmark.
 
-## Release discipline
+## Version control and release discipline
+
+The project is maintained in Git. The `main` branch is the current development line; release tags identify known-good versions. The v0.14.12 pre-optimisation baseline is tagged, and the original rendering experiment is retained on `experiment/rendering-v0.14.13`. See [the Git workflow notes](docs/development/GIT_WORKFLOW.md).
 
 Each release should update this consolidated README and changelog. Supporting test reports and architecture material belong under `docs/`, not as version-specific files cluttering the project root. Board artwork and connectivity data should only change when explicitly required and verified.
