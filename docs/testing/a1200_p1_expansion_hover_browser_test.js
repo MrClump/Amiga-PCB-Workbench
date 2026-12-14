@@ -9,7 +9,7 @@ function startServer(){
  const server=http.createServer((req,res)=>{
   let pathname;
   try{pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);}catch{res.writeHead(400).end('Bad request');return;}
-  const relative=pathname==='/'?'index.html':pathname.replace(/^\\/+/, '');
+  const relative=pathname==='/'?'index.html':pathname.replace(/^\/+/, '');
   const filename=path.resolve(root,relative);
   if(!filename.startsWith(root+path.sep)&&filename!==path.join(root,'index.html')){res.writeHead(403).end('Forbidden');return;}
   fs.readFile(filename,(error,bytes)=>{
@@ -27,7 +27,7 @@ async function testSide(page,side,field){
    for(const id of row[field]||[]){
     const el=document.getElementById(id);
     if(!el||el.tagName.toLowerCase()!=='path')continue;
-    const values=(el.getAttribute('d')||'').match(/[-+]?(?:\\d*\\.)?\\d+(?:[eE][-+]?\\d+)?/g);
+    const values=(el.getAttribute('d')||'').match(/[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g);
     if(!values||values.length!==4)continue;
     const [x1,y1,x2,y2]=values.map(Number);
     const pitch=(y1-geometry.yFirst)/geometry.pitch;
