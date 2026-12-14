@@ -1,5 +1,8 @@
 # Amiga PCB Prowler OTG — Changelog
 
+## Unreleased — Logo SVG
+- Switched the application header to the supplied vector logo (`assets/AmigaPCBProwlerLogo.svg`).
+
 ## Unreleased — A1200 Rev 1D.1 and multi-board integration
 - Added the Amiga 1200 Rev 1D.1 as a second offline board package, generated from the pinned upstream SQL archive.
 - Added a toolbar board selector, last-used-board startup and reload-based board switching. The board-switch implementation remains isolated so dynamic switching can replace reloads later.
