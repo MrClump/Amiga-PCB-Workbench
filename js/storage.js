@@ -38,6 +38,21 @@
     }
   }
 
+  function hasSessionStorage(){
+    try {
+      const key = LOCAL_PREFIX + 'session-probe';
+      global.sessionStorage.setItem(key, '1');
+      global.sessionStorage.removeItem(key);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function fallbackStorage(){
+    return mode === 'localStorage' ? global.localStorage : global.sessionStorage;
+  }
+
   function openDatabase(){
     return new Promise((resolve, reject) => {
       if(!global.indexedDB){
@@ -95,7 +110,7 @@
         mode = 'indexeddb';
       } catch(error) {
         db = null;
-        mode = hasLocalStorage() ? 'localStorage' : 'memory';
+        mode = hasLocalStorage() ? 'localStorage' : hasSessionStorage() ? 'sessionStorage' : 'memory';
         console.warn('Prowler IndexedDB unavailable; using ' + mode + ' for preferences and board views.', error);
       }
       return describe();
@@ -111,8 +126,10 @@
       note: mode === 'indexeddb'
         ? 'Structured local storage is available.'
         : mode === 'localStorage'
-          ? 'Only small preferences and board views can be persisted in this context.'
-          : 'Persistent browser storage is unavailable in this context.'
+          ? 'Small preferences and board views can be persisted in this context.'
+          : mode === 'sessionStorage'
+            ? 'Preferences and board views last only for this browser tab session.'
+            : 'Persistent browser storage is unavailable in this context.'
     };
   }
 
@@ -121,9 +138,9 @@
   }
 
   function localGet(store, key){
-    if(mode === 'localStorage'){
+    if(mode === 'localStorage' || mode === 'sessionStorage'){
       try {
-        const raw = global.localStorage.getItem(storageKey(store, key));
+        const raw = fallbackStorage().getItem(storageKey(store, key));
         return raw === null ? null : JSON.parse(raw);
       } catch(error) {
         console.warn('Prowler local preference read failed.', error);
@@ -138,8 +155,8 @@
       throw new Error('Projects, verification records and attachments require IndexedDB. ' +
         'This browser context only supports preference storage.');
     }
-    if(mode === 'localStorage'){
-      global.localStorage.setItem(storageKey(store, key), JSON.stringify(value));
+    if(mode === 'localStorage' || mode === 'sessionStorage'){
+      fallbackStorage().setItem(storageKey(store, key), JSON.stringify(value));
     } else {
       memory[store].set(String(key), value);
     }
@@ -152,10 +169,11 @@
     const prefix = LOCAL_PREFIX + store + ':';
     const records = [];
     try {
-      for(let i=0; i<global.localStorage.length; i++){
-        const key = global.localStorage.key(i);
+      const storage = fallbackStorage();
+      for(let i=0; i<storage.length; i++){
+        const key = storage.key(i);
         if(!key || !key.startsWith(prefix)) continue;
-        const value = global.localStorage.getItem(key);
+        const value = fallbackStorage().getItem(key);
         if(value !== null) records.push(JSON.parse(value));
       }
     } catch(error) {
@@ -230,7 +248,7 @@
     validateStore(store);
     if(db) return runRequest(store, 'readwrite', objectStore => objectStore.delete(key));
     if(!SIMPLE_STORES.has(store)) throw new Error('IndexedDB is required for this data.');
-    if(mode === 'localStorage') global.localStorage.removeItem(storageKey(store, key));
+    if(mode === 'localStorage' || mode === 'sessionStorage') fallbackStorage().removeItem(storageKey(store, key));
     else memory[store].delete(String(key));
   }
 
