@@ -13,7 +13,7 @@ The shared Explorer engine is `js/app.js`. It consumes the canonical `window.PCB
 5. `qa.js` — source-data diagnostics
 6. `adapter.js` — publishes `window.PCB_BOARD`
 
-This is deliberately compatible with local `file://` use. It uses sequential classic-script loading, not `fetch`, ES modules or a runtime network request. A second board is added under `data/<board-id>/` using the same filenames; the registry and adapter are the only board-specific additions required. The toolbar selector changes the remembered board and reloads the application. This reload-based switch is a deliberate first implementation; the selector / loader boundary should permit a later dynamic switch without redesigning the board package.
+This is deliberately compatible with local `file://` use. It uses sequential classic-script loading, not `fetch`, ES modules or a runtime network request. A further board requires a complete `data/<board-id>/` package with the six standard scripts, a registry entry, and its board-specific adapter. Provenance, QA reporting and appropriate tests must also be supplied; adding a registry entry alone does not make a board supported. The toolbar selector changes the remembered board and reloads the application. This reload-based switch is a deliberate first implementation; the selector / loader boundary should permit a later dynamic switch without redesigning the board package.
 
 ## Adapter contract
 
