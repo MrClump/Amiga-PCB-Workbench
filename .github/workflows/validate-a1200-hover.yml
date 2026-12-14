@@ -30,7 +30,7 @@ jobs:
       - name: Install Chromium browser test dependency
         run: |
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox
 
       - name: Check JavaScript syntax
         run: |
