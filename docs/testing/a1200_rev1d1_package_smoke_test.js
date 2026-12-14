@@ -89,7 +89,7 @@ assert(noCopper && board.traceWarnings(noCopper).some(text => text.includes('No 
   'Copper-free source warning is not surfaced');
 
 
-const a600Context = vm.createContext({ window: {}, FULL_SET: [], COMPONENTS: [], LINE_DATA: {}, QA_DATA: {} });
+const a600Context = vm.createContext({ window: {}, SVG_MARKUP: '<svg/>', FULL_SET: [], COMPONENTS: [], LINE_DATA: {}, QA_DATA: {} });
 vm.runInContext(fs.readFileSync(path.join(root, 'data', 'a600-rev2a', 'adapter.js'), 'utf8'),
   a600Context, { filename: 'data/a600-rev2a/adapter.js' });
 const a600Board = a600Context.window.PCB_BOARD;
