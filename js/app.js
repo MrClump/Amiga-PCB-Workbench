@@ -178,6 +178,25 @@ function hidePadTooltip(){
  const tip=$('padTooltip');if(!tip)return;
  tip.hidden=true;tip.setAttribute('aria-hidden','true');
 }
+// Some board-edge connector contacts are supplied as copper paths rather than
+// FULL_SET pad records. A board may declare a precise pad-finger geometry
+// signature; those paths preview their net, while ordinary copper remains click-only.
+function hoverablePadGeometryLine(target,id){
+ const geometry=BOARD.manifest.hoverablePadGeometry;
+ if(!geometry||!ELEMENT_TO_LINE.has(id)||target?.tagName?.toLowerCase()!=='path')return null;
+ const values=(target.getAttribute('d')||'').match(/[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g);
+ if(!values||values.length!==4)return null;
+ const [x1,y1,x2,y2]=values.map(Number),tolerance=Number(geometry.tolerance??0.05);
+ if(![x1,y1,x2,y2].every(Number.isFinite))return null;
+ const pitchIndex=(y1-Number(geometry.yFirst))/Number(geometry.pitch);
+ if(Math.abs(x1-Number(geometry.x1))>tolerance||
+    Math.abs(x2-Number(geometry.x2))>tolerance||
+    Math.abs(y1-y2)>tolerance||
+    y1<Number(geometry.yFirst)-tolerance||
+    y1>Number(geometry.yLast)+tolerance||
+    !Number.isFinite(pitchIndex)||Math.abs(pitchIndex-Math.round(pitchIndex))>0.01)return null;
+ return ELEMENT_TO_LINE.get(id)||null;
+}
 function showPadTooltip(row,ev){
  const tip=$('padTooltip');if(!tip)return;
  const pin=getPinParts(row.pinInfo);
@@ -323,15 +342,18 @@ function loadSvg(){
   const id=t?.id||'';
   const padId=id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)?id:null;
   const row=padId?DOT_MAP.get(padId):null;
+  const geometryLineId=padId?null:hoverablePadGeometryLine(t,id);
+  const hoverTargetId=padId||(geometryLineId?id:null);
   if(ev.pointerType==='touch'||!row||row.name==='Via')hidePadTooltip();
   else showPadTooltip(row,ev);
-  if(hoverPad?.id===padId)return;
+  if(hoverPad?.id===hoverTargetId)return;
   if(hoverPad||hoverElements.length)clearHover();
   if(padId&&padId!==selectedDot&&row){
    hoverPad=t;hoverPad.classList.add('pad-hover');traceLine(row.traceId,padId,false,'hover');
+  }else if(geometryLineId&&!isLockedNet(geometryLineId)){
+   hoverPad=t;traceLine(geometryLineId,null,false,'hover');
   }
  });
- svg.addEventListener('pointerleave',()=>{clearHover();hidePadTooltip();});
  svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14;const rect=svg.getBoundingClientRect();const px=(ev.clientX-rect.left)/rect.width,py=(ev.clientY-rect.top)/rect.height;const x=vb.x+px*vb.w,y=vb.y+py*vb.h;vb.w*=f;vb.h*=f;vb.x=x-px*vb.w;vb.y=y-py*vb.h;markViewportMoving();scheduleViewBox()},{passive:false});
  // Pointer events support mouse drag-pan and two-finger touch pinch. No pointer
  // capture is used: delegated clicks must still see the original pad element.
