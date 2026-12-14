@@ -13,6 +13,7 @@
  <div class="header-actions"><a class="report-link" href="README.md" target="_blank">README</a><a class="report-link" href="CHANGELOG.md" target="_blank">Changelog</a><a class="report-link" id="qualityReportLink" href="data-quality.html" target="BoardDataQuality">Data quality report</a><span class="pill" id="boardVersion">PCB board</span></div>
 </header>
 <div class="toolbar" id="toolbar">
+<label class="toolbar-board-select" for="boardSelect">Board <select id="boardSelect" aria-label="Select motherboard"></select></label>
 <input id="search" type="search" placeholder="Search components, pin functions or net IDs…" autocomplete="off" aria-label="Search components, pin functions or net IDs">
 <div id="searchResults" class="search-popover"></div>
 <button id="fit">Fit board</button><button id="zoomIn">Zoom +</button><button id="zoomOut">Zoom −</button>
@@ -32,6 +33,8 @@
 <button id="panelExpand" class="panel-expand" title="Expand information panel" aria-label="Expand information panel"></button>
 </main>
 <div id="padTooltip" class="pad-tooltip" role="tooltip" aria-hidden="true" hidden></div>
-<script src="js/board-loader.js"></script>
+<script src="js/board-registry.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/bootstrap.js"></script>
 </body>
 </html>
