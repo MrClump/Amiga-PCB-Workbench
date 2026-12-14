@@ -1,45 +1,38 @@
-Amiga 600 Rev 2A Offline PCB Explorer — v0.8
+Amiga 600 Rev 2A Offline PCB Explorer — v0.8 modular test build
 
-INSTALL / START
-1. Extract this ZIP to a folder.
-2. Double-click Amiga600_Rev2A_Offline_Explorer.html.
-3. The board and its connectivity database load locally. No server, internet
-   connection or installation is required.
+START
+1. Extract the complete ZIP, keeping the folder structure intact.
+2. Open index.html directly in a modern browser (double-click it).
+3. No server, installation, network access, package manager or OS-specific launcher is required.
 
-FIX IN v0.8
-The v0.7 pad-click handler was attached to the root SVG, but the root SVG also
-captured the pointer immediately on pointerdown. Pointer capture retargets the
-subsequent click event to the capture element (the SVG root), not the pad under
-the cursor. As a result, the handler could not see IDs such as click_TOP_5526
-and pad selection appeared to do nothing.
+This test build separates the original v0.8 application into ordinary local files:
 
-v0.8 removes pointer capture at pointerdown. Click events now retain the actual
-SVG pad/track target. Drag-to-pan is handled separately using window-level
-pointermove/pointerup tracking and a movement threshold, so a normal click is
-not interpreted as a drag. A drag gesture is prevented from selecting a net.
+index.html                         Page structure and ordered script loading
+css/explorer.css                   All styles
+js/app.js                          Existing application and interaction logic
+data/a600-rev2a/board.js            Embedded SVG board artwork
+ data/a600-rev2a/pads.js            Pad/via records and pin/signal metadata
+ data/a600-rev2a/traces.js          Per-net copper geometry records
+ data/a600-rev2a/components.js      Component references, types and values
 
-DATA CHECKS
-The U12 pin 17 example is present in the embedded database:
-  DOT: click_TOP_5526
-  Component: U12 (IC CXA1145)
-  Pin/function: 17 (CHROMA_IN)
-  Signal: N$18543
-  Net record: LINE574
-All 13 SVG geometry IDs in LINE574 resolve to elements in the embedded SVG.
-The pad ID click_TOP_5526 exists in the visible top-side click layer.
+The data files are classic JavaScript scripts that define top-level constants.
+The page loads them synchronously in a fixed order before js/app.js. This is
+intentional: the build does not use ES modules, import/export, fetch(), XHR,
+Workers, or any runtime server, avoiding the local-file origin restrictions
+that affect those mechanisms in some browsers.
 
-RETAINED FEATURES
-- Rev 2A board artwork and database-backed net tracing.
-- Click pads or traces to highlight the associated line geometry.
-- Signal/pin-function names and connected-pad list.
-- Search by component, signal, net ID or pin function.
-- Top/bottom view switching, zoom, fit and drag-to-pan.
-- PCB colour choices: current, black, white and PCB green; the page background
-  remains black and silkscreen contrast changes with the palette.
+FUNCTIONAL SCOPE
+This is intended as a packaging/refactoring-only test. Board artwork, pad and
+component databases, net geometry, search, click selection, trace highlighting,
+front/back views, zoom/pan, PCB colour choices and black canvas background are
+carried over from the supplied v0.8 build. No WebGL renderer is included.
 
-VALIDATION / LIMITATION
-The JavaScript syntax was checked with Node. The known U12 pad, net record and
-all geometry references were checked against the embedded SVG. Automated
-interactive browser testing was unavailable in this run, so please verify pad
-clicking in your browser. The source Rev 2A database itself labels the layout
-beta; confirm critical board repairs with a meter.
+TESTING
+The build was checked through multiple automated rounds. See TEST_REPORT.txt
+for the precise tests and any environment limitation. The test browser used a
+local HTTP host because this execution environment blocks file:// navigation
+with ERR_BLOCKED_BY_ADMINISTRATOR. That local host was used only as a test
+harness; the delivered application itself does not start or require a server.
+
+IMPORTANT
+Keep the folder structure intact. Do not open app.js directly; open index.html.

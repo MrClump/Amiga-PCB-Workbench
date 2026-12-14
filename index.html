@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amiga 600 Rev 2A — Offline PCB Explorer</title>
+<link rel="stylesheet" href="css/explorer.css">
+</head>
+<body>
+<header><div><h1>Amiga 600 PCB Explorer</h1><small>Rev 2A · modular offline component and signal tracing</small></div><span class="pill">REV 2A · v0.8 MODULAR TEST</span></header>
+<div class="toolbar">
+<button id="fit">Fit board</button><button id="zoomIn">Zoom +</button><button id="zoomOut">Zoom −</button>
+<button id="front" class="active">Top</button><button id="back">Bottom</button>
+<label class="muted">PCB colour <select id="pcbColour"><option value="current">Current colour</option><option value="black">Black</option><option value="white">White</option><option value="green">PCB green</option></select></label>
+<span id="status">Loading Rev 2A data…</span>
+</div>
+<main>
+ <section class="boardarea"><div id="svgHost" aria-label="Amiga 600 Rev 2A PCB"></div></section>
+ <aside class="side">
+  <section class="card"><h2>Find a component, signal or pin function</h2><div class="body">
+   <input id="search" type="search" placeholder="e.g. U12, CHROMA_IN, N$18543…" autocomplete="off">
+   <p class="hint">Searches component references, values, electrical net names and IC pin functions. Select a result to trace it.</p>
+   <div id="searchResults"></div>
+  </div></section>
+  <section class="card"><h2>Selected connection</h2><div class="body"><div id="selectedInfo">
+   Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.
+  </div><div style="margin-top:9px"><button id="clearTrace" disabled>Clear selection</button></div></div></section>
+  <section class="card"><h2>Connected pads</h2><div class="body" id="connectedPads"><span class="muted">No connection selected.</span></div></section>
+  <section class="card"><h2>Dataset</h2><div class="body" id="dataInfo"><span class="muted">Loading indexed data…</span></div></section>
+  <footer>v0.8: pad clicking no longer loses the original SVG target to premature pointer capture. Drag-to-pan is tracked separately. Artwork, pin labels and net connections are from the supplied A600 Rev 2A database archive; its layout is marked beta, so verify critical connections with a meter.</footer>
+ </aside>
+</main>
+<script src="data/a600-rev2a/board.js"></script>
+<script src="data/a600-rev2a/pads.js"></script>
+<script src="data/a600-rev2a/traces.js"></script>
+<script src="data/a600-rev2a/components.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

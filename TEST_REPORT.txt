@@ -1,0 +1,54 @@
+AMIGA 600 REV 2A OFFLINE PCB EXPLORER — MODULAR TEST BUILD
+TEST REPORT — v0.8 modular test
+
+Purpose
+This is a packaging/refactoring test of the v0.8 application. Its board data and application logic have been separated into local files. The application behavior was compared against the original v0.8 single-file build.
+
+ROUND 1 — STATIC STRUCTURE AND SYNTAX
+PASS
+- index.html references one local stylesheet and five local classic JavaScript files.
+- Every referenced path exists inside the package and resolves within the package root.
+- No external script, stylesheet, font or image URLs are required.
+- No type="module", import/export, fetch(), XMLHttpRequest or Worker dependency was introduced.
+- All five JavaScript files pass Node.js syntax checks.
+- Extracted CSS and application logic were preserved from v0.8; only their location changed (plus the visible test-build version label).
+
+ROUND 2 — BROWSER PARITY AGAINST ORIGINAL v0.8
+PASS
+The original v0.8 and the modular files were loaded into separate Chromium page contexts using the same DOM and viewport. Each modular data file was evaluated as a separate classic script, in the same order used by index.html.
+Both builds produced the same results:
+- 582 component records.
+- 5,844 pad/via records.
+- 660 trace geometry records.
+- 5,396,799 characters of embedded SVG artwork.
+- Same initially visible top-side board and black viewer background.
+- U12 pin 17 resolves to CHROMA_IN, net N$18543, LINE574.
+- Clicking that pad selects the same dot and line and highlights 13 SVG objects.
+- Search for CHROMA_IN returns one matching result with the same U12 pin 17 metadata.
+- Clearing the selection removes all highlights and disables the clear button.
+- Zoom changes the same viewBox; front/back controls produce the same layer visibility.
+- White and black PCB palettes both retain a black viewer background.
+- No page errors or console errors in either build.
+
+ROUND 3 — CONNECTED-ENDPOINT AND INTERACTION TESTS
+PASS
+- U12 pin 17 and C222 pin 2 (POS) both map to LINE574 / N$18543.
+- The connected-pad list contains both endpoints, with C222 shown on BOT and U12 on TOP.
+- Clicking the C222 result row switches to the bottom side, selects click_BOT_11918 and keeps LINE574 selected.
+- Direct click on the C222 bottom pad selects the same network.
+- Drag-to-pan changes the viewBox without selecting a pad.
+- U12 component search produces 24 matching entries and includes U12.
+- Resizing the browser viewport keeps the SVG board present and the responsive board area laid out.
+- No page errors or console errors.
+
+ROUND 4 — PACKAGE VALIDATION
+PASS
+- ZIP archive integrity check passes.
+- Archive contains index.html, css/, js/, data/, README.txt, source_manifest.json and this report.
+- All runtime content is local; no installation or server launcher is included.
+
+IMPORTANT TEST LIMITATION
+The automation container's Chromium policy blocks direct navigation to file:// URLs with ERR_BLOCKED_BY_ADMINISTRATOR. Therefore, a real double-click file:// launch could not be exercised inside this environment. Browser interaction tests instead evaluated the exact CSS and JavaScript file contents in separate classic-script tags in an isolated page, and the HTML's external local paths were checked statically. This checks the application logic and cross-script global declarations, but does not prove file-resource loading on every browser/OS combination. Please make the first launch test by extracting the ZIP and opening index.html directly on your machine.
+
+NO FEATURE WORK
+No WebGL renderer, server, or new application feature has been added. This build only separates the existing v0.8 application and data into files.

@@ -1,20 +1,69 @@
 {
   "project": "Amiga 600 Rev 2A Offline PCB Explorer",
-  "version": "0.8",
-  "fix": "Removed root SVG pointer capture on pointerdown, which retargeted clicks away from pads. Drag handling moved to window-level pointer events with movement threshold.",
-  "html_sha256": "aca809006cc3e0c49bd3b4037b25b0e54f2aa877dedff8caa2fc893dbd8aaad4",
-  "data_validation": {
-    "example": "U12 pin 17 (CHROMA_IN)",
-    "pad_id": "click_TOP_5526",
-    "signal": "N$18543",
-    "net_record": "LINE574",
-    "svg_geometry_references": 13,
-    "all_geometry_ids_resolve": true
-  },
-  "verification": [
-    "Node JavaScript syntax check passed",
-    "U12 pin record and SVG pad ID cross-checked",
-    "All LINE574 SVG geometry references resolve"
+  "build": "v0.8 modular test",
+  "based_on": "Amiga600_Rev2A_Offline_Explorer_v0.8_Click_Fix.zip",
+  "runtime_requirements": "Browser only; extract folder and open index.html; no server or network dependency.",
+  "script_loading": "Synchronous classic script tags; no ES modules, imports, fetch, XHR, or workers.",
+  "data_declarations": [
+    "SVG_MARKUP",
+    "FULL_SET",
+    "LINE_DATA",
+    "COMPONENTS"
   ],
-  "browser_test": "Automated browser execution was blocked in this environment; verify clicking locally."
+  "files": [
+    {
+      "path": "README.txt",
+      "bytes": 2042,
+      "sha256": "e44def132f5bccaa85b12ee9c6dff764446f8085b1d91af50183f4e78ef63446"
+    },
+    {
+      "path": "TEST_REPORT.txt",
+      "bytes": 3696,
+      "sha256": "2fcb28ed2798d016a5b471b2a776ac85d998ad9e415485b1705165b24a37044c"
+    },
+    {
+      "path": "css/explorer.css",
+      "bytes": 5323,
+      "sha256": "5acbb611f80c09fe0828c0b414ca742204275f0a1ce64f7a94438f9286eb152c"
+    },
+    {
+      "path": "data/a600-rev2a/board.js",
+      "bytes": 5860487,
+      "sha256": "0f8ee4fe6eb64e86bac1e6421eb327f6ff7595a5ab8f3ba9a930e3a34521ee3d"
+    },
+    {
+      "path": "data/a600-rev2a/components.js",
+      "bytes": 68787,
+      "sha256": "d958842dd2bd925fb433be54bfea6525e7827157849d09d144a30319f0e38a44"
+    },
+    {
+      "path": "data/a600-rev2a/pads.js",
+      "bytes": 1067697,
+      "sha256": "79c0210123d8595583447a47c5c7b64e506edebe6f9e5ba59268ededbca246a8"
+    },
+    {
+      "path": "data/a600-rev2a/traces.js",
+      "bytes": 862367,
+      "sha256": "d7e5d9b121bef2b6b161121079821c88fa5e800daeb5f69e42a51f570b20c03f"
+    },
+    {
+      "path": "index.html",
+      "bytes": 2652,
+      "sha256": "d8583a1744497fccda9902dff447f6aceb027aef0bfc0a9248b2ed2ad5da4275"
+    },
+    {
+      "path": "js/app.js",
+      "bytes": 12171,
+      "sha256": "8d35adb2dff2bd616dcd1fd9d472a637ac316fa078ff214db6f8c1fd74375b1b"
+    }
+  ],
+  "test_summary": {
+    "syntax_checks": "PASS",
+    "original_vs_modular_browser_parity": "PASS",
+    "pad_selection_and_trace_highlighting": "PASS",
+    "connected_endpoint_navigation": "PASS",
+    "zoom_pan_colour_and_side_controls": "PASS",
+    "zip_integrity": "PASS",
+    "direct_file_url_browser_launch": "NOT TESTABLE IN CONTAINER; blocked by browser policy"
+  }
 }
