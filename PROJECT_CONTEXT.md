@@ -101,7 +101,7 @@ Relevant retained tests include:
 
 - `docs/testing/board_loader_smoke_test.js` — sequential package loading, invalid board ID rejection and stop-on-missing-script behaviour.
 - `docs/testing/rendering_performance_regression_harness.js` — deterministic simulated-DOM interaction regression harness, including a 2,000-round mode and exhaustive net/geometry checks. This is not a real-browser performance benchmark.
-- `docs/testing/a1200_expansion_connector_hover_test.js` — simulated-DOM regression coverage for pad hover, batching/cancellation, CN15 PCMCIA large-net behaviour and other engine interactions.
+- `docs/testing/a1200_large_net_hover_test.js` — simulated-DOM regression coverage for pad hover, batching/cancellation, CN15 PCMCIA large-net behaviour and other engine interactions.
 - `docs/testing/a1200_p1_expansion_hover_test.js` — P1 source-geometry signature validation.
 - `docs/testing/a1200_p1_expansion_hover_browser_test.js` — Playwright browser test for P1 top- and bottom-side hover in Chromium and Firefox.
 - `.github/workflows/validate-a1200-p1-hover.yml` — PR/manual workflow installing Node 22, Playwright, Chromium and Firefox; runs syntax checks, P1 geometry validation, real-browser P1 tests and the shared 2,000-round harness.
@@ -113,7 +113,7 @@ node --check js/app.js
 node --check js/board-loader.js
 node docs/testing/board_loader_smoke_test.js
 node docs/testing/rendering_performance_regression_harness.js . 2000
-node docs/testing/a1200_expansion_connector_hover_test.js .
+node docs/testing/a1200_large_net_hover_test.js .
 node docs/testing/a1200_p1_expansion_hover_test.js .
 python docs/testing/verify_svg_data_ids.py .
 ```
