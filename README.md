@@ -4,7 +4,7 @@
 >
 > **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A)
 
-> **Current mainline release: v0.14.14.** The SVG rendering optimisations evaluated in the v0.14.13 test build have now been adopted.
+> **Current mainline release: v0.14.15.** This release completes the board-agnostic engine work and adds the project logo and component-pad hover tooltip.
 
 An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current bundled board dataset is the **Amiga 600 Rev 2A**.
 
@@ -19,6 +19,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 ## Main features
 
 - Search components, pin functions and PCB net identifiers.
+- Hover over a component pad to see its component designation and pin number in a pointer-following tooltip.
 - Select a pad or copper track to highlight its complete connected route and list connected pads and vias.
 - Click a connected pad in the right-hand list to centre it in the viewport without changing zoom; the viewer switches PCB side when necessary.
 - The originating pad or track gently pulses so the starting point remains identifiable within a large highlighted net.
