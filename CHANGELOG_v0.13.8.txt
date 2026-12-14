@@ -1,0 +1,13 @@
+Amiga 600 Rev 2A Offline Explorer — v0.13.8
+
+Toolbar collapse control
+- Restyled the centred top-toolbar toggle as a horizontal tab matching the right-panel collapse/expand control, using the same background, border treatment and tab-like shape.
+- The control remains centred in the fixed header; the toolbar still disappears completely when collapsed.
+
+Search results
+- Search results now grow naturally with the number of matches, up to the available viewport height.
+- Scrollbars appear only when the result list exceeds the space available below the search popover.
+- Removed the previous 80-result cap so all matching pad/component records can be displayed.
+- The available result height is recalculated when the window is resized.
+
+All other v0.13.7 behaviour and the board dataset are retained. v0.12 remains untouched.

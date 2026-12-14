@@ -1,4 +1,4 @@
-// Amiga PCB Explorer v0.13.7 — centered header toolbar control. Classic script for file:// compatibility.
+// Amiga PCB Explorer v0.13.8 — panel-matched toolbar tab and viewport-sized search results. Classic script for file:// compatibility.
 const FIELD_ORDER=['LINETOP','LINEBOT','flash_BOT','flash_TOP','flash_SMT','flash_SMB','CPT','CPB','PAD_TOP','PAD_BOT'];
 const DOT_MAP=new Map(FULL_SET.map(r=>[r._DOT,r]));
 const LINE_BY_ID=LINE_DATA;
@@ -123,10 +123,12 @@ function selectSvgTrack(id){clearHover();const line=ELEMENT_TO_LINE.get(id);
  if(selectedElementIds.has(id)||isLockedNet(line)){clearTrace();return;}
  if(line)traceLine(line,null,false,'lock');
 }
-function showSearchResults(query){const q=query.trim().toLowerCase();const box=$('searchResults');if(!q){box.innerHTML='';return}
- const found=[];for(const r of FULL_SET){const fields=[r._NAME,r._PARTVALUE,r._PININFO,r._SIGNAL,r.SIGNAL_LINE,r._LINE].join(' ').toLowerCase();if(fields.includes(q)){found.push(r);if(found.length>=80)break;}}
- if(!found.length){box.innerHTML='<div class="hint">No matching pad, component or signal.</div>';return}
+function sizeSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;const top=box.getBoundingClientRect().top;const available=Math.max(80,window.innerHeight-top-12);box.style.maxHeight=`${available}px`;}
+function showSearchResults(query){const q=query.trim().toLowerCase();const box=$('searchResults');if(!q){box.innerHTML='';box.style.maxHeight='';return}
+ const found=[];for(const r of FULL_SET){const fields=[r._NAME,r._PARTVALUE,r._PININFO,r._SIGNAL,r.SIGNAL_LINE,r._LINE].join(' ').toLowerCase();if(fields.includes(q))found.push(r);}
+ if(!found.length){box.innerHTML='<div class="hint">No matching pad, component or signal.</div>';sizeSearchResults();return}
  box.innerHTML=found.map(r=>{const p=getPinParts(r._PININFO);const fn=p.function?` · ${p.function}`:'';return `<button class="result" data-dot="${esc(r._DOT)}"><strong>${esc(r._NAME)}</strong> · ${esc(r._LAYER)} · pin ${esc(p.number||'—')}<small>${esc(r._PARTVALUE)}${esc(fn)} · ${esc(signalName(r))}</small></button>`}).join('');
+ sizeSearchResults();
  box.querySelectorAll('button[data-dot]').forEach(b=>b.addEventListener('click',()=>selectDot(b.dataset.dot,true)));
 }
 function loadSvg(){
@@ -203,8 +205,9 @@ function init(){
  $('panelCollapse').onclick=()=>document.querySelector('main').classList.add('panel-collapsed');
  $('panelExpand').onclick=()=>document.querySelector('main').classList.remove('panel-collapsed');
  const toolbar=$('toolbar'),toolbarToggle=$('toolbarToggle');
- const setToolbarCollapsed=collapsed=>{document.body.classList.toggle('toolbar-collapsed',collapsed);toolbarToggle.textContent=collapsed?'⌄':'⌃';toolbarToggle.title=collapsed?'Expand top toolbar':'Collapse top toolbar';toolbarToggle.setAttribute('aria-label',toolbarToggle.title);toolbarToggle.setAttribute('aria-expanded',String(!collapsed));};
+ const setToolbarCollapsed=collapsed=>{document.body.classList.toggle('toolbar-collapsed',collapsed);toolbarToggle.textContent=collapsed?'⌄':'⌃';toolbarToggle.title=collapsed?'Expand top toolbar':'Collapse top toolbar';toolbarToggle.setAttribute('aria-label',toolbarToggle.title);toolbarToggle.setAttribute('aria-expanded',String(!collapsed));if(!collapsed)sizeSearchResults();};
  toolbarToggle.onclick=()=>setToolbarCollapsed(!document.body.classList.contains('toolbar-collapsed'));
+ window.addEventListener('resize',sizeSearchResults);
  let resizing=false;const grip=$('panelResize');grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});grip.addEventListener('pointermove',e=>{if(!resizing)return;const main=document.querySelector('main'),r=main.getBoundingClientRect();const w=Math.max(270,Math.min(650,r.right-e.clientX));main.style.setProperty('--panel-width',w+'px');});grip.addEventListener('pointerup',()=>resizing=false);grip.addEventListener('pointercancel',()=>resizing=false);
  $('search').addEventListener('input',e=>showSearchResults(e.target.value));$('search').addEventListener('keydown',e=>{if(e.key==='Escape'){$('search').value='';$('searchResults').innerHTML='';}});
  // Start with the full board unselected; users can click pads or search for a reference/signal.
