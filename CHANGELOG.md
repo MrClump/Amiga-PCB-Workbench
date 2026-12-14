@@ -6,6 +6,7 @@
 - Added per-board viewport / side persistence and shared interface preferences. Each board now restores its own last highlighted pad when selected again; a board with no saved selection opens unselected, and selections never leak between boards.
 - Added a versioned IndexedDB storage service with limited localStorage, sessionStorage and in-memory fallbacks. Project, project-event, verified-trace and attachment stores are reserved for future diagnostic-project features.
 - Added an A1200-specific data-quality report and source provenance record. Known source limitations are retained and surfaced rather than patched with invented geometry.
+- Versioned the A1200 viewBox crop and updated the package builder so an earlier saved, wider viewport is discarded when the board package is loaded.
 - Not yet a release. The A1200 board and multi-board interface require manual browser regression before merge.
 
 
