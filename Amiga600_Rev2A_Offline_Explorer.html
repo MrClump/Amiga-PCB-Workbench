@@ -45,7 +45,7 @@ footer{color:#8e9ba8;font-size:10px;padding:8px 11px;border-top:1px solid var(--
 </style>
 </head>
 <body>
-<header><div><h1>Amiga 600 PCB Explorer</h1><small>Rev 2A · offline component and signal tracing</small></div><span class="pill">REV 2A · DATASET INDEXED</span></header>
+<header><div><h1>Amiga 600 PCB Explorer</h1><small>Rev 2A · offline component and signal tracing</small></div><span class="pill">REV 2A · v0.8 CLICK FIX</span></header>
 <div class="toolbar">
 <button id="fit">Fit board</button><button id="zoomIn">Zoom +</button><button id="zoomOut">Zoom −</button>
 <button id="front" class="active">Top</button><button id="back">Bottom</button>
@@ -65,7 +65,7 @@ footer{color:#8e9ba8;font-size:10px;padding:8px 11px;border-top:1px solid var(--
   </div><div style="margin-top:9px"><button id="clearTrace" disabled>Clear selection</button></div></div></section>
   <section class="card"><h2>Connected pads</h2><div class="body" id="connectedPads"><span class="muted">No connection selected.</span></div></section>
   <section class="card"><h2>Dataset</h2><div class="body" id="dataInfo"><span class="muted">Loading indexed data…</span></div></section>
-  <footer>Artwork, pin labels and net connections are taken from the supplied A600 Rev 2A database archive. The source database marks the layout as beta; verify critical connections with a meter.</footer>
+  <footer>v0.8: pad clicking no longer loses the original SVG target to premature pointer capture. Drag-to-pan is tracked separately. Artwork, pin labels and net connections are from the supplied A600 Rev 2A database archive; its layout is marked beta, so verify critical connections with a meter.</footer>
  </aside>
 </main>
 <script>
@@ -87,7 +87,7 @@ for(const [lineId,parts] of Object.entries(LINE_BY_ID)){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let svg=null,selectedLine=null,selectedDot=null,selectedElements=[],side='TOP';
-let vb={x:0,y:0,w:2721.6,h:1686},drag=null;
+let vb={x:0,y:0,w:2721.6,h:1686},drag=null,suppressNextClick=false;
 
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
 const THEMES={
@@ -163,15 +163,45 @@ function loadSvg(){
  setSide('TOP');applyTheme('current');
  // A click can be on a transparent pad target or on a copper track itself.
  svg.addEventListener('click',ev=>{
-  const target=ev.target.closest('[id]');if(!target)return;
+  // Do not let a drag gesture turn into a pad/track selection.
+  if(suppressNextClick){suppressNextClick=false;return;}
+  // Do not rely on Element.closest() for SVG click targets; walk to the
+  // nearest identified SVG object explicitly.
+  let target=ev.target;
+  while(target && target!==svg && !target.id) target=target.parentNode;
+  if(!target || !target.id)return;
   const id=target.id;
   if(id.startsWith('click_')&&DOT_MAP.has(id)){ev.stopPropagation();selectDot(id,false);return;}
   if(ELEMENT_TO_LINE.has(id)){selectSvgTrack(id);return;}
  });
  svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14;const rect=svg.getBoundingClientRect();const px=(ev.clientX-rect.left)/rect.width,py=(ev.clientY-rect.top)/rect.height;const x=vb.x+px*vb.w,y=vb.y+py*vb.h;vb.w*=f;vb.h*=f;vb.x=x-px*vb.w;vb.y=y-py*vb.h;setViewBox()},{passive:false});
- svg.addEventListener('pointerdown',ev=>{if(ev.button!==0)return;drag={x:ev.clientX,y:ev.clientY,view:{...vb},moved:false};svg.setPointerCapture(ev.pointerId);svg.classList.add('dragging')});
- svg.addEventListener('pointermove',ev=>{if(!drag)return;const rect=svg.getBoundingClientRect(),dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;vb.x=drag.view.x-dx*drag.view.w/rect.width;vb.y=drag.view.y-dy*drag.view.h/rect.height;setViewBox()});
- const end=()=>{drag=null;svg.classList.remove('dragging')};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+ // Important: do not capture the pointer on the root SVG at pointerdown.
+ // Pointer capture retargets the ensuing click to the root, hiding the pad ID
+ // from the delegated click handler. Track drags at window level instead.
+ svg.addEventListener('pointerdown',ev=>{
+  if(ev.button!==0)return;
+  suppressNextClick=false;
+  drag={x:ev.clientX,y:ev.clientY,view:{...vb},moved:false};
+ });
+ window.addEventListener('pointermove',ev=>{
+  if(!drag)return;
+  const rect=svg.getBoundingClientRect(),dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;
+  if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
+  if(drag.moved){
+   svg.classList.add('dragging');
+   vb.x=drag.view.x-dx*drag.view.w/rect.width;
+   vb.y=drag.view.y-dy*drag.view.h/rect.height;
+   setViewBox();
+  }
+ });
+ const endDrag=()=>{
+  if(!drag)return;
+  suppressNextClick=drag.moved;
+  drag=null;
+  svg.classList.remove('dragging');
+ };
+ window.addEventListener('pointerup',endDrag);
+ window.addEventListener('pointercancel',endDrag);
 }
 function init(){
  loadSvg();

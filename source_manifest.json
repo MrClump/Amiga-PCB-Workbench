@@ -1,35 +1,20 @@
 {
   "project": "Amiga 600 Rev 2A Offline PCB Explorer",
-  "version": "0.7",
-  "source_archive": "A600_REV2A.7z",
-  "source_archive_sha256": "0d6042703842819fc22dae49202818332d43e759e25978d8934f94fe865cf3f0",
-  "database_tables": {
-    "DATA_SVG": 43805,
-    "FULL_SET": 5844,
-    "LINE": 660,
-    "COMPONENT": 582
+  "version": "0.8",
+  "fix": "Removed root SVG pointer capture on pointerdown, which retargeted clicks away from pads. Drag handling moved to window-level pointer events with movement threshold.",
+  "html_sha256": "aca809006cc3e0c49bd3b4037b25b0e54f2aa877dedff8caa2fc893dbd8aaad4",
+  "data_validation": {
+    "example": "U12 pin 17 (CHROMA_IN)",
+    "pad_id": "click_TOP_5526",
+    "signal": "N$18543",
+    "net_record": "LINE574",
+    "svg_geometry_references": 13,
+    "all_geometry_ids_resolve": true
   },
-  "validation": {
-    "pad_click_ids_resolved": 5844,
-    "pad_click_ids_missing": 0,
-    "geometry_references": 28888,
-    "geometry_references_missing": 0
-  },
-  "example": {
-    "pad": "click_TOP_5526",
-    "component": "U12",
-    "part": "IC CXA1145",
-    "pin": "17 (CHROMA_IN)",
-    "pcb_net": "N$18543",
-    "line": "LINE574",
-    "connected_component_pad": "C222 pin 2 (POS)",
-    "connected_vias": 2
-  },
-  "notes": [
-    "Pin function text is stored in FULL_SET._PININFO; the archive README does not specify the original provenance of every pin label.",
-    "Electrical net label is resolved from SIGNAL_LINE or _SIGNAL; displayed independently from IC pin function.",
-    "Trace geometry is selected directly from LINE row SVG object IDs; not inferred from proximity.",
-    "The drawing background stays black; the palette changes the PCB artwork colours.",
-    "The source project warns that the A600 Rev 2A layout is beta and may contain errors."
-  ]
+  "verification": [
+    "Node JavaScript syntax check passed",
+    "U12 pin record and SVG pad ID cross-checked",
+    "All LINE574 SVG geometry references resolve"
+  ],
+  "browser_test": "Automated browser execution was blocked in this environment; verify clicking locally."
 }

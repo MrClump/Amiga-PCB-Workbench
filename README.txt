@@ -1,29 +1,45 @@
-Amiga 600 Rev 2A Offline PCB Explorer — v0.7
+Amiga 600 Rev 2A Offline PCB Explorer — v0.8
 
-START
+INSTALL / START
 1. Extract this ZIP to a folder.
 2. Double-click Amiga600_Rev2A_Offline_Explorer.html.
-3. The SVG artwork and pin/net database load automatically. No network, server, database engine or installation is required.
+3. The board and its connectivity database load locally. No server, internet
+   connection or installation is required.
 
-WHAT CHANGED IN v0.7
-- Replaced inferred geometric connectivity with the supplied Rev 2A database's exact pad-to-line mappings.
-- Clicking a pad identifies its component, package/value, pin number and pin-function label.
-- Displays the PCB net identifier separately from the IC pin function.
-- Highlights every associated top/bottom trace segment, pad flash, solder-mask marker and pad hit target using the source LINE record.
-- Lists all connected component pads with layer, reference, part/value and pin designation; vias are counted separately.
-- Searching supports component references, part values, PCB net labels and pin functions (for example U12, N$18543 or CHROMA_IN).
-- PCB colour selector remains available; the area surrounding the board stays black and silkscreen switches between light/dark for contrast.
+FIX IN v0.8
+The v0.7 pad-click handler was attached to the root SVG, but the root SVG also
+captured the pointer immediately on pointerdown. Pointer capture retargets the
+subsequent click event to the capture element (the SVG root), not the pad under
+the cursor. As a result, the handler could not see IDs such as click_TOP_5526
+and pad selection appeared to do nothing.
 
-VERIFIED EXAMPLE
-Clicking U12 pin 17 selects pin function CHROMA_IN, PCB net N$18543, LINE574. It highlights the actual source geometry and lists C222, Capacitor 100nF, pin 2 (POS), plus two via entries. The embedded source has 5,844/5,844 pad IDs and 28,888/28,888 trace geometry IDs resolving against the SVG.
+v0.8 removes pointer capture at pointerdown. Click events now retain the actual
+SVG pad/track target. Drag-to-pan is handled separately using window-level
+pointermove/pointerup tracking and a movement threshold, so a normal click is
+not interpreted as a drag. A drag gesture is prevented from selecting a net.
 
-SOURCE DATA
-The HTML embeds the database content from the supplied A600_REV2A.7z archive. Its database tables include DATA_SVG (the original vector board artwork), FULL_SET (pad, part, pin, signal and line lookup), LINE (the SVG objects making up each copper net), and COMPONENT (part reference/value/fingerprint).
+DATA CHECKS
+The U12 pin 17 example is present in the embedded database:
+  DOT: click_TOP_5526
+  Component: U12 (IC CXA1145)
+  Pin/function: 17 (CHROMA_IN)
+  Signal: N$18543
+  Net record: LINE574
+All 13 SVG geometry IDs in LINE574 resolve to elements in the embedded SVG.
+The pad ID click_TOP_5526 exists in the visible top-side click layer.
 
-SIGNAL-NAME DISTINCTION
-Pin function labels such as CHROMA_IN are stored in FULL_SET._PININFO (for example “17 (CHROMA_IN)”). The PCB net label is stored separately in SIGNAL_LINE/_SIGNAL (for example N$18543). The app displays both because they are not interchangeable. The source archive does not explain the provenance of every pin-function label; it does contain the labels themselves.
+RETAINED FEATURES
+- Rev 2A board artwork and database-backed net tracing.
+- Click pads or traces to highlight the associated line geometry.
+- Signal/pin-function names and connected-pad list.
+- Search by component, signal, net ID or pin function.
+- Top/bottom view switching, zoom, fit and drag-to-pan.
+- PCB colour choices: current, black, white and PCB green; the page background
+  remains black and silkscreen contrast changes with the palette.
 
-LIMITATION
-The archive's own project README warns that the A600 Rev 2A layout is beta and may contain errors. The application reports the source database exactly; it does not independently verify every net against physical continuity. Verify critical repair decisions with a meter.
-
-This is a private offline project build. The supplied archive is not included in the ZIP because its data is embedded in the HTML.
+VALIDATION / LIMITATION
+The JavaScript syntax was checked with Node. The known U12 pad, net record and
+all geometry references were checked against the embedded SVG. Automated
+interactive browser testing was unavailable in this run, so please verify pad
+clicking in your browser. The source Rev 2A database itself labels the layout
+beta; confirm critical board repairs with a meter.
