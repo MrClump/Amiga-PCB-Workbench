@@ -147,6 +147,13 @@ assert(ev('ELEMENT_TO_LINE.size')>1000,'manifest-declared selectable geometry fi
 for(const groupId of ['component_copper','solder_copper','shared_artwork'])assert(groups.get(groupId).classList.contains('pcb-side-layer'),`side-group class missing for ${groupId}`);
 assert(nodes.get('front').textContent==='Component'&&nodes.get('back').textContent==='Solder','side labels were not taken from the manifest');
 assert(nodes.get('appSubtitle').textContent==='','header subtitle should be empty; board identity is already shown in the board/version pill');
+const pageShell=read('index.html');
+const pageStyles=read('css/explorer.css');
+const logoFile=path.join(root,'assets/amiga-pcb-prowler-logo.webp');
+assert(pageShell.includes('<img id="appLogo" src="assets/amiga-pcb-prowler-logo.webp" alt="Amiga PCB Prowler">'),'header does not reference the bundled project logo');
+assert(!pageShell.includes('id="appTitle"'),'text masthead remains alongside the project logo');
+assert(fs.existsSync(logoFile)&&fs.statSync(logoFile).size>0&&fs.statSync(logoFile).size<50000,'bundled logo asset is missing or larger than 50 KB');
+assert(pageStyles.includes('.header-brand img{display:block;width:auto;height:62px')&&pageStyles.includes('.header-brand img{height:42px;max-width:140px}'),'desktop/mobile logo sizing styles are missing');
 assert(nodes.get('qualityReportLink').hidden===true,'optional QA report link should be hidden when the board manifest has no report page');
 const warningProbeLine=Object.keys(BOARD.traces).find(id=>BOARD.traceWarnings(id,BOARD.relatedTraceIds(id)).length);
 assert(warningProbeLine,'expected source-data warning records for the optional report-link test');
