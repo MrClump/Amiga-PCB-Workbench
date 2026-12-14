@@ -54,6 +54,8 @@ node docs/testing/a1200_p1_expansion_hover_test.js .
 python docs/testing/verify_svg_data_ids.py .
 ```
 
+For test work, inspect only the relevant test sections first; do not load full test files or historical reports by default. Keep passing output to a concise command/result summary, but retain and examine detailed diagnostics when something fails. Historical reports are archives to consult for the specific behaviour under investigation, not routine development context. Do not weaken regression coverage to reduce context or output.
+
 The rendering and large-net harnesses use a simulated DOM; they are not real-browser performance measurements. The P1 Playwright test runs in Chromium and Firefox through `.github/workflows/validate-a1200-p1-hover.yml`. Browser tests do not replace manual desktop/tablet acceptance. See the workflow and [testing directory](docs/testing/) for test-specific setup and evidence.
 
 ## Task-specific references
