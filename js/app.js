@@ -353,6 +353,7 @@ function loadSvg(){
    hoverPad=t;traceLine(geometryLineId,null,false,'hover');
   }
  });
+ svg.addEventListener('pointerleave',()=>{clearHover();hidePadTooltip();});
  svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14;const rect=svg.getBoundingClientRect();const px=(ev.clientX-rect.left)/rect.width,py=(ev.clientY-rect.top)/rect.height;const x=vb.x+px*vb.w,y=vb.y+py*vb.h;vb.w*=f;vb.h*=f;vb.x=x-px*vb.w;vb.y=y-py*vb.h;markViewportMoving();scheduleViewBox()},{passive:false});
  // Pointer events support mouse drag-pan and two-finger touch pinch. No pointer
  // capture is used: delegated clicks must still see the original pad element.
