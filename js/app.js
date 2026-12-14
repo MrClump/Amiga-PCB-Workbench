@@ -104,11 +104,22 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock'){
  if(mode==='lock'){lockedInfoHtml=$('selectedInfo').innerHTML;lockedPadsHtml=$('connectedPads').innerHTML;}
  if(center&&clickedDot)centerOnSvgElement(clickedDot,9);
 }
+function canonicalLineId(lineId){return lineId==='LINE129'?'LINE1':lineId;}
+function isLockedNet(lineId){return !!selectedLine&&canonicalLineId(lineId)===selectedLine;}
 function selectDot(dot,center=false){clearHover();const row=DOT_MAP.get(dot);if(!row){$('selectedInfo').innerHTML=`<strong>No pin record</strong><p>${esc(dot)}</p>`;return}
+ // Clicking any pad already included in the locked highlight toggles that
+ // selection off. This also covers every endpoint on the same selected net.
+ if(selectedElementIds.has(dot)||isLockedNet(row._LINE)){clearTrace();return;}
  const targetLayer=row._LAYER==='BOT'?'BOT':'TOP';if(targetLayer!==side)setSide(targetLayer);
  traceLine(row._LINE,dot,center);
 }
-function selectSvgTrack(id){clearHover();const line=ELEMENT_TO_LINE.get(id);if(line)traceLine(line,null,false,'lock')}
+function selectSvgTrack(id){clearHover();const line=ELEMENT_TO_LINE.get(id);
+ // Every copper/flash object in a selected net is recorded in
+ // selectedElementIds, so clicking any highlighted segment clears the lock.
+ // The line comparison is retained as a fallback for shared/mapped geometry.
+ if(selectedElementIds.has(id)||isLockedNet(line)){clearTrace();return;}
+ if(line)traceLine(line,null,false,'lock');
+}
 function showSearchResults(query){const q=query.trim().toLowerCase();const box=$('searchResults');if(!q){box.innerHTML='';return}
  const found=[];for(const r of FULL_SET){const fields=[r._NAME,r._PARTVALUE,r._PININFO,r._SIGNAL,r.SIGNAL_LINE,r._LINE].join(' ').toLowerCase();if(fields.includes(q)){found.push(r);if(found.length>=80)break;}}
  if(!found.length){box.innerHTML='<div class="hint">No matching pad, component or signal.</div>';return}

@@ -137,3 +137,18 @@ v0.13.2 PAD-TRIGGERED NET HOVER REVISION
 - JavaScript syntax, local path references and ZIP integrity checked for this revision.
 - Interactive browser behaviour has not been run in this environment; user confirmation
   is still required before treating this as stable.
+
+v0.13.3 incremental check — click-to-deselect
+
+Change:
+- Clicking any SVG object recorded as part of the locked net highlight clears the locked selection.
+- Clicking a pad belonging to the locked net also clears the selection, including pads other than the pad originally used to select the net.
+- Clicking a different pad/net or a different trace continues to select that net.
+- Existing blank-board clear behaviour is retained.
+
+Checks performed in this increment:
+- Node.js syntax check of js/app.js: passed.
+- Static verification that the toggle checks both selectedElementIds and the canonical net ID (including the LINE129-to-LINE1 ground alias): passed.
+- HTML local script/style reference check: passed.
+- ZIP integrity check: passed.
+- Interactive browser check could not be completed: the available browser harness blocked navigation to the local test server (ERR_BLOCKED_BY_ADMINISTRATOR). The change therefore remains pending user testing in a normal browser.
