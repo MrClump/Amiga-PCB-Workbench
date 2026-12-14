@@ -4,7 +4,7 @@ The shared Explorer engine is `js/app.js`. It consumes the canonical `window.PCB
 
 ## Loading a board package
 
-`index.html` is the common application shell. Its `body[data-pcb-board]` attribute names the active package (currently `a600-rev2a`). `js/board-loader.js` validates that ID, then loads the package's standard classic scripts in order before starting `js/app.js`:
+`index.html` is the common application shell. `js/board-registry.js` lists supported board IDs and labels. `js/bootstrap.js` initialises browser storage, selects the remembered board (A600 Rev 2A on a fresh installation) and sets `body[data-pcb-board]` before injecting `js/board-loader.js`. The loader validates that ID, then loads the package's standard classic scripts in order before starting `js/app.js`:
 
 1. `board.js` — `SVG_MARKUP`
 2. `pads.js` — source pad/via records
@@ -13,7 +13,7 @@ The shared Explorer engine is `js/app.js`. It consumes the canonical `window.PCB
 5. `qa.js` — source-data diagnostics
 6. `adapter.js` — publishes `window.PCB_BOARD`
 
-This is deliberately compatible with local `file://` use. It uses sequential classic-script loading, not `fetch`, ES modules, a server or network access. A second board is added under `data/<board-id>/` using the same filenames; selecting it requires changing the one board ID in the HTML shell, not editing script paths or the Explorer engine.
+This is deliberately compatible with local `file://` use. It uses sequential classic-script loading, not `fetch`, ES modules or a runtime network request. A second board is added under `data/<board-id>/` using the same filenames; the registry and adapter are the only board-specific additions required. The toolbar selector changes the remembered board and reloads the application. This reload-based switch is a deliberate first implementation; the selector / loader boundary should permit a later dynamic switch without redesigning the board package.
 
 ## Adapter contract
 
@@ -61,3 +61,22 @@ The current shell provides two side-button slots (front and back), which is suff
 The app remains classic-script based and runs by opening `index.html` locally. SVG is intentional: individual pads and trace geometry remain addressable for selection and highlighting. Wheel zoom, drag-pan and pinch zoom batch viewport viewBox writes through `requestAnimationFrame`. During active viewport movement, glow filters and the origin pulse are temporarily suppressed; static appearance returns after 140 ms idle.
 
 A board package must keep the manifest, canonical records, geometry references and SVG IDs internally consistent. The A600-specific verification script under `docs/testing/` is a current-dataset check, not a universal board-package validator.
+
+
+## Multi-board state
+
+The toolbar selector is populated from `js/board-registry.js`. The last-used board is stored as a global preference, defaulting to `a600-rev2a` when no preference exists.
+
+The storage service persists each board's `viewBox` and side separately, keyed by board ID. Shared preferences store PCB colour, opposite-side visibility, panel width / collapse and toolbar collapse. Switching board saves pending settings, then reloads the page. A reload deliberately clears temporary selection, hover and search state; trace identities are not transferable between unrelated PCB revisions.
+
+## Persistent storage boundary
+
+`js/storage.js` is the only application layer that accesses IndexedDB or its preference fallbacks. IndexedDB is the primary backend. The initial database has stores for preferences, board views, projects, project events, verified traces and attachments. Only preferences and board views are currently used by the interface. Project, event, verification and attachment stores establish the future data model but do not yet implement those features.
+
+If IndexedDB is unavailable, the service falls back to localStorage, then sessionStorage, then in-memory preferences. The reduced modes do not claim to persist projects or verification history. Browser support for IndexedDB on `file://` URLs varies, so the service checks capabilities at runtime and exposes its storage mode. See `docs/architecture/STORAGE_ARCHITECTURE.md`.
+
+## A1200 Rev 1D.1 package
+
+The A1200 adapter maps the upstream SQL tables into the common contract. In particular, the upstream README defines `LINE1` as the shared GROUND connection, including ground points whose per-pad labels say VIDEO or audio. This rule is board-specific; it does not change A600's LINE1 / LINE129 ground mapping.
+
+The generated A1200 QA data records missing source LINE rows, copper-free nets, pad-array omissions, orphan pad-array IDs and click targets missing from the SVG. The adapter preserves endpoint rows even when no LINE record exists by adding empty trace placeholders. It reports missing copper as a source-data limitation and never invents geometry. The board-specific report is `data-quality-a1200-rev1d1.html`.
