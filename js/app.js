@@ -13,6 +13,16 @@ for(const [lineId,parts] of Object.entries(LINE_BY_ID)){
  for(const field of ['topCopper','bottomCopper'])for(const id of parts[field]||[])ELEMENT_TO_LINE.set(id,lineId);
 }
 const $=id=>document.getElementById(id);
+// Determine which declared side owns an SVG layer group. Groups shared by
+// both sides (for example drill/hole artwork) are intentionally not ghosted.
+const SIDE_GROUP_OWNERS=new Map();
+for(const [sideKey,sideConfig] of Object.entries(BOARD.manifest.sides||{})){
+ for(const [groupId,isVisible] of Object.entries(sideConfig.groups||{})){
+  if(!isVisible)continue;
+  if(!SIDE_GROUP_OWNERS.has(groupId))SIDE_GROUP_OWNERS.set(groupId,new Set());
+  SIDE_GROUP_OWNERS.get(groupId).add(sideKey);
+ }
+}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let svg=null,selectedLine=null,selectedDot=null,selectedElements=[],selectedElementIds=new Set(),hoverElements=[],hoverElementIds=new Set(),hoverLine=null,hoverPad=null,lockedInfoHtml='',lockedPadsHtml='',side=BOARD.manifest.defaultSide;
 // Board manifests use SVG-standard width/height names. The renderer uses the
@@ -53,12 +63,31 @@ function setViewBox(){if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w}
 function fitBoard(){vb=readBoardViewBox();setViewBox()}
 function zoom(f){const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w*=f;vb.h*=f;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;setViewBox()}
 function centerOnSvgElement(id,scale=8){const el=svg?.querySelector('#'+CSS.escape(id));if(!el)return;let b;try{b=el.getBBox()}catch{return}if(!b||!Number.isFinite(b.x))return;const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:b.x+b.width/2-w/2,y:b.y+b.height/2-h/2,w,h};setViewBox()}
+function getElementSide(el){
+ for(let node=el;node&&node!==svg;node=node.parentElement){
+  const owners=SIDE_GROUP_OWNERS.get(node.id);
+  if(owners&&owners.size===1)return owners.values().next().value;
+ }
+ return null;
+}
+function refreshOppositeGhosts(){
+ const enabled=!!$('showOppositeSide')?.checked;
+ for(const el of [...selectedElements,...hoverElements]){
+  const owner=getElementSide(el);
+  el.classList.toggle('opposite-side-ghost',enabled&&!!owner&&owner!==side);
+ }
+}
+function updateOppositeGhost(el){
+ const owner=getElementSide(el);
+ el.classList.toggle('opposite-side-ghost',!!$('showOppositeSide')?.checked&&!!owner&&owner!==side);
+}
 function setSide(next){side=next;const config=BOARD.manifest.sides[next];if(!config) return;for(const [id,on] of Object.entries(config.groups)){const e=svg.querySelector('#'+id);if(e)e.setAttribute('visibility',on?'visible':'hidden');}
  for(const key of Object.keys(BOARD.manifest.sides)){const button=BOARD.manifest.sides[key].button;$(button)?.classList.toggle('active',key===next);}
+ refreshOppositeGhosts();
 }
-function clearHover(){for(const el of hoverElements)el.classList.remove('net-hover');hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
-function clearTrace(){clearHover();for(const el of selectedElements)el.classList.remove('net-selected');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;}
-function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id)}}
+function clearHover(){for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
+function clearTrace(){clearHover();for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;}
+function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el)}}
 function getPinParts(pinInfo){const m=String(pinInfo||'').match(/^\s*(.*?)\s*\((.*?)\)\s*$/);return m?{number:m[1].trim(),function:m[2].trim()}:{number:String(pinInfo||'').trim(),function:''}}
 function signalName(r){return BOARD.signalName(r)}
 function traceLine(lineId,clickedDot=null,center=false,mode='lock'){
@@ -199,6 +228,7 @@ function init(){
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('front').onclick=()=>setSide('TOP');$('back').onclick=()=>setSide('BOT');
  $('pcbColour').onchange=e=>applyTheme(e.target.value);
+ $('showOppositeSide').checked=false;$('showOppositeSide').onchange=refreshOppositeGhosts;
  $('panelCollapse').onclick=()=>document.querySelector('main').classList.add('panel-collapsed');
  $('panelExpand').onclick=()=>document.querySelector('main').classList.remove('panel-collapsed');
  const toolbar=$('toolbar'),toolbarToggle=$('toolbarToggle');

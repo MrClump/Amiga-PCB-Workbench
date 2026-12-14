@@ -130,3 +130,9 @@ body.toolbar-collapsed .toolbar{display:none!important}
  .header-toolbar-toggle{width:48px;height:18px}
  body.toolbar-collapsed{--main-chrome-height:52px}
 }
+
+
+/* v0.14.2: optional, non-interactive ghosting of selected geometry on the hidden PCB side. */
+.toolbar-check{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--muted);font-size:12px;cursor:pointer;margin:0 2px}
+.toolbar-check input[type="checkbox"]{appearance:auto;width:14px;height:14px;margin:0;padding:0;accent-color:var(--accent);cursor:pointer}
+#pcbSvg .opposite-side-ghost{visibility:visible!important;opacity:.45!important;pointer-events:none!important}

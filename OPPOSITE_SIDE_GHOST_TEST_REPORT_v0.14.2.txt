@@ -1,0 +1,28 @@
+Amiga PCB Explorer v0.14.2 – Opposite-side highlighting regression report
+
+Baseline: v0.14.1 SVG Viewport Fix
+Renderer: original SVG renderer (no WebGL code)
+
+Browser interaction checks: 12/12 passed in headless Chromium. Because direct browser navigation was blocked in this environment, the test harness loaded the exact HTML/CSS/JavaScript/data source into a browser DOM using inline style/script injection. This exercises the actual SVG visibility, CSS and event logic, but does not constitute a direct file:// launch test.
+
+Checks performed:
+1. Application initialises and SVG board loads without uncaught JavaScript errors.
+2. Checkbox exists and defaults unchecked.
+3. Normal net selection remains functional with the option disabled.
+4. Opposite-side geometry appears when the checkbox is enabled.
+5. Ghost geometry uses 45% opacity, visible visibility state and pointer-events:none.
+6. Ghosted children render despite their containing opposite-side group retaining visibility:hidden.
+7. Switching Top/Bottom reclassifies the ghosted side without losing the selection.
+8. Disabling the option removes ghost classes while retaining the selected net.
+9. Deselecting clears locked and ghost highlighting.
+10. Pad-triggered temporary hover also ghosts opposite-side sections.
+11. Pointer-leave removes temporary ghosting.
+12. Toolbar checkbox remains visible at 1366px viewport width.
+
+The full 12-check sequence was repeated with the responsive toolbar assertion at 1024px; all 12 checks passed again. The toolbar checkbox was visible and within the toolbar at both 1366px and 1024px widths.
+
+Additional static checks: JavaScript syntax; unique HTML IDs; local resource references; ZIP integrity; no WebGL renderer code introduced. The five core board data files (board.js, pads.js, traces.js, components.js, qa.js) are byte-for-byte unchanged from v0.14.1.
+
+Tested cross-side example: Z222, net LINE50, with both top and bottom copper geometry. This was used to verify both side orientations.
+
+Not directly tested: user's Edge file:// launch and physical GPU/display behaviour on the user's machine.

@@ -1,0 +1,90 @@
+{
+  "version": "0.14.2",
+  "baseline": "0.14.1 SVG Viewport Fix",
+  "browser": "Headless Chromium DOM harness (source injected inline; not direct file:// navigation)",
+  "checks_total": 12,
+  "checks_passed": 12,
+  "checks_failed": 0,
+  "checks": [
+    {
+      "name": "Page init / SVG load",
+      "status": "passed"
+    },
+    {
+      "name": "Checkbox exists and defaults off",
+      "status": "passed"
+    },
+    {
+      "name": "Normal selection works with option off",
+      "status": "passed"
+    },
+    {
+      "name": "Opposite-side geometry appears when enabled",
+      "status": "passed"
+    },
+    {
+      "name": "Ghost geometry is translucent and non-interactive",
+      "status": "passed"
+    },
+    {
+      "name": "Ghosted elements are inside hidden side groups and still visible",
+      "status": "passed"
+    },
+    {
+      "name": "Ghost geometry follows active board side",
+      "status": "passed"
+    },
+    {
+      "name": "Turning option off removes ghosts but retains selection",
+      "status": "passed"
+    },
+    {
+      "name": "Deselect clears locked and ghost highlighting",
+      "status": "passed"
+    },
+    {
+      "name": "Pad hover preview ghosts opposite-side geometry and clears on leave",
+      "status": "passed"
+    },
+    {
+      "name": "No uncaught JavaScript errors",
+      "status": "passed"
+    },
+    {
+      "name": "Toolbar checkbox remains visible at 1366px",
+      "status": "passed"
+    }
+  ],
+  "static_checks": [
+    "JavaScript syntax",
+    "unique HTML IDs",
+    "local resource references",
+    "ZIP integrity",
+    "no WebGL renderer code added",
+    "five core board data files byte-for-byte unchanged"
+  ],
+  "sample_net": {
+    "component": "Z222",
+    "trace_id": "LINE50",
+    "sides": [
+      "TOP",
+      "BOT"
+    ]
+  },
+  "ghost_opacity": 0.45,
+  "default_enabled": false,
+  "limitations": [
+    "Direct file:// browser navigation blocked by environment; user should confirm local launch in Edge.",
+    "No interactive test on user hardware."
+  ],
+  "additional_viewport_run": {
+    "viewport_width": 1024,
+    "checks_passed": 12,
+    "checks_total": 12,
+    "toolbar_checkbox_visible": true
+  },
+  "responsive_toolbar_widths_checked": [
+    1024,
+    1366
+  ]
+}

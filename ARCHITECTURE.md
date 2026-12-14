@@ -21,3 +21,8 @@ To add another motherboard, create a new `data/<board-id>/` package and adapter 
 The application remains classic-script based and launches from `file://`; no server, modules, fetch, network access or installation is required.
 
 Known remaining board-specific presentation: `data-quality.html` and `js/data-quality.js` still contain A600-specific report narrative and need to become adapter-provided or board-specific report pages before the report UI itself is shared across multiple boards. This does not affect the main Explorer UI/data boundary.
+
+
+## Opposite-side selection ghosting (v0.14.2)
+
+The optional “Show opposite side” checkbox is implemented in the generic engine. The engine classifies SVG elements by walking their ancestors and consulting the manifest's `sides[*].groups` entries that are enabled (`true`) for each side. Groups enabled on both sides are treated as shared and are not ghosted. When enabled, selected-net and temporary pad-preview elements owned exclusively by the inactive side are made visible at reduced opacity and have pointer interaction disabled. The setting is unchecked by default and is not persisted. No board-specific IDs or source-database fields are hard-coded into this feature.
