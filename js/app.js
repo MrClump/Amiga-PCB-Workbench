@@ -118,6 +118,23 @@ function clearHover(){for(const el of hoverElements){el.classList.remove('net-ho
 function clearTrace(){clearHover();if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;}
 function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el,mode)}}
 function getPinParts(pinInfo){const m=String(pinInfo||'').match(/^\s*(.*?)\s*\((.*?)\)\s*$/);return m?{number:m[1].trim(),function:m[2].trim()}:{number:String(pinInfo||'').trim(),function:''}}
+function hidePadTooltip(){
+ const tip=$('padTooltip');if(!tip)return;
+ tip.hidden=true;tip.setAttribute('aria-hidden','true');
+}
+function showPadTooltip(row,ev){
+ const tip=$('padTooltip');if(!tip)return;
+ const pin=getPinParts(row.pinInfo);
+ tip.textContent=`${row.name} · Pin ${pin.number||'—'}`;
+ tip.hidden=false;tip.setAttribute('aria-hidden','false');
+ const offset=14,rect=tip.getBoundingClientRect();
+ const viewportWidth=window.innerWidth||document.documentElement?.clientWidth||0;
+ const viewportHeight=window.innerHeight||document.documentElement?.clientHeight||0;
+ let left=ev.clientX+offset,top=ev.clientY+offset;
+ if(viewportWidth&&left+rect.width>viewportWidth-8)left=Math.max(8,ev.clientX-rect.width-offset);
+ if(viewportHeight&&top+rect.height>viewportHeight-8)top=Math.max(8,ev.clientY-rect.height-offset);
+ tip.style.left=`${Math.round(left)}px`;tip.style.top=`${Math.round(top)}px`;
+}
 function signalName(r){return BOARD.signalName(r)}
 function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElementId=null){
  if(mode==='hover'&&lockedInfoHtml===''){lockedInfoHtml=$('selectedInfo').innerHTML;lockedPadsHtml=$('connectedPads').innerHTML;}
@@ -147,7 +164,7 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
  const source=row?`${row.name}${selectedPin.number?' · pin '+selectedPin.number:''}`:'Search result';
  const part=row?row.value:'';
  if(mode==='lock')$('clearTrace').disabled=false;
- $('selectedInfo').innerHTML=`<div class="hint">${displayFunction?'PIN FUNCTION / DESIGNATION':'PCB SIGNAL'}</div><div class="signal-name">${esc(displayFunction||net)}</div><div class="net-id">PCB net: <strong>${esc(net)}</strong> · ${esc(effectiveLine)}</div><p class="pin-summary">${esc(source)}${part?' · '+esc(part):''}${selectedPin.function?' · pin function: '+esc(selectedPin.function):''}</p><div>${[...new Set(visiblePads.map(p=>p.layer))].map(x=>`<span class="pill">${esc(x)}</span>`).join('')}<span class="pill">${visiblePads.length} connected component pads</span><span class="pill">${vias.length} vias</span></div><p class="hint">The pin function comes from the database's pin designation field; the PCB net identifier is shown separately.</p>${pinFunctionNote?`<p class="hint">${esc(pinFunctionNote)}</p>`:''}${warningHtml}`;
+ $('selectedInfo').innerHTML=`<div class="hint">${displayFunction?'PIN FUNCTION / DESIGNATION':'PCB SIGNAL'}</div><div class="signal-name">${esc(displayFunction||net)}</div><div class="net-id">PCB net: <strong>${esc(net)}</strong> · ${esc(effectiveLine)}</div><p class="pin-summary">${esc(source)}${part?' · '+esc(part):''}${selectedPin.function?' · pin function: '+esc(selectedPin.function):''}</p><div>${[...new Set(visiblePads.map(p=>p.layer))].map(x=>`<span class="pill">${esc(x)}</span>`).join('')}<span class="pill">${visiblePads.length} connected component pads</span><span class="pill">${vias.length} vias</span></div>${pinFunctionNote?`<p class="hint">${esc(pinFunctionNote)}</p>`:''}${warningHtml}`;
  if(visiblePads.length){
   const sorted=[...visiblePads].sort((a,b)=>a.layer.localeCompare(b.layer)||a.name.localeCompare(b.name)||String(a.pinInfo||'').localeCompare(String(b.pinInfo||''),undefined,{numeric:true,sensitivity:'base'}));
   $('connectedPads').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Layer</th><th>Location</th><th>Part / Value</th><th>Pin</th></tr></thead><tbody>${sorted.map(p=>`<tr data-dot="${esc(p.id)}"><td>${esc(p.layer)}</td><td><strong>${esc(p.name)}</strong></td><td>${esc(p.value)}</td><td>${esc(p.pinInfo)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -218,18 +235,20 @@ function loadSvg(){
  // pad temporarily previews its complete net; hovering the copper artwork itself
  // does nothing. Moving off the pad clears that preview and restores any locked net.
  svg.addEventListener('pointermove',ev=>{
-  if(drag?.moved)return;
+  if(drag?.moved){hidePadTooltip();return;}
   let t=ev.target;while(t&&t!==svg&&!t.id)t=t.parentNode;
   const id=t?.id||'';
   const padId=id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)?id:null;
+  const row=padId?DOT_MAP.get(padId):null;
+  if(ev.pointerType==='touch'||!row||row.name==='Via')hidePadTooltip();
+  else showPadTooltip(row,ev);
   if(hoverPad?.id===padId)return;
   if(hoverPad||hoverElements.length)clearHover();
-  if(padId&&padId!==selectedDot){
-   const row=DOT_MAP.get(padId);
-   if(row){hoverPad=t;hoverPad.classList.add('pad-hover');traceLine(row.traceId,padId,false,'hover');}
+  if(padId&&padId!==selectedDot&&row){
+   hoverPad=t;hoverPad.classList.add('pad-hover');traceLine(row.traceId,padId,false,'hover');
   }
  });
- svg.addEventListener('pointerleave',()=>clearHover());
+ svg.addEventListener('pointerleave',()=>{clearHover();hidePadTooltip();});
  svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14;const rect=svg.getBoundingClientRect();const px=(ev.clientX-rect.left)/rect.width,py=(ev.clientY-rect.top)/rect.height;const x=vb.x+px*vb.w,y=vb.y+py*vb.h;vb.w*=f;vb.h*=f;vb.x=x-px*vb.w;vb.y=y-py*vb.h;markViewportMoving();scheduleViewBox()},{passive:false});
  // Pointer events support mouse drag-pan and two-finger touch pinch. No pointer
  // capture is used: delegated clicks must still see the original pad element.
