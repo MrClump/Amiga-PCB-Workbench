@@ -1,31 +1,30 @@
-Amiga 600 Rev 2A Offline Explorer — v0.5
+Amiga 600 Rev 2A Offline Explorer — v0.6
 
 START
-1. Extract the ZIP to a folder.
+1. Extract this ZIP to a folder.
 2. Double-click Amiga600_Rev2A_Offline_Explorer.html.
-3. The board artwork and connectivity map load automatically.
+3. All PCB artwork, geometric connectivity data and the starter reference index are embedded.
 
-FIXED IN v0.5
-- Fixed the highlight-visibility bug. The previous build checked the SVG layer group instead of the corresponding checkbox, so the selected network could be identified in the side panel while its highlight remained hidden.
-- Selected copper networks are now shown with a much more visible magenta outline and yellow highlight.
-- Added transparent hit targets at mapped plated-hole centres. You can click in the middle of a plated through-hole, not just on the copper annulus.
-- The same geometric network is selectable from the front or back.
+NEW IN v0.6
+- The surrounding board-view canvas remains black for every palette choice.
+- Current, Black, White and PCB green palette choices retained for the PCB artwork layers. The viewing canvas remains black in every choice.
+- Searchable starter reference index for the main custom ICs and common system signals.
+- Schematic pin-reference tables transcribed for U1 MC68000, U2 8375 Agnus HR, U5 Gayle and U7/U8 8520 CIA (selected explicit pin/signal pairs only; ambiguous pairings are deliberately left out).
+- Signal descriptions for common processor, chipset, memory, video, keyboard, floppy and I/O signals.
 
-RETAINED FEATURES
-- Independent front/back layers and internal GND/VCC visual layers.
-- Zoom, pan, fit-to-board and layer toggles.
-- Board viewing colours: Current colour, Black, White and PCB green.
-- Silkscreen colour changes automatically for contrast.
+IMPORTANT DATA LIMITS
+The colour choices recolour the visible Gerber artwork layers; they do not fill the whole board substrate. The supplied layer bundle has no board-outline or complete solder-mask substrate boundary, so I have not drawn an invented board silhouette.
 
-CONNECTIVITY NOTES
-The application reconstructs connected copper regions from the top and bottom signal Gerbers. Through-hole targets are mapped by sampling the surrounding annular copper. The build contains 1,332 outer-layer geometric networks, 1,283 inferred top-to-bottom drill joins, and 1,286 mapped drill-centre targets.
+The component list and pin tables are not yet linked to the physical pad coordinates or geometric network IDs. A search result such as U2 / pin 37 / 7MHz is a schematic cross-reference, not a clickable board pad identification. Physical component locations and pad numbering need to be attached to the Gerber geometry in a later step.
 
-The network IDs are not yet mapped to schematic signal names, component references or pin numbers. Internal GND and VCC planes remain viewable but are excluded from tracing until their connectivity can be validated independently. Not every drill is necessarily plated; the pad-centre targets are only added where an outer-layer annular ring was identified.
+The pinout source available here is the A600 Rev 2 schematic, Rev 1.37, whose drawing title block identifies an A600 Rev 2D PCB. The Rev 2A board is described by the board-reference site as a pre-production board with Gayle -02. These are close revision-family references, but they must not be silently treated as identical pin-for-pin. The Rev 2A board-reference source states 598 parts, 33 chips, 275 named signals and 2,578 pins, but its layout is beta and may contain errors.
 
-Treat this as an aid to investigation, not proof of continuity. Verify with a multimeter before repair.
+The Gerber-derived geometric tracing from v0.5 is retained. It still reports geometric network IDs, not electrically named nets. Internal GND/VCC planes remain visual-only in tracing. Verify continuity with a meter before repair.
 
-COLOUR NOTE
-The Gerber set supplied for this project has no dedicated board-outline/solder-mask substrate layer. The colour selector changes the board viewing area's background and automatically adjusts silkscreen colours for contrast; it does not recolour the copper geometry into a photo-realistic solder-mask model.
+GPU / RENDERING
+The app uses SVG in the browser DOM. It does not use WebGL or WebGPU. The browser may hardware-accelerate some SVG painting/compositing depending on browser and graphics-driver settings, but JavaScript connectivity logic executes on the CPU.
 
-SOURCE
-The artwork is generated from the Gerber/Excellon files in aliastra/Amiga-600-Rev-2A, which its README describes as converted from SVG data at amigapcb.org. All content needed at runtime is embedded in the HTML; no network access, local server or installation is required.
+SOURCE REFERENCES
+- Gerber source: https://github.com/aliastra/Amiga-600-Rev-2A
+- Rev 2A board/component reference: https://retrodreams.eu/en/tips/boards/a600-rev2a
+- A600 Rev 2 schematic: https://www.amigawiki.org/dnl/schematics/A600_R2.pdf

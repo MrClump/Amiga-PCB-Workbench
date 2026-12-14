@@ -1,0 +1,50 @@
+{
+  "project": "Amiga 600 Rev 2A Offline Explorer",
+  "version": "0.6",
+  "artwork": "Embedded Rev 2A Gerber/Excellon layers from aliastra/Amiga-600-Rev-2A",
+  "colour_behavior": "The SVG viewing canvas background is fixed black for all palette choices.",
+  "references": {
+    "board_reference": "https://retrodreams.eu/en/tips/boards/a600-rev2a",
+    "board_reference_claimed_counts": {
+      "parts": 598,
+      "chips": 33,
+      "named_signals": 275,
+      "pins": 2578
+    },
+    "board_reference_warning": "Pre-production Rev 2A, beta layout, may contain errors.",
+    "pinout_schematic": "https://www.amigawiki.org/dnl/schematics/A600_R2.pdf",
+    "schematic_revision": "A600 Rev 2 schematic; drawing title block says A600 Rev 2D PCB.",
+    "component_refs_in_index": [
+      "U1",
+      "U2",
+      "U3",
+      "U4",
+      "U5",
+      "U7",
+      "U8",
+      "U13"
+    ],
+    "pin_mapped_components": [
+      "U1",
+      "U2",
+      "U5",
+      "U7",
+      "U8"
+    ],
+    "signals_indexed": 50,
+    "limitation": "No physical pad-coordinate-to-component-pin or named-signal-to-geometric-net association yet.",
+    "schematic_pin_pairs": {
+      "U1": 32,
+      "U2": 54,
+      "U5": 32,
+      "U7": 38,
+      "U8": 38
+    }
+  },
+  "connectivity_inherited_from_v05": {
+    "geometric_networks": 1332,
+    "inferred_top_bottom_drill_joins": 1283,
+    "mapped_drill_centres": 1286
+  },
+  "rendering": "SVG DOM; no direct WebGL/WebGPU code."
+}
