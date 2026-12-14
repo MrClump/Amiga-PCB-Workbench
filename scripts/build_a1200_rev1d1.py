@@ -236,7 +236,7 @@ def main():
   headerTitle:'Amiga PCB Prowler OTG',headerSubtitle:'',
   boardAriaLabel:'Amiga 1200 Rev 1D.1 PCB',versionLabel:'A1200 REV 1D.1',
   // Crop to the physical PCB outline, excluding the drawing-reference area below it.
-  viewBox:{x:40,y:98.8,width:3073.4,height:1460},viewBoxRevision:2,defaultSide:'TOP',defaultTheme:'green',
+  viewBox:{x:40,y:98.8,width:3073.4,height:1460},viewBoxRevision:3,defaultSide:'TOP',defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
   selectableGeometryFields:['topCopper','bottomCopper'],layerToSide:{TOP:'TOP',BOT:'BOT'},
   svg:{rootId:'pcb_view',runtimeId:'pcbSvg',outlineId:'pcb_board',padIdPrefix:'click_'},
