@@ -111,7 +111,7 @@ main.panel-collapsed .panel-expand{display:block}
 header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);position:relative}
 header>div:first-child{grid-column:1;min-width:0}
 .header-actions{grid-column:3;justify-self:end;display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
-.header-toolbar-toggle{grid-column:2;grid-row:1;width:48px;height:18px;padding:0;font-size:17px;line-height:16px;border-radius:0 0 5px 5px;background:#263544;border:1px solid var(--line);border-top:0;justify-self:center;align-self:end}
+.header-toolbar-toggle{grid-column:2;grid-row:1;width:48px;height:18px;padding:0;font-size:17px;line-height:16px;border-radius:5px 5px 0 0;background:#263544;border:1px solid var(--line);border-bottom:0;justify-self:center;align-self:end}
 main{height:calc(100% - var(--main-chrome-height))}
 body.toolbar-collapsed{--main-chrome-height:54px}
 body.toolbar-collapsed .toolbar{display:none!important}
