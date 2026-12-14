@@ -1,0 +1,26 @@
+Amiga PCB Explorer v0.14.1 — SVG viewport regression report
+
+Root cause
+The v0.14.0 board adapter declared its SVG viewBox as {x, y, width, height}, which is the SVG-style manifest shape. The generic engine copied that object directly into an internal state object but subsequently used vb.w and vb.h. Those fields were undefined. The initial SVG attribute was still set using width/height, so the board initially appeared, but button zoom, wheel zoom, Fit Board state restoration and drag-pan were operating on invalid dimensions.
+
+Correction
+The engine now normalises the manifest viewBox at the boundary into {x, y, w, h}. The same normalised values are used for initialisation, Fit Board, button zoom, wheel zoom and drag-pan. The normaliser validates finite coordinates and positive dimensions and throws a clear error for an invalid board manifest.
+
+Focused interaction regression suite
+8 checks passed, 0 failed. The tests executed the actual application JavaScript in a controlled DOM/event stub and invoked the registered control/event handlers:
+1. Initial viewBox correctly reads manifest width/height.
+2. Zoom-in reduces dimensions by 20%.
+3. Zoom-out reverses zoom-in.
+4. Zoom-out expands the viewBox by 25%.
+5. Fit Board restores the original manifest viewBox.
+6. Wheel zoom changes dimensions and preserves the cursor anchor.
+7. Drag-pan changes the viewBox origin without corrupting dimensions.
+8. A combined zoom/wheel sequence leaves a finite positive viewBox.
+
+Additional checks
+- node --check passed for all application and board JavaScript files.
+- The five board data files (SVG, pads, traces, components and QA), explorer stylesheet, HTML shell and data-quality page/script are unchanged from v0.14.0.
+- No WebGL code has been included.
+
+Limitations
+The browser automation harness in this environment blocked navigation (ERR_BLOCKED_BY_ADMINISTRATOR), so these are application-JavaScript interaction tests with mocked DOM/event objects, not a full Chromium/Edge visual test. Please verify button zoom, wheel zoom and drag-pan in the local browser before treating v0.14.1 as confirmed by real-browser testing.

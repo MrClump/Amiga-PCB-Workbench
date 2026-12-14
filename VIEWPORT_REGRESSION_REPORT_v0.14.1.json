@@ -1,0 +1,169 @@
+{
+  "suite": "v0.14.1 viewport regression",
+  "passed": 8,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "initial viewBox uses manifest width/height",
+      "passed": true,
+      "detail": "0 0 2721.6 1686"
+    },
+    {
+      "name": "zoom-in button reduces dimensions by 20%",
+      "passed": true,
+      "detail": {
+        "before": {
+          "x": 0,
+          "y": 0,
+          "w": 2721.6,
+          "h": 1686,
+          "raw": "0 0 2721.6 1686"
+        },
+        "after": {
+          "x": 272.15999999999985,
+          "y": 168.5999999999999,
+          "w": 2177.28,
+          "h": 1348.8000000000002,
+          "raw": "272.15999999999985 168.5999999999999 2177.28 1348.8000000000002"
+        }
+      }
+    },
+    {
+      "name": "zoom-out button reverses zoom-in",
+      "passed": true,
+      "detail": {
+        "before": {
+          "x": 272.15999999999985,
+          "y": 168.5999999999999,
+          "w": 2177.28,
+          "h": 1348.8000000000002,
+          "raw": "272.15999999999985 168.5999999999999 2177.28 1348.8000000000002"
+        },
+        "after": {
+          "x": -2.2737367544323206e-13,
+          "y": -1.1368683772161603e-13,
+          "w": 2721.6000000000004,
+          "h": 1686.0000000000002,
+          "raw": "-2.2737367544323206e-13 -1.1368683772161603e-13 2721.6000000000004 1686.0000000000002"
+        }
+      }
+    },
+    {
+      "name": "zoom-out can expand beyond original view",
+      "passed": true,
+      "detail": {
+        "before": {
+          "x": -2.2737367544323206e-13,
+          "y": -1.1368683772161603e-13,
+          "w": 2721.6000000000004,
+          "h": 1686.0000000000002,
+          "raw": "-2.2737367544323206e-13 -1.1368683772161603e-13 2721.6000000000004 1686.0000000000002"
+        },
+        "after": {
+          "x": -340.2000000000003,
+          "y": -210.75000000000023,
+          "w": 3402.0000000000005,
+          "h": 2107.5000000000005,
+          "raw": "-340.2000000000003 -210.75000000000023 3402.0000000000005 2107.5000000000005"
+        }
+      }
+    },
+    {
+      "name": "Fit Board restores original manifest dimensions",
+      "passed": true,
+      "detail": "0 0 2721.6 1686"
+    },
+    {
+      "name": "wheel zoom changes dimensions and anchors to pointer",
+      "passed": true,
+      "detail": {
+        "before": {
+          "x": 0,
+          "y": 0,
+          "w": 2721.6,
+          "h": 1686,
+          "raw": "0 0 2721.6 1686"
+        },
+        "after": {
+          "x": 81.64800000000002,
+          "y": 70.8119999999999,
+          "w": 2395.008,
+          "h": 1483.68,
+          "raw": "81.64800000000002 70.8119999999999 2395.008 1483.68"
+        }
+      }
+    },
+    {
+      "name": "drag-pan updates origin without corrupting dimensions",
+      "passed": true,
+      "detail": {
+        "before": {
+          "x": 0,
+          "y": 0,
+          "w": 2721.6,
+          "h": 1686,
+          "raw": "0 0 2721.6 1686"
+        },
+        "after": {
+          "x": -217.728,
+          "y": -126.45,
+          "w": 2721.6,
+          "h": 1686,
+          "raw": "-217.728 -126.45 2721.6 1686"
+        }
+      }
+    },
+    {
+      "name": "viewBox stays finite after mixed zoom and pan operations",
+      "passed": true,
+      "detail": "-174.18240000000014 4.383599999999888 2482.0992 1537.632"
+    }
+  ],
+  "unchanged_files": [
+    {
+      "file": "data/a600-rev2a/board.js",
+      "unchanged": true,
+      "sha256": "0f8ee4fe6eb64e86bac1e6421eb327f6ff7595a5ab8f3ba9a930e3a34521ee3d"
+    },
+    {
+      "file": "data/a600-rev2a/pads.js",
+      "unchanged": true,
+      "sha256": "c2e2f640888a00adcd9e1b41c44c9ce6ec87e381e86074407b1f3eeb90946a43"
+    },
+    {
+      "file": "data/a600-rev2a/traces.js",
+      "unchanged": true,
+      "sha256": "d7e5d9b121bef2b6b161121079821c88fa5e800daeb5f69e42a51f570b20c03f"
+    },
+    {
+      "file": "data/a600-rev2a/components.js",
+      "unchanged": true,
+      "sha256": "310ba830bbf976266f46f065f5b38ebcbf0a10d5d7cab39a0963e4181e21abb1"
+    },
+    {
+      "file": "data/a600-rev2a/qa.js",
+      "unchanged": true,
+      "sha256": "06595d5d3de34104472e97903396c7114cf7c685aa87997981985580aef98773"
+    },
+    {
+      "file": "css/explorer.css",
+      "unchanged": true,
+      "sha256": "acdb8d77ea7bd10c7dedf923357b5c61cd4be13fcaf48e1a0e45d3f5241355ea"
+    },
+    {
+      "file": "index.html",
+      "unchanged": true,
+      "sha256": "e676951b58ba818eb7313f99c933fc11663d4af77978e4ea1688ac1f3472fb58"
+    },
+    {
+      "file": "js/data-quality.js",
+      "unchanged": true,
+      "sha256": "3190cd415805ba1baf85754cd7bc29595f31a5711437fa8f465446464d087488"
+    },
+    {
+      "file": "data-quality.html",
+      "unchanged": true,
+      "sha256": "9d12681790b2a7bb0cf59f18edb1125a93f777a3e561dd5572743537fc072e50"
+    }
+  ]
+}

@@ -15,7 +15,19 @@ for(const [lineId,parts] of Object.entries(LINE_BY_ID)){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let svg=null,selectedLine=null,selectedDot=null,selectedElements=[],selectedElementIds=new Set(),hoverElements=[],hoverElementIds=new Set(),hoverLine=null,hoverPad=null,lockedInfoHtml='',lockedPadsHtml='',side=BOARD.manifest.defaultSide;
-let vb={...BOARD.manifest.viewBox},drag=null,suppressNextClick=false;
+// Board manifests use SVG-standard width/height names. The renderer uses the
+// shorter w/h names internally; normalise once at the engine boundary so zoom,
+// wheel zoom and drag-pan all operate on finite dimensions.
+function readBoardViewBox(){
+ const v=BOARD.manifest.viewBox||{};
+ const x=Number(v.x??0),y=Number(v.y??0);
+ const w=Number(v.w??v.width),h=Number(v.h??v.height);
+ if(![x,y,w,h].every(Number.isFinite)||w<=0||h<=0){
+  throw new Error('Board manifest contains an invalid viewBox; expected finite x/y and positive width/height.');
+ }
+ return {x,y,w,h};
+}
+let vb=readBoardViewBox(),drag=null,suppressNextClick=false;
 
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
 const THEMES={
@@ -38,7 +50,7 @@ function applyTheme(name){
  if(svg)svg.style.backgroundColor='#000';
 }
 function setViewBox(){if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
-function fitBoard(){vb={...BOARD.manifest.viewBox};setViewBox()}
+function fitBoard(){vb=readBoardViewBox();setViewBox()}
 function zoom(f){const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w*=f;vb.h*=f;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;setViewBox()}
 function centerOnSvgElement(id,scale=8){const el=svg?.querySelector('#'+CSS.escape(id));if(!el)return;let b;try{b=el.getBBox()}catch{return}if(!b||!Number.isFinite(b.x))return;const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:b.x+b.width/2-w/2,y:b.y+b.height/2-h/2,w,h};setViewBox()}
 function setSide(next){side=next;const config=BOARD.manifest.sides[next];if(!config) return;for(const [id,on] of Object.entries(config.groups)){const e=svg.querySelector('#'+id);if(e)e.setAttribute('visibility',on?'visible':'hidden');}
@@ -112,7 +124,7 @@ function showSearchResults(query){const q=query.trim().toLowerCase();const box=$
 function loadSvg(){
  $('svgHost').innerHTML=BOARD.svg;
  svg=$('svgHost').querySelector('svg');
- svg.id=BOARD.manifest.svg.runtimeId;svg.removeAttribute('style');svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('viewBox',`${BOARD.manifest.viewBox.x} ${BOARD.manifest.viewBox.y} ${BOARD.manifest.viewBox.width} ${BOARD.manifest.viewBox.height}`);svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.style.backgroundColor='#000';
+ svg.id=BOARD.manifest.svg.runtimeId;svg.removeAttribute('style');svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.style.backgroundColor='#000';
  // The backdrop outside the board is black regardless of PCB palette.
  setSide(BOARD.manifest.defaultSide);applyTheme(BOARD.manifest.defaultTheme);
  // A click can be on a transparent pad target or on a copper track itself.
