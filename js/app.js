@@ -176,8 +176,14 @@ function selectSvgTrack(id){clearHover();const line=ELEMENT_TO_LINE.get(id);
 function closeSearchResults(){const box=$('searchResults');if(box)box.classList.remove('is-open');}
 function openSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;box.classList.add('is-open');sizeSearchResults();}
 function sizeSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;const top=box.getBoundingClientRect().top;const available=Math.max(80,window.innerHeight-top-12);box.style.maxHeight=`${available}px`;}
+function comparePinInfo(a,b){
+ const x=String(a||'').trim(),y=String(b||'').trim();
+ if(!x||!y)return x? -1:y?1:0;
+ return x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'});
+}
 function showSearchResults(query){const q=query.trim().toLowerCase();const box=$('searchResults');if(!q){box.innerHTML='';closeSearchResults();box.style.maxHeight='';return}
  const found=[];for(const r of BOARD.pads){const fields=[r.name,r.value,r.pinInfo,r.signal,r.signalLabel,r.traceId].join(' ').toLowerCase();if(fields.includes(q))found.push(r);}
+ found.sort((a,b)=>a.layer.localeCompare(b.layer)||a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'})||comparePinInfo(a.pinInfo,b.pinInfo));
  if(!found.length){box.innerHTML='<div class="hint">No matching pad, component or signal.</div>';openSearchResults();return}
  box.innerHTML=found.map(r=>{const p=getPinParts(r.pinInfo);const fn=p.function?` · ${p.function}`:'';return `<button class="result" data-dot="${esc(r.id)}"><strong>${esc(r.name)}</strong> · ${esc(r.layer)} · pin ${esc(p.number||'—')}<small>${esc(r.value)}${esc(fn)} · ${esc(signalName(r))}</small></button>`}).join('');
  box.querySelectorAll('button[data-dot]').forEach(b=>b.addEventListener('click',()=>{closeSearchResults();selectDot(b.dataset.dot,true);}));
