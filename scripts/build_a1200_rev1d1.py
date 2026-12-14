@@ -238,7 +238,11 @@ def main():
   // Mask artwork to the PCB perimeter with a 50-unit allowance around the edge.
   viewBox:{x:0,y:58.8,width:3153.4,height:1540},viewBoxRevision:4,viewportClip:{d:'M50 108.8 H3103 V904.4 H2550 V697.2 H1984 V769 H2054 V1531.4 H1984 V1548.8 H50 Z',margin:50},defaultSide:'TOP',defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
-  selectableGeometryFields:['topCopper','bottomCopper'],layerToSide:{TOP:'TOP',BOT:'BOT'},
+  selectableGeometryFields:['topCopper','bottomCopper'],
+  // P1 is omitted from the upstream FULL_SET / COMPONENT tables. Its 150
+  // contacts are represented by horizontal copper paths at this fixed pitch.
+  hoverablePadGeometry:{x1:1984,x2:2054,yFirst:762.4,yLast:1522.4,pitch:10,tolerance:0.05},
+  layerToSide:{TOP:'TOP',BOT:'BOT'},
   svg:{rootId:'pcb_view',runtimeId:'pcbSvg',outlineId:'pcb_board',padIdPrefix:'click_'},
   sides:{
    TOP:{button:'front',label:'Top',groups:{layer_top:true,layer_bot:false,layer_CLT:true,layer_CLB:false,layer_CPT:true,layer_CPB:false,layer_all:true}},
