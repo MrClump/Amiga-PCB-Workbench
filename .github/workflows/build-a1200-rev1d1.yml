@@ -77,6 +77,7 @@ jobs:
         run: python docs/testing/verify_svg_data_ids.py .
 
       - name: Commit generated offline data package
+        if: github.event_name != 'pull_request'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
