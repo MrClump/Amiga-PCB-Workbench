@@ -146,7 +146,7 @@ assert(rootBoard.classList.contains('pcb-board-outline'),'configured outline cla
 assert(ev('ELEMENT_TO_LINE.size')>1000,'manifest-declared selectable geometry fields were not indexed for clicks');
 for(const groupId of ['component_copper','solder_copper','shared_artwork'])assert(groups.get(groupId).classList.contains('pcb-side-layer'),`side-group class missing for ${groupId}`);
 assert(nodes.get('front').textContent==='Component'&&nodes.get('back').textContent==='Solder','side labels were not taken from the manifest');
-assert(nodes.get('appSubtitle').textContent==='Amiga 600 Rev 2A','header subtitle should identify the board without the generic tracing descriptor');
+assert(nodes.get('appSubtitle').textContent==='','header subtitle should be empty; board identity is already shown in the board/version pill');
 assert(nodes.get('qualityReportLink').hidden===true,'optional QA report link should be hidden when the board manifest has no report page');
 const warningProbeLine=Object.keys(BOARD.traces).find(id=>BOARD.traceWarnings(id,BOARD.relatedTraceIds(id)).length);
 assert(warningProbeLine,'expected source-data warning records for the optional report-link test');
