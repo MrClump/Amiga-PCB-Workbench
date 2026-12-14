@@ -84,4 +84,9 @@ jobs:
             exit 0
           fi
           git commit -m "data: add Amiga 1200 Rev 1D.1 board package"
-          git push origin HEAD:feature/a1200-rev1d1-integration
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            target_branch="${GITHUB_HEAD_REF}"
+          else
+            target_branch="${GITHUB_REF_NAME}"
+          fi
+          git push origin "HEAD:${target_branch}"
