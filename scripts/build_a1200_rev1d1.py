@@ -327,6 +327,12 @@ The upstream ReadMe.txt states that LINE1 always corresponds to GROUNDs, includi
 
 The generated QA report records missing line rows, missing SVG click targets, incomplete pad arrays, component-index gaps and source nets without copper strokes. It does not fabricate trace geometry or component fingerprints.
 
+## P1 expansion edge connector
+
+The board schematic identifies P1 as the 150-pin expansion edge connector. The upstream source data does not provide P1 as a normal COMPONENT / FULL_SET pad record. Its visible fingers are represented in the SVG as copper paths rather than as standard click_* pad targets.
+
+For the pinned Rev 1D.1 package, P1 finger geometry consists of horizontal copper paths from X=1984 to X=2054, at 10-unit pitch from Y=762.4 to Y=1522.4. The current source contains 140 such paths (67 top-side and 73 bottom-side) over 75 contact positions. The A1200 adapter declares that exact geometry signature for hover previews. This enables P1 contact hover without enabling hover previews on ordinary copper tracks.
+
 ## Rebuilding
 
 Run python scripts/build_a1200_rev1d1.py with py7zr==0.22.0. The script downloads the archive from the pinned source commit, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.
