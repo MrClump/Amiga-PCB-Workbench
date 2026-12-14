@@ -41,10 +41,15 @@ async function testSide(page,side,field){
  },field);
  if(!target)throw new Error('No P1 finger path found for '+side);
  const locator=page.locator('[id="'+target.id+'"]');
- await locator.hover();
- await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('net-hover'),target.id,{timeout:5000});
+ const diagnostic=await locator.evaluate(el=>{
+  const r=el.getBoundingClientRect(),svg=el.ownerSVGElement,group=el.parentElement;
+  const x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
+  return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},computed:{display:getComputedStyle(el).display,visibility:getComputedStyle(el).visibility,pointerEvents:getComputedStyle(el).pointerEvents,stroke:getComputedStyle(el).stroke,opacity:getComputedStyle(el).opacity},parent:{id:group?.id,visibility:group?getComputedStyle(group).visibility:null},svgRect:svg?.getBoundingClientRect().toJSON(),viewBox:svg?.getAttribute('viewBox'),hit:hit?{tag:hit.tagName,id:hit.id}:null};
+ });
+ await page.mouse.move(diagnostic.rect.x+diagnostic.rect.width/2,diagnostic.rect.y+diagnostic.rect.height/2);
+ await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('net-hover'),target.id,{timeout:5000}).catch(()=>{throw new Error(side+' P1 hover did not trigger; diagnostic: '+JSON.stringify(diagnostic));});
  const state=await locator.evaluate(el=>({tag:el.tagName,netHover:el.classList.contains('net-hover'),padHover:el.classList.contains('pad-hover')}));
- if(state.tag.toLowerCase()!=='path'||!state.netHover||state.padHover)throw new Error(side+' P1 path did not receive net-only hover feedback: '+JSON.stringify(state));
+ if(state.tag.toLowerCase()!=='path'||!state.netHover||state.padHover)throw new Error(side+' P1 path did not receive net-only hover feedback: '+JSON.stringify({state,diagnostic}));
  const highlighted=await page.evaluate(()=>document.querySelectorAll('.net-hover').length);
  if(highlighted<1)throw new Error(side+' P1 net produced no highlighted geometry');
  await page.mouse.move(8,8);
