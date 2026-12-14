@@ -29,7 +29,6 @@ assert(board.qa.counts.lineRecords === 1052, 'Unexpected source LINE row count')
 assert(board.qa.counts.missingLineRecords === 13, 'Unexpected missing LINE row count');
 assert(board.qa.counts.padsOnMissingLineRecords === 40, 'Unexpected pad count on missing LINE rows');
 
-const padIds = new Set(board.pads.map(row => row.id));
 const svgIds = new Set(Array.from(board.svg.matchAll(/\bid="([^"]+)"/g), match => match[1]));
 const missingSvgPads = board.pads.filter(row => !svgIds.has(row.id)).map(row => row.id).sort();
 const qaMissingSvgPads = Object.values(board.qa.missingSvgPadIdsByLine).flat().sort();
@@ -40,13 +39,23 @@ for (const pad of board.pads) {
   assert(Object.prototype.hasOwnProperty.call(board.traces, pad.traceId),
     'Pad ' + pad.id + ' points to absent trace object ' + pad.traceId);
 }
+const documentedNonSvgIds = new Set([
+  ...Object.values(board.qa.orphanPadArrayIdsByLine).flat(),
+  ...Object.values(board.qa.missingSvgPadIdsByLine).flat()
+]);
+const padTargetFields = new Set(['topPadTargets', 'bottomPadTargets']);
+const unexplainedGeometry = [];
 for (const [lineId, line] of Object.entries(board.traces)) {
   for (const field of board.manifest.geometryFields) {
     for (const id of line[field] || []) {
-      assert(svgIds.has(id), 'Trace geometry ' + id + ' on ' + lineId + ' is absent from the SVG');
+      if (svgIds.has(id)) continue;
+      if (padTargetFields.has(field) && documentedNonSvgIds.has(id)) continue;
+      unexplainedGeometry.push({ lineId, field, id });
     }
   }
 }
+assert(unexplainedGeometry.length === 0,
+  'Unexplained geometry IDs are absent from the SVG: ' + JSON.stringify(unexplainedGeometry.slice(0, 10)));
 assert(board.isGroundLine('LINE1'), 'LINE1 is not recognised as GROUND');
 assert(!board.isGroundLine('LINE2'), 'Non-ground line incorrectly recognised as GROUND');
 assert(board.signalName({ traceId: 'LINE1', signal: 'VIDEO', signalLabel: 'VIDEO' }) === 'GROUND',
