@@ -163,6 +163,7 @@ assert(ev('ELEMENT_TO_LINE.size')>1000,'manifest-declared selectable geometry fi
 for(const groupId of ['component_copper','solder_copper','shared_artwork'])assert(groups.get(groupId).classList.contains('pcb-side-layer'),`side-group class missing for ${groupId}`);
 assert(nodes.get('front').textContent==='Component'&&nodes.get('back').textContent==='Solder','side labels were not taken from the manifest');
 assert(nodes.get('appSubtitle').textContent==='','header subtitle should be empty; board identity is already shown in the board/version pill');
+assert(nodes.get('showOppositeSide').checked===false,'opposite-side ghosting should be off by default');
 const pageShell=read('index.html');
 const pageStyles=read('css/explorer.css');
 const logoFile=path.join(root,'assets/amiga-pcb-prowler-logo.webp');
