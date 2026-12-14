@@ -170,10 +170,12 @@ assert(nodes.get('appSubtitle').textContent==='','header subtitle should be empt
 assert(nodes.get('showOppositeSide').checked===false,'opposite-side ghosting should be off by default');
 const pageShell=read('index.html');
 const pageStyles=read('css/explorer.css');
-const logoFile=path.join(root,'assets/amiga-pcb-prowler-logo.webp');
-assert(pageShell.includes('<img id="appLogo" src="assets/amiga-pcb-prowler-logo.webp" alt="Amiga PCB Prowler">'),'header does not reference the bundled project logo');
+const logoFile=path.join(root,'assets/AmigaPCBProwlerLogo.svg');
+assert(pageShell.includes('<img id="appLogo" src="assets/AmigaPCBProwlerLogo.svg" width="2164" height="727" alt="Amiga PCB Prowler">'),'header does not reference the supplied SVG logo with its intrinsic aspect ratio');
+assert(!pageShell.includes('assets/amiga-pcb-prowler-logo.webp'),'header still references the obsolete raster logo');
 assert(!pageShell.includes('id="appTitle"'),'text masthead remains alongside the project logo');
-assert(fs.existsSync(logoFile)&&fs.statSync(logoFile).size>0&&fs.statSync(logoFile).size<50000,'bundled logo asset is missing or larger than 50 KB');
+const logoSource=fs.existsSync(logoFile)?fs.readFileSync(logoFile,'utf8'):'';
+assert(logoSource.length>0&&fs.statSync(logoFile).size<100000&&/viewBox="0 0 2164 727"/.test(logoSource),'SVG logo asset is missing, too large or has an unexpected viewBox');
 assert(pageStyles.includes('.header-brand img{display:block;width:auto;height:62px')&&pageStyles.includes('.header-brand img{height:42px;max-width:140px}'),'desktop/mobile logo sizing styles are missing');
 assert(/\.pad-tooltip\s*\{[^}]*opacity:\s*0?\.75\s*;/.test(pageStyles),'component-pad tooltip should have 75% opacity');
 assert(nodes.get('qualityReportLink').hidden===true,'optional QA report link should be hidden when the board manifest has no report page');
