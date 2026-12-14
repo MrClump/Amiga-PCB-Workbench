@@ -1,4 +1,6 @@
 // Generic Amiga PCB Prowler OTG engine. Board-specific conventions belong in the selected board adapter.
+const APP_SETTINGS=window.PCB_APP_SETTINGS||{};
+const APP_PREFERENCES=APP_SETTINGS.preferences||{};
 const BOARD=window.PCB_BOARD;
 if(!BOARD)throw new Error('No board adapter loaded.');
 const FIELD_ORDER=BOARD.manifest.geometryFields;
@@ -24,7 +26,7 @@ for(const [sideKey,sideConfig] of Object.entries(BOARD.manifest.sides||{})){
  }
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let svg=null,selectedLine=null,selectedDot=null,selectedOriginElement=null,selectedElements=[],selectedElementIds=new Set(),hoverElements=[],hoverElementIds=new Set(),hoverLine=null,hoverPad=null,lockedInfoHtml='',lockedPadsHtml='',side=BOARD.manifest.defaultSide;
+let svg=null,selectedLine=null,selectedDot=null,selectedOriginElement=null,selectedElements=[],selectedElementIds=new Set(),hoverElements=[],hoverElementIds=new Set(),hoverLine=null,hoverPad=null,lockedInfoHtml='',lockedPadsHtml='',side=(APP_SETTINGS.boardView?.side&&BOARD.manifest.sides?.[APP_SETTINGS.boardView.side]?APP_SETTINGS.boardView.side:BOARD.manifest.defaultSide);
 // Board manifests use SVG-standard width/height names. The renderer uses the
 // shorter w/h names internally; normalise once at the engine boundary so zoom,
 // wheel zoom and drag-pan all operate on finite dimensions.
@@ -37,8 +39,47 @@ function readBoardViewBox(){
  }
  return {x,y,w,h};
 }
-let vb=readBoardViewBox(),drag=null,pointers=new Map(),pinch=null,suppressNextClick=false;
+function readSavedBoardViewBox(){
+ const v=APP_SETTINGS.boardView?.viewBox;
+ if(!v)return readBoardViewBox();
+ const x=Number(v.x??0),y=Number(v.y??0),w=Number(v.w??v.width),h=Number(v.h??v.height);
+ if(![x,y,w,h].every(Number.isFinite)||w<=0||h<=0||w>1e7||h>1e7)return readBoardViewBox();
+ return {x,y,w,h};
+}
+let vb=readSavedBoardViewBox(),drag=null,pointers=new Map(),pinch=null,suppressNextClick=false;
 let viewBoxFrame=0,viewportMotionTimer=null;
+let boardViewSaveTimer=null,preferenceSaveTimers=new Map();
+function currentBoardView(){return {viewBox:{x:vb.x,y:vb.y,w:vb.w,h:vb.h},side};}
+async function persistBoardViewNow(){
+ if(!window.PCBStorage)return;
+ try{await window.PCBStorage.setBoardView(BOARD.manifest.id,currentBoardView());}
+ catch(error){console.warn('Unable to save this board view.',error);}
+}
+function scheduleBoardViewSave(){
+ if(boardViewSaveTimer!==null)clearTimeout(boardViewSaveTimer);
+ boardViewSaveTimer=setTimeout(()=>{boardViewSaveTimer=null;persistBoardViewNow();},250);
+}
+function persistPreference(key,value){
+ if(!window.PCBStorage)return;
+ window.PCBStorage.setPreference(key,value).catch(error=>console.warn('Unable to save preference '+key,error));
+}
+function schedulePreferenceSave(key,value){
+ const previous=preferenceSaveTimers.get(key);
+ if(previous!==undefined)clearTimeout(previous);
+ preferenceSaveTimers.set(key,setTimeout(()=>{
+  preferenceSaveTimers.delete(key);
+  persistPreference(key,value);
+ },250));
+}
+async function switchBoard(nextBoardId){
+ if(!window.PCB_BOARD_REGISTRY?.some(board=>board.id===nextBoardId))return;
+ if(nextBoardId===BOARD.manifest.id)return;
+ const selector=$('boardSelect');if(selector)selector.disabled=true;
+ await persistBoardViewNow();
+ try{await window.PCBStorage.setPreference('lastBoardId',nextBoardId);}
+ catch(error){console.warn('Unable to save the last-used board.',error);}
+ window.location.reload();
+}
 
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
 const THEMES={
@@ -65,11 +106,11 @@ function writeViewBox(){if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.
 // but collapse bursts of wheel/pointer movement into one SVG update per frame.
 function setViewBox(){
  if(viewBoxFrame){cancelAnimationFrame(viewBoxFrame);viewBoxFrame=0;}
- writeViewBox();
+ writeViewBox();scheduleBoardViewSave();
 }
 function scheduleViewBox(){
  if(!svg||viewBoxFrame)return;
- viewBoxFrame=requestAnimationFrame(()=>{viewBoxFrame=0;writeViewBox();});
+ viewBoxFrame=requestAnimationFrame(()=>{viewBoxFrame=0;writeViewBox();scheduleBoardViewSave();});
 }
 // Preserve the normal static appearance. During continuous viewport movement,
 // temporarily remove only costly glow filters and the origin pulse animation.
@@ -112,7 +153,7 @@ function updateOppositeGhost(el,mode='lock'){
 }
 function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;side=next;for(const [id,on] of Object.entries(config.groups||{})){const e=svg.querySelector('#'+CSS.escape(id));if(e)e.setAttribute('visibility',on?'visible':'hidden');}
  for(const [key,sideConfig] of Object.entries(BOARD.manifest.sides)){const button=$(sideConfig.button);if(button){button.classList.toggle('active',key===next);button.setAttribute('aria-pressed',String(key===next));}}
- refreshOppositeGhosts();
+ refreshOppositeGhosts();scheduleBoardViewSave();
 }
 function clearHover(){for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
 function clearTrace(){clearHover();if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;}
@@ -216,7 +257,7 @@ function loadSvg(){
  const sideGroupIds=new Set(Object.values(BOARD.manifest.sides||{}).flatMap(config=>Object.keys(config.groups||{})));
  for(const groupId of sideGroupIds)svg.querySelector('#'+CSS.escape(groupId))?.classList.add('pcb-side-layer');
  // The backdrop outside the board is black regardless of PCB palette.
- setSide(BOARD.manifest.defaultSide);applyTheme(BOARD.manifest.defaultTheme);
+ setSide(side);applyTheme($('pcbColour').value||BOARD.manifest.defaultTheme);
  // A click can be on a transparent pad target or on a copper track itself.
  svg.addEventListener('click',ev=>{
   // Do not let a drag gesture turn into a pad/track selection.
@@ -334,18 +375,38 @@ function init(){
  const boardLabel=document.querySelector('.boardarea');if(boardLabel)boardLabel.setAttribute('aria-label',meta.boardAriaLabel);
  const version=document.getElementById('boardVersion');if(version)version.textContent=meta.versionLabel;
  const reportLink=$('qualityReportLink');if(reportLink){reportLink.hidden=!meta.dataQualityPage;if(meta.dataQualityPage){reportLink.href=meta.dataQualityPage;reportLink.target=meta.reportTarget||'_blank';}}
+
+ const prefs=APP_PREFERENCES;
+ const boardSelect=$('boardSelect');
+ if(boardSelect){
+  for(const board of (window.PCB_BOARD_REGISTRY||[])){
+   const option=document.createElement('option');
+   option.value=board.id;option.textContent=board.label;
+   boardSelect.appendChild(option);
+  }
+  boardSelect.value=meta.id;
+  boardSelect.addEventListener('change',()=>switchBoard(boardSelect.value));
+ }
+ const requestedTheme=prefs.pcbColour;
+ $('pcbColour').value=Object.prototype.hasOwnProperty.call(THEMES,requestedTheme)?requestedTheme:meta.defaultTheme;
+ $('showOppositeSide').checked=prefs.showOppositeSide===true;
+ const mainElement=document.querySelector('main');
+ const savedPanelWidth=Number(prefs.panelWidth);
+ if(Number.isFinite(savedPanelWidth)&&savedPanelWidth>=270&&savedPanelWidth<=650)mainElement.style.setProperty('--panel-width',savedPanelWidth+'px');
+ if(prefs.panelCollapsed===true)mainElement.classList.add('panel-collapsed');
  loadSvg();
  $('status').textContent=`${BOARD.components.length.toLocaleString()} components · ${BOARD.pads.length.toLocaleString()} pads/vias · ${Object.keys(BOARD.traces).length.toLocaleString()} trace records`;
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
- $('pcbColour').onchange=e=>applyTheme(e.target.value);
- $('showOppositeSide').onchange=refreshOppositeGhosts;
- $('panelCollapse').onclick=()=>document.querySelector('main').classList.add('panel-collapsed');
- $('panelExpand').onclick=()=>document.querySelector('main').classList.remove('panel-collapsed');
+ $('pcbColour').onchange=e=>{applyTheme(e.target.value);persistPreference('pcbColour',e.target.value);};
+ $('showOppositeSide').onchange=()=>{refreshOppositeGhosts();persistPreference('showOppositeSide',$('showOppositeSide').checked);};
+ $('panelCollapse').onclick=()=>{document.querySelector('main').classList.add('panel-collapsed');persistPreference('panelCollapsed',true);};
+ $('panelExpand').onclick=()=>{document.querySelector('main').classList.remove('panel-collapsed');persistPreference('panelCollapsed',false);};
  const toolbar=$('toolbar'),toolbarToggle=$('toolbarToggle');
- const setToolbarCollapsed=collapsed=>{document.body.classList.toggle('toolbar-collapsed',collapsed);toolbarToggle.title=collapsed?'Expand top toolbar':'Collapse top toolbar';toolbarToggle.setAttribute('aria-label',toolbarToggle.title);toolbarToggle.setAttribute('aria-expanded',String(!collapsed));if(!collapsed)sizeSearchResults();};
+ const setToolbarCollapsed=(collapsed,save=true)=>{document.body.classList.toggle('toolbar-collapsed',collapsed);toolbarToggle.title=collapsed?'Expand top toolbar':'Collapse top toolbar';toolbarToggle.setAttribute('aria-label',toolbarToggle.title);toolbarToggle.setAttribute('aria-expanded',String(!collapsed));if(save)persistPreference('toolbarCollapsed',collapsed);if(!collapsed)sizeSearchResults();};
+ setToolbarCollapsed(APP_PREFERENCES.toolbarCollapsed===true,false);
  toolbarToggle.onclick=()=>setToolbarCollapsed(!document.body.classList.contains('toolbar-collapsed'));
  window.addEventListener('resize',sizeSearchResults);
- let resizing=false;const grip=$('panelResize');grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});grip.addEventListener('pointermove',e=>{if(!resizing)return;const main=document.querySelector('main'),r=main.getBoundingClientRect();const w=Math.max(270,Math.min(650,r.right-e.clientX));main.style.setProperty('--panel-width',w+'px');});grip.addEventListener('pointerup',()=>resizing=false);grip.addEventListener('pointercancel',()=>resizing=false);
+ let resizing=false;const grip=$('panelResize');grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});grip.addEventListener('pointermove',e=>{if(!resizing)return;const main=document.querySelector('main'),r=main.getBoundingClientRect();const w=Math.max(270,Math.min(650,r.right-e.clientX));main.style.setProperty('--panel-width',w+'px');});grip.addEventListener('pointerup',()=>{resizing=false;const width=Math.round(document.querySelector('main').getBoundingClientRect().width);schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));});grip.addEventListener('pointercancel',()=>{resizing=false;const width=Math.round(document.querySelector('main').getBoundingClientRect().width);schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));});
  const searchInput=$('search');
  searchInput.addEventListener('input',e=>showSearchResults(e.target.value));
  searchInput.addEventListener('focus',openSearchResults);
