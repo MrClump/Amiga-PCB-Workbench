@@ -30,6 +30,13 @@ assert(board.qa.counts.missingLineRecords === 13, 'Unexpected missing LINE row c
 assert(board.qa.counts.padsOnMissingLineRecords === 40, 'Unexpected pad count on missing LINE rows');
 
 const svgIds = new Set(Array.from(board.svg.matchAll(/\bid="([^"]+)"/g), match => match[1]));
+assert(board.manifest.svg.outlineId && svgIds.has(board.manifest.svg.outlineId),
+  'Board outline ID is missing from the SVG artwork');
+for (const [side, config] of Object.entries(board.manifest.sides)) {
+  for (const groupId of Object.keys(config.groups)) {
+    assert(svgIds.has(groupId), 'Side-layer group ' + groupId + ' (' + side + ') is missing from the SVG artwork');
+  }
+}
 const missingSvgPads = board.pads.filter(row => !svgIds.has(row.id)).map(row => row.id).sort();
 const qaMissingSvgPads = Object.values(board.qa.missingSvgPadIdsByLine).flat().sort();
 assert(JSON.stringify(missingSvgPads) === JSON.stringify(qaMissingSvgPads),
