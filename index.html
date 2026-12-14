@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="css/explorer.css">
 </head>
 <body>
-<header><div><h1>Amiga 600 PCB Explorer</h1><small>Rev 2A · modular offline component and signal tracing</small></div><span class="pill">REV 2A · v0.8 MODULAR TEST</span></header>
+<header><div><h1>Amiga 600 PCB Explorer</h1><small>Rev 2A · modular offline component and signal tracing</small></div><span class="pill">REV 2A · v0.9</span></header>
 <div class="toolbar">
 <button id="fit">Fit board</button><button id="zoomIn">Zoom +</button><button id="zoomOut">Zoom −</button>
 <button id="front" class="active">Top</button><button id="back">Bottom</button>
@@ -27,7 +27,7 @@
   </div><div style="margin-top:9px"><button id="clearTrace" disabled>Clear selection</button></div></div></section>
   <section class="card"><h2>Connected pads</h2><div class="body" id="connectedPads"><span class="muted">No connection selected.</span></div></section>
   <section class="card"><h2>Dataset</h2><div class="body" id="dataInfo"><span class="muted">Loading indexed data…</span></div></section>
-  <footer>v0.8: pad clicking no longer loses the original SVG target to premature pointer capture. Drag-to-pan is tracked separately. Artwork, pin labels and net connections are from the supplied A600 Rev 2A database archive; its layout is marked beta, so verify critical connections with a meter.</footer>
+  <footer>v0.9: hidden-side pad hit targets are excluded from pointer hit-testing. Clicks are received by the visible side only; drag-to-pan remains supported. Artwork, pin labels and net connections are from the supplied A600 Rev 2A database archive; its layout is marked beta, so verify critical connections with a meter.</footer>
  </aside>
 </main>
 <script src="data/a600-rev2a/board.js"></script>

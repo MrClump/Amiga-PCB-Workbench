@@ -1,4 +1,4 @@
-// Amiga PCB Explorer v0.8 application logic. Classic script for file:// compatibility.
+// Amiga PCB Explorer v0.9 application logic (v0.8 logic plus hidden-side hit-test fix). Classic script for file:// compatibility.
 const FIELD_ORDER=['LINETOP','LINEBOT','flash_BOT','flash_TOP','flash_SMT','flash_SMB','CPT','CPB','PAD_TOP','PAD_BOT'];
 const DOT_MAP=new Map(FULL_SET.map(r=>[r._DOT,r]));
 const LINE_BY_ID=LINE_DATA;

@@ -1,54 +1,79 @@
-AMIGA 600 REV 2A OFFLINE PCB EXPLORER — MODULAR TEST BUILD
-TEST REPORT — v0.8 modular test
+AMIGA 600 REV 2A OFFLINE PCB EXPLORER — TEST REPORT v0.9
 
-Purpose
-This is a packaging/refactoring test of the v0.8 application. Its board data and application logic have been separated into local files. The application behavior was compared against the original v0.8 single-file build.
+PURPOSE
+Fix the hidden-side pad hit-target issue found during the v0.8 modular regression
+run, while preserving the v0.8 modular application's other behaviour.
 
-ROUND 1 — STATIC STRUCTURE AND SYNTAX
-PASS
-- index.html references one local stylesheet and five local classic JavaScript files.
-- Every referenced path exists inside the package and resolves within the package root.
-- No external script, stylesheet, font or image URLs are required.
-- No type="module", import/export, fetch(), XMLHttpRequest or Worker dependency was introduced.
-- All five JavaScript files pass Node.js syntax checks.
-- Extracted CSS and application logic were preserved from v0.8; only their location changed (plus the visible test-build version label).
+ROOT CAUSE
+The SVG contains dedicated transparent clickable pad groups for both sides.
+The stylesheet had a broad pointer-events:all rule on layer_CLT, layer_CLB,
+layer_CPT and layer_CPB, and the .pads_click children also explicitly used
+pointer-events:all. When the opposite side was hidden using visibility:hidden,
+those explicit SVG pointer-event settings could still cause its pad target to
+win elementFromPoint() and receive a real screen-coordinate click.
 
-ROUND 2 — BROWSER PARITY AGAINST ORIGINAL v0.8
-PASS
-The original v0.8 and the modular files were loaded into separate Chromium page contexts using the same DOM and viewport. Each modular data file was evaluated as a separate classic script, in the same order used by index.html.
-Both builds produced the same results:
-- 582 component records.
-- 5,844 pad/via records.
-- 660 trace geometry records.
-- 5,396,799 characters of embedded SVG artwork.
-- Same initially visible top-side board and black viewer background.
-- U12 pin 17 resolves to CHROMA_IN, net N$18543, LINE574.
-- Clicking that pad selects the same dot and line and highlights 13 SVG objects.
-- Search for CHROMA_IN returns one matching result with the same U12 pin 17 metadata.
-- Clearing the selection removes all highlights and disables the clear button.
-- Zoom changes the same viewBox; front/back controls produce the same layer visibility.
-- White and black PCB palettes both retain a black viewer background.
-- No page errors or console errors in either build.
+FIX
+The blanket pointer-events:all rule on the four side-interaction groups was
+removed. When any of those groups has visibility="hidden", pointer-events:none
+!important is applied to the group and every descendant. This overrides the
+child .pads_click rule. Visible-side targets keep their existing hit behaviour.
+No board data, trace records, connected-pad records or trace-selection logic
+were changed.
 
-ROUND 3 — CONNECTED-ENDPOINT AND INTERACTION TESTS
-PASS
-- U12 pin 17 and C222 pin 2 (POS) both map to LINE574 / N$18543.
-- The connected-pad list contains both endpoints, with C222 shown on BOT and U12 on TOP.
-- Clicking the C222 result row switches to the bottom side, selects click_BOT_11918 and keeps LINE574 selected.
-- Direct click on the C222 bottom pad selects the same network.
-- Drag-to-pan changes the viewBox without selecting a pad.
-- U12 component search produces 24 matching entries and includes U12.
-- Resizing the browser viewport keeps the SVG board present and the responsive board area laid out.
-- No page errors or console errors.
+ROUND 1 — STATIC AND STRUCTURAL CHECKS: PASS
+- All local files and paths in index.html exist.
+- Loading remains classic script tags in fixed order; no ES modules/imports,
+  fetch(), XHR, workers, remote scripts or remote stylesheets were added.
+- All five JavaScript files pass Node.js syntax checking.
+- Board data declarations and record counts remain unchanged: 582 components,
+  5,844 pad/via records, 660 line geometry records, 43,789 SVG objects with IDs.
 
-ROUND 4 — PACKAGE VALIDATION
-PASS
-- ZIP archive integrity check passes.
-- Archive contains index.html, css/, js/, data/, README.txt, source_manifest.json and this report.
-- All runtime content is local; no installation or server launcher is included.
+ROUND 2 — 100 RANDOM SCREEN-COORDINATE PAD CLICKS: PASS (100/100)
+- Random seed: 20261213.
+- Candidate pool: 2,884 clickable component-pad entries (excluding vias).
+- Sample: 100 unique pads; 60 TOP and 40 BOT; 67 distinct components and 79
+  distinct nets were represented.
+- For every round: set the correct board side, zoom to the pad, calculate the
+  actual screen-space centre, inspect document.elementFromPoint(), issue a real
+  Playwright mouse click at that coordinate, and inspect the resulting selected
+  pad, line, side and selected SVG geometry IDs.
+- 100/100 screen hit targets matched the intended pad ID.
+- 100/100 selections matched the intended pad, LINE ID and side.
+- 100/100 highlighted SVG object ID lists exactly matched the deduplicated
+  geometry references in the corresponding LINE_DATA entry.
+- No failures and no JavaScript page errors.
 
-IMPORTANT TEST LIMITATION
-The automation container's Chromium policy blocks direct navigation to file:// URLs with ERR_BLOCKED_BY_ADMINISTRATOR. Therefore, a real double-click file:// launch could not be exercised inside this environment. Browser interaction tests instead evaluated the exact CSS and JavaScript file contents in separate classic-script tags in an isolated page, and the HTML's external local paths were checked statically. This checks the application logic and cross-script global declarations, but does not prove file-resource loading on every browser/OS combination. Please make the first launch test by extracting the ZIP and opening index.html directly on your machine.
+ROUND 3 — DIRECT OVERLAPPING TOP/BOTTOM TARGET PROBES: PASS (2/2)
+- TOP view: at the previously failing overlapping coordinate, click_TOP_3669
+  is now the topmost target; hidden click_BOT_10395 is visibility:hidden and
+  pointer-events:none. Selection returns click_TOP_3669 / LINE401 / TOP.
+- BOT view: the reverse probe returns click_BOT_10395; hidden click_TOP_3669 is
+  visibility:hidden and pointer-events:none.
 
-NO FEATURE WORK
-No WebGL renderer, server, or new application feature has been added. This build only separates the existing v0.8 application and data into files.
+ROUND 4 — FUNCTIONAL REGRESSION: PASS
+- U12 pin 17 still resolves to CHROMA_IN / N$18543 / LINE574.
+- Its connected component pad list still contains C222 pin 2 and U12 pin 17.
+- Clicking a connected-pad row switches to the correct side and selects that pad.
+- Search, clear selection, front/back switching, fit, zoom in/out, wheel zoom,
+  drag-to-pan and PCB colour choices were checked.
+- The drawing-area background remains black in each PCB colour mode.
+- No JavaScript page errors or console errors.
+
+ROUND 5 — PACKAGE VALIDATION: PASS
+- ZIP integrity check returns no errors.
+- The index, CSS, JS and data files are present in the expected folder layout.
+- No runtime server or installation is introduced.
+
+TEST ENVIRONMENT LIMITATION
+The container's Chromium policy blocks navigation to file:// with
+ERR_BLOCKED_BY_ADMINISTRATOR. Interactive browser testing therefore loaded the
+exact modular CSS and classic script file contents into isolated page contexts;
+local resource references were separately checked. A double-click file:// launch
+on Windows/Linux/macOS was not tested in this container.
+
+CONCLUSION
+The hidden-side hit-target defect is corrected in the tested Chrome/Chromium SVG
+hit-testing environment. The 100-pad test confirms intended screen-coordinate
+selection and exact expected trace geometry for the sampled pads. This does not
+prove exhaustive operation for every browser and every pad; it is a reproducible
+100-pad regression test with zero failures.

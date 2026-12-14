@@ -1,30 +1,48 @@
 {
   "project": "Amiga 600 Rev 2A Offline PCB Explorer",
-  "build": "v0.8 modular test",
-  "based_on": "Amiga600_Rev2A_Offline_Explorer_v0.8_Click_Fix.zip",
-  "runtime_requirements": "Browser only; extract folder and open index.html; no server or network dependency.",
-  "script_loading": "Synchronous classic script tags; no ES modules, imports, fetch, XHR, or workers.",
-  "data_declarations": [
-    "SVG_MARKUP",
-    "FULL_SET",
-    "LINE_DATA",
-    "COMPONENTS"
-  ],
+  "build": "v0.9 modular \u2014 hidden-side hit-test fix",
+  "based_on": "v0.8 modular test build",
+  "runtime": "Browser only; double-click index.html; no server or installation.",
+  "script_loading": "Classic JavaScript scripts in fixed order; CSS file; no ES modules, import/export, fetch, XHR or workers.",
+  "fix": "pointer-events:none!important on hidden-side CLT/CLB/CPT/CPB SVG groups and descendants; prevents hidden-side pad targets intercepting visible-side clicks.",
+  "data_counts_unchanged": {
+    "components": 582,
+    "pads_and_vias": 5844,
+    "trace_records": 660
+  },
+  "test_summary": {
+    "random_screen_coordinate_pad_clicks": "100/100 pass",
+    "opposite_side_overlap_probes": "2/2 pass",
+    "functional_regression": "pass",
+    "javascript_syntax": "pass",
+    "zip_integrity": "pass",
+    "file_url_launch": "not testable in container browser policy"
+  },
   "files": [
     {
+      "path": "HIT_TEST_RESULTS.csv",
+      "bytes": 12109,
+      "sha256": "68cd6d8f2fce1733d5283d300b69ad3de3969910a4b1cc7d4374ab3a86156956"
+    },
+    {
+      "path": "HIT_TEST_RESULTS.json",
+      "bytes": 49856,
+      "sha256": "d46a47d520f82587033461da2e687ba6d5f06dff899d332c6e2f6d87310f4f18"
+    },
+    {
       "path": "README.txt",
-      "bytes": 2042,
-      "sha256": "e44def132f5bccaa85b12ee9c6dff764446f8085b1d91af50183f4e78ef63446"
+      "bytes": 2918,
+      "sha256": "314775208161143ffedbc2cfde21e98695712def92a469002b47aae6b56aff84"
     },
     {
       "path": "TEST_REPORT.txt",
-      "bytes": 3696,
-      "sha256": "2fcb28ed2798d016a5b471b2a776ac85d998ad9e415485b1705165b24a37044c"
+      "bytes": 4329,
+      "sha256": "fe789f04c5fc4eb7953c7161d476f00f5d6bb3cd6ffa7957063a0c95e6fdfc5b"
     },
     {
       "path": "css/explorer.css",
-      "bytes": 5323,
-      "sha256": "5acbb611f80c09fe0828c0b414ca742204275f0a1ce64f7a94438f9286eb152c"
+      "bytes": 5848,
+      "sha256": "18bf3512f7d48d29672bc86f58389afb759632ed634316020024407e6e88134b"
     },
     {
       "path": "data/a600-rev2a/board.js",
@@ -48,22 +66,13 @@
     },
     {
       "path": "index.html",
-      "bytes": 2652,
-      "sha256": "d8583a1744497fccda9902dff447f6aceb027aef0bfc0a9248b2ed2ad5da4275"
+      "bytes": 2665,
+      "sha256": "ce61fe264185560b0edae38730c9f6fa8f764729ac96128a036f6195f6a4d337"
     },
     {
       "path": "js/app.js",
-      "bytes": 12171,
-      "sha256": "8d35adb2dff2bd616dcd1fd9d472a637ac316fa078ff214db6f8c1fd74375b1b"
+      "bytes": 12214,
+      "sha256": "dc16fd97bf2ba58027dc5acb3c4f4b2692918df0b7ddd1bcaae0ae81723a505d"
     }
-  ],
-  "test_summary": {
-    "syntax_checks": "PASS",
-    "original_vs_modular_browser_parity": "PASS",
-    "pad_selection_and_trace_highlighting": "PASS",
-    "connected_endpoint_navigation": "PASS",
-    "zoom_pan_colour_and_side_controls": "PASS",
-    "zip_integrity": "PASS",
-    "direct_file_url_browser_launch": "NOT TESTABLE IN CONTAINER; blocked by browser policy"
-  }
+  ]
 }

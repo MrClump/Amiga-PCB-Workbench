@@ -19,7 +19,17 @@ main{height:calc(100% - 102px);display:grid;grid-template-columns:minmax(0,1fr) 
 #pcbSvg .silk{fill:none;stroke:var(--silk);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;pointer-events:stroke}
 #pcbSvg .hole{fill:#000;stroke:#d9d9d9;stroke-width:1}
 #pcbSvg .pads_click{fill:#ff00ff;fill-opacity:0;stroke:#ff00ff;stroke-opacity:0;pointer-events:all;cursor:pointer}
-#pcbSvg #layer_CLT,#pcbSvg #layer_CLB,#pcbSvg #layer_CPT,#pcbSvg #layer_CPB{pointer-events:all}
+/* Hidden-side SVG hit groups must not intercept pointer input.
+   Their pad children declare pointer-events:all, so visibility:hidden alone
+   is not a sufficient hit-test guard in all SVG/browser combinations. */
+#pcbSvg #layer_CLT[visibility="hidden"],
+#pcbSvg #layer_CLB[visibility="hidden"],
+#pcbSvg #layer_CPT[visibility="hidden"],
+#pcbSvg #layer_CPB[visibility="hidden"] { pointer-events:none !important; }
+#pcbSvg #layer_CLT[visibility="hidden"] *,
+#pcbSvg #layer_CLB[visibility="hidden"] *,
+#pcbSvg #layer_CPT[visibility="hidden"] *,
+#pcbSvg #layer_CPB[visibility="hidden"] * { pointer-events:none !important; }
 #pcbSvg .net-selected{filter:drop-shadow(0 0 2px #fff)}
 #pcbSvg path.draw.net-selected{stroke:#fff000!important;stroke-width:5!important;stroke-opacity:1!important}
 #pcbSvg circle.draw.net-selected,#pcbSvg rect.draw.net-selected{fill:#fff000!important;stroke:#ff18d0!important;stroke-width:3!important}
