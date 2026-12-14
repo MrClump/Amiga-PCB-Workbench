@@ -9,7 +9,7 @@
 - Added an offline sequential board-package loader; `index.html` now selects a package by board ID instead of listing A600 script paths.
 - Kept the existing A600 electrical data, artwork, adapter mapping and QA report unchanged.
 - Removed the redundant pin-database explanation from the Selected connection pane.
-- Removed the redundant header subtitle; the board identity remains in the board/version pill on the right. The application-name text is retained pending the logo work tracked in sub-issue #9.
+- Replaced the application-name text in the header with the supplied Amiga PCB Prowler logo. The board identity remains in the board/version pill on the right.
 - Shortened the opposite-side checkbox label to “Show opposite”.
 - Added a cursor-following tooltip for component pads, showing the component designation and pin number; it stays hidden for vias and touch input.
 
