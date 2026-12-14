@@ -432,10 +432,11 @@ function init(){
   if(target instanceof Element&&(target.closest('#search')||target.closest('#searchResults')))return;
   closeSearchResults();
  });
- // Restore the last pad only on a normal reopen. Board switches deliberately start unselected.
+ // The bootstrap loads the selected board's own saved view. Restoring that
+ // board's pad is safe on both normal reopen and board switching: a board with
+ // no prior selection has no pad to restore, and another board's selection is
+ // never carried across.
 }
 init();
-if(APP_SETTINGS.restoreSelection!==false){
- const lastSelectedPad=APP_SETTINGS.boardView?.lastSelectedPad;
- if(lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false);
-}
+const lastSelectedPad=APP_SETTINGS.boardView?.lastSelectedPad;
+if(lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false);
