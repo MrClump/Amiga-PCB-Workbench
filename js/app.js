@@ -395,7 +395,8 @@ function init(){
  if(Number.isFinite(savedPanelWidth)&&savedPanelWidth>=270&&savedPanelWidth<=650)mainElement.style.setProperty('--panel-width',savedPanelWidth+'px');
  if(prefs.panelCollapsed===true)mainElement.classList.add('panel-collapsed');
  loadSvg();
- $('status').textContent=`${BOARD.components.length.toLocaleString()} components · ${BOARD.pads.length.toLocaleString()} pads/vias · ${Object.keys(BOARD.traces).length.toLocaleString()} trace records`;
+ const storageMode=APP_SETTINGS.storage?.mode;const storageNote=storageMode==='indexeddb'?'':storageMode==='localStorage'?' · Settings-only storage':' · Browser storage unavailable';
+ $('status').textContent=`${BOARD.components.length.toLocaleString()} components · ${BOARD.pads.length.toLocaleString()} pads/vias · ${Object.keys(BOARD.traces).length.toLocaleString()} trace records${storageNote}`;
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('pcbColour').onchange=e=>{applyTheme(e.target.value);persistPreference('pcbColour',e.target.value);};
  $('showOppositeSide').onchange=()=>{refreshOppositeGhosts();persistPreference('showOppositeSide',$('showOppositeSide').checked);};
@@ -406,7 +407,7 @@ function init(){
  setToolbarCollapsed(APP_PREFERENCES.toolbarCollapsed===true,false);
  toolbarToggle.onclick=()=>setToolbarCollapsed(!document.body.classList.contains('toolbar-collapsed'));
  window.addEventListener('resize',sizeSearchResults);
- let resizing=false;const grip=$('panelResize');grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});grip.addEventListener('pointermove',e=>{if(!resizing)return;const main=document.querySelector('main'),r=main.getBoundingClientRect();const w=Math.max(270,Math.min(650,r.right-e.clientX));main.style.setProperty('--panel-width',w+'px');});grip.addEventListener('pointerup',()=>{resizing=false;const width=Math.round(document.querySelector('main').getBoundingClientRect().width);schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));});grip.addEventListener('pointercancel',()=>{resizing=false;const width=Math.round(document.querySelector('main').getBoundingClientRect().width);schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));});
+ let resizing=false;const grip=$('panelResize');grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});grip.addEventListener('pointermove',e=>{if(!resizing)return;const main=document.querySelector('main'),r=main.getBoundingClientRect();const w=Math.max(270,Math.min(650,r.right-e.clientX));main.style.setProperty('--panel-width',w+'px');});grip.addEventListener('pointerup',()=>{resizing=false;const width=parseFloat(document.querySelector('main').style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));});grip.addEventListener('pointercancel',()=>{resizing=false;const width=parseFloat(document.querySelector('main').style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));});
  const searchInput=$('search');
  searchInput.addEventListener('input',e=>showSearchResults(e.target.value));
  searchInput.addEventListener('focus',openSearchResults);
