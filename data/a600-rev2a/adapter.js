@@ -1,0 +1,41 @@
+// Amiga 600 Rev 2A adapter. This is the only layer that knows the source archive's schema and exceptions.
+// A different motherboard supplies its own manifest, source data and adapter implementing this contract.
+(function(){
+ const manifest={
+  id:'a600-rev2a', name:'Amiga 600', revision:'Rev 2A', title:'Amiga 600 Rev 2A — Offline PCB Explorer', headerTitle:'Amiga 600 PCB Explorer', headerSubtitle:'Rev 2A · offline component and signal tracing', boardAriaLabel:'Amiga 600 Rev 2A PCB', versionLabel:'A600 REV 2A · v0.14.0',
+  viewBox:{x:0,y:0,width:2721.6,height:1686}, defaultSide:'TOP', defaultTheme:'green',
+  geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
+  layerToSide:{TOP:'TOP',BOT:'BOT'},
+  svg:{rootId:'pcb_view', runtimeId:'pcbSvg', padIdPrefix:'click_'},
+  sides:{TOP:{button:'front',groups:{layer_top:true,layer_bot:false,layer_CLT:true,layer_CLB:false,layer_CPT:true,layer_CPB:false,layer_all:true}},BOT:{button:'back',groups:{layer_top:false,layer_bot:true,layer_CLT:false,layer_CLB:true,layer_CPT:false,layer_CPB:true,layer_all:true}}},
+  themes:['green','black','white'], dataQualityPage:'data-quality.html', reportTarget:'A600DataQuality'
+ };
+ const geometryMap={topCopper:'LINETOP',bottomCopper:'LINEBOT',bottomFlash:'flash_BOT',topFlash:'flash_TOP',topSolderMask:'flash_SMT',bottomSolderMask:'flash_SMB',topPadOverlay:'CPT',bottomPadOverlay:'CPB',topPadTargets:'PAD_TOP',bottomPadTargets:'PAD_BOT'};
+ const pads=FULL_SET.map(r=>({id:r._DOT,traceId:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
+ const components=COMPONENTS.map(c=>({id:c.ID,fingerprint:c.FINGER,type:c.COMPONENT,value:c.PART_VALUE||c.PARTVALUE||''}));
+ const traces=Object.fromEntries(Object.entries(LINE_DATA).map(([id,line])=>[id,Object.fromEntries(Object.entries(geometryMap).map(([canonical,source])=>[canonical,line[source]||[]]))]));
+ const traceAliases={LINE129:'LINE1'};
+ const traceCompanions={LINE1:['LINE1','LINE129']};
+ const isGroundLine=id=>id==='LINE1'||id==='LINE129';
+ function canonicalTraceId(id){return traceAliases[id]||id;}
+ function relatedTraceIds(id){const canonical=canonicalTraceId(id);return traceCompanions[canonical]||[canonical];}
+ function signalName(row){if(row&&isGroundLine(row.traceId))return 'GROUND';const good=v=>v&&v!=='null'&&v!=='-'?v:'';return good(row?.signalLabel)||good(row?.signal)||'Unlabelled net';}
+ function traceWarnings(lineId,relatedIds){
+  const qa=QA_DATA, warnings=[];
+  const unpaired=relatedIds.flatMap(id=>qa.unpairedViasByLine[id]||[]);
+  const unique=[...new Map(unpaired.map(v=>[v.id,v])).values()];
+  if(unique.length)warnings.push(`<li><strong>${unique.length} via record${unique.length===1?'':'s'} represented on one copper layer only.</strong> This is a source-data omission; it does not establish a physical open circuit.</li>`);
+  if(qa.singlePadNoGeometryByLine[lineId]&&!qa.aceConfirmedNoRouteByLine?.[lineId])warnings.push('<li><strong>No routed copper strokes are recorded for this single-pad net.</strong> This may be an intentional no-connect, or route geometry may be absent from the source data.</li>');
+  const orphan=qa.orphanPadArrayIdsByLine[lineId]||[];
+  if(orphan.length)warnings.push(`<li><strong>${orphan.length} pad overlay target${orphan.length===1?' has':'s have'} no matching component/pin record.</strong> They are retained in the copper highlight but cannot appear as identified endpoints in the connected-pad list.</li>`);
+  const extra=qa.extraGroundOverlayIdsByLine[lineId]||[];
+  if(extra.length)warnings.push(`<li><strong>${extra.length} additional ground overlay target${extra.length===1?' has':'s have'} no matching ground pin record.</strong> They remain visible as part of the source artwork.</li>`);
+  for(const conflict of (qa.sharedGeometryConflictsByLine[lineId]||[])){
+   const other=conflict.lineIds.filter(x=>x!==lineId);
+   warnings.push(`<li><strong>Conflicting source mapping.</strong> One copper object is also assigned to ${other.join(', ')}. The original assignment has been preserved pending verification.</li>`);
+  }
+  return warnings;
+ }
+ window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,
+  canonicalTraceId,relatedTraceIds,isGroundLine,signalName,traceWarnings};
+})();
