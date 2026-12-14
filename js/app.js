@@ -333,9 +333,8 @@ function loadSvg(){
   if(ELEMENT_TO_LINE.has(id)){selectSvgTrack(id);return;}
   if(target===svg||id===svg.id||(BOARD.manifest.svg.outlineId&&id===BOARD.manifest.svg.outlineId)){clearTrace();}
  });
- // Pads are the only hover triggers. Hovering a clickable component/connector
- // pad temporarily previews its complete net; hovering the copper artwork itself
- // does nothing. Moving off the pad clears that preview and restores any locked net.
+ // Hover previews are limited to source pads plus explicitly declared board-specific
+ // pad-shaped copper paths. Ordinary copper-track hover remains disabled.
  svg.addEventListener('pointermove',ev=>{
   if(drag?.moved){hidePadTooltip();return;}
   let t=ev.target;while(t&&t!==svg&&!t.id)t=t.parentNode;
