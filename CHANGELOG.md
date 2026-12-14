@@ -7,7 +7,8 @@
 - Added a versioned IndexedDB storage service with limited localStorage, sessionStorage and in-memory fallbacks. Project, project-event, verified-trace and attachment stores are reserved for future diagnostic-project features.
 - Added an A1200-specific data-quality report and source provenance record. Known source limitations are retained and surfaced rather than patched with invented geometry.
 - Added a shared SVG viewport clip to the board-artwork layers, following each board's physical perimeter with a 50-unit margin. The same boundary applies on top and bottom; the A1200 default view now includes a modest margin and invalidates the previous crop revision.
-- Not yet a release. The A1200 board and multi-board interface require manual browser regression before merge.
+- Switched the application header from the raster WebP logo to the supplied SVG logo, preserving its 2164:727 aspect ratio.
+- Multi-board integration is now merged into main; manual acceptance and follow-up fixes continue separately.
 
 
 ## v0.14.15 — Board-agnostic engine and interface refinements
@@ -59,7 +60,7 @@
 - Search-result navigation and its existing zoom behaviour remain unchanged.
 
 
-This is the consolidated release history. Supporting test evidence is retained in `docs/testing/`.
+This is the consolidated release history. Supporting test evidence is retained under `docs/testing/`.
 
 ## v0.14.9 — Origin indicator and documentation consolidation
 - Added a subtle repeating pulse to the original pad or track that initiated the locked connection highlight. The rest of the selected net remains steady.
