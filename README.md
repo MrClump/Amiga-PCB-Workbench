@@ -4,9 +4,9 @@
 >
 > **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 source database)
 
-> **Current mainline release: v0.14.15.** This release completes the board-agnostic engine work and adds the project logo and component-pad hover tooltip.
+> **Current mainline:** the last numbered release documented is v0.14.15; main also contains subsequent unreleased changes.
 
-An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The mainline v0.14.15 release contains the **Amiga 600 Rev 2A**. This feature branch adds the **Amiga 1200 Rev 1D.1** as a second bundled board and introduces multi-board selection.
+An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current main branch contains two bundled boards: **Amiga 600 Rev 2A** and **Amiga 1200 Rev 1D.1**. The toolbar allows switching between them.
 
 ## Run
 
@@ -37,7 +37,8 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 ## Documentation
 
-- [AI development guide](docs/AI_DEVELOPMENT_GUIDE.md) — project state and handover instructions for another AI/developer.
+- [Project context](PROJECT_CONTEXT.md) — authoritative handover describing the implemented application, supported boards, architecture, storage boundaries, tests and limitations.
+- [AI development guide](docs/AI_DEVELOPMENT_GUIDE.md) — short entry point directing contributors to the current project context.
 - [Reconstructed version history](docs/history/VERSION_HISTORY.md) — release-by-release snapshot history.
 - [History reconstruction notes](docs/history/RECONSTRUCTION_NOTES.md) — import method, archive counts and limitations.
 - [Source-data provenance](docs/provenance/SOURCE_DATA_PROVENANCE.md) — A600 Rev 2A source and electrical-data caveats.
@@ -49,6 +50,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - [Changelog](CHANGELOG.md) — consolidated release history.
 - [Testing and regression evidence](docs/testing/) — retained reports from previous releases and the v0.14.13 rendering test.
 - [Rendering performance test report](docs/testing/RENDERING_PERFORMANCE_TEST_v0.14.13.md) — changes, regression coverage and test limitations.
+- [P1 expansion-connector browser test](docs/testing/a1200_p1_expansion_hover_browser_test.js) — Playwright hover regression on Chromium and Firefox.
 - [SVG/data ID verification](docs/testing/verify_svg_data_ids.py) — checks that source pad and trace references exist in the embedded SVG.
 - [Architecture notes](docs/architecture/ARCHITECTURE.md) — engine, loader and board-package contract.
 - [Issue #1 coupling audit](docs/testing/ISSUE_1_BOARD_AGNOSTIC_AUDIT.md) — confirmed residual board dependencies and verification results.
