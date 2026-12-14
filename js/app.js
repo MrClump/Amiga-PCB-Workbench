@@ -27,6 +27,7 @@ for(const [sideKey,sideConfig] of Object.entries(BOARD.manifest.sides||{})){
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let svg=null,selectedLine=null,selectedDot=null,lastSelectedPadForPersistence=APP_SETTINGS.boardView?.lastSelectedPad||null,selectedOriginElement=null,selectedElements=[],selectedElementIds=new Set(),hoverElements=[],hoverElementIds=new Set(),hoverLine=null,hoverPad=null,lockedInfoHtml='',lockedPadsHtml='',side=(APP_SETTINGS.boardView?.side&&BOARD.manifest.sides?.[APP_SETTINGS.boardView.side]?APP_SETTINGS.boardView.side:BOARD.manifest.defaultSide);
+let pendingHoverFrame=0,hoverRenderGeneration=0;
 // Board manifests use SVG-standard width/height names. The renderer uses the
 // shorter w/h names internally; normalise once at the engine boundary so zoom,
 // wheel zoom and drag-pan all operate on finite dimensions.
@@ -143,25 +144,31 @@ function zoom(f){const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w*=f;vb.h*=f;vb.x=cx-vb.
 function centerOnSvgElement(id,scale=8){const el=svg?.querySelector('#'+CSS.escape(id));if(!el)return;let b;try{b=el.getBBox()}catch{return}if(!b||!Number.isFinite(b.x))return;const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:b.x+b.width/2-w/2,y:b.y+b.height/2-h/2,w,h};setViewBox()}
 // Re-centre a target while preserving the user's current zoom level.
 function panCenterOnSvgElement(id){const el=svg?.querySelector('#'+CSS.escape(id));if(!el)return;let b;try{b=el.getBBox()}catch{return}if(!b||!Number.isFinite(b.x))return;vb.x=b.x+b.width/2-vb.w/2;vb.y=b.y+b.height/2-vb.h/2;setViewBox()}
+const ELEMENT_SIDE_CACHE=new WeakMap();
 function getElementSide(el){
+ if(ELEMENT_SIDE_CACHE.has(el))return ELEMENT_SIDE_CACHE.get(el);
+ let owner=null;
  for(let node=el;node&&node!==svg;node=node.parentElement){
   const owners=SIDE_GROUP_OWNERS.get(node.id);
-  if(owners&&owners.size===1)return owners.values().next().value;
+  if(owners&&owners.size===1){owner=owners.values().next().value;break;}
  }
- return null;
+ ELEMENT_SIDE_CACHE.set(el,owner);
+ return owner;
 }
 function refreshOppositeGhosts(){
  const enabled=!!$('showOppositeSide')?.checked;
  for(const [elements,isGround] of [[selectedElements,!!selectedLine&&BOARD.isGroundLine(selectedLine)],[hoverElements,!!hoverLine&&BOARD.isGroundLine(hoverLine)]]){
   for(const el of elements){
-   const owner=getElementSide(el),ghost=enabled&&!!owner&&owner!==side;
+   if(!enabled){el.classList.remove('opposite-side-ghost','opposite-side-ground-ghost');continue;}
+   const owner=getElementSide(el),ghost=!!owner&&owner!==side;
    el.classList.toggle('opposite-side-ghost',ghost);
    el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
   }
  }
 }
 function updateOppositeGhost(el,mode='lock'){
- const owner=getElementSide(el),ghost=!!$('showOppositeSide')?.checked&&!!owner&&owner!==side;
+ if(!$('showOppositeSide')?.checked){el.classList.remove('opposite-side-ghost','opposite-side-ground-ghost');return;}
+ const owner=getElementSide(el),ghost=!!owner&&owner!==side;
  const isGround=mode==='hover'?!!hoverLine&&BOARD.isGroundLine(hoverLine):!!selectedLine&&BOARD.isGroundLine(selectedLine);
  el.classList.toggle('opposite-side-ghost',ghost);
  el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
@@ -170,9 +177,22 @@ function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return
  for(const [key,sideConfig] of Object.entries(BOARD.manifest.sides)){const button=$(sideConfig.button);if(button){button.classList.toggle('active',key===next);button.setAttribute('aria-pressed',String(key===next));}}
  refreshOppositeGhosts();if(changed)scheduleBoardViewSave();
 }
-function clearHover(){for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
+function cancelPendingHoverRender(){hoverRenderGeneration++;if(pendingHoverFrame){cancelAnimationFrame(pendingHoverFrame);pendingHoverFrame=0;}}
+function clearHover(){cancelPendingHoverRender();for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
 function clearTrace(){clearHover();if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lastSelectedPadForPersistence=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;scheduleBoardViewSave();}
 function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el,mode)}}
+const HOVER_BATCH_THRESHOLD=300,HOVER_BATCH_SIZE=600;
+function scheduleHoverElements(ids){
+ const generation=++hoverRenderGeneration;let offset=0;
+ const addChunk=()=>{
+  if(generation!==hoverRenderGeneration){pendingHoverFrame=0;return;}
+  const end=Math.min(offset+HOVER_BATCH_SIZE,ids.length);
+  for(;offset<end;offset++)markElement(ids[offset],'hover');
+  if(offset<ids.length)pendingHoverFrame=requestAnimationFrame(addChunk);
+  else pendingHoverFrame=0;
+ };
+ pendingHoverFrame=requestAnimationFrame(addChunk);
+}
 function getPinParts(pinInfo){const m=String(pinInfo||'').match(/^\s*(.*?)\s*\((.*?)\)\s*$/);return m?{number:m[1].trim(),function:m[2].trim()}:{number:String(pinInfo||'').trim(),function:''}}
 function hidePadTooltip(){
  const tip=$('padTooltip');if(!tip)return;
@@ -194,17 +214,25 @@ function showPadTooltip(row,ev){
 function signalName(r){return BOARD.signalName(r)}
 function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElementId=null){
  if(mode==='hover'&&lockedInfoHtml===''){lockedInfoHtml=$('selectedInfo').innerHTML;lockedPadsHtml=$('connectedPads').innerHTML;}
- const activeElements=mode==='hover'?hoverElements:selectedElements;for(const el of activeElements)el.classList.remove(mode==='hover'?'net-hover':'net-selected');if(mode==='hover'){hoverElements=[];hoverElementIds.clear();hoverLine=lineId;}else{clearHover();}
+ const activeElements=mode==='hover'?hoverElements:selectedElements;for(const el of activeElements)el.classList.remove(mode==='hover'?'net-hover':'net-selected');if(mode==='hover'){cancelPendingHoverRender();hoverElements=[];hoverElementIds.clear();hoverLine=lineId;}else{clearHover();}
  // Resolve board-specific aliases and companion geometry through the adapter.
  const effectiveLine=BOARD.canonicalTraceId(lineId);
  const relatedLineIds=BOARD.relatedTraceIds(lineId);
  const line=LINE_BY_ID[effectiveLine];if(!line){$('selectedInfo').innerHTML=`<strong>Connection unavailable</strong><p>No geometry entry was found for ${esc(effectiveLine)}.</p>`;return}
  if(mode==='lock'){if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=effectiveLine;selectedDot=clickedDot;lastSelectedPadForPersistence=clickedDot||null;const originId=clickedDot||originElementId;selectedOriginElement=originId?svg.querySelector('#'+CSS.escape(originId)):null;if(selectedOriginElement)selectedOriginElement.classList.add('origin-pulse');scheduleBoardViewSave();}
- // Draw the geometry groups declared by the board adapter.
- for(const relatedId of relatedLineIds){const related=LINE_BY_ID[relatedId];if(related)for(const field of FIELD_ORDER)for(const id of (related[field]||[]))markElement(id,mode);}
+ // Draw the geometry groups declared by the board adapter. Large hover nets
+ // are deferred in cancellable animation-frame batches so the hovered pad can
+ // paint immediately rather than waiting for thousands of DOM mutations.
+ const elementIds=[];
+ for(const relatedId of relatedLineIds){const related=LINE_BY_ID[relatedId];if(related)for(const field of FIELD_ORDER)for(const id of (related[field]||[]))elementIds.push(id);}
  // The canonical pad index supplies every endpoint, independently of artwork overlay arrays.
  const pads=relatedLineIds.flatMap(id=>PADS_BY_LINE.get(id)||[]);
- for(const p of pads)markElement(p.id,mode);
+ for(const p of pads)elementIds.push(p.id);
+ if(mode==='hover'&&elementIds.length>HOVER_BATCH_THRESHOLD){
+  const uniqueIds=[...new Set(elementIds)],clickedIndex=clickedDot?uniqueIds.indexOf(clickedDot):-1;
+  if(clickedIndex>=0){markElement(clickedDot,'hover');uniqueIds.splice(clickedIndex,1);}
+  scheduleHoverElements(uniqueIds);
+ }else for(const id of elementIds)markElement(id,mode);
  const row=clickedDot?DOT_MAP.get(clickedDot):null;
  const visiblePads=pads.filter(p=>p.name!=='Via');
  const vias=pads.filter(p=>p.name==='Via');
