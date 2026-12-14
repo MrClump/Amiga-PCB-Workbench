@@ -1,5 +1,9 @@
 # Amiga PCB Prowler OTG
 
+> **AI disclosure:** The application and project documentation are 100% AI-generated. The PCB source data is the exception and is attributed to the original repositories below.
+>
+> **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A)
+
 > **Current mainline release: v0.14.14.** The SVG rendering optimisations evaluated in the v0.14.13 test build have now been adopted.
 
 An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current bundled board dataset is the **Amiga 600 Rev 2A**.
