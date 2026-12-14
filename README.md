@@ -14,6 +14,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 - Search components, pin functions and PCB net identifiers.
 - Select a pad or copper track to highlight its complete connected route and list connected pads and vias.
+- Click a connected pad in the right-hand list to centre it in the viewport without changing zoom; the viewer switches PCB side when necessary.
 - The originating pad or track gently pulses so the starting point remains identifiable within a large highlighted net.
 - Switch between top and bottom PCB sides.
 - Optionally show highlighted geometry from the opposite side.

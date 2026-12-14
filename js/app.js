@@ -63,6 +63,8 @@ function setViewBox(){if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w}
 function fitBoard(){vb=readBoardViewBox();setViewBox()}
 function zoom(f){const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w*=f;vb.h*=f;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;setViewBox()}
 function centerOnSvgElement(id,scale=8){const el=svg?.querySelector('#'+CSS.escape(id));if(!el)return;let b;try{b=el.getBBox()}catch{return}if(!b||!Number.isFinite(b.x))return;const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:b.x+b.width/2-w/2,y:b.y+b.height/2-h/2,w,h};setViewBox()}
+// Re-centre a target while preserving the user's current zoom level.
+function panCenterOnSvgElement(id){const el=svg?.querySelector('#'+CSS.escape(id));if(!el)return;let b;try{b=el.getBBox()}catch{return}if(!b||!Number.isFinite(b.x))return;vb.x=b.x+b.width/2-vb.w/2;vb.y=b.y+b.height/2-vb.h/2;setViewBox()}
 function getElementSide(el){
  for(let node=el;node&&node!==svg;node=node.parentElement){
   const owners=SIDE_GROUP_OWNERS.get(node.id);
@@ -126,7 +128,7 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
  if(visiblePads.length){
   const sorted=[...visiblePads].sort((a,b)=>a.layer.localeCompare(b.layer)||a.name.localeCompare(b.name)||a.pinInfo.localeCompare(b.pinInfo));
   $('connectedPads').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Layer</th><th>Location</th><th>Part / Value</th><th>Pin</th></tr></thead><tbody>${sorted.map(p=>`<tr data-dot="${esc(p.id)}"><td>${esc(p.layer)}</td><td><strong>${esc(p.name)}</strong></td><td>${esc(p.value)}</td><td>${esc(p.pinInfo)}</td></tr>`).join('')}</tbody></table></div>`;
-  $('connectedPads').querySelectorAll('tr[data-dot]').forEach(tr=>tr.addEventListener('click',()=>selectDot(tr.dataset.dot,true)));
+  $('connectedPads').querySelectorAll('tr[data-dot]').forEach(tr=>tr.addEventListener('click',()=>selectDot(tr.dataset.dot,'preserve-zoom')));
  }else $('connectedPads').innerHTML='<span class="muted">No component pads are listed on this connection.</span>';
  if(mode==='lock'){lockedInfoHtml=$('selectedInfo').innerHTML;lockedPadsHtml=$('connectedPads').innerHTML;}
  if(center&&clickedDot)centerOnSvgElement(clickedDot,9);
@@ -138,7 +140,8 @@ function selectDot(dot,center=false){clearHover();const row=DOT_MAP.get(dot);if(
  // selection off. This also covers every endpoint on the same selected net.
  if(selectedElementIds.has(dot)||isLockedNet(row.traceId)){clearTrace();return;}
  const targetLayer=BOARD.manifest.layerToSide[row.layer]||BOARD.manifest.defaultSide;if(targetLayer!==side)setSide(targetLayer);
- traceLine(row.traceId,dot,center);
+ traceLine(row.traceId,dot,center===true);
+ if(center==='preserve-zoom')panCenterOnSvgElement(dot);
 }
 function selectSvgTrack(id){clearHover();const line=ELEMENT_TO_LINE.get(id);
  // Every copper/flash object in a selected net is recorded in

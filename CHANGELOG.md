@@ -1,5 +1,11 @@
 # Amiga PCB Prowler OTG — Changelog
 
+## v0.14.10 — Connected-pad navigation
+- Clicking a pad in the Connected pads list now centres the viewport on that pad without changing the current zoom level.
+- Automatically switches to the pad's PCB side when it is on the opposite side.
+- Search-result navigation and its existing zoom behaviour remain unchanged.
+
+
 This is the consolidated release history. Supporting test evidence is retained in `docs/testing/`.
 
 ## v0.14.9 — Origin indicator and documentation consolidation
