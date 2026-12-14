@@ -1,7 +1,7 @@
 /* Extracted from the v0.8 single-file build; appearance retained. */
 :root{color-scheme:dark;--bg:#000;--panel:#171d25;--panel2:#202a35;--line:#354352;--text:#e8edf2;--muted:#a6b1bc;--accent:#7ed7b1;--pcb-surface:#107010;--pcb-edge:#076707;--trace:#30c030;--pad-fill:#d0d0d0;--pad-edge:#eef2f5;--silk:#fff;--highlight:#fff000;--highlight-accent:#ff18d0;--highlight-glow:#fff}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:#000;color:var(--text);font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif;overflow:hidden}
-header{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#111820;border-bottom:1px solid var(--line);gap:12px}
+header{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#111820;border-bottom:1px solid var(--line);gap:12px}
 h1{font-size:17px;margin:0}header small{color:var(--muted);font-size:11px}
 .toolbar{height:48px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px 12px;background:#151c24;border-bottom:1px solid var(--line)}
 button,select,input{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:6px 9px}
@@ -101,7 +101,7 @@ main.panel-collapsed .panel-expand{display:block}
 
 /* v0.13.8: toolbar toggle uses a tab-style control matching the right panel.
    Search results grow naturally to the bottom of the viewport before scrolling. */
-:root{--main-chrome-height:102px}
+:root{--main-chrome-height:120px}
 header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);position:relative}
 header>div:first-child{grid-column:1;min-width:0}
 .header-actions{grid-column:3;justify-self:end;display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
@@ -114,7 +114,7 @@ body.toolbar-collapsed .header-toolbar-toggle::before{transform:translate(-50%,-
 .panel-collapse::before{transform:translate(-50%,-50%) rotate(90deg)}
 .panel-expand::before{transform:translate(-50%,-50%) rotate(-90deg)}
 main{height:calc(100% - var(--main-chrome-height))}
-body.toolbar-collapsed{--main-chrome-height:54px}
+body.toolbar-collapsed{--main-chrome-height:72px}
 body.toolbar-collapsed .toolbar{display:none!important}
 @media(max-width:700px){
  :root{--main-chrome-height:120px}
@@ -167,3 +167,9 @@ body.toolbar-collapsed .toolbar{display:none!important}
  pointer-events:none;user-select:none;
 }
 .pad-tooltip[hidden]{display:none}
+
+
+/* Issue #9: compact local project logo in the application header. */
+.header-brand{grid-column:1;display:flex;align-items:center;width:100%;height:100%;min-width:0}
+.header-brand img{display:block;width:auto;height:62px;max-width:min(100%,230px);object-fit:contain;object-position:left center}
+@media(max-width:700px){.header-brand img{height:42px;max-width:140px}}
