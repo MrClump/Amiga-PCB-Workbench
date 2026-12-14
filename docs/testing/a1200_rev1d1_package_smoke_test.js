@@ -20,8 +20,10 @@ assert(board, 'A1200 adapter did not publish PCB_BOARD');
 assert(board.manifest.id === 'a1200-rev1d1', 'Unexpected board ID');
 assert(board.manifest.name === 'Amiga 1200', 'Unexpected board name');
 assert(board.manifest.revision === 'Rev 1D.1', 'Unexpected board revision');
-assert(board.manifest.viewBox.width === 3253.4 && board.manifest.viewBox.height === 1686,
-  'Unexpected board viewBox');
+assert(board.manifest.viewBox.x === 40 && board.manifest.viewBox.y === 98.8 &&
+  board.manifest.viewBox.width === 3073.4 && board.manifest.viewBox.height === 1460 &&
+  board.manifest.viewBoxRevision === 2,
+  'Unexpected cropped board viewBox or revision');
 assert(board.manifest.sides.TOP && board.manifest.sides.BOT, 'Top/bottom side configuration missing');
 assert(board.pads.length === 7759, 'Unexpected pad/via count: ' + board.pads.length);
 assert(board.components.length === 658, 'Unexpected component-index count: ' + board.components.length);
