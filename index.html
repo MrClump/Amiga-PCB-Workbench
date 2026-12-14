@@ -10,7 +10,7 @@
 <header>
  <div><h1>Amiga 600 PCB Explorer</h1><small>Rev 2A · offline component and signal tracing</small></div>
  <button id="toolbarToggle" class="header-toolbar-toggle" type="button" title="Collapse top toolbar" aria-label="Collapse top toolbar" aria-expanded="true" aria-controls="toolbar">⌃</button>
- <div class="header-actions"><a class="report-link" id="qualityReportLink" href="data-quality.html" target="A600DataQuality">Data quality report</a><span class="pill">REV 2A · v0.13.10 dev</span></div>
+ <div class="header-actions"><a class="report-link" id="qualityReportLink" href="data-quality.html" target="A600DataQuality">Data quality report</a><span class="pill">REV 2A · v0.13.11 dev</span></div>
 </header>
 <div class="toolbar" id="toolbar">
 <input id="search" type="search" placeholder="Search components, pin functions or net IDs…" autocomplete="off" aria-label="Search components, pin functions or net IDs">
@@ -22,13 +22,13 @@
 </div>
 <main>
  <section class="boardarea"><div id="svgHost" aria-label="Amiga 600 Rev 2A PCB"></div></section>
- <aside class="side" id="infoPanel"><button id="panelCollapse" class="panel-collapse" title="Collapse information panel" aria-label="Collapse information panel">›</button><div class="resize-grip" id="panelResize" title="Drag to resize panel"></div>
+ <aside class="side" id="infoPanel"><button id="panelCollapse" class="panel-collapse" title="Collapse information panel" aria-label="Collapse information panel"></button><div class="resize-grip" id="panelResize" title="Drag to resize panel"></div>
    <section class="card"><h2>Selected connection</h2><div class="body"><div id="selectedInfo">
    Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.
   </div><div style="margin-top:9px"><button id="clearTrace" disabled>Clear selection</button></div></div></section>
   <section class="card"><h2>Connected pads</h2><div class="body" id="connectedPads"><span class="muted">No connection selected.</span></div></section>
  </aside>
-<button id="panelExpand" class="panel-expand" title="Expand information panel" aria-label="Expand information panel">‹</button>
+<button id="panelExpand" class="panel-expand" title="Expand information panel" aria-label="Expand information panel"></button>
 </main>
 <script src="data/a600-rev2a/board.js"></script>
 <script src="data/a600-rev2a/pads.js"></script>
