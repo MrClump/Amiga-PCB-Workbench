@@ -9,8 +9,10 @@
       const registry = window.PCB_BOARD_REGISTRY || [];
       const defaultBoard = document.body.dataset.pcbBoard || 'a600-rev2a';
       const remembered = await storage.getPreference('lastBoardId', defaultBoard);
-      const validBoard = registry.some(board => board.id === remembered);
-      const boardId = validBoard ? remembered : defaultBoard;
+      const requested = new URLSearchParams(window.location.search).get('board');
+      const candidate = requested || remembered;
+      const validBoard = registry.some(board => board.id === candidate);
+      const boardId = validBoard ? candidate : defaultBoard;
       document.body.dataset.pcbBoard = boardId;
       const preferences = await storage.getPreferences();
       const boardView = await storage.getBoardView(boardId);
