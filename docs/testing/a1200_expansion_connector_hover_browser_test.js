@@ -117,7 +117,7 @@ async function testBrowser(name, browserType, base) {
     }
 
     await context.close();
-    return { browser: name, status: 'PASS', groundPin: result, signalPin: signalResult, hitTest: diagnostic, pageErrors };
+    return { browser: name, status: 'PASS', groundPin: result, edgeArea: edgeResult, signalPin: signalResult, hitTest: diagnostic, pageErrors };
   } finally {
     await browser.close();
   }
