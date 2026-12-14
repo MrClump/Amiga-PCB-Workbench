@@ -157,6 +157,7 @@ dragMove({pointerId:77,clientX:120,clientY:120});
 svg.dispatch('pointermove',{target:tooltipElement,pointerType:'mouse',clientX:120,clientY:120});
 assert(tooltip.hidden===true,'tooltip appeared while dragging the board');
 dragUp({pointerId:77});
+svg.dispatch('click'); // consume the drag's expected suppressed click before the blank-board click tests.
 assert(rootBoard.classList.contains('pcb-board-outline'),'configured outline class was not applied');
 assert(ev('ELEMENT_TO_LINE.size')>1000,'manifest-declared selectable geometry fields were not indexed for clicks');
 for(const groupId of ['component_copper','solder_copper','shared_artwork'])assert(groups.get(groupId).classList.contains('pcb-side-layer'),`side-group class missing for ${groupId}`);
