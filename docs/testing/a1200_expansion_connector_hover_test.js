@@ -41,9 +41,11 @@ nodes.get('padTooltip').hidden=true;
 nodes.get('padTooltip').getBoundingClientRect=()=>({left:0,top:0,right:150,bottom:28,width:150,height:28});
 const body=new FakeElement('body'), main=new FakeElement('main'), boardArea=new FakeElement('boardarea'), docRoot=new FakeElement('documentElement');
 nodes.get('front').dataset.pcbSideControl='1';nodes.get('back').dataset.pcbSideControl='1';
+let hitTestStack=[];
 const document={
   body,documentElement:docRoot,
   getElementById(id){return nodes.get(id)||svgNodes.get(id)||null;},
+  elementsFromPoint(){return hitTestStack;},
   querySelector(sel){ if(sel==='main')return main; if(sel==='.boardarea')return boardArea; return null; },
   querySelectorAll(sel){return sel==='[data-pcb-side-control]'?[nodes.get('front'),nodes.get('back')]:[];},
   addEventListener(type,fn){(this.listeners ||= {})[type]=fn;}
@@ -226,6 +228,19 @@ if(BOARD.manifest.id==='a1200-rev1d1'){
  assert(lateCopper.classList.contains('net-hover'),'CN15 GROUND net did not complete its final geometry batch');
  assert(ev('hoverElements').length>12000,'CN15 GROUND hover did not cover its connected pads and copper objects');
  ev('clearHover()');
+
+ // Real pointer events can target a different, overlying SVG object rather
+ // than the transparent connector-pad circle. The rendered hit-test stack
+ // must still identify the pad underneath and start its hover preview.
+ const overlayTarget=groups.get('shared_artwork');
+ assert(!!overlayTarget,'synthetic SVG overlay target is missing');
+ hitTestStack=[groundElement];
+ svg.dispatch('pointermove',{target:overlayTarget,pointerType:'mouse',clientX:220,clientY:240});
+ assert(ev('hoverPad')===groundElement,'CN15 hover did not find its pad beneath an overlying SVG target');
+ assert(groundElement.classList.contains('pad-hover'),'CN15 pad under an overlay did not receive immediate hover feedback');
+ assert(groundElement.classList.contains('net-hover'),'CN15 pad under an overlay did not start its net preview');
+ ev('clearHover()');
+ hitTestStack=[];
 }
 function randFactory(seed=0xA12002026){let x=seed>>>0;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;};}
 const rnd=randFactory();
