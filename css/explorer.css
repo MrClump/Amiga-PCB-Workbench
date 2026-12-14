@@ -156,3 +156,14 @@ body.toolbar-collapsed .toolbar{display:none!important}
 .pcb-board-svg.viewport-moving .opposite-side-ground-ghost,
 .pcb-board-svg.viewport-moving .origin-pulse{filter:none!important}
 .pcb-board-svg.viewport-moving .origin-pulse{animation:none!important}
+
+
+/* Issue #4: identify the component pad under the pointer without intercepting board input. */
+.pad-tooltip{
+ position:fixed;z-index:1000;max-width:min(260px,calc(100vw - 16px));
+ padding:5px 8px;border:1px solid var(--accent);border-radius:5px;
+ background:#101820;color:var(--text);box-shadow:0 4px 14px #000c;
+ font-size:11px;line-height:1.3;white-space:nowrap;
+ pointer-events:none;user-select:none;
+}
+.pad-tooltip[hidden]{display:none}
