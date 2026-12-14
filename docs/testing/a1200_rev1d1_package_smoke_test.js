@@ -22,7 +22,7 @@ assert(board.manifest.name === 'Amiga 1200', 'Unexpected board name');
 assert(board.manifest.revision === 'Rev 1D.1', 'Unexpected board revision');
 assert(board.manifest.viewBox.x === 40 && board.manifest.viewBox.y === 98.8 &&
   board.manifest.viewBox.width === 3073.4 && board.manifest.viewBox.height === 1460 &&
-  board.manifest.viewBoxRevision === 2,
+  board.manifest.viewBoxRevision === 3,
   'Unexpected cropped board viewBox or revision');
 assert(board.manifest.sides.TOP && board.manifest.sides.BOT, 'Top/bottom side configuration missing');
 assert(board.pads.length === 7759, 'Unexpected pad/via count: ' + board.pads.length);
