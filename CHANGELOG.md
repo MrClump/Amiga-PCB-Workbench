@@ -1,3 +1,9 @@
+## v0.14.12 — Connected-pad navigation after zoom
+
+- Replaced per-row click handlers in the Connected pads list with one delegated handler on the persistent list container.
+- This keeps pad navigation active when the list contents are re-rendered, including after zoom-level changes and selection updates.
+- Preserves the current zoom, centres the chosen pad, and switches board side when required.
+
 # Amiga PCB Prowler OTG — Changelog
 
 ## v0.14.11 — Connected-pad list navigation fix

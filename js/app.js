@@ -128,7 +128,7 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
  if(visiblePads.length){
   const sorted=[...visiblePads].sort((a,b)=>a.layer.localeCompare(b.layer)||a.name.localeCompare(b.name)||a.pinInfo.localeCompare(b.pinInfo));
   $('connectedPads').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Layer</th><th>Location</th><th>Part / Value</th><th>Pin</th></tr></thead><tbody>${sorted.map(p=>`<tr data-dot="${esc(p.id)}"><td>${esc(p.layer)}</td><td><strong>${esc(p.name)}</strong></td><td>${esc(p.value)}</td><td>${esc(p.pinInfo)}</td></tr>`).join('')}</tbody></table></div>`;
-  $('connectedPads').querySelectorAll('tr[data-dot]').forEach(tr=>tr.addEventListener('click',()=>selectDot(tr.dataset.dot,'preserve-zoom',true)));
+  // Connected-pad clicks are handled by one delegated listener on the stable container.
  }else $('connectedPads').innerHTML='<span class="muted">No component pads are listed on this connection.</span>';
  if(mode==='lock'){lockedInfoHtml=$('selectedInfo').innerHTML;lockedPadsHtml=$('connectedPads').innerHTML;}
  if(center&&clickedDot)centerOnSvgElement(clickedDot,9);
@@ -253,6 +253,17 @@ function loadSvg(){
  window.addEventListener('pointercancel',endPointer);
 }
 function init(){
+ const connectedPadsContainer=$('connectedPads');
+ if(connectedPadsContainer&&!connectedPadsContainer.dataset.navigationBound){
+  connectedPadsContainer.dataset.navigationBound='1';
+  connectedPadsContainer.addEventListener('click',ev=>{
+   const row=ev.target.closest('tr[data-dot]');
+   if(!row||!connectedPadsContainer.contains(row))return;
+   ev.preventDefault();
+   selectDot(row.dataset.dot,'preserve-zoom',true);
+  });
+ }
+
  const meta=BOARD.manifest;
  document.title=meta.title;
  const heading=document.getElementById('appTitle');if(heading)heading.textContent=meta.headerTitle;
