@@ -208,7 +208,7 @@ if(BOARD.manifest.id==='a1200-rev1d1'){
  svg.dispatch('pointermove',{target:groundElement,pointerType:'mouse',clientX:220,clientY:240});
  assert(ev('hoverPad')===groundElement&&groundElement.classList.contains('pad-hover'),'CN15 ground pad did not highlight immediately');
  assert(groundElement.classList.contains('net-hover'),'CN15 ground pad was not given its immediate net-hover class');
- assert(ev('hoverElements').length===1&&rafs.size===1,'large GROUND hover was not deferred after the immediate pad highlight');
+ assert(ev('hoverElements').length===1&&rafs.size===1,'large GROUND hover was not deferred after the immediate pad highlight (hoverElements='+ev('hoverElements').length+', rafs='+rafs.size+', hoverLine='+ev('hoverLine')+', targetConnected='+svg.contains(groundElement)+', targetClass='+groundElement.classList.s+', threshold='+ev('HOVER_BATCH_THRESHOLD')+')');
  flushRaf();
  assert(!lateCopper.classList.contains('net-hover'),'GROUND hover applied its final geometry chunk synchronously');
  svg.dispatch('pointermove',{target:signalElement,pointerType:'mouse',clientX:240,clientY:260});
