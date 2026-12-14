@@ -27,6 +27,11 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Install Chromium browser test dependency
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
       - name: Check JavaScript syntax
         run: |
           node --check js/app.js
@@ -37,3 +42,6 @@ jobs:
 
       - name: Run A1200 expansion connector hover regression
         run: node docs/testing/a1200_expansion_connector_hover_test.js . 2000
+
+      - name: Run real-browser A1200 connector hover regression
+        run: node docs/testing/a1200_expansion_connector_hover_browser_test.js .
