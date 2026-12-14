@@ -1,0 +1,4 @@
+Amiga PCB Prowler OTG v0.14.7
+
+- Increased muted amber opposite-side GND ghost opacity from 18% to 38% so reverse-side routing is easier to see while preserving visibility of the active board side.
+- No connectivity, board artwork, or interaction changes.
