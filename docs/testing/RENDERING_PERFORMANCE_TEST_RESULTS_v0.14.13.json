@@ -1,0 +1,49 @@
+{
+  "branch": "v0.14.13 Rendering Performance Test",
+  "baseline": "v0.14.12",
+  "random_seed": "0xA6002026",
+  "random_regression_rounds": 2000,
+  "candidate": {
+    "pad_selections": 1464,
+    "track_selections": 536,
+    "clear_cycles": 2000,
+    "connected_pad_centring_checks": 274,
+    "unique_pad_ids_sampled": 1301,
+    "unique_track_ids_sampled": 527,
+    "all_trace_records_exercised": 660,
+    "geometry_references_exercised_across_net_sweep": 40951,
+    "result": "PASS"
+  },
+  "baseline": {
+    "pad_selections": 1464,
+    "track_selections": 536,
+    "clear_cycles": 2000,
+    "connected_pad_centring_checks": 274,
+    "unique_pad_ids_sampled": 1301,
+    "unique_track_ids_sampled": 527,
+    "result": "PASS"
+  },
+  "svg_integrity": {
+    "svg_elements": 43791,
+    "svg_ids": 43790,
+    "unique_trace_geometry_ids": 28003,
+    "missing_trace_geometry_ids": 0,
+    "unique_pad_ids": 5844,
+    "missing_pad_ids": 0,
+    "result": "PASS"
+  },
+  "viewport_update_bursts": {
+    "wheel_events": 100,
+    "baseline_viewbox_writes": 100,
+    "candidate_viewbox_writes": 1,
+    "drag_move_events": 80,
+    "candidate_drag_animation_frames": 1,
+    "pinch_move_events": 40,
+    "candidate_pinch_animation_frames": 1
+  },
+  "limitations": [
+    "Interaction regression tests use a lightweight simulated DOM, not a full browser engine.",
+    "Chromium local navigation was blocked in the test environment, so no real browser screenshot or frame-rate benchmark was completed.",
+    "Actual desktop and tablet performance remains to be evaluated by the user."
+  ]
+}
