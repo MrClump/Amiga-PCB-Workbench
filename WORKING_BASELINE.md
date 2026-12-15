@@ -3,7 +3,7 @@
 - Canonical remote repository: `https://github.com/MrClump/Amiga-PCB-Prowler-OTG` (private).
 - Stable branch: `main`.
 - Current release and development status: see [`STATUS.md`](STATUS.md). Do not copy release numbers or commit SHAs into this baseline; inspect the live repository when a task requires exact Git state.
-- Current supported board packages on `main`: Amiga 600 Rev 2A and Amiga 1200 Rev 1D.1.
+- See `PROJECT_CONTEXT.md` for the authoritative supported-board list and technical boundaries.
 
 Use the GitHub repository as the shared source of truth. `STATUS.md` is the single project-level record of the current release and development status; this file describes working practices, not a second version ledger. Start each task by checking the branch and working-tree state, then create a dedicated branch from the current `main`. Do not commit experimental or unreviewed work directly to `main`.
 
