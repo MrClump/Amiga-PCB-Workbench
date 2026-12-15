@@ -89,6 +89,11 @@ def main():
   if p["_DOT"] not in svgids: raise RuntimeError("Pad missing SVG target "+p["_DOT"])
   if p["_LAYER"] not in ("TOP","BOT"): raise RuntimeError("Invalid pad layer")
   byline[p["_LINE"]].append(p)
+ click_elements=[e for e in sr.iter() if "pads_click" in e.attrib.get("class","").split() and "id" in e.attrib]
+ click_ids={e.attrib["id"] for e in click_elements}
+ if len(click_ids)!=len(click_elements): raise RuntimeError("Duplicate SVG click-target IDs")
+ unmatched_click=[{"id":e.attrib["id"],"cx":e.attrib.get("cx"),"cy":e.attrib.get("cy"),"layer":"BOT" if e.attrib["id"].startswith("click_BOT_") else "TOP"} for e in click_elements if e.attrib["id"] not in {p["_DOT"] for p in pads}]
+ if len(unmatched_click)!=6 or any(0<=float(x["cx"])<=2350.5 and 0<=float(x["cy"])<=1380 for x in unmatched_click): raise RuntimeError("Unexpected unmatched SVG click targets")
  traces={}; arrays=set(); owners=collections.defaultdict(set); bad=[]
  for lid,row in lm.items():
   traces[lid]={}
@@ -132,10 +137,11 @@ def main():
  layers=collections.Counter(p["_LAYER"] for p in pads)
  labels=collections.Counter((p["_SIGNAL"],p["SIGNAL_LINE"]) for p in byline["LINE0"])
  qa={"source":{"repository":REPO,"commit":COMMIT,"archivePath":ARCHIVE,"archiveSha256":SHA256,"archiveGitBlobSha":BLOB,"sourceRevisionMarker":"CD32_REV3","svgRootCloseAdded":True},
- "counts":{"svgRows":len(svgr),"svgElementsWithIds":len(svgids),"componentsInSourceIndex":len(comps),"componentsInApplicationIndex":len(appcomps),"componentIndexGapsSupplemented":len(supplements),"componentIndexGapsNotSupplemented":len(unresolved),"padsAndVias":len(pads),"padsTop":layers["TOP"],"padsBottom":layers["BOT"],"viaPadRecords":sum(p["_NAME"]=="Via" for p in pads),"lineRecords":len(lines),"missingLineRecords":0,"linesWithoutCopperGeometry":len(no_copper),"singlePadLinesWithoutCopper":sum(v["padCount"]==1 for v in no_copper.values()),"multiPadLinesWithoutCopper":sum(v["padCount"]>1 for v in no_copper.values()),"fullSetPadsNotInPadArrays":len(omitted),"orphanPadArrayIds":len(orphan),"missingSvgPadIds":0,"sharedCopperGeometryConflicts":0,"duplicateGeometryFields":0,"componentFingerprintMismatches":len(mismatches),"padsWithBlankFingerprints":sum(not p["_FINGER"] for p in pads)},
+ "counts":{"svgRows":len(svgr),"svgElementsWithIds":len(svgids),"componentsInSourceIndex":len(comps),"componentsInApplicationIndex":len(appcomps),"componentIndexGapsSupplemented":len(supplements),"componentIndexGapsNotSupplemented":len(unresolved),"padsAndVias":len(pads),"padsTop":layers["TOP"],"padsBottom":layers["BOT"],"viaPadRecords":sum(p["_NAME"]=="Via" for p in pads),"lineRecords":len(lines),"missingLineRecords":0,"linesWithoutCopperGeometry":len(no_copper),"singlePadLinesWithoutCopper":sum(v["padCount"]==1 for v in no_copper.values()),"multiPadLinesWithoutCopper":sum(v["padCount"]>1 for v in no_copper.values()),"fullSetPadsNotInPadArrays":len(omitted),"orphanPadArrayIds":len(orphan),"missingSvgPadIds":0,"sharedCopperGeometryConflicts":0,"duplicateGeometryFields":0,"componentFingerprintMismatches":len(mismatches),"padsWithBlankFingerprints":sum(not p["_FINGER"] for p in pads),"svgClickTargets":len(click_ids),"svgClickTargetsWithoutFullSetRecord":len(unmatched_click)},
  "sourceConventions":{"line0":"Upstream README defines LINE0 as null copper. This dump assigns 255 endpoints to LINE0 without geometry; Prowler isolates them individually and infers no connectivity.","line1":"Upstream README defines LINE1 as ground, but this dump has no LINE1 pads or geometry; Prowler does not infer a CD32 ground net."},
  "line0":{"padRecords":len(byline["LINE0"]),"viaRecords":sum(p["_NAME"]=="Via" for p in byline["LINE0"]),"padArrayOmissions":len([p for p in pads if p["_LINE"]=="LINE0" and p["_DOT"] in omitted]),"sourceSignalLabels":[{"signal":k[0],"signalLine":k[1],"count":v} for k,v in sorted(labels.items())]},
  "line1":{"padRecords":len(byline["LINE1"]),"geometryReferences":sum(len(traces["LINE1"][f]) for f in GEOM)},
+ "unmatchedSvgClickTargets":unmatched_click,
  "componentIndexSupplements":supplements,"componentIndexGapsNotSupplemented":unresolved,"componentFingerprintMismatches":mismatches,
  "padsNotInPadArraysByLine":{"LINE0":sorted(omitted)},"noCopperGeometryByLine":dict(sorted(no_copper.items(),key=lambda x:sortline(x[0]))),
  "sharedCopperGeometryConflicts":[],"duplicateGeometryFields":[]}
