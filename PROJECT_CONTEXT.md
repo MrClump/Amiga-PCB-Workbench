@@ -5,7 +5,7 @@ This is the short technical handover for contributors. It records the current pr
 ## Project at a glance
 
 - Repository: `MrClump/Amiga-PCB-Prowler-OTG`; `main` is the adopted development line.
-- Last numbered application release documented: `v0.14.15`. Main contains later, unreleased work.
+- Latest numbered application release: **`v0.15.00`**, published 2026-12-15 as **Amiga 1200 Goodness**. The release tag identifies the application source snapshot; `main` subsequently received the documentation-only PR #36 release-process update. Main can contain unreleased changes beyond the release tag.
 - Offline browser-based SVG PCB inspection and connectivity viewer. Users open `index.html` locally; the app uses bundled classic scripts and data, with no runtime network dependency.
 - Exactly two registered boards: Amiga 600 Rev 2A (`data/a600-rev2a/`) and Amiga 1200 Rev 1D.1 (`data/a1200-rev1d1/`). A600 Rev 1.5 is out of scope.
 - Preserve original PCB source material and provenance. Do not replace, regenerate or alter source archives, board artwork or connectivity data unless the task explicitly requires it.
@@ -64,7 +64,7 @@ The rendering and large-net harnesses use a simulated DOM; they are not real-bro
 - Browser persistence: [STORAGE_ARCHITECTURE.md](docs/architecture/STORAGE_ARCHITECTURE.md).
 - Board source or connectivity data: the relevant adapter, [A600 provenance](docs/provenance/SOURCE_DATA_PROVENANCE.md), [A1200 provenance](docs/provenance/A1200_REV1D1_SOURCE.md), build scripts and data-validation tests.
 - Browser interaction or regression: relevant test files, CI workflow and [manual acceptance checklist](docs/testing/A1200_MULTIBOARD_MANUAL_ACCEPTANCE.md).
-- Git branching, pull requests and releases: [GIT_WORKFLOW.md](docs/development/GIT_WORKFLOW.md).
+- Git branching, pull requests and releases: [GIT_WORKFLOW.md](docs/development/GIT_WORKFLOW.md) and [RELEASE_PROCESS.md](docs/development/RELEASE_PROCESS.md).
 - Historical archive/release reconstruction: [archive inventory](docs/history/ARCHIVE_INVENTORY.csv), [reconstruction notes](docs/history/RECONSTRUCTION_NOTES.md) and [version history](docs/history/VERSION_HISTORY.md).
 
 ## Non-negotiable working rules
