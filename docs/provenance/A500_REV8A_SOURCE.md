@@ -72,6 +72,6 @@ The source COMPONENT index omits 29 names that occur in FULL_SET: MT1, MT2, MT4,
 
 ## Reproducible package generation
 
-The planned builder is `scripts/build_a500_rev8a.py`. It must accept the supplied SQL or archive, verify the pinned hashes above, validate the embedded revision marker, perform only the two documented SVG/geometry corrections, generate the six scripts under `data/a500-rev8a/`, and emit the QA findings above. The original archive should be committed unchanged at `docs/provenance/A500_REV8A.7z` before a clean-checkout build is considered reproducible.
+The reproducible builder is `scripts/build_a500_rev8a.py`. It must accept the supplied SQL or archive, verify the pinned hashes above, validate the embedded revision marker, perform only the two documented SVG/geometry corrections, generate the six scripts under `data/a500-rev8a/`, and emit the QA findings above. The original archive should be committed unchanged at `docs/provenance/A500_REV8A.7z` before a clean-checkout build is considered reproducible.
 
 The package is not yet registered or accepted. The absence of an explicit physical perimeter and the missing P1B SVG targets remain open for manual review.
