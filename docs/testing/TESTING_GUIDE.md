@@ -10,32 +10,32 @@ This guide describes the automated test suite and the checks that still require 
 
 Install the browser-test dependency and browsers for a local development environment:
 
-\`\`\`sh
+```sh
 npm install --no-save playwright
 npx playwright install chromium firefox
-\`\`\`
+```
 
-On a fresh Linux CI machine, use \`npx playwright install --with-deps chromium firefox\` to install the required system packages as well.
+On a fresh Linux CI machine, use `npx playwright install --with-deps chromium firefox` to install the required system packages as well.
 
 ## Standard commands
 
 Run the complete automated suite, including storage and P1 browser regressions:
 
-\`\`\`sh
+```sh
 npm test
-\`\`\`
+```
 
 Run the core suite without launching browsers:
 
-\`\`\`sh
+```sh
 npm run test:core
-\`\`\`
+```
 
 Run only the cross-browser tests:
 
-\`\`\`sh
+```sh
 npm run test:browser
-\`\`\`
+```
 
 The full suite returns a non-zero exit code on the first failed check. Successful output is intentionally concise. On failure, the runner prints the failing command's complete standard output and error output.
 
@@ -54,17 +54,17 @@ The full suite returns a non-zero exit code on the first failed check. Successfu
 | Storage regression | IndexedDB schema/indexes, preferences, per-board views, indexed operations and reduced-storage fallbacks | Real Chromium and Firefox |
 | P1 hover regression | Real hover behaviour on both PCB sides | Real Chromium and Firefox |
 
-The registered-board validator reads board IDs from \`js/board-registry.js\`. It does not hard-code the current A600/A1200 list. Board-specific QA remains board-specific: only omissions explicitly identified by a board's QA data are treated as documented exceptions.
+The registered-board validator reads board IDs from `js/board-registry.js`. It does not hard-code the current A600/A1200 list. Board-specific QA remains board-specific: only omissions explicitly identified by a board's QA data are treated as documented exceptions.
 
 ## Board package build
 
 The A1200 Rev 1D.1 package is generated from its pinned source archive. To rebuild it:
 
-\`\`\`sh
+```sh
 python -m pip install py7zr==0.22.0
 python scripts/build_a1200_rev1d1.py
 node docs/testing/a1200_rev1d1_package_smoke_test.js .
-\`\`\`
+```
 
 The build/publish workflow validates pull requests but only its dedicated, conditional publishing job can write generated output to the integration branch. Ordinary CI validation is read-only.
 
