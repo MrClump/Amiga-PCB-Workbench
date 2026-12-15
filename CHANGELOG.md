@@ -1,4 +1,4 @@
-# Amiga PCB Prowler OTG — Changelog
+# Amiga PCB Workbench — Changelog
 
 ## Unreleased — CD32 Rev 3
 - Added the Amiga CD32 Rev 3 as a third supported offline board, with pinned-source reproducible package generation, board-specific provenance and data-quality reporting.
