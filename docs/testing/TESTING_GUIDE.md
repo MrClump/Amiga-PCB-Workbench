@@ -68,6 +68,8 @@ python scripts/build_a1200_rev1d1.py
 node docs/testing/a1200_rev1d1_package_smoke_test.js .
 ```
 
+The A500 Rev 8A builder uses the owner-supplied `A500_REV8A.7z` source. Preserve that archive at `docs/provenance/A500_REV8A.7z`, install `py7zr==0.22.0`, then run `python scripts/build_a500_rev8a.py`. For an extracted SQL dump, use `python scripts/build_a500_rev8a.py --sql /path/to/A500_REV8A.sql`. Both inputs are checked against the recorded SHA-256. The builder writes the six package scripts under `data/a500-rev8a/`; it does not register the board or approve manual clipping/visual acceptance.
+
 The build/publish workflow validates pull requests but only its dedicated, conditional publishing job can write generated output to the integration branch. Ordinary CI validation is read-only.
 
 ## Simulated, browser and manual checks
