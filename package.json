@@ -1,0 +1,13 @@
+{
+  "name": "amiga-pcb-prowler-otg",
+  "private": true,
+  "description": "Development test commands for Amiga PCB Prowler OTG",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node scripts/test.js",
+    "test:core": "node scripts/test.js --core-only",
+    "test:browser": "node docs/testing/storage_regression_browser_test.js . --browsers=chromium,firefox && node docs/testing/a1200_p1_expansion_hover_browser_test.js ."
+  }
+}

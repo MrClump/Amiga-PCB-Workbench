@@ -8,4 +8,4 @@ Release version, publication date, tag target and current development status are
 
 The supported boards on `main` are Amiga 600 Rev 2A and Amiga 1200 Rev 1D.1. CN15 is the A1200 PCMCIA connector; P1 is the trapdoor expansion connector. Do not infer physical electrical continuity or faults from imported connectivity records or QA warnings.
 
-Do not change PCB electrical data, artwork, board revision, appearance or application behaviour without an explicit task and user approval. Work on a branch from current `main`, use a pull request, and never merge without the user's explicit approval. For detailed test-context and reporting rules, follow the AI development guide.
+Do not change PCB electrical data, artwork, board revision, appearance or application behaviour without an explicit task and user approval. Work on a branch from current `main`, use a pull request, and never merge without the user's explicit approval. For detailed test-context and reporting rules, follow the [AI development guide](docs/AI_DEVELOPMENT_GUIDE.md) and [testing guide](docs/testing/TESTING_GUIDE.md).

@@ -15,7 +15,7 @@ Use this guide for working rules. [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) is
 - **Board artwork/connectivity/new board:** inspect that board's adapter and package; read its provenance, source/build scripts and data-validation tests. Preserve original source archives.
 - **A1200 P1/CN15:** read `docs/provenance/A1200_REV1D1_SOURCE.md` and the relevant P1/CN15 tests before changing connector behaviour. CN15 is PCMCIA; P1 is the trapdoor expansion connector.
 - **Storage/persistence:** inspect `js/storage.js` and read `STORAGE_ARCHITECTURE.md`.
-- **Tests/CI:** inspect the specific test and workflow being changed. Read historical reports only when investigating the behaviour they cover.
+- **Tests/CI:** read `docs/testing/TESTING_GUIDE.md`, use `npm test` for the standard suite, and inspect the specific test/workflow being changed. Read historical reports only when investigating the behaviour they cover.
 - **Git/release operations:** read `GIT_WORKFLOW.md` and inspect live branch, PR, tag and check state.
 
 ## Test context and reporting

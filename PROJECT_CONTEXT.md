@@ -42,22 +42,19 @@ See [STORAGE_ARCHITECTURE.md](docs/architecture/STORAGE_ARCHITECTURE.md) before 
 
 ## Tests
 
-Run only the tests relevant to the change, and report exactly what ran. From the repository root:
+Use the common test runner from the repository root:
 
 ```sh
-node --check js/app.js
-node --check js/board-loader.js
-node docs/testing/board_loader_smoke_test.js
-node docs/testing/rendering_performance_regression_harness.js . 2000
-node docs/testing/a1200_large_net_hover_test.js .
-node docs/testing/a1200_p1_expansion_hover_test.js .
-python docs/testing/verify_svg_data_ids.py .
+npm install --no-save playwright
+npx playwright install chromium firefox
+npm test
 ```
 
-For test work, inspect only the relevant test sections first; do not load full test files or historical reports by default. Keep passing output to a concise command/result summary, but retain and examine detailed diagnostics when something fails. Historical reports are archives to consult for the specific behaviour under investigation, not routine development context. Do not weaken regression coverage to reduce context or output.
+Use `npm run test:core` to run syntax, simulated-DOM, board-package, multi-board SVG/data and documentation checks without launching browsers. Use `npm run test:browser` for the Playwright storage and A1200 P1 browser regressions. The full `npm test` command runs both categories.
 
-The rendering and large-net harnesses use a simulated DOM; they are not real-browser performance measurements. The P1 Playwright test runs in Chromium and Firefox through `.github/workflows/validate-a1200-p1-hover.yml`. Browser tests do not replace manual desktop/tablet acceptance. See the workflow and [testing directory](docs/testing/) for test-specific setup and evidence.
+Read [the testing guide](docs/testing/TESTING_GUIDE.md) for setup, coverage, test limitations and manual acceptance requirements. The registered-board validator discovers packages from `js/board-registry.js`; board-specific source-data omissions remain documented in each board's QA data.
 
+The rendering and large-net harnesses use a simulated DOM; they are not real-browser performance measurements. Playwright tests run in Chromium and Firefox and cover the storage service and A1200 P1 hover behaviour. Browser automation does not replace manual desktop/tablet acceptance. Do not weaken regression coverage to reduce context or output. Keep successful test output concise and preserve detailed diagnostics for failures.
 ## Task-specific references
 
 - Shared engine, loader or board-package contract: [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).

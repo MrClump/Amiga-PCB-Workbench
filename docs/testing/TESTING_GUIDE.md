@@ -1,0 +1,96 @@
+# Testing guide — Amiga PCB Prowler OTG
+
+This guide describes the automated test suite and the checks that still require a real browser or manual acceptance. Run commands from the repository root.
+
+## Requirements
+
+- Node.js 22 for the current CI environment.
+- Python 3.12 for board-data validation and the A1200 package builder.
+- Playwright and its Chromium and Firefox browser binaries for the full suite.
+
+Install the browser-test dependency and browsers for a local development environment:
+
+```sh
+npm install --no-save playwright
+npx playwright install chromium firefox
+```
+
+On a fresh Linux CI machine, use `npx playwright install --with-deps chromium firefox` to install the required system packages as well.
+
+## Standard commands
+
+Run the complete automated suite, including storage and P1 browser regressions:
+
+```sh
+npm test
+```
+
+Run the core suite without launching browsers:
+
+```sh
+npm run test:core
+```
+
+Run only the cross-browser tests:
+
+```sh
+npm run test:browser
+```
+
+The full suite returns a non-zero exit code on the first failed check. Successful output is intentionally concise. On failure, the runner prints the failing command's complete standard output and error output.
+
+## What the suite covers
+
+| Check | What it verifies | Execution type |
+|---|---|---|
+| JavaScript/Python syntax | Shared application, test and builder syntax | Static/runtime syntax |
+| Board-loader smoke test | Package load order, invalid board IDs and missing-file handling | Simulated DOM |
+| A1200 package smoke test | A1200 adapter, source QA, SVG and geometry expectations | Node VM |
+| Rendering regression | Shared viewer interactions and rendering performance guardrails | Simulated DOM |
+| A1200 large-net hover | CN15/large-net hover regression | Simulated DOM |
+| A1200 P1 geometry | Source geometry and contact mapping | Static data test |
+| Registered-board SVG/data validation | Every registered board's package, SVG XML, duplicate IDs, pad references, trace geometry references, outline and side-group IDs | Python/XML |
+| Board validator self-tests | Valid package acceptance, duplicate SVG ID detection, missing geometry rejection and QA-backed exceptions | Python unit tests |
+| Documentation consistency | Local Markdown links, required docs, registered package files and testing-guide commands | Static documentation check |
+| Documentation checker self-tests | Detection of broken local links, missing package files and missing testing-guide command targets | Python unit tests |
+| Storage regression | IndexedDB schema/indexes, preferences, per-board views, indexed operations and reduced-storage fallbacks | Real Chromium and Firefox |
+| P1 hover regression | Real hover behaviour on both PCB sides | Real Chromium and Firefox |
+
+The registered-board validator reads board IDs from `js/board-registry.js`. It does not hard-code the current A600/A1200 list. Board-specific QA remains board-specific: only omissions explicitly identified by a board's QA data are treated as documented exceptions.
+
+## Board package build
+
+The A1200 Rev 1D.1 package is generated from its pinned source archive. To rebuild it:
+
+```sh
+python -m pip install py7zr==0.22.0
+python scripts/build_a1200_rev1d1.py
+node docs/testing/a1200_rev1d1_package_smoke_test.js .
+```
+
+The build/publish workflow validates pull requests but only its dedicated, conditional publishing job can write generated output to the integration branch. Ordinary CI validation is read-only.
+
+## Simulated, browser and manual checks
+
+These categories are not interchangeable:
+
+- **Static checks** validate syntax, package references, SVG structure and documentation.
+- **Simulated-DOM tests** execute application logic against a controlled DOM model. They are useful regression tests but do not measure browser layout, paint, hit-testing or actual device performance.
+- **Real-browser tests** launch Chromium and Firefox through Playwright. They verify the specific interactions named above, not every browser/device combination.
+- **Manual acceptance** is still required for visual board accuracy, both-side artwork, zoom/pan/clipping, representative pad/net selections, board switching, viewport usability and offline use on the target desktop/tablet devices. Record the browser/device, result and evidence in the relevant board issue.
+
+A passing automated suite does not complete a board issue's manual acceptance checklist.
+
+## Failure handling and reporting
+
+1. Run the failing command directly to reproduce it.
+2. Preserve the full assertion, error message, stack trace and relevant diagnostics.
+3. Identify whether the failure is in shared application code, a board-specific adapter/source limitation, a test harness or the CI environment.
+4. Do not change source-derived PCB data or relax an assertion merely to obtain a pass. Establish whether the test expectation or the underlying data is wrong first.
+5. Report the exact command, result and any checks not run. Do not describe simulated-DOM results as real-browser results.
+
+Keep successful output concise, but retain detailed diagnostics for failures. Do not reduce test coverage, iteration counts or regression checks to save time or context.
+
+## Historical reports
+
+Historical test reports and acceptance records are retained as evidence. They are archives, not routine test inputs. Open them only when investigating the specific behaviour or historical decision they document.

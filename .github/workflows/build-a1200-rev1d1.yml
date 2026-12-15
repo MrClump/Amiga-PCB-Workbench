@@ -5,23 +5,23 @@ on:
   pull_request:
     branches:
       - main
-      - fix/13-svg-logo
-    types: [opened, synchronize, reopened]
   push:
     branches:
       - feature/a1200-rev1d1-integration
     paths:
       - scripts/build_a1200_rev1d1.py
       - docs/testing/a1200_rev1d1_package_smoke_test.js
-      - docs/testing/rendering_performance_regression_harness.js
       - .github/workflows/build-a1200-rev1d1.yml
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate-and-build:
+    name: Validate generated A1200 package
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Check out workflow commit
         uses: actions/checkout@v4
@@ -42,16 +42,8 @@ jobs:
       - name: Install pinned archive dependency
         run: python -m pip install py7zr==0.22.0
 
-      - name: Check Python builder syntax
+      - name: Check builder syntax
         run: python -m py_compile scripts/build_a1200_rev1d1.py
-
-      - name: Check application JavaScript syntax
-        run: |
-          node --check js/board-registry.js
-          node --check js/storage.js
-          node --check js/bootstrap.js
-          node --check js/board-loader.js
-          node --check js/app.js
 
       - name: Generate A1200 Rev 1D.1 package
         run: python scripts/build_a1200_rev1d1.py
@@ -62,23 +54,41 @@ jobs:
             node --check "$file"
           done
 
-      - name: Run A1200 board-package smoke test
+      - name: Run A1200 package smoke test
         run: node docs/testing/a1200_rev1d1_package_smoke_test.js .
 
-      - name: Run shared board-loader smoke test
-        run: node docs/testing/board_loader_smoke_test.js
-
-      - name: Run existing rendering regression harness
-        run: node docs/testing/rendering_performance_regression_harness.js . 2000
-
-      - name: Verify existing A600 SVG references
-        run: python docs/testing/verify_svg_data_ids.py .
-
-      # Pull requests validate the generated package but must never push build
-      # output to the separate integration branch. Only its own push workflow
-      # is allowed to publish generated files there.
-      - name: Commit generated offline data package
+      - name: Upload generated package for the publisher job
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/a1200-rev1d1-integration'
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-a1200-rev1d1-package
+          path: |
+            data/a1200-rev1d1/
+            data-quality-a1200-rev1d1.html
+            js/data-quality-a1200.js
+            docs/provenance/A1200_REV1D1_SOURCE.md
+          if-no-files-found: error
+
+  publish-generated-data:
+    name: Publish generated package to integration branch
+    needs: validate-and-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/a1200-rev1d1-integration'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out triggering integration commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Download validated package
+        uses: actions/download-artifact@v4
+        with:
+          name: generated-a1200-rev1d1-package
+          path: .
+
+      - name: Commit generated offline data package
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

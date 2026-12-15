@@ -95,7 +95,11 @@
         const database = request.result;
         database.onversionchange = () => {
           database.close();
-          if(db === database) db = null;
+          if(db === database){
+            db = null;
+            mode = hasLocalStorage() ? 'localStorage' : hasSessionStorage() ? 'sessionStorage' : 'memory';
+            initPromise = Promise.resolve(describe());
+          }
         };
         resolve(database);
       };
