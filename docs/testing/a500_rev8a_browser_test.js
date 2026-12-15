@@ -31,7 +31,8 @@ async function runBrowser(name,engine,base){
    const b=window.PCB_BOARD;
    const pad=b.pads.find(p=>p.layer==='TOP'&&p.name!=='Via'&&p.traceId!=='LINE1'&&
     document.getElementById(p.id)&&((b.traces[p.traceId]?.topCopper?.length||0)+(b.traces[p.traceId]?.bottomCopper?.length||0)>0));
-   return {id:pad?.id,name:pad?.name,traceId:pad?.traceId,selector:Array.from(document.querySelectorAll('#boardSelect option')).map(o=>({value:o.value,label:o.textContent}))};
+   const hoverPad=b.pads.find(p=>p.layer==='BOT'&&p.name!=='Via'&&p.traceId!=='LINE1'&&document.getElementById(p.id));
+   return {id:pad?.id,name:pad?.name,traceId:pad?.traceId,hoverId:hoverPad?.id,selector:Array.from(document.querySelectorAll('#boardSelect option')).map(o=>({value:o.value,label:o.textContent}))};
   });
   assert(source.id,'Could not find a selectable A500 top-side pad with source copper geometry');
   assert(source.selector.some(o=>o.value==='a500-rev8a'&&o.label==='Amiga 500 — Rev 8A'),'A500 Rev 8A selector label is incorrect');
