@@ -79,6 +79,14 @@ async function runBrowser(name,engine,base){
    return {viewBox:svg.getAttribute('viewBox'),targets:window.PCB_BOARD.qa.unmatchedSvgClickTargets.map(x=>{const e=document.getElementById(x.id),b=e.getBoundingClientRect();return {id:x.id,intersects:b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom};})};
   });
   assert(clipped.viewBox==='0 0 2350.5 1380','CD32 source frame viewBox is incorrect: '+clipped.viewBox);
+  const clipState=await page.evaluate(()=>{
+   const svg=document.getElementById('pcbSvg'),drawbox=svg.querySelector('#svg_drawbox');
+   const groups=Array.from(drawbox.children).filter(e=>e.localName==='g'&&e.id!=='pcb_board');
+   const clip=svg.querySelector('#pcb-viewport-clip-cd32-rev3');
+   return {clipPath:!!clip,shape:clip?.querySelector('path')?.getAttribute('d'),groups:groups.map(g=>({id:g.id,clip:g.getAttribute('clip-path')}))};
+  });
+  assert(clipState.clipPath&&clipState.shape?.startsWith('M50 130 H1190'),'CD32 physical-edge clip path was not installed');
+  assert(clipState.groups.length>0&&clipState.groups.every(g=>g.clip==='url(#pcb-viewport-clip-cd32-rev3)'),'CD32 artwork layers are not all clipped: '+JSON.stringify(clipState.groups));
   assert(clipped.targets.length===6&&clipped.targets.every(x=>!x.intersects),'Out-of-frame SVG click targets are not clipped by the source viewBox');
   assert(data.selector.some(x=>x.value==='cd32-rev3'&&x.label==='CD32 — Rev 3'),'CD32 Rev 3 missing from board selector');
   await page.locator('#back').click();
