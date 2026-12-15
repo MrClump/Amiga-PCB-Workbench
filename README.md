@@ -46,7 +46,8 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - [Source-data provenance](docs/provenance/SOURCE_DATA_PROVENANCE.md) — A600 Rev 2A source and electrical-data caveats.
 - [A1200 Rev 1D.1 provenance](docs/provenance/A1200_REV1D1_SOURCE.md) — pinned database archive, import details and board-specific data limitations.
 - [CD32 Rev 3 provenance](docs/provenance/cd32-rev3.md) — pinned source archive, connector mapping and source-data limitations.
-- [CD32 Rev 4.1 provenance](docs/provenance/cd32-rev4-1.md) — pinned source archive, out-of-bounds artwork audit, connector mapping and source-data limitations.\n- [A500 Rev 8A provenance](docs/provenance/A500_REV8A_SOURCE.md) — supplied source archive, SQL/SVG audit, reproducible package builder and source-data limitations.
+- [CD32 Rev 4.1 provenance](docs/provenance/cd32-rev4-1.md) — pinned source archive, out-of-bounds artwork audit, connector mapping and source-data limitations.
+- [A500 Rev 8A provenance](docs/provenance/A500_REV8A_SOURCE.md) — supplied source archive, SQL/SVG audit, reproducible package builder and source-data limitations.
 - [Storage architecture](docs/architecture/STORAGE_ARCHITECTURE.md) — persistent preferences now and the planned project / trace-verification data model.
 - [A1200 multi-board manual acceptance checklist](docs/testing/A1200_MULTIBOARD_MANUAL_ACCEPTANCE.md) — real-browser and tablet checks required before merge.
 - [Archive inventory](docs/history/ARCHIVE_INVENTORY.csv) — SHA-256 fingerprints and provenance of historical supplied archives.
@@ -69,9 +70,11 @@ The application header also provides direct links to this README, the changelog 
 - `data/a600-rev2a/` — Amiga 600 Rev 2A artwork, pad/trace/component data and board adapter.
 - `data/a1200-rev1d1/` — Amiga 1200 Rev 1D.1 artwork, pad/trace/component data and board adapter.
 - `data/cd32-rev3/` — CD32 Rev 3 artwork, pad/trace/component data and board adapter.
-- `data/cd32-rev4-1/` — CD32 Rev 4.1 artwork, pad/trace/component data and board adapter.\n- `data/a500-rev8a/` — Amiga 500 Rev 8A artwork, pad/trace/component data and board adapter.
+- `data/cd32-rev4-1/` — CD32 Rev 4.1 artwork, pad/trace/component data and board adapter.
+- `data/a500-rev8a/` — Amiga 500 Rev 8A artwork, pad/trace/component data and board adapter.
 - `data-quality.html`, `data-quality-a1200-rev1d1.html`, `data-quality-cd32-rev3.html` and `data-quality-cd32-rev4-1.html` — board-specific data-quality reports.
-- `scripts/build_a1200_rev1d1.py` — reproducible build of the pinned A1200 source archive.\n- `scripts/build_a500_rev8a.py` — reproducible build of the supplied A500 Rev 8A source archive.
+- `scripts/build_a1200_rev1d1.py` — reproducible build of the pinned A1200 source archive.
+- `scripts/build_a500_rev8a.py` — reproducible build of the supplied A500 Rev 8A source archive.
 - `docs/` — supporting project documentation and test evidence.
 
 ## Electrical data
