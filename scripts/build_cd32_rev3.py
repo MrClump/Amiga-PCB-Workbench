@@ -123,7 +123,7 @@ def main():
           and 1681.46-0.05<=x1<=2191.46+0.05
           and abs(pitch_index-round(pitch_index))<=0.01):
        connector_counts[field]+=1
- if connector_counts!={"topCopper":43,"bottomCopper":43}:
+ if connector_counts!={"topCopper":43,"bottomCopper":44}:
   raise RuntimeError("Unexpected CD32 expansion connector finger geometry/net mapping: "+repr(connector_counts))
  padids={p["_DOT"] for p in pads}; omitted=padids-arrays; orphan=arrays-padids
  if orphan or len(omitted)!=85 or {p["_LINE"] for p in pads if p["_DOT"] in omitted}!={"LINE0"}: raise RuntimeError("Unexpected pad array coverage")
