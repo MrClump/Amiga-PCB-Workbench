@@ -81,7 +81,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/a500-rev8a/
+          git add -A data/ docs/provenance/A500_REV8A_SOURCE.md
           if git diff --cached --quiet; then
             echo "Generated A500 package is already up to date."
             exit 0
