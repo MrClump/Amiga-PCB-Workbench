@@ -31,7 +31,7 @@ const ids=new Set(Array.from(board.svg.matchAll(/\\bid="([^"]+)"/g),m=>m[1]));
 assert(ids.size===70675,'Generated SVG ID count mismatch');
 for(const id of ['pcb_view','pcb_board','layer_top','layer_bot','layer_all','layer_XRT','layer_XRB','layer_CPT','layer_CPB','layer_CLT','layer_CLB'])
  assert(ids.has(id),'Missing SVG element '+id);
-for(const pad of board.pads)assert(Object.prototype.hasOwnProperty.call(board.traces,pad._LINE),'Missing trace for '+pad._DOT);
+for(const pad of board.pads)assert(Object.prototype.hasOwnProperty.call(board.traces,pad.traceId),'Missing trace for '+pad.id);
 assert(board.traceWarnings('LINE200').some(x=>x.includes('no matching SVG element')),'Missing-pad warning not surfaced');
 assert(board.traceWarnings('LINE303').some(x=>x.includes('deduplicated')),'Duplicate-geometry warning not surfaced');
 console.log(JSON.stringify({status:'PASS',board:board.manifest.id,pads:board.pads.length,components:board.components.length,lines:Object.keys(board.traces).length,qa:board.qa.counts},null,2));
