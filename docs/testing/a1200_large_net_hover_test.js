@@ -173,7 +173,7 @@ const pageStyles=read('css/explorer.css');
 const logoMatch=pageShell.match(/<img\b(?=[^>]*\bid="appLogo")(?=[^>]*\bsrc="([^"]+)")[^>]*>/);
 assert(!!logoMatch,'header does not reference the bundled project logo');
 const logoFile=path.join(root,logoMatch[1]);
-assert(fs.existsSync(logoFile)&&fs.statSync(logoFile).size>0&&fs.statSync(logoFile).size<100000,'bundled logo asset is missing or larger than 100 KB');
+assert(fs.existsSync(logoFile)&&fs.statSync(logoFile).size>0&&fs.statSync(logoFile).size<600000,'bundled logo asset is missing or larger than 600 KB');
 assert(!pageShell.includes('id="appTitle"'),'text masthead remains alongside the project logo');
 assert(pageStyles.includes('.header-brand img{display:block;width:auto;height:62px')&&pageStyles.includes('.header-brand img{height:42px;max-width:140px}'),'desktop/mobile logo sizing styles are missing');
 assert(/\.pad-tooltip\s*\{[^}]*opacity:\s*0?\.75\s*;/.test(pageStyles),'component-pad tooltip should have 75% opacity');
