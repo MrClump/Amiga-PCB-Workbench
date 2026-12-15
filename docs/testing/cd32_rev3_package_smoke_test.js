@@ -10,6 +10,8 @@ function assert(ok,message){if(!ok)throw new Error(message);}
 assert(board,'Adapter did not publish PCB_BOARD');
 assert(board.manifest.id==='cd32-rev3'&&board.manifest.name==='CD32'&&board.manifest.revision==='Rev 3','Wrong board identity');
 assert(board.manifest.viewBox.width===2350.5&&board.manifest.viewBox.height===1380,'Wrong source viewBox');
+assert(board.manifest.viewBoxRevision===2,'CD32 viewBox revision was not advanced for clipping');
+assert(board.manifest.viewportClip?.margin===10&&board.manifest.viewportClip.d==='M50 130 H1190 V248.6 H1263.6 V130 H1758.4 V210 H1773 V130 H2197.8 L2200 248.6 V1287.8 H50 Z','CD32 source-derived perimeter clip is missing');
 assert(board.manifest.hoverablePadGeometry?.orientation==='vertical','CD32 expansion connector hover geometry is missing');
 assert(board.manifest.hoverablePadGeometry.xFirst===1681.46&&board.manifest.hoverablePadGeometry.xLast===2191.46&&board.manifest.hoverablePadGeometry.y1===201.2&&board.manifest.hoverablePadGeometry.y2===131.2&&board.manifest.hoverablePadGeometry.pitch===10,'CD32 expansion connector geometry signature changed');
 assert(board.qa.expansionConnectorHoverPaths?.top===43&&board.qa.expansionConnectorHoverPaths?.bottom===44,'Unexpected CD32 expansion connector source path counts');
