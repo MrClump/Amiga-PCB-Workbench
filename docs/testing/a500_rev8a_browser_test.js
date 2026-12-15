@@ -40,8 +40,9 @@ async function runBrowser(name,engine,base){
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB net:'),null,{timeout:10000});
   await page.locator('#back').click();
   await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
-  await page.locator('#'+source.id).hover();
-  await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('pad-hover'),source.id,{timeout:5000});
+  assert(source.hoverId,'Could not find a bottom-side A500 pad target for hover-state testing');
+  await page.locator('#'+source.hoverId).hover();
+  await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('pad-hover'),source.hoverId,{timeout:5000});
   await page.locator('#search').fill('C1');
   await page.waitForFunction(()=>document.getElementById('searchResults')?.classList.contains('is-open'),null,{timeout:5000});
   await page.locator('#boardSelect').selectOption('a600-rev2a');
