@@ -30,7 +30,7 @@ jobs:
       - name: Check out integration branch
         uses: actions/checkout@v4
         with:
-          ref: feature/cd32-rev4-1-integration
+          ref: ${{ github.event.pull_request.head.sha || 'feature/cd32-rev4-1-integration' }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
