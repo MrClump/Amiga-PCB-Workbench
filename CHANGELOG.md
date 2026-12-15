@@ -1,5 +1,11 @@
 # Amiga PCB Prowler OTG — Changelog
 
+## Unreleased — CD32 Rev 3
+- Added the Amiga CD32 Rev 3 as a third supported offline board, with pinned-source reproducible package generation, board-specific provenance and data-quality reporting.
+- Added board-specific upper-right expansion-connector hover for SVG copper fingers, preserving source LINE/net mapping and keeping ordinary copper-track hover disabled.
+- Added full-width connector geometry validation and real-browser hover regression for all 80 fingers on both PCB sides. This also strengthens the reusable connector-hover approach established for A1200 P1.
+- Added CD32 perimeter clipping and board-specific browser interaction/board-switch regression coverage.
+
 ## v0.15.00 — Amiga 1200 Goodness
 
 Published 2026-12-15. This release adds the Amiga 1200 Rev 1D.1 as the second supported offline board and includes the A1200 connector-hover work described below.
