@@ -14,7 +14,7 @@ const steps = [
     extra: [
       'js/storage.js', 'js/bootstrap.js', 'js/board-loader.js', 'js/app.js',
       'docs/testing/board_loader_smoke_test.js',
-      'docs/testing/a1200_rev1d1_package_smoke_test.js', 'docs/testing/cd32_rev3_package_smoke_test.js',
+      'docs/testing/a1200_rev1d1_package_smoke_test.js', 'docs/testing/cd32_rev3_package_smoke_test.js', 'js/data-quality-cd32-rev3.js',
       'docs/testing/rendering_performance_regression_harness.js',
       'docs/testing/a1200_large_net_hover_test.js',
       'docs/testing/a1200_p1_expansion_hover_test.js',
@@ -25,7 +25,7 @@ const steps = [
   {
     label: 'Python syntax',
     command: python,
-    args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py', 'docs/testing/validate_board_packages_test.py', 'docs/testing/check_documentation_test.py']
+    args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'scripts/build_cd32_rev3.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py', 'docs/testing/validate_board_packages_test.py', 'docs/testing/check_documentation_test.py']
   },
   { label: 'Board loader', command: process.execPath, args: ['docs/testing/board_loader_smoke_test.js'] },
   { label: 'A1200 package smoke test', command: process.execPath, args: ['docs/testing/a1200_rev1d1_package_smoke_test.js', '.'] },
