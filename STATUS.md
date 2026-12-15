@@ -1,6 +1,6 @@
 # Project status — Amiga PCB Prowler OTG
 
-This file is the single project-level source of truth for the current numbered application release and the broad development baseline. Update it whenever a release is published or the supported-board/status facts change. Other handover documents should link here rather than maintain competing release/version ledgers.
+This file is the single project-level source of truth for the current numbered application release and a concise high-level development status. Update it whenever a release is published or the project-level status changes. Other handover documents should link here rather than maintain competing release/version ledgers.
 
 ## Latest numbered release
 
@@ -17,7 +17,7 @@ The release tag identifies the application source snapshot. The current `main` b
 
 - **Repository:** [MrClump/Amiga-PCB-Prowler-OTG](https://github.com/MrClump/Amiga-PCB-Prowler-OTG) (private).
 - **Development branch:** `main`.
-- **Supported boards:** Amiga 600 Rev 2A and Amiga 1200 Rev 1D.1.
+- **Supported boards (summary):** Amiga 600 Rev 2A and Amiga 1200 Rev 1D.1. See `PROJECT_CONTEXT.md` for the authoritative technical board list and constraints.
 - **Open board-addition work:** see the live [open issues](https://github.com/MrClump/Amiga-PCB-Prowler-OTG/issues).
 - **Open pull requests:** see the live [pull requests](https://github.com/MrClump/Amiga-PCB-Prowler-OTG/pulls).
 
@@ -25,7 +25,8 @@ Do not record the current `main` commit SHA in this file: changing this file cha
 
 ## Authority and update rules
 
-- This file owns the current release version, title, publication date, tag and broad supported-board baseline.
+- This file owns the current release version, title, publication date, tag and concise project-level status.
+- `PROJECT_CONTEXT.md` owns the exact supported-board list, technical handover and implementation constraints.
 - `PROJECT_CONTEXT.md` owns the technical handover and implementation constraints.
 - `WORKING_BASELINE.md` owns working-practice reminders and links back here for release facts.
 - `AI_CONTEXT.md` is the short AI entry point and must direct contributors here first.
