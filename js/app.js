@@ -258,16 +258,17 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
  const selectedPin=row?getPinParts(row.pinInfo):{number:'',function:''};
  const namedFunctions=[...new Set(visiblePads.map(p=>getPinParts(p.pinInfo).function).filter(Boolean))];
  const isGround=BOARD.isGroundLine(effectiveLine);
+ const isUnconnected=BOARD.isUnconnectedTrace?.(effectiveLine)===true;
  const displayFunction=isGround?'':(selectedPin.function|| (namedFunctions.length===1?namedFunctions[0]:''));
  const pinFunctionNote=namedFunctions.length?`Pin designations on this net: ${namedFunctions.join(', ')}`:'';
  const net=isGround?'GROUND':(row?signalName(row):signalName(pads[0]||{}));
  const qaWarnings=BOARD.traceWarnings(effectiveLine,relatedLineIds);
  const reportLink=BOARD.manifest.dataQualityPage?`<a href="${esc(BOARD.manifest.dataQualityPage)}#line-${encodeURIComponent(effectiveLine)}" target="${esc(BOARD.manifest.reportTarget||'_blank')}">View details in data quality report</a>`:'';
- const warningHtml=qaWarnings.length?`<div class="trace-qa-warning"><strong>Source-data note for this connection</strong><ul>${qaWarnings.join('')}</ul>${reportLink}</div>`:'';
+ const warningHtml=qaWarnings.length?`<div class="trace-qa-warning"><strong>Source-data note for this ${isUnconnected?'endpoint':'connection'}</strong><ul>${qaWarnings.join('')}</ul>${reportLink}</div>`:'';
  const source=row?`${row.name}${selectedPin.number?' · pin '+selectedPin.number:''}`:'Search result';
  const part=row?row.value:'';
  if(mode==='lock')$('clearTrace').disabled=false;
- $('selectedInfo').innerHTML=`<div class="hint">${displayFunction?'PIN FUNCTION / DESIGNATION':'PCB SIGNAL'}</div><div class="signal-name">${esc(displayFunction||net)}</div><div class="net-id">PCB net: <strong>${esc(net)}</strong> · ${esc(effectiveLine)}</div><p class="pin-summary">${esc(source)}${part?' · '+esc(part):''}${selectedPin.function?' · pin function: '+esc(selectedPin.function):''}</p><div>${[...new Set(visiblePads.map(p=>p.layer))].map(x=>`<span class="pill">${esc(x)}</span>`).join('')}<span class="pill">${visiblePads.length} connected component pads</span><span class="pill">${vias.length} vias</span></div>${pinFunctionNote?`<p class="hint">${esc(pinFunctionNote)}</p>`:''}${warningHtml}`;
+ $('selectedInfo').innerHTML=`<div class="hint">${isUnconnected?'SOURCE PAD LABEL · NOT A NET':displayFunction?'PIN FUNCTION / DESIGNATION':'PCB SIGNAL'}</div><div class="signal-name">${esc(displayFunction||net)}</div><div class="net-id">${isUnconnected?'Source label (not a PCB net)':'PCB net'}: <strong>${esc(net)}</strong> · ${esc(isUnconnected?'LINE0 · isolated endpoint':effectiveLine)}</div><p class="pin-summary">${esc(source)}${part?' · '+esc(part):''}${selectedPin.function?' · pin function: '+esc(selectedPin.function):''}</p><div>${[...new Set(visiblePads.map(p=>p.layer))].map(x=>`<span class="pill">${esc(x)}</span>`).join('')}<span class="pill">${visiblePads.length} ${isUnconnected?'source endpoint record(s)':'connected component pads'}</span><span class="pill">${vias.length} vias</span></div>${pinFunctionNote?`<p class="hint">${esc(pinFunctionNote)}</p>`:''}${warningHtml}`;
  if(visiblePads.length){
   const sorted=[...visiblePads].sort((a,b)=>a.layer.localeCompare(b.layer)||a.name.localeCompare(b.name)||String(a.pinInfo||'').localeCompare(String(b.pinInfo||''),undefined,{numeric:true,sensitivity:'base'}));
   $('connectedPads').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Layer</th><th>Location</th><th>Part / Value</th><th>Pin</th></tr></thead><tbody>${sorted.map(p=>`<tr data-dot="${esc(p.id)}"><td>${esc(p.layer)}</td><td><strong>${esc(p.name)}</strong></td><td>${esc(p.value)}</td><td>${esc(p.pinInfo)}</td></tr>`).join('')}</tbody></table></div>`;
