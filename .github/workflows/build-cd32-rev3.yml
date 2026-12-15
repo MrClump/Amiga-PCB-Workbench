@@ -56,7 +56,10 @@ jobs:
 
       - name: Run CD32 package smoke test
         run: node docs/testing/cd32_rev3_package_smoke_test.js .
-\n      - name: Run shared core regression suite\n        run: npm test -- --core-only\n
+
+      - name: Run shared core regression suite
+        run: npm test -- --core-only
+
       - name: Upload generated package for the publisher job
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/add-cd32-rev3'
         uses: actions/upload-artifact@v4
