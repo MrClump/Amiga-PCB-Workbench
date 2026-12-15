@@ -2,12 +2,10 @@
 
 - Canonical remote repository: `https://github.com/MrClump/Amiga-PCB-Prowler-OTG` (private).
 - Stable branch: `main`.
-- Latest numbered application release: **v0.15.00**, published 2026-12-15 as **Amiga 1200 Goodness**.
-- Release tag `v0.15.00` points to application source commit `e02ab55cabdaf97e4fab923b7df81d231ffbabbd`. The current `main` head is `bbb534e11fc1185277bec3a8c20c6367d0bea49f`, which includes the subsequent documentation-only PR #36; do not treat that later documentation merge as part of the released application ZIP.
-- Previous stable release / pre-rendering baseline: **v0.14.12**, tagged `v0.14.12`.
+- Current release and development status: see [`STATUS.md`](STATUS.md). Do not copy release numbers or commit SHAs into this baseline; inspect the live repository when a task requires exact Git state.
 - Current supported board packages on `main`: Amiga 600 Rev 2A and Amiga 1200 Rev 1D.1.
 
-Use the GitHub repository as the shared source of truth. Start each task by checking the branch and working-tree state, then create a dedicated branch from the current `main`. Do not commit experimental or unreviewed work directly to `main`.
+Use the GitHub repository as the shared source of truth. `STATUS.md` is the single project-level record of the current release and development status; this file describes working practices, not a second version ledger. Start each task by checking the branch and working-tree state, then create a dedicated branch from the current `main`. Do not commit experimental or unreviewed work directly to `main`.
 
 The multi-board integration is already merged into `main`. It provides board selection, per-board viewport persistence, shared interface preferences and a versioned browser storage service. The storage schema establishes the boundary for future saved diagnostic projects, append-only project activity and verified-trace records; those future project features are not yet implemented.
 
