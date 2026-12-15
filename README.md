@@ -48,7 +48,6 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - [Storage architecture](docs/architecture/STORAGE_ARCHITECTURE.md) — persistent preferences now and the planned project / trace-verification data model.
 - [A1200 multi-board manual acceptance checklist](docs/testing/A1200_MULTIBOARD_MANUAL_ACCEPTANCE.md) — real-browser and tablet checks required before merge.
 - [Archive inventory](docs/history/ARCHIVE_INVENTORY.csv) — SHA-256 fingerprints and provenance of historical supplied archives.
-- [Staged board sources](temporary-board-sources/README.md) — inventory and handling rules for candidate board source archives.
 
 - [Changelog](CHANGELOG.md) — consolidated release history.
 - [Testing and regression evidence](docs/testing/) — retained reports from previous releases and the v0.14.13 rendering test.
