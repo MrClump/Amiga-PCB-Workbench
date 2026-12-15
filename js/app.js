@@ -1,4 +1,4 @@
-// Generic Amiga PCB Prowler OTG engine. Board-specific conventions belong in the selected board adapter.
+// Generic Amiga PCB Workbench engine. Board-specific conventions belong in the selected board adapter.
 const APP_SETTINGS=window.PCB_APP_SETTINGS||{};
 const APP_PREFERENCES=APP_SETTINGS.preferences||{};
 const BOARD=window.PCB_BOARD;

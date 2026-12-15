@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Prowler keeps the bundled motherboard datasets separate from user-owned working data. Selecting a different board must not mix connection identities, project records or verification history.
+Workbench keeps the bundled motherboard datasets separate from user-owned working data. Selecting a different board must not mix connection identities, project records or verification history.
 
 The application currently persists interface state. The storage service is deliberately designed to support the later project and trace-verification features without scattering browser-storage calls through the PCB renderer.
 
 ## Storage backend
 
-IndexedDB is the primary backend. The database is named `amiga-pcb-prowler`, and schema changes are versioned through the IndexedDB database version.
+IndexedDB is the primary backend. The database retains the legacy name `amiga-pcb-prowler` and the fallback key prefix `amiga-pcb-prowler:v1:` for compatibility with existing browser data; these internal identifiers are not application branding and must not be renamed without a migration. Schema changes are versioned through the IndexedDB database version.
 
 The initial object stores are:
 

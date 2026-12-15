@@ -18,7 +18,7 @@ The import uses the upstream SQL database, not the separate Gerber / .lay6 archi
 
 ## Board-specific convention
 
-The upstream ReadMe.txt states that LINE1 always corresponds to GROUNDs, including all ground, video, audio and generic ground points. Prowler therefore normalises LINE1 to GROUND even though many per-pad SIGNAL labels say VIDEO.
+The upstream ReadMe.txt states that LINE1 always corresponds to GROUNDs, including all ground, video, audio and generic ground points. Workbench therefore normalises LINE1 to GROUND even though many per-pad SIGNAL labels say VIDEO.
 
 The generated QA report records missing line rows, missing SVG click targets, incomplete pad arrays, component-index gaps and source nets without copper strokes. It does not fabricate trace geometry or component fingerprints.
 

@@ -16,12 +16,12 @@
 
 The uploaded archive was verified against the upstream Git object using the Git blob SHA-1 algorithm; it is byte-for-byte identical to the pinned repository file. The archive contains one SQL dump with COMPONENT, DATA_SVG, FULL_SET and LINE tables. SVG artwork is embedded in DATA_SVG. The source omits the final root SVG closing tag; the builder appends only that closing tag after validating the remainder as XML.
 
-The upstream repository README identifies this as CD32 Rev 4.1 and cautions that the supplied data is not intended for PCB recreation and may contain errors. Prowler therefore presents it as an inspection dataset, not as manufacturing data or authoritative evidence of physical continuity.
+The upstream repository README identifies this as CD32 Rev 4.1 and cautions that the supplied data is not intended for PCB recreation and may contain errors. Workbench therefore presents it as an inspection dataset, not as manufacturing data or authoritative evidence of physical continuity.
 
 ## Dataset counts
 
 - Source component index: 633
-- Prowler component index: 639 (six entries supplemented from consistent FULL_SET records)
+- Workbench component index: 639 (six entries supplemented from consistent FULL_SET records)
 - FULL_SET pad/via records: 5,913 (3,418 TOP; 2,495 BOT)
 - Via records: 3,206
 - Source LINE records: 739 (LINE0–LINE738, contiguous)

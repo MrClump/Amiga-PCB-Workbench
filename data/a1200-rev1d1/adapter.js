@@ -2,8 +2,8 @@
 (function(){
  const manifest={
   id:'a1200-rev1d1',name:'Amiga 1200',revision:'Rev 1D.1',
-  title:'Amiga PCB Prowler OTG — Amiga 1200 Rev 1D.1',
-  headerTitle:'Amiga PCB Prowler OTG',headerSubtitle:'',
+  title:'Amiga PCB Workbench — Amiga 1200 Rev 1D.1',
+  headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 1200 Rev 1D.1 PCB',versionLabel:'A1200 REV 1D.1',
   // Mask artwork to the PCB perimeter with a 50-unit allowance around the edge.
   viewBox:{x:0,y:58.8,width:3153.4,height:1540},viewBoxRevision:4,viewportClip:{d:'M50 108.8 H3103 V904.4 H2550 V697.2 H1984 V769 H2054 V1531.4 H1984 V1548.8 H50 Z',margin:50},defaultSide:'TOP',defaultTheme:'green',

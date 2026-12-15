@@ -1,4 +1,4 @@
-# Amiga PCB Prowler OTG — Release procedure
+# Amiga PCB Workbench — Release procedure
 
 This is the agreed release procedure. The **application ZIP** is a separately built deliverable, not GitHub's automatically generated `Source code (zip)` archive.
 
@@ -45,7 +45,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 2. Start from a clean checkout or source snapshot of that commit. Do not build from a PR branch ZIP, stale local copy or previous release archive.
 3. Apply the agreed package-contents policy. Exclude temporary source archives for boards not included in the released application.
 4. Preserve the application directory structure so `index.html` is at the package root.
-5. Name the archive using the established convention: `Amiga_PCB_Prowler_OTG_vX.Y.Z.zip`.
+5. Name the archive using the established convention: `Amiga_PCB_Workbench_vX.Y.Z.zip`.
 6. Do not substitute GitHub's automatically generated source archive for the application ZIP.
 
 **Owner:** Assistant.
@@ -74,7 +74,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 2. Create the GitHub Release from that tag.
 3. **Use GitHub's “Generate release notes” feature. This is the standard release-notes method for this project.** It automatically cross-links merged pull requests and associated issues, preserving traceability of the work included in the release.
 4. Do not replace the generated notes with a manually compiled change list by default. Review the generated notes for obvious omissions or incorrect entries; if they are materially wrong, investigate the PR/issue metadata or ask the user before making a manual correction.
-5. Attach the separately built `Amiga_PCB_Prowler_OTG_vX.Y.Z.zip` application archive as a release asset.
+5. Attach the separately built `Amiga_PCB_Workbench_vX.Y.Z.zip` application archive as a release asset.
 6. Publish only after the user has explicitly approved publication.
 7. If connected GitHub permissions do not allow tag/release creation or binary upload, provide the user with the exact tag target, verified ZIP and required GitHub steps. Do not claim those actions have been completed.
 

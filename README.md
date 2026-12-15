@@ -1,10 +1,10 @@
-# Amiga PCB Prowler OTG
+# Amiga PCB Workbench
 
 > **AI disclosure:** The application and project documentation are 100% AI-generated. The PCB source data is the exception and is attributed to the original repositories below.
 >
 > **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 and CD32 Rev 3 / Rev 4.1 source databases)
 
-> **Current release:** [v0.15.00 — Amiga 1200 Goodness](https://github.com/MrClump/Amiga-PCB-Prowler-OTG/releases/tag/v0.15.00), published 2026-12-15. See [project status](STATUS.md) for the authoritative release and development baseline.
+> **Current release:** [v0.15.00 — Amiga 1200 Goodness](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.15.00), published 2026-12-15. See [project status](STATUS.md) for the authoritative release and development baseline.
 
 An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current main branch contains four bundled boards: **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **CD32 Rev 3** and **CD32 Rev 4.1**. The toolbar allows switching between them.
 
@@ -76,7 +76,7 @@ The application header also provides direct links to this README, the changelog 
 
 ## Electrical data
 
-The displayed connectivity is derived from the bundled board dataset. Visual highlighting follows those net records; it does not independently prove the physical correctness of every board connection. Each board has its own data-quality report. For the A1200 Rev 1D.1, the source defines LINE1 as the shared GROUND connection even though many per-pad signal labels say VIDEO. For CD32 Rev 4.1, LINE0 is the null-copper sentinel and LINE1 has no pad records or geometry; Prowler isolates each LINE0 endpoint and does not infer a ground net from the README convention. Missing source trace rows and copper strokes are reported as data limitations, not automatically treated as physical open circuits.
+The displayed connectivity is derived from the bundled board dataset. Visual highlighting follows those net records; it does not independently prove the physical correctness of every board connection. Each board has its own data-quality report. For the A1200 Rev 1D.1, the source defines LINE1 as the shared GROUND connection even though many per-pad signal labels say VIDEO. For CD32 Rev 4.1, LINE0 is the null-copper sentinel and LINE1 has no pad records or geometry; Workbench isolates each LINE0 endpoint and does not infer a ground net from the README convention. Missing source trace rows and copper strokes are reported as data limitations, not automatically treated as physical open circuits.
 
 ## Re-running the rendering regression harness
 

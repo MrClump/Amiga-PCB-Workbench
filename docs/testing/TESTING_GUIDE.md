@@ -1,4 +1,4 @@
-# Testing guide — Amiga PCB Prowler OTG
+# Testing guide — Amiga PCB Workbench
 
 This guide describes the automated test suite and the checks that still require a real browser or manual acceptance. Run commands from the repository root.
 

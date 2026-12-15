@@ -1,4 +1,10 @@
-# Amiga PCB Prowler OTG — Changelog
+# Amiga PCB Workbench — Changelog
+
+## Unreleased — Amiga PCB Workbench rebrand
+- Renamed the application from Amiga PCB Prowler OTG to Amiga PCB Workbench.
+- Replaced the previous logo assets with the supplied Amiga PCB Workbench pixel-art SVG banner.
+- Updated current documentation, project metadata and repository links to the Workbench name.
+- Preserved historical release records and the existing browser-storage database/key names for compatibility with saved preferences and board views.
 
 ## Unreleased — CD32 Rev 3
 - Added the Amiga CD32 Rev 3 as a third supported offline board, with pinned-source reproducible package generation, board-specific provenance and data-quality reporting.

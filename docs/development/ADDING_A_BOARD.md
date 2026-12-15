@@ -1,6 +1,6 @@
 # Adding a board
 
-This guide describes the implementation workflow for adding one exact Amiga PCB model and revision to Prowler. The linked GitHub board issue is the work tracker: its checklist, manual acceptance table and completion criteria define what must be completed and where evidence is recorded. This guide explains how to carry out that work.
+This guide describes the implementation workflow for adding one exact Amiga PCB model and revision to Amiga PCB Workbench. The linked GitHub board issue is the work tracker: its checklist, manual acceptance table and completion criteria define what must be completed and where evidence is recorded. This guide explains how to carry out that work.
 
 Do not treat this guide as permission to infer missing source data. Preserve provenance, report uncertainty and keep board-specific source conventions out of the shared viewer.
 
