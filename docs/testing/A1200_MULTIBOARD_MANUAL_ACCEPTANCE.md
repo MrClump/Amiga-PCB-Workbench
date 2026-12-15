@@ -4,7 +4,7 @@ Run these checks from the feature branch after opening `index.html` locally in a
 
 ## 1. Fresh start and board selection
 
-- With no existing Prowler browser storage, open the app. It should start on **Amiga 600 — Rev 2A**.
+- With no existing Workbench browser storage, open the app. It should start on **Amiga 600 — Rev 2A**.
 - Confirm the Board selector is immediately before Search and contains exactly the two currently supported boards.
 - Select **Amiga 1200 — Rev 1D.1**. The page should reload and show the A1200 board/version pill.
 - Select the A600 again. It should reload and show the A600 artwork and label.
