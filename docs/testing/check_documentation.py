@@ -39,6 +39,8 @@ def check_links(root: Path) -> list[str]:
     pattern = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
     for markdown in markdown_files(root):
         source = markdown.read_text(encoding="utf-8")
+        source = re.sub(r"(?ms)^\x60{3}.*?^\x60{3}[ \t]*$", "", source)
+        source = re.sub(r"\x60[^\x60]*\x60", "", source)
         for raw in pattern.findall(source):
             target = raw.strip().split()[0].strip("<>")
             parsed = urlsplit(target)
