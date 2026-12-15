@@ -58,6 +58,9 @@ async function indexedDbChecks(browser, url, storagePath) {
       assert(schemas.preferences.keyPath === 'key', 'preferences keyPath is incorrect');
       assert(schemas.boardViews.keyPath === 'boardId', 'boardViews keyPath is incorrect');
       assert(schemas.projects.keyPath === 'id', 'projects keyPath is incorrect');
+      assert(schemas.projectEvents.keyPath === 'id', 'projectEvents keyPath is incorrect');
+      assert(schemas.verifiedTraces.keyPath === 'id', 'verifiedTraces keyPath is incorrect');
+      assert(schemas.attachments.keyPath === 'id', 'attachments keyPath is incorrect');
       assert(['boardId', 'updatedAt'].every(name => schemas.projects.indexes.includes(name)), 'projects indexes are incomplete');
       assert(['projectId', 'boardId', 'createdAt'].every(name => schemas.projectEvents.indexes.includes(name)), 'projectEvents indexes are incomplete');
       assert(['projectId', 'boardId', 'traceId'].every(name => schemas.verifiedTraces.indexes.includes(name)), 'verifiedTraces indexes are incomplete');
@@ -71,7 +74,12 @@ async function indexedDbChecks(browser, url, storagePath) {
       assert((await window.PCBStorage.getAll('boardViews')).length === 1, 'Board view listing failed');
 
       await window.PCBStorage.put('projects', { id: 'project-1', boardId: 'a600-rev2a', updatedAt: '2026-12-15T00:00:00.000Z' });
+      assert((await window.PCBStorage.get('projects', 'project-1')).schemaVersion === 1, 'Project record read/write failed');
       assert((await window.PCBStorage.getByIndex('projects', 'boardId', 'a600-rev2a')).length === 1, 'Indexed project lookup failed');
+      await window.PCBStorage.put('verifiedTraces', { id: 'verified-1', projectId: 'project-1', boardId: 'a600-rev2a', traceId: 'LINE1' });
+      assert((await window.PCBStorage.getByIndex('verifiedTraces', 'traceId', 'LINE1')).length === 1, 'Verified-trace index lookup failed');
+      await window.PCBStorage.put('attachments', { id: 'attachment-1', projectId: 'project-1', createdAt: '2026-12-15T00:00:00.000Z' });
+      assert((await window.PCBStorage.getAll('attachments')).length === 1, 'Attachment record read/write failed');
       await window.PCBStorage.add('projectEvents', { id: 'event-1', projectId: 'project-1', boardId: 'a600-rev2a', createdAt: '2026-12-15T00:00:00.000Z' });
       let duplicateRejected = false;
       try {
