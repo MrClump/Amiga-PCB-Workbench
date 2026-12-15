@@ -35,7 +35,7 @@
       };
       document.body.appendChild(script);
     } catch(error) {
-      console.error('Prowler startup failed:', error);
+      console.error('Workbench startup failed:', error);
       if(status) status.textContent = 'Unable to initialise local application storage: ' + error.message;
     }
   }
