@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use this issue to track one exact board revision from source verification through package implementation and acceptance. Follow the [Adding a board guide](../../blob/main/docs/development/ADDING_A_BOARD.md). Do not infer missing source geometry or connectivity.
+        Use this issue to track one exact board revision from source verification through package implementation and acceptance. Follow the [Adding a board guide](https://github.com/MrClump/Amiga-PCB-Prowler-OTG/blob/main/docs/development/ADDING_A_BOARD.md). Do not infer missing source geometry or connectivity.
   - type: input
     id: model
     attributes:
