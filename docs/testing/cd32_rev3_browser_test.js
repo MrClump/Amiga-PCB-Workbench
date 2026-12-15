@@ -18,6 +18,40 @@ async function waitBoard(page,id){
  await page.waitForSelector('#pcbSvg',{timeout:30000});
  await page.waitForFunction(()=>document.getElementById('status')?.textContent.includes('components'),null,{timeout:30000});
 }
+async function testExpansionConnectorHover(page,side,field){
+ await page.locator(side==='TOP'?'#front':'#back').click();
+ const target=await page.evaluate(field=>{
+  const b=window.PCB_BOARD,g=b.manifest.hoverablePadGeometry;
+  for(const [net,row] of Object.entries(b.traces)){
+   for(const id of row[field]||[]){
+    const el=document.getElementById(id);
+    if(!el||el.tagName.toLowerCase()!=='path')continue;
+    const values=(el.getAttribute('d')||'').match(/[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g);
+    if(!values||values.length!==4)continue;
+    const [x1,y1,x2,y2]=values.map(Number),pitchIndex=(x1-g.xFirst)/g.pitch,t=g.tolerance;
+    if(Math.abs(x1-x2)<=t&&Math.abs(y1-g.y1)<=t&&Math.abs(y2-g.y2)<=t&&
+       x1>=g.xFirst-t&&x1<=g.xLast+t&&Math.abs(pitchIndex-Math.round(pitchIndex))<=0.01)
+      return {id,net};
+   }
+  }
+  return null;
+ },field);
+ assert(target,'No '+side+' expansion connector finger path matched the declared geometry');
+ const point=await page.locator('[id="'+target.id+'"]').evaluate(el=>{
+  const p=el.getPointAtLength(el.getTotalLength()/2),m=el.getScreenCTM(),screen=p.matrixTransform(m);
+  const hit=document.elementFromPoint(screen.x,screen.y);
+  return {x:screen.x,y:screen.y,hit:hit?{id:hit.id,tag:hit.tagName}:null};
+ });
+ assert(point.hit?.id===target.id,side+' expansion connector finger is obscured at its hit point: '+JSON.stringify(point));
+ await page.mouse.move(point.x,point.y);
+ await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('net-hover'),target.id,{timeout:5000})
+  .catch(()=>{throw new Error(side+' expansion connector hover did not trigger for '+target.id+' ('+target.net+')');});
+ const highlighted=await page.locator('[id="'+target.id+'"]').evaluate(el=>el.classList.contains('net-hover'));
+ assert(highlighted,side+' expansion connector finger did not receive net hover');
+ await page.mouse.move(5,5);
+ await page.waitForFunction(id=>!document.getElementById(id)?.classList.contains('net-hover'),target.id,{timeout:5000});
+ return {side,pathId:target.id,net:target.net,cleared:true};
+}
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
  try{
@@ -38,6 +72,8 @@ async function runBrowser(name,engine,base){
   });
   assert(data.normal&&data.other,'Could not find representative bottom-side connected pads');
   assert(data.nullPads.length===2,'Could not find two bottom-side LINE0 endpoint records');
+  const connectorTop=await testExpansionConnectorHover(page,'TOP','topCopper');
+  const connectorBottom=await testExpansionConnectorHover(page,'BOT','bottomCopper');
   const clipped=await page.evaluate(()=>{
    const svg=document.getElementById('pcbSvg'),r=svg.getBoundingClientRect();
    return {viewBox:svg.getAttribute('viewBox'),targets:window.PCB_BOARD.qa.unmatchedSvgClickTargets.map(x=>{const e=document.getElementById(x.id),b=e.getBoundingClientRect();return {id:x.id,intersects:b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom};})};
@@ -91,7 +127,7 @@ async function runBrowser(name,engine,base){
   assert(restored.search===''&&restored.hoverCount===0,'Transient state was restored across board switch');
   assert(errors.length===0,name+' browser page errors: '+errors.join('; '));
   await context.close();
-  return {browser:name,status:'PASS',normalPad:data.normal.id,nullEndpoints:data.nullPads.map(p=>p.id),restoredBoardSide:'BOT',selectionRestored:true,transientStateCleared:true};
+  return {browser:name,status:'PASS',normalPad:data.normal.id,nullEndpoints:data.nullPads.map(p=>p.id),expansionConnector:{top:connectorTop,bottom:connectorBottom},restoredBoardSide:'BOT',selectionRestored:true,transientStateCleared:true};
  }finally{await browser.close();}
 }
 (async()=>{
