@@ -2,11 +2,11 @@
 
 > **AI disclosure:** The application and project documentation are 100% AI-generated. The PCB source data is the exception and is attributed to the original repositories below.
 >
-> **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 source database)
+> **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 and CD32 Rev 3 / Rev 4.1 source databases)
 
 > **Current release:** [v0.15.00 — Amiga 1200 Goodness](https://github.com/MrClump/Amiga-PCB-Prowler-OTG/releases/tag/v0.15.00), published 2026-12-15. See [project status](STATUS.md) for the authoritative release and development baseline.
 
-An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current main branch contains two bundled boards: **Amiga 600 Rev 2A** and **Amiga 1200 Rev 1D.1**. The toolbar allows switching between them.
+An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current main branch contains four bundled boards: **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **CD32 Rev 3** and **CD32 Rev 4.1**. The toolbar allows switching between them.
 
 ## Run
 
@@ -30,7 +30,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - Zoom and pan using toolbar controls, mouse/wheel or touch gestures.
 - Rendering optimisation: wheel zoom, drag-pan and pinch updates are coalesced to one SVG viewBox write per animation frame. During viewport movement, glow filters and the origin pulse are temporarily suppressed; the normal appearance returns after 140 ms idle.
 - Open the active board's data-quality report from the application header.
-- Choose between Amiga 600 Rev 2A and Amiga 1200 Rev 1D.1 in the toolbar.
+- Choose between Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1 in the toolbar.
 - The application remembers the last-used board. Each board retains its own zoom, position and selected side; PCB colour, opposite-side visibility and panel layout are shared.
 - Changing boards reloads the application and clears temporary selections, highlights and search state.
 - Use the versioned browser storage service for preferences and board views. Its IndexedDB schema reserves separate stores for future projects, activity logs, verified traces and attachments.
@@ -45,6 +45,8 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - [History reconstruction notes](docs/history/RECONSTRUCTION_NOTES.md) — import method, archive counts and limitations.
 - [Source-data provenance](docs/provenance/SOURCE_DATA_PROVENANCE.md) — A600 Rev 2A source and electrical-data caveats.
 - [A1200 Rev 1D.1 provenance](docs/provenance/A1200_REV1D1_SOURCE.md) — pinned database archive, import details and board-specific data limitations.
+- [CD32 Rev 3 provenance](docs/provenance/cd32-rev3.md) — pinned source archive, connector mapping and source-data limitations.
+- [CD32 Rev 4.1 provenance](docs/provenance/cd32-rev4-1.md) — pinned source archive, out-of-bounds artwork audit, connector mapping and source-data limitations.
 - [Storage architecture](docs/architecture/STORAGE_ARCHITECTURE.md) — persistent preferences now and the planned project / trace-verification data model.
 - [A1200 multi-board manual acceptance checklist](docs/testing/A1200_MULTIBOARD_MANUAL_ACCEPTANCE.md) — real-browser and tablet checks required before merge.
 - [Archive inventory](docs/history/ARCHIVE_INVENTORY.csv) — SHA-256 fingerprints and provenance of historical supplied archives.
@@ -66,13 +68,15 @@ The application header also provides direct links to this README, the changelog 
 - `js/` — board registry, startup bootstrap, storage service, generic explorer engine and offline board-package loader.
 - `data/a600-rev2a/` — Amiga 600 Rev 2A artwork, pad/trace/component data and board adapter.
 - `data/a1200-rev1d1/` — Amiga 1200 Rev 1D.1 artwork, pad/trace/component data and board adapter.
-- `data-quality.html` and `data-quality-a1200-rev1d1.html` — board-specific data-quality reports.
+- `data/cd32-rev3/` — CD32 Rev 3 artwork, pad/trace/component data and board adapter.
+- `data/cd32-rev4-1/` — CD32 Rev 4.1 artwork, pad/trace/component data and board adapter.
+- `data-quality.html`, `data-quality-a1200-rev1d1.html`, `data-quality-cd32-rev3.html` and `data-quality-cd32-rev4-1.html` — board-specific data-quality reports.
 - `scripts/build_a1200_rev1d1.py` — reproducible build of the pinned A1200 source archive.
 - `docs/` — supporting project documentation and test evidence.
 
 ## Electrical data
 
-The displayed connectivity is derived from the bundled board dataset. Visual highlighting follows those net records; it does not independently prove the physical correctness of every board connection. Each board has its own data-quality report. For the A1200 Rev 1D.1, the source defines LINE1 as the shared GROUND connection even though many per-pad signal labels say VIDEO. Missing source trace rows and copper strokes are reported as data limitations, not automatically treated as physical open circuits.
+The displayed connectivity is derived from the bundled board dataset. Visual highlighting follows those net records; it does not independently prove the physical correctness of every board connection. Each board has its own data-quality report. For the A1200 Rev 1D.1, the source defines LINE1 as the shared GROUND connection even though many per-pad signal labels say VIDEO. For CD32 Rev 4.1, LINE0 is the null-copper sentinel and LINE1 has no pad records or geometry; Prowler isolates each LINE0 endpoint and does not infer a ground net from the README convention. Missing source trace rows and copper strokes are reported as data limitations, not automatically treated as physical open circuits.
 
 ## Re-running the rendering regression harness
 

@@ -3,6 +3,7 @@
   window.PCB_BOARD_REGISTRY = Object.freeze([
     { id: 'a600-rev2a', label: 'Amiga 600 — Rev 2A' },
     { id: 'a1200-rev1d1', label: 'Amiga 1200 — Rev 1D.1' },
-    { id: 'cd32-rev3', label: 'CD32 — Rev 3' }
+    { id: 'cd32-rev3', label: 'CD32 — Rev 3' },
+    { id: 'cd32-rev4-1', label: 'CD32 — Rev 4.1' }
   ]);
 })();
