@@ -44,7 +44,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: generated-a500-rev8a-package
-          path: data/a500-rev8a/
+          path: |
+            data/a500-rev8a/**
+            docs/provenance/A500_REV8A_SOURCE.md
           if-no-files-found: error
 
       - name: Install Playwright
