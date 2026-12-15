@@ -5,7 +5,7 @@
 - GitHub repository: `MrClump/Amiga-PCB-Prowler-OTG`.
 - `main` is the adopted development line.
 - Use GitHub branches and pull requests for all changes; do not assume a local-only repository or an unconfigured remote.
-- The last numbered application release documented by the project is `v0.14.15`. Main can contain unreleased changes beyond that tag.
+- Latest numbered application release: `v0.15.00` (published 2026-12-15). Main can contain unreleased changes beyond that tag.
 
 ## Working rules
 
@@ -49,3 +49,4 @@ Review the diff and PR checks before merging. A ZIP download of a PR branch is a
 - Do not move or delete tags.
 - For rollback, create a new branch from the desired tag and submit a reviewed PR; do not reset or force-push `main`.
 - Create a new numbered release only when the user explicitly accepts the release and its scope.
+- Follow [the release procedure](RELEASE_PROCESS.md). Use GitHub's **Generate release notes** feature by default; its PR and issue cross-links are the project's standard release-note format.
