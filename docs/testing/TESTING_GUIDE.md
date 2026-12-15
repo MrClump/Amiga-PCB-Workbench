@@ -50,7 +50,9 @@ The full suite returns a non-zero exit code on the first failed check. Successfu
 | A1200 large-net hover | CN15/large-net hover regression | Simulated DOM |
 | A1200 P1 geometry | Source geometry and contact mapping | Static data test |
 | Registered-board SVG/data validation | Every registered board's package, SVG XML, duplicate IDs, pad references, trace geometry references, outline and side-group IDs | Python/XML |
+| Board validator self-tests | Valid package acceptance, duplicate SVG ID detection, missing geometry rejection and QA-backed exceptions | Python unit tests |
 | Documentation consistency | Local Markdown links, required docs, registered package files and testing-guide commands | Static documentation check |
+| Documentation checker self-tests | Detection of broken local links, missing package files and missing testing-guide command targets | Python unit tests |
 | Storage regression | IndexedDB schema/indexes, preferences, per-board views, indexed operations and reduced-storage fallbacks | Real Chromium and Firefox |
 | P1 hover regression | Real hover behaviour on both PCB sides | Real Chromium and Firefox |
 
