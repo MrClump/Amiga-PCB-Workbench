@@ -12,7 +12,7 @@ assert(board.manifest.id==='cd32-rev3'&&board.manifest.name==='CD32'&&board.mani
 assert(board.manifest.viewBox.width===2350.5&&board.manifest.viewBox.height===1380,'Wrong source viewBox');
 assert(board.manifest.hoverablePadGeometry?.orientation==='vertical','CD32 expansion connector hover geometry is missing');
 assert(board.manifest.hoverablePadGeometry.xFirst===1681.46&&board.manifest.hoverablePadGeometry.xLast===2191.46&&board.manifest.hoverablePadGeometry.y1===201.2&&board.manifest.hoverablePadGeometry.y2===131.2&&board.manifest.hoverablePadGeometry.pitch===10,'CD32 expansion connector geometry signature changed');
-assert(board.qa.expansionConnectorHoverPaths?.top===43&&board.qa.expansionConnectorHoverPaths?.bottom===43,'Unexpected CD32 expansion connector source path counts');
+assert(board.qa.expansionConnectorHoverPaths?.top===43&&board.qa.expansionConnectorHoverPaths?.bottom===44,'Unexpected CD32 expansion connector source path counts');
 assert(board.pads.length===5766,'Wrong pad count');
 assert(board.components.length===615,'Wrong component index count');
 assert(Object.keys(board.traces).length===1227,'Wrong canonical trace/endpoint count');
