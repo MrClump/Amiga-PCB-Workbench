@@ -28,6 +28,7 @@ The SQL dump's SVG markup omits the final root `</svg>` close. The builder appen
 ## Source audit findings
 
 - All 5,766 pad IDs exist in the SVG. No duplicate pad IDs or SVG IDs were found.
+- The SVG contains 5,772 `pads_click` circles. Six have no corresponding `FULL_SET` record; all six have coordinates outside the source viewBox (`x=-50` or `x=3369.64`, and/or `y=1730`). The app's `0,0` to `2350.5,1380` viewBox crops them. They are retained in the source SVG and are not fabricated into pad records.
 - All copper, flash, solder-mask and overlay geometry references in `LINE` resolve to SVG IDs. No duplicate geometry references within a line field or geometry IDs shared between different lines were found.
 - 85 `FULL_SET` pad IDs are absent from `PAD_TOP`/`PAD_BOT` arrays. All 85 are assigned to `LINE0`; no orphan pad-array IDs were found. The pad records remain available in the endpoint index.
 - The source `COMPONENT` index omits four references: C854, C864, MT2 and MT3. All four are supplemented from consistent `FULL_SET` records. C854/C864 have source fingerprints that resolve to SVG artwork. MT2/MT3 are mounting-hole records with no fingerprint, so no component geometry is invented.
