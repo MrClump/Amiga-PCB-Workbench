@@ -18,6 +18,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 - Run and record release checks, verify the extracted package and calculate its SHA-256 checksum.
 - Prepare the release asset and verify the published GitHub Release where permissions allow.
 - Do not write custom release notes by default; use GitHub's automatically generated release notes.
+- **At every release, refresh and verify `AI_CONTEXT.md`, `PROJECT_CONTEXT.md` and `WORKING_BASELINE.md` against the newly published release and current `main`.** Treat this as a required release close-out task, not an optional documentation tidy-up.
 
 ## Release sequence
 
@@ -59,13 +60,14 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 
 **Owner:** Assistant; user may independently test the delivered ZIP.
 
-### 5. Prepare version documentation
+### 5. Prepare version and handover documentation
 1. Update `CHANGELOG.md` with the changes included in the release.
-2. Update release/version references in `README.md`, `AI_CONTEXT.md`, `PROJECT_CONTEXT.md`, `WORKING_BASELINE.md` and version-history documentation as appropriate.
-3. Record the source commit SHA, application ZIP filename, SHA-256, package size/file count and test results.
-4. Do not mark a release as published in project documentation until the GitHub Release exists and its asset is verified.
+2. Update release/version references in `README.md` and version-history documentation as appropriate.
+3. **Refresh all three handover documents on every release:** `AI_CONTEXT.md`, `PROJECT_CONTEXT.md` and `WORKING_BASELINE.md`. Verify the latest numbered release and publication date, release tag/source commit, current `main` head and any difference between the released application snapshot and later unreleased changes. Recheck supported boards, implemented behaviour, architecture, test commands and relevant constraints against the actual repository; do not merely change the version string.
+4. Record the source commit SHA, application ZIP filename, SHA-256, package size/file count and test results in the appropriate release records.
+5. Do not mark a release as published in project documentation until the GitHub Release exists and its asset is verified.
 
-**Owner:** Assistant prepares documentation; user confirms the release scope.
+**Owner:** Assistant prepares and checks documentation; user confirms the release scope.
 
 ### 6. Create the tag and GitHub Release
 1. Create the version tag on the exact source commit used to build the application ZIP. Do not move or delete an existing tag.
@@ -84,7 +86,8 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 3. Confirm the asset filename, size and checksum where download access permits.
 4. Confirm the GitHub-generated source archive is not being mistaken for the application ZIP.
 5. Commit any required release-procedure updates through the normal branch/PR process after publication.
-6. Update the project baseline so the latest numbered release and current `main` status are accurate.
+6. Verify that the three handover documents were refreshed in the release close-out change and accurately describe the published release and current `main` state.
+7. Update the project baseline so the latest numbered release and current `main` status are accurate.
 
 **Owner:** Assistant verifies and prepares documentation; user approves any PR merge.
 
@@ -94,6 +97,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 - Never silently substitute a GitHub source archive for the application ZIP.
 - Never include unreleased board data or temporary source archives in the application package.
 - Use GitHub-generated release notes by default so merged PRs and associated issues remain cross-linked.
+- Refresh `AI_CONTEXT.md`, `PROJECT_CONTEXT.md` and `WORKING_BASELINE.md` at every release, checking their full handover content against the repository rather than only updating release numbers.
 - Never claim a test passed unless it was actually run and its result inspected.
 - Never claim a release is published until the GitHub Release and its application ZIP asset have been verified.
 - Keep historical reports as archives; consult them only when relevant to the release checks.
