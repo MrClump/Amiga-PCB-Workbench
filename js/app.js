@@ -489,7 +489,8 @@ function init(){
  if(prefs.panelCollapsed===true)mainElement.classList.add('panel-collapsed');
  loadSvg();
  const storageMode=APP_SETTINGS.storage?.mode;const storageNote=storageMode==='indexeddb'?'':storageMode==='localStorage'?' · Settings-only storage':storageMode==='sessionStorage'?' · Session-only storage':' · Browser storage unavailable';
- $('status').textContent=`${BOARD.components.length.toLocaleString()} components · ${BOARD.pads.length.toLocaleString()} pads/vias · ${Object.keys(BOARD.traces).length.toLocaleString()} trace records${storageNote}`;
+ const traceRecordCount=BOARD.qa?.counts?.lineRecords??Object.keys(BOARD.traces).length;
+ $('status').textContent=`${BOARD.components.length.toLocaleString()} components · ${BOARD.pads.length.toLocaleString()} pads/vias · ${traceRecordCount.toLocaleString()} trace records${storageNote}`;
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('pcbColour').onchange=e=>{applyTheme(e.target.value);persistPreference('pcbColour',e.target.value);};
  $('showOppositeSide').onchange=()=>{refreshOppositeGhosts();persistPreference('showOppositeSide',$('showOppositeSide').checked);};
