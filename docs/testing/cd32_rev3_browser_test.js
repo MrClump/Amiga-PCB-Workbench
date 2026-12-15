@@ -38,6 +38,12 @@ async function runBrowser(name,engine,base){
   });
   assert(data.normal&&data.other,'Could not find representative bottom-side connected pads');
   assert(data.nullPads.length===2,'Could not find two bottom-side LINE0 endpoint records');
+  const clipped=await page.evaluate(()=>{
+   const svg=document.getElementById('pcbSvg'),r=svg.getBoundingClientRect();
+   return {viewBox:svg.getAttribute('viewBox'),targets:window.PCB_BOARD.qa.unmatchedSvgClickTargets.map(x=>{const e=document.getElementById(x.id),b=e.getBoundingClientRect();return {id:x.id,intersects:b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom};})};
+  });
+  assert(clipped.viewBox==='0 0 2350.5 1380','CD32 source frame viewBox is incorrect: '+clipped.viewBox);
+  assert(clipped.targets.length===6&&clipped.targets.every(x=>!x.intersects),'Out-of-frame SVG click targets are not clipped by the source viewBox');
   assert(data.selector.some(x=>x.value==='cd32-rev3'&&x.label==='CD32 — Rev 3'),'CD32 Rev 3 missing from board selector');
   await page.locator('#back').click();
   assert(await page.locator('#layer_bot').getAttribute('visibility')==='visible','Bottom-side group not shown');
