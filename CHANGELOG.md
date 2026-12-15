@@ -1,19 +1,27 @@
 # Amiga PCB Prowler OTG — Changelog
 
-## Unreleased — A1200 P1 trapdoor expansion connector hover
+## Unreleased — changes on main since v0.14.15
+
+These changes are present on the development branch but are not part of a numbered release.
+
+### A1200 P1 trapdoor expansion connector hover
 - Restore real-time hover highlighting for the A1200 P1 edge fingers, which the source SVG represents as copper paths rather than FULL_SET pad records. Ordinary copper-track hover remains disabled.
 - Record and verify the P1 finger geometry in the board adapter and reproducible package builder.
 
-## Unreleased — A1200 Rev 1D.1 and multi-board integration
+### A1200 Rev 1D.1 and multi-board integration
 - Added the Amiga 1200 Rev 1D.1 as a second offline board package, generated from the pinned upstream SQL archive.
 - Added a toolbar board selector, last-used-board startup and reload-based board switching. The board-switch implementation remains isolated so dynamic switching can replace reloads later.
-- Added per-board viewport / side persistence and shared interface preferences. Each board now restores its own last highlighted pad when selected again; a board with no saved selection opens unselected, and selections never leak between boards.
+- Added per-board viewport / side persistence and shared interface preferences. Each board restores its own last highlighted pad when selected again; a board with no saved selection opens unselected, and selections never leak between boards.
 - Added a versioned IndexedDB storage service with limited localStorage, sessionStorage and in-memory fallbacks. Project, project-event, verified-trace and attachment stores are reserved for future diagnostic-project features.
 - Added an A1200-specific data-quality report and source provenance record. Known source limitations are retained and surfaced rather than patched with invented geometry.
-- Added a shared SVG viewport clip to the board-artwork layers, following each board's physical perimeter with a 50-unit margin. The same boundary applies on top and bottom; the A1200 default view now includes a modest margin and invalidates the previous crop revision.
+- Added a shared SVG viewport clip to the board-artwork layers, following each board's physical perimeter with a 50-unit margin. The same boundary applies on top and bottom; the A1200 default view includes a modest margin and invalidates the previous crop revision.
 - Switched the application header from the raster WebP logo to the supplied SVG logo, preserving its 2164:727 aspect ratio.
-- Multi-board integration is now merged into main; manual acceptance and follow-up fixes continue separately.
+- Multi-board integration is merged into main; manual acceptance and follow-up fixes are tracked separately.
 
+### A1200 PCMCIA connector hover responsiveness
+- Show the hovered pad immediately and progressively apply large connected-net highlights in cancellable animation-frame batches.
+- Avoid opposite-side ancestry checks when ghosting is disabled and cache side ownership for repeated highlight updates.
+- Add regression coverage for the A1200 CN15 PCMCIA connector, including its high-fanout GROUND net.
 
 ## v0.14.15 — Board-agnostic engine and interface refinements
 - Made toolbar side selection manifest-driven; the shared engine no longer assumes `TOP`/`BOT` side keys or fixed front/back handler assignments.
@@ -47,22 +55,19 @@
 - Retained a deterministic 2,000-round interaction regression harness and an accompanying test report.
 
 ## v0.14.12 — Connected-pad navigation after zoom
-
 - Replaced per-row click handlers in the Connected pads list with one delegated handler on the persistent list container.
 - This keeps pad navigation active when the list contents are re-rendered, including after zoom-level changes and selection updates.
-- Preserves the current zoom, centres the chosen pad, and switches board side when required.
+- Preserves the current zoom, centres the viewport on the chosen pad, and switches board side when required.
 
 ## v0.14.11 — Connected-pad list navigation fix
 - Fixed connected-pad list clicks being interpreted as a request to clear the current selection when the target pad belongs to the already-highlighted net.
 - Connected-pad list navigation now bypasses the same-net toggle behaviour, re-centres the viewport on the chosen pad and preserves the current zoom level.
 - Automatic PCB-side switching remains in place.
 
-
 ## v0.14.10 — Connected-pad navigation
 - Clicking a pad in the Connected pads list now centres the viewport on that pad without changing the current zoom level.
 - Automatically switches to the pad's PCB side when it is on the opposite side.
 - Search-result navigation and its existing zoom behaviour remain unchanged.
-
 
 This is the consolidated release history. Supporting test evidence is retained under `docs/testing/`.
 
@@ -113,10 +118,4 @@ This is the consolidated release history. Supporting test evidence is retained u
 - Detailed legacy test and regression reports are retained under `docs/testing/` where available.
 
 ## Historical version records
-
 The original ZIP-based development history from v0.2 onward has been reconstructed as Git commits and tags. See [the detailed version history](docs/history/VERSION_HISTORY.md) and [reconstruction notes](docs/history/RECONSTRUCTION_NOTES.md). This documentation entry does not represent a new application version.
-
-## Unreleased — A1200 PCMCIA connector hover responsiveness
-- Show the hovered pad immediately and progressively apply large connected-net highlights in cancellable animation-frame batches.
-- Avoid opposite-side ancestry checks when ghosting is disabled and cache side ownership for repeated highlight updates.
-- Add regression coverage for the A1200 CN15 PCMCIA connector, including its high-fanout GROUND net.
