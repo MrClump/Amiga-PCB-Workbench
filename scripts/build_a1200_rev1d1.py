@@ -91,7 +91,7 @@ def main():
     work = root / ".build" / "a1200-rev1d1"
     work.mkdir(parents=True, exist_ok=True)
     archive_path = work / "A1200_REV1D1.7z"
-    req = urllib.request.Request(URL, headers={"User-Agent":"Amiga-PCB-Prowler-data-builder"})
+    req = urllib.request.Request(URL, headers={"User-Agent":"Amiga-PCB-Workbench-data-builder"})
     with urllib.request.urlopen(req, timeout=60) as response, archive_path.open("wb") as out:
         shutil.copyfileobj(response, out)
     actual = hashlib.sha256(archive_path.read_bytes()).hexdigest()
@@ -232,8 +232,8 @@ def main():
 (function(){
  const manifest={
   id:'a1200-rev1d1',name:'Amiga 1200',revision:'Rev 1D.1',
-  title:'Amiga PCB Prowler OTG — Amiga 1200 Rev 1D.1',
-  headerTitle:'Amiga PCB Prowler OTG',headerSubtitle:'',
+  title:'Amiga PCB Workbench — Amiga 1200 Rev 1D.1',
+  headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 1200 Rev 1D.1 PCB',versionLabel:'A1200 REV 1D.1',
   // Mask artwork to the PCB perimeter with a 50-unit allowance around the edge.
   viewBox:{x:0,y:58.8,width:3153.4,height:1540},viewBoxRevision:4,viewportClip:{d:'M50 108.8 H3103 V904.4 H2550 V697.2 H1984 V769 H2054 V1531.4 H1984 V1548.8 H50 Z',margin:50},defaultSide:'TOP',defaultTheme:'green',
@@ -288,17 +288,17 @@ const noCopper=Object.values(QA_DATA.noCopperGeometryByLine).map(x=>rowA([escA(x
 const orphan=Object.entries(QA_DATA.orphanPadArrayIdsByLine).map(x=>rowA([escA(x[0]),escA(x[1].join(', '))]));
 const absent=Object.entries(QA_DATA.missingSvgPadIdsByLine).map(x=>rowA([escA(x[0]),escA(x[1].join(', '))]));
 const supplements=QA_DATA.componentIndexSupplements.map(x=>rowA([escA(x.id),escA(x.layer),escA(x.componentType),escA(x.partValue),x.fingerprintAvailable?'Yes':'No']));
-const ground='<p>LINE1 contains '+c.groundLinePadRecords.toLocaleString()+' endpoint records. The upstream README defines LINE1 as GROUND, including video and audio grounds. Prowler normalises LINE1 to GROUND despite the per-pad signal labels.</p><p>Signal labels: '+Object.entries(QA_DATA.ground.sourceSignalLabelCounts).map(x=>escA(x[0])+': '+x[1]).join(', ')+'</p>';
-reportA.innerHTML='<section class="intro">This report records source-data limitations and Prowler handling. Missing line records and copper strokes are not proof of a physical electrical fault. Verify critical connections with suitable test equipment.</section>'+summary+
+const ground='<p>LINE1 contains '+c.groundLinePadRecords.toLocaleString()+' endpoint records. The upstream README defines LINE1 as GROUND, including video and audio grounds. Workbench normalises LINE1 to GROUND despite the per-pad signal labels.</p><p>Signal labels: '+Object.entries(QA_DATA.ground.sourceSignalLabelCounts).map(x=>escA(x[0])+': '+x[1]).join(', ')+'</p>';
+reportA.innerHTML='<section class="intro">This report records source-data limitations and Workbench handling. Missing line records and copper strokes are not proof of a physical electrical fault. Verify critical connections with suitable test equipment.</section>'+summary+
 '<section class="section"><h2>Ground handling</h2>'+ground+'</section>'+
 '<section class="section"><h2>Missing LINE records</h2><p class="note">Empty placeholders preserve endpoints without inventing geometry.</p>'+tableA(['Line','Pad records','Components / pins'],missing)+'</section>'+
 '<section class="section"><h2>Connections without copper strokes</h2><p class="note">Source exceptions, not automatic no-connect classifications.</p>'+tableA(['Line','Pads','Components','Pins','Source status'],noCopper)+'</section>'+
-'<section class="section"><h2>Pad-array omissions</h2><p>'+c.fullSetPadsNotInPadArrays.toLocaleString()+' FULL_SET records are absent from LINE PAD_TOP/PAD_BOT arrays. Prowler retains them in its endpoint index.</p>'+tableA(['Line','Orphan pad IDs'],orphan)+'</section>'+
+'<section class="section"><h2>Pad-array omissions</h2><p>'+c.fullSetPadsNotInPadArrays.toLocaleString()+' FULL_SET records are absent from LINE PAD_TOP/PAD_BOT arrays. Workbench retains them in its endpoint index.</p>'+tableA(['Line','Orphan pad IDs'],orphan)+'</section>'+
 '<section class="section"><h2>Pad records without SVG targets</h2>'+tableA(['Line','Pad IDs'],absent)+'</section>'+
 '<section class="section"><h2>Supplemental component index entries</h2>'+tableA(['Refdes','Layer','Type','Value','Fingerprint'],supplements)+'</section>'+
 '<section class="section"><h2>Other component-index gaps</h2><p>'+QA_DATA.componentIndexGapsNotSupplemented.map(escA).join(', ')+'</p></section>'+
 '<section class="section"><h2>Geometry checks</h2><p>'+c.sharedCopperGeometryConflicts+' shared geometry IDs; '+c.duplicateGeometryIdsWithinLineFields+' duplicate geometry references.</p></section>'+
-'<section class="section"><h2>Dataset totals</h2><p>'+c.componentsInSourceIndex+' source component entries; '+c.componentsInApplicationIndex+' application entries; '+c.padsAndVias+' pad/via records; '+c.lineRecords+' source line records.</p><p class="note">Generated from data bundled with Prowler. No server connection is used.</p></section>';
+'<section class="section"><h2>Dataset totals</h2><p>'+c.componentsInSourceIndex+' source component entries; '+c.componentsInApplicationIndex+' application entries; '+c.padsAndVias+' pad/via records; '+c.lineRecords+' source line records.</p><p class="note">Generated from data bundled with Workbench. No server connection is used.</p></section>';
 """
     (root/"js"/"data-quality-a1200.js").write_text(report_js,encoding="utf-8")
     sql_hash=hashlib.sha256(sql_bytes).hexdigest()
@@ -322,7 +322,7 @@ The import uses the upstream SQL database, not the separate Gerber / .lay6 archi
 
 ## Board-specific convention
 
-The upstream ReadMe.txt states that LINE1 always corresponds to GROUNDs, including all ground, video, audio and generic ground points. Prowler therefore normalises LINE1 to GROUND even though many per-pad SIGNAL labels say VIDEO.
+The upstream ReadMe.txt states that LINE1 always corresponds to GROUNDs, including all ground, video, audio and generic ground points. Workbench therefore normalises LINE1 to GROUND even though many per-pad SIGNAL labels say VIDEO.
 
 The generated QA report records missing line rows, missing SVG click targets, incomplete pad arrays, component-index gaps and source nets without copper strokes. It does not fabricate trace geometry or component fingerprints.
 
