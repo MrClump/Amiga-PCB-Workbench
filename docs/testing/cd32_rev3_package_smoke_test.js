@@ -1,0 +1,34 @@
+'use strict';
+const fs=require('fs'),path=require('path'),vm=require('vm');
+const root=path.resolve(process.argv[2]||'.'),dir=path.join(root,'data','cd32-rev3');
+const context=vm.createContext({window:{}});
+for(const file of ['board.js','pads.js','traces.js','components.js','qa.js','adapter.js'])
+ vm.runInContext(fs.readFileSync(path.join(dir,file),'utf8'),context,{filename:'data/cd32-rev3/'+file});
+const board=context.window.PCB_BOARD;
+function assert(ok,message){if(!ok)throw new Error(message);}
+assert(board,'Adapter did not publish PCB_BOARD');
+assert(board.manifest.id==='cd32-rev3'&&board.manifest.name==='CD32'&&board.manifest.revision==='Rev 3','Wrong board identity');
+assert(board.manifest.viewBox.width===2350.5&&board.manifest.viewBox.height===1380,'Wrong source viewBox');
+assert(board.pads.length===5766,'Wrong pad count');
+assert(board.components.length===615,'Wrong component index count');
+assert(Object.keys(board.traces).length===1227,'Wrong canonical trace/endpoint count');
+assert(board.qa.counts.lineRecords===972&&board.qa.counts.missingLineRecords===0,'Wrong LINE audit');
+assert(board.qa.counts.fullSetPadsNotInPadArrays===85&&board.qa.counts.orphanPadArrayIds===0,'Wrong pad-array audit');
+assert(board.qa.counts.missingSvgPadIds===0&&board.qa.counts.sharedCopperGeometryConflicts===0&&board.qa.counts.duplicateGeometryFields===0,'Unexpected geometry audit');
+assert(board.qa.componentIndexSupplements.length===4&&board.qa.componentIndexGapsNotSupplemented.length===0,'Component supplements incomplete');
+assert(board.qa.componentFingerprintMismatches.length===3,'Unexpected fingerprint mismatch count');
+const svgIds=new Set(Array.from(board.svg.matchAll(/\\bid="([^"]+)"/g),m=>m[1]));
+assert(svgIds.size===39615,'Wrong SVG ID count');
+for(const id of ['pcb_view','pcb_board','layer_top','layer_bot','layer_all','layer_XRT','layer_XRB','layer_CPT','layer_CPB','layer_CLT','layer_CLB'])assert(svgIds.has(id),'Missing SVG element '+id);
+for(const pad of board.pads)assert(Object.prototype.hasOwnProperty.call(board.traces,pad.traceId),'Missing trace for '+pad.id);
+const nullPads=board.pads.filter(p=>p.traceId.startsWith('NULL_PAD:'));
+assert(nullPads.length===255&&new Set(nullPads.map(p=>p.traceId)).size===255,'LINE0 endpoints are not isolated individually');
+assert(nullPads.every(p=>board.relatedTraceIds(p.traceId).join(',')===p.traceId),'LINE0 endpoint aliases another endpoint');
+assert(!board.isGroundLine('LINE0')&&!board.isGroundLine('LINE1')&&!board.isGroundLine('LINE2'),'CD32 must not infer a ground line');
+assert(board.isUnconnectedTrace(nullPads[0].traceId),'LINE0 endpoint not marked unconnected');
+assert(board.traceWarnings(nullPads[0].traceId).some(x=>x.includes('null-copper sentinel')),'LINE0 warning missing');
+const noCopper=Object.keys(board.qa.noCopperGeometryByLine).find(id=>id!=='LINE0'&&id!=='LINE1');
+assert(noCopper&&board.traceWarnings(noCopper).some(x=>x.includes('No top- or bottom-copper strokes')),'No-copper warning missing');
+assert(board.manifest.sides.TOP.groups.layer_top&&!board.manifest.sides.TOP.groups.layer_bot,'Top-side visibility invalid');
+assert(board.manifest.sides.BOT.groups.layer_bot&&!board.manifest.sides.BOT.groups.layer_top,'Bottom-side visibility invalid');
+console.log(JSON.stringify({status:'PASS',board:board.manifest.id,pads:board.pads.length,components:board.components.length,sourceLines:board.qa.counts.lineRecords,canonicalTraceEntries:Object.keys(board.traces).length,line0Endpoints:nullPads.length,qa:board.qa.counts},null,2));
