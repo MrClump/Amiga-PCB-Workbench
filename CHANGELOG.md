@@ -1,20 +1,26 @@
 # Amiga PCB Workbench — Changelog
 
-## Unreleased — Amiga 500 Rev 8A
-- Add the Amiga 500 Rev 8A as a fifth offline board, with reproducible package generation from the owner-supplied source archive, provenance and source-data QA.
-- Preserve missing pad targets and shared geometry conflicts as QA findings; do not infer physical outline clipping or connector hover geometry absent from the source.
+## v0.16.00 — Five-board Workbench release (candidate; publication pending)
 
-## Unreleased — Amiga PCB Workbench rebrand
+This release candidate is based on the five-board integration currently on `main`. It is not a published release yet.
+
+### Supported-board expansion
+- Added the Amiga CD32 Rev 3 as an offline board package, with pinned-source reproducible package generation, board-specific provenance and data-quality reporting.
+- Added the Amiga CD32 Rev 4.1 as an offline board package, with source-data audit, reproducible package generation and board-specific QA.
+- Added the Amiga 500 Rev 8A as an offline board package, with reproducible package generation from the owner-supplied source archive, provenance and source-data QA.
+- The application now bundles five boards: Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1.
+
+### Connector hover and data integrity
+- Added board-specific upper-right expansion-connector hover for CD32 Rev 3 SVG copper fingers, preserving source LINE/net mapping and keeping ordinary copper-track hover disabled.
+- Added full-width connector geometry validation and browser regression coverage for all 80 CD32 Rev 3 fingers on both PCB sides.
+- Added CD32 Rev 4.1 expansion-connector mapping for 79 top-side and 80 bottom-side fingers; preserve this source asymmetry and do not infer missing mappings.
+- Preserved A500 Rev 8A missing pad targets and shared geometry conflicts as QA findings; do not infer physical outline clipping or connector hover geometry absent from the source.
+
+### Application identity
 - Renamed the application from Amiga PCB Prowler OTG to Amiga PCB Workbench.
 - Replaced the previous logo assets with the supplied Amiga PCB Workbench pixel-art SVG banner.
 - Updated current documentation, project metadata and repository links to the Workbench name.
 - Preserved historical release records and the existing browser-storage database/key names for compatibility with saved preferences and board views.
-
-## Unreleased — CD32 Rev 3
-- Added the Amiga CD32 Rev 3 as a third supported offline board, with pinned-source reproducible package generation, board-specific provenance and data-quality reporting.
-- Added board-specific upper-right expansion-connector hover for SVG copper fingers, preserving source LINE/net mapping and keeping ordinary copper-track hover disabled.
-- Added full-width connector geometry validation and real-browser hover regression for all 80 fingers on both PCB sides. This also strengthens the reusable connector-hover approach established for A1200 P1.
-- Added CD32 perimeter clipping and board-specific browser interaction/board-switch regression coverage.
 
 ## v0.15.00 — Amiga 1200 Goodness
 
