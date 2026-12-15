@@ -1,6 +1,6 @@
 ## Before submitting
 
-Please read the [AI Development Guide](https://github.com/MrClump/Amiga-PCB-Prowler-OTG/blob/main/docs/AI_DEVELOPMENT_GUIDE.md) and the relevant parts of [Project Context](https://github.com/MrClump/Amiga-PCB-Prowler-OTG/blob/main/PROJECT_CONTEXT.md).
+Please read the [AI Development Guide](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/AI_DEVELOPMENT_GUIDE.md) and the relevant parts of [Project Context](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/PROJECT_CONTEXT.md).
 
 - [ ] I followed the relevant project guidance and checked `STATUS.md` plus the live `main` state.
 - [ ] I have listed the tests run, or explained why no tests were needed.
