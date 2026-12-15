@@ -1,0 +1,114 @@
+name: Add an Amiga PCB board revision
+description: Track adding one exact Amiga PCB model and revision to Prowler.
+title: "Add [model] [revision]"
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this issue to track one exact board revision from source verification through package implementation and acceptance. Follow the [Adding a board guide](../../blob/main/docs/development/ADDING_A_BOARD.md). Do not infer missing source geometry or connectivity.
+  - type: input
+    id: model
+    attributes:
+      label: Amiga model
+      description: Exact model name (for example, Amiga 1200).
+      placeholder: Amiga 1200
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: PCB revision
+      description: Exact PCB revision as identified from source material.
+      placeholder: Rev 1D.1
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source material and provenance
+      description: List supplied filenames, source URL/repository, pinned commit/tag, archive format and checksum when available. Explain how the exact revision was confirmed.
+      placeholder: |
+        Source archive:
+        Source URL/repository:
+        Commit/tag:
+        SHA-256:
+        Revision evidence:
+    validations:
+      required: true
+  - type: textarea
+    id: source_audit
+    attributes:
+      label: Initial source audit
+      description: Summarise artwork/data formats and any known gaps, ambiguities or inconsistencies. Write "Not yet inspected" if this is not known.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and constraints
+      description: Note any board-specific requirements or known limitations. Keep the shared viewer and repair-project interfaces board-independent.
+      value: |
+        - Add the source artwork/data using established package conventions.
+        - Register the exact model and revision.
+        - Verify rendered artwork and available board data against source material.
+        - Preserve source provenance and document source-data gaps.
+        - Keep compatibility with shared viewer and repair-project interfaces.
+    validations:
+      required: true
+  - type: checkboxes
+    id: implementation
+    attributes:
+      label: Progress checklist
+      options:
+        - label: Supplied source is preserved and exact model/revision confirmed.
+          required: false
+        - label: Source files inspected; missing, inconsistent or ambiguous artwork/data references documented.
+          required: false
+        - label: Reproducible package build/preparation completed; generated files and board-specific adjustments documented.
+          required: false
+        - label: Board adapter implements the canonical contract without leaking board-specific rules into the shared engine.
+          required: false
+        - label: Board registered and integrated with board selection/switching.
+          required: false
+        - label: Board boundary/clipping, both sides and artwork outside the physical perimeter verified.
+          required: false
+        - label: Per-board state isolation and transient hover/search clearing verified.
+          required: false
+        - label: Relevant automated package, source-reference, loader, rendering and board-specific regression checks added/run.
+          required: false
+        - label: Relevant CI workflows pass.
+          required: false
+        - label: Manual acceptance completed and evidence recorded below.
+          required: false
+        - label: Source limitations, validation evidence and follow-up issues recorded.
+          required: false
+  - type: textarea
+    id: manual
+    attributes:
+      label: Manual validation results
+      description: For each check, record Pass/Fail/N/A, browser/device and notes or evidence. Explain any N/A.
+      value: |
+        | Check | Result (Pass/Fail/N/A) | Browser/device | Notes or evidence |
+        | --- | --- | --- | --- |
+        | Correct model/revision shown in selector and app | | | |
+        | Board loads; top-side artwork, pads and references are correct | | | |
+        | Bottom-side artwork, pads and references are correct | | | |
+        | Zoom/pan and physical perimeter clipping are correct | | | |
+        | Representative pad/net selection, highlights and connection details are correct | | | |
+        | Board switching restores this board's saved state and clears transient state | | | |
+        | Desktop and smaller/tablet layout remains usable | | | |
+        | Existing supported boards remain unaffected | | | |
+
+        Date / validator:
+        Overall result:
+        Follow-up issues or limitations:
+    validations:
+      required: false
+  - type: textarea
+    id: completion
+    attributes:
+      label: Completion summary
+      description: Summarise source provenance, known limitations, automated/manual validation and any follow-up issue links before closing.
+    validations:
+      required: false
