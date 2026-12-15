@@ -77,10 +77,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Check out integration branch
+      - name: Check out triggering integration commit
         uses: actions/checkout@v4
         with:
-          ref: feature/a1200-rev1d1-integration
+          ref: ${{ github.sha }}
 
       - name: Download validated package
         uses: actions/download-artifact@v4
