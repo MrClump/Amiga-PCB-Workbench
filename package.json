@@ -1,7 +1,7 @@
 {
-  "name": "amiga-pcb-prowler-otg",
+  "name": "amiga-pcb-workbench",
   "private": true,
-  "description": "Development test commands for Amiga PCB Prowler OTG",
+  "description": "Development test commands for Amiga PCB Workbench",
   "engines": {
     "node": ">=22"
   },
