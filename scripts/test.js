@@ -25,7 +25,7 @@ const steps = [
   {
     label: 'Python syntax',
     command: python,
-    args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py']
+    args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py', 'docs/testing/validate_board_packages_test.py', 'docs/testing/check_documentation_test.py']
   },
   { label: 'Board loader', command: process.execPath, args: ['docs/testing/board_loader_smoke_test.js'] },
   { label: 'A1200 package smoke test', command: process.execPath, args: ['docs/testing/a1200_rev1d1_package_smoke_test.js', '.'] },
@@ -33,6 +33,8 @@ const steps = [
   { label: 'A1200 large-net hover regression', command: process.execPath, args: ['docs/testing/a1200_large_net_hover_test.js', '.', '2000'] },
   { label: 'A1200 P1 geometry regression', command: process.execPath, args: ['docs/testing/a1200_p1_expansion_hover_test.js', '.'] },
   { label: 'Registered-board SVG and data validation', command: python, args: ['docs/testing/validate_board_packages.py', '.'] },
+  { label: 'Board validator self-tests', command: python, args: ['docs/testing/validate_board_packages_test.py'] },
+  { label: 'Documentation checker self-tests', command: python, args: ['docs/testing/check_documentation_test.py'] },
   { label: 'Documentation consistency', command: python, args: ['docs/testing/check_documentation.py', '.'] }
 ];
 
