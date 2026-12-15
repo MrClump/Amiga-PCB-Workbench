@@ -4,6 +4,20 @@ This guide describes the implementation workflow for adding one exact Amiga PCB 
 
 Do not treat this guide as permission to infer missing source data. Preserve provenance, report uncertainty and keep board-specific source conventions out of the shared viewer.
 
+## Required issue checklist upkeep
+
+The board issue is the live progress tracker, not just a final sign-off form. **Update its progress checklist as the work proceeds. Do not leave completed actions unticked until the end of the task.**
+
+1. At the start, read the issue checklist and use it to structure the implementation.
+2. As soon as an action is fully completed and its evidence exists, tick that exact item in the issue. Add a short note or link where useful, especially for source provenance, generated packages, QA findings and test results.
+3. Leave an item unchecked if any part of it remains unverified. If an item combines automated and manual work, either leave it unchecked until both are complete or clarify in the issue which part is complete and which remains.
+4. Keep CI status accurate: a workflow that is queued, running, awaiting approval or failed is not a passing workflow. Tick the CI item only after the required pull-request workflows have completed successfully.
+5. Never tick manual acceptance based on automated tests, source inspection or an assistant's review. The person carrying out the manual test records Pass/Fail/N/A, browser/device and evidence in the issue's manual acceptance table.
+6. Record source limitations, conversion decisions and validation evidence in the provenance/QA documentation and link or summarise them in the issue as they are established.
+7. Keep the issue open until every required checklist item and completion criterion is satisfied. Do not merge or close it merely because the implementation package has been generated.
+
+A useful rule: **tick completed implementation actions immediately; reserve visual/manual acceptance and final completion for the actual manual tester.**
+
 ## 1. Establish the source and revision
 
 1. Confirm the exact model and PCB revision from the supplied material. Record how the revision was identified; a filename alone is not sufficient evidence.
