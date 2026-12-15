@@ -60,7 +60,7 @@ All component IDs, FULL_SET pad IDs and LINE IDs are unique. All 5,875 pad recor
 
 ### Component index gaps
 
-The source COMPONENT index omits 29 names that occur in FULL_SET: MT1, MT2, MT4, MT5, MT6, MT7, P1A, P1B, V1–V20 and Y9. Any application-index supplements must be explicitly derived from consistent FULL_SET names, values and layers. Do not invent fingerprints. Y9 has a malformed source fingerprint value ending in an unmatched `) `; do not use it as an SVG fingerprint unless it is independently shown to resolve to valid SVG IDs.
+The source COMPONENT index omits 29 names that occur in FULL_SET: MT1, MT2, MT4, MT5, MT6, MT7, P1A, P1B, V1–V20 and Y9. Any application-index supplements must be explicitly derived from consistent FULL_SET names, values and layers. Do not invent fingerprints. Y9 has a malformed source fingerprint value ending in an unmatched `)`; do not use it as an SVG fingerprint unless it is independently shown to resolve to valid SVG IDs.
 
 ## Adapter and interaction constraints
 
