@@ -1,4 +1,4 @@
-# AI development guide — Amiga PCB Prowler OTG
+# AI development guide — Amiga PCB Workbench
 
 Use this guide for working rules. [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) is the concise project handover and entry point. Load detailed references progressively using the task map below; do not read every document for every task.
 
