@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   test:
@@ -36,19 +36,16 @@ jobs:
       - name: Build A500 Rev 8A package
         run: python scripts/build_a500_rev8a.py
 
-      - name: Commit generated A500 package to the PR branch
+      - name: Run A500 Rev 8A package smoke test
+        run: node docs/testing/a500_rev8a_package_smoke_test.js .
+
+      - name: Upload generated package for publisher job
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BRANCH_NAME: ${{ github.head_ref }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/a500-rev8a/
-          if ! git diff --cached --quiet; then
-            git commit -m "Generate A500 Rev 8A board package [skip ci]"
-            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${BRANCH_NAME}"
-          fi
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-a500-rev8a-package
+          path: data/a500-rev8a/
+          if-no-files-found: error
 
       - name: Install Playwright
         run: npm install --no-save playwright
@@ -58,3 +55,34 @@ jobs:
 
       - name: Run complete automated suite
         run: npm test
+
+  publish-a500-package:
+    name: Publish validated A500 package to the integration branch
+    needs: test
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+
+      - name: Download validated package
+        uses: actions/download-artifact@v4
+        with:
+          name: generated-a500-rev8a-package
+          path: .
+
+      - name: Commit generated offline data package
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/a500-rev8a/
+          if git diff --cached --quiet; then
+            echo "Generated A500 package is already up to date."
+            exit 0
+          fi
+          git commit -m "data: add Amiga 500 Rev 8A board package"
+          git push origin HEAD:${{ github.event.pull_request.head.ref }}
