@@ -171,13 +171,14 @@ assert(nodes.get('showOppositeSide').checked===false,'opposite-side ghosting sho
 const pageShell=read('index.html');
 const pageStyles=read('css/explorer.css');
 const logoFile=path.join(root,'assets/amiga-pcb-workbench-banner.svg');
-assert(pageShell.includes('<img id="appLogo" src="assets/amiga-pcb-workbench-banner.svg" width="2172" height="724" alt="Amiga PCB Workbench">'),'header does not reference the supplied SVG logo with its intrinsic aspect ratio');
+assert(/<img\\b(?=[^>]*\\bid="appLogo")(?=[^>]*\\bsrc="assets\\/amiga-pcb-workbench-banner\\.svg")(?=[^>]*\\balt="Amiga PCB Workbench")[^>]*>/.test(pageShell),'header does not reference the supplied SVG logo');
 assert(!pageShell.includes('assets/amiga-pcb-prowler-logo.webp'),'header still references the obsolete raster logo');
 assert(!pageShell.includes('assets/AmigaPCBProwlerLogo.svg'),'header still references the superseded Prowler SVG logo');
 assert(!pageShell.includes('id="appTitle"'),'text masthead remains alongside the project logo');
 const logoSource=fs.existsSync(logoFile)?fs.readFileSync(logoFile,'utf8'):'';
-assert(logoSource.length>0&&fs.statSync(logoFile).size<600000&&/width="2172" height="724"/.test(logoSource),'SVG logo asset is missing, too large or has unexpected intrinsic dimensions');
-assert(pageStyles.includes('.header-brand img{display:block;width:auto;height:62px')&&pageStyles.includes('.header-brand img{height:42px;max-width:140px}'),'desktop/mobile logo sizing styles are missing');
+const logoViewBox=logoSource.match(/<svg[^>]*viewBox="0 0 ([0-9.]+) ([0-9.]+)"/);
+assert(logoSource.length>0&&fs.statSync(logoFile).size<600000&&!!logoViewBox&&Number(logoViewBox[1])/Number(logoViewBox[2])>5,'SVG logo asset is missing, too large or lacks the cropped wide viewBox');
+assert(pageStyles.includes('.header-brand img{display:block;flex:0 1 auto;width:auto;height:62px;max-width:100%')&&pageStyles.includes('.header-brand img{height:42px;max-width:100%}'),'desktop/mobile logo sizing styles are missing');
 assert(/\.pad-tooltip\s*\{[^}]*opacity:\s*0?\.75\s*;/.test(pageStyles),'component-pad tooltip should have 75% opacity');
 assert(nodes.get('qualityReportLink').hidden===true,'optional QA report link should be hidden when the board manifest has no report page');
 const warningProbeLine=Object.keys(BOARD.traces).find(id=>BOARD.traceWarnings(id,BOARD.relatedTraceIds(id)).length);
