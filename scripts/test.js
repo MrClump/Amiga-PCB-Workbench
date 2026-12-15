@@ -25,7 +25,7 @@ const steps = [
   {
     label: 'Python syntax',
     command: python,
-    args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py']
+    args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py']
   },
   { label: 'Board loader', command: process.execPath, args: ['docs/testing/board_loader_smoke_test.js'] },
   { label: 'A1200 package smoke test', command: process.execPath, args: ['docs/testing/a1200_rev1d1_package_smoke_test.js', '.'] },
