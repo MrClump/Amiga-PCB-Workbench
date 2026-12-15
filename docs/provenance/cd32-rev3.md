@@ -39,6 +39,12 @@ The SQL dump's SVG markup omits the final root `</svg>` close. The builder appen
 - `LINE1` contains no pad records and no geometry. The CD32 adapter therefore does not classify any line as ground based on the upstream general convention.
 - The SVG contains the required semantic classes and side groups. The source provides a rectangular frame and fragmented board-class edge strokes, but no single closed physical-perimeter path suitable for a reliable viewport clip. Prowler uses the full source frame (0,0 to 2350.5,1380) and does not invent a clipping polygon. Manual visual acceptance remains outstanding in Issue #33.
 
+## Expansion connector hover mapping
+
+The upper-right expansion connector's source fingers are vertical SVG `path` elements in the `draw` class, not `FULL_SET` click-target circles. Their source geometry is a repeated 10-unit pitch from x=1681.46 to x=2191.46, with each mapped finger running from y=201.2 to y=131.2. The builder validates the actual path-to-LINE references and requires 43 mapped top-copper fingers and 43 mapped bottom-copper fingers. The remaining visible source paths are not assigned synthetic connectivity.
+
+The CD32 adapter declares this vertical geometry through `hoverablePadGeometry`. The shared hover matcher supports both the existing horizontal A1200 P1 geometry and this CD32 vertical geometry; it still requires a source-mapped copper path and does not enable general track hover. The CD32 browser regression moves the pointer over a mapped finger on each side and verifies highlight activation and clearing in Chromium and Firefox.
+
 ## Reproducible generation
 
 Run `python scripts/build_cd32_rev3.py` from the repository root. The builder downloads the archive from the pinned upstream commit, verifies its SHA-256, extracts the SQL dump, validates its structure and SVG references, and generates the six classic scripts under `data/cd32-rev3/`.
