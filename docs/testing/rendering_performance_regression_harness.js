@@ -171,7 +171,7 @@ assert(nodes.get('showOppositeSide').checked===false,'opposite-side ghosting sho
 const pageShell=read('index.html');
 const pageStyles=read('css/explorer.css');
 const logoFile=path.join(root,'assets/amiga-pcb-workbench-banner.svg');
-assert(/<img\b(?=[^>]*\bid="appLogo")(?=[^>]*\bsrc="assets\/amiga-pcb-workbench-banner\.svg")(?=[^>]*\balt="Amiga PCB Workbench")[^>]*>/.test(pageShell),'header does not reference the supplied SVG logo');
+assert(pageShell.includes('<img id="appLogo" src="assets/amiga-pcb-workbench-banner.svg" alt="Amiga PCB Workbench">'),'header does not reference the supplied SVG logo');
 assert(!pageShell.includes('assets/amiga-pcb-prowler-logo.webp'),'header still references the obsolete raster logo');
 assert(!pageShell.includes('assets/AmigaPCBProwlerLogo.svg'),'header still references the superseded Prowler SVG logo');
 assert(!pageShell.includes('id="appTitle"'),'text masthead remains alongside the project logo');
