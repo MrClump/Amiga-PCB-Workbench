@@ -14,7 +14,7 @@ const steps = [
     extra: [
       'js/storage.js', 'js/bootstrap.js', 'js/board-loader.js', 'js/app.js',
       'docs/testing/board_loader_smoke_test.js',
-      'docs/testing/a1200_rev1d1_package_smoke_test.js',
+      'docs/testing/a1200_rev1d1_package_smoke_test.js', 'docs/testing/cd32_rev3_package_smoke_test.js',
       'docs/testing/rendering_performance_regression_harness.js',
       'docs/testing/a1200_large_net_hover_test.js',
       'docs/testing/a1200_p1_expansion_hover_test.js',
@@ -29,6 +29,7 @@ const steps = [
   },
   { label: 'Board loader', command: process.execPath, args: ['docs/testing/board_loader_smoke_test.js'] },
   { label: 'A1200 package smoke test', command: process.execPath, args: ['docs/testing/a1200_rev1d1_package_smoke_test.js', '.'] },
+  { label: 'CD32 Rev 3 package smoke test', command: process.execPath, args: ['docs/testing/cd32_rev3_package_smoke_test.js', '.'] },
   { label: 'Rendering regression', command: process.execPath, args: ['docs/testing/rendering_performance_regression_harness.js', '.', '2000'] },
   { label: 'A1200 large-net hover regression', command: process.execPath, args: ['docs/testing/a1200_large_net_hover_test.js', '.', '2000'] },
   { label: 'A1200 P1 geometry regression', command: process.execPath, args: ['docs/testing/a1200_p1_expansion_hover_test.js', '.'] },
