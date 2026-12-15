@@ -27,7 +27,7 @@ assert(board.isGroundLine('LINE1')&&!board.isGroundLine('LINE2'),'A500 LINE1 gro
 assert(board.signalName({traceId:'LINE1'})==='GROUND','LINE1 signal label is not normalised to GROUND');
 assert(board.manifest.sides.TOP.groups.layer_top&&!board.manifest.sides.TOP.groups.layer_bot,'Top-side visibility invalid');
 assert(board.manifest.sides.BOT.groups.layer_bot&&!board.manifest.sides.BOT.groups.layer_top,'Bottom-side visibility invalid');
-const ids=new Set(Array.from(board.svg.matchAll(/\\bid="([^"]+)"/g),m=>m[1]));
+const ids=new Set(Array.from(board.svg.matchAll(/\bid="([^"]+)"/g),m=>m[1]));
 assert(ids.size===70675,'Generated SVG ID count mismatch');
 for(const id of ['pcb_view','pcb_board','layer_top','layer_bot','layer_all','layer_XRT','layer_XRB','layer_CPT','layer_CPB','layer_CLT','layer_CLB'])
  assert(ids.has(id),'Missing SVG element '+id);
