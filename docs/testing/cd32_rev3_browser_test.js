@@ -20,8 +20,8 @@ async function waitBoard(page,id){
 }
 async function testExpansionConnectorHover(page,side,field){
  await page.locator(side==='TOP'?'#front':'#back').click();
- const target=await page.evaluate(field=>{
-  const b=window.PCB_BOARD,g=b.manifest.hoverablePadGeometry;
+ const targets=await page.evaluate(field=>{
+  const b=window.PCB_BOARD,g=b.manifest.hoverablePadGeometry,found=[];
   for(const [net,row] of Object.entries(b.traces)){
    for(const id of row[field]||[]){
     const el=document.getElementById(id);
@@ -31,26 +31,28 @@ async function testExpansionConnectorHover(page,side,field){
     const [x1,y1,x2,y2]=values.map(Number),pitchIndex=(x1-g.xFirst)/g.pitch,t=g.tolerance;
     if(Math.abs(x1-x2)<=t&&Math.abs(y1-g.y1)<=t&&Math.abs(y2-g.y2)<=t&&
        x1>=g.xFirst-t&&x1<=g.xLast+t&&Math.abs(pitchIndex-Math.round(pitchIndex))<=0.01)
-      return {id,net};
+      found.push({id,net,x:x1});
    }
   }
-  return null;
+  return found.sort((a,b)=>a.x-b.x);
  },field);
- assert(target,'No '+side+' expansion connector finger path matched the declared geometry');
- const point=await page.locator('[id="'+target.id+'"]').evaluate(el=>{
-  const p=el.getPointAtLength(el.getTotalLength()/2),m=el.getScreenCTM(),screen=p.matrixTransform(m);
-  const hit=document.elementFromPoint(screen.x,screen.y);
-  return {x:screen.x,y:screen.y,hit:hit?{id:hit.id,tag:hit.tagName}:null};
- });
- assert(point.hit?.id===target.id,side+' expansion connector finger is obscured at its hit point: '+JSON.stringify(point));
- await page.mouse.move(point.x,point.y);
- await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('net-hover'),target.id,{timeout:5000})
-  .catch(()=>{throw new Error(side+' expansion connector hover did not trigger for '+target.id+' ('+target.net+')');});
- const highlighted=await page.locator('[id="'+target.id+'"]').evaluate(el=>el.classList.contains('net-hover'));
- assert(highlighted,side+' expansion connector finger did not receive net hover');
- await page.mouse.move(5,5);
- await page.waitForFunction(id=>!document.getElementById(id)?.classList.contains('net-hover'),target.id,{timeout:5000});
- return {side,pathId:target.id,net:target.net,cleared:true};
+ assert(targets.length===80,side+' expected 80 mapped expansion connector fingers, found '+targets.length);
+ for(const target of targets){
+  const point=await page.locator('[id="'+target.id+'"]').evaluate(el=>{
+   const p=el.getPointAtLength(el.getTotalLength()/2),m=el.getScreenCTM(),screen=p.matrixTransform(m);
+   const hit=document.elementFromPoint(screen.x,screen.y);
+   return {x:screen.x,y:screen.y,hit:hit?{id:hit.id,tag:hit.tagName}:null};
+  });
+  assert(point.hit?.id===target.id,side+' finger at source x='+target.x+' is obscured: '+JSON.stringify(point));
+  await page.mouse.move(point.x,point.y);
+  await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('net-hover'),target.id,{timeout:5000})
+   .catch(()=>{throw new Error(side+' expansion connector hover failed at source x='+target.x+' ('+target.id+', '+target.net+')');});
+  assert(await page.locator('[id="'+target.id+'"]').evaluate(el=>el.classList.contains('net-hover')),
+   side+' finger at source x='+target.x+' did not receive net hover');
+  await page.mouse.move(5,5);
+  await page.waitForFunction(id=>!document.getElementById(id)?.classList.contains('net-hover'),target.id,{timeout:5000});
+ }
+ return {side,fingersTested:targets.length,firstX:targets[0].x,lastX:targets.at(-1).x,allHighlighted:true,allCleared:true};
 }
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
