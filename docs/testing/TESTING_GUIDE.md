@@ -55,6 +55,7 @@ The full suite returns a non-zero exit code on the first failed check. Successfu
 | Documentation checker self-tests | Detection of broken local links, missing package files and missing testing-guide command targets | Python unit tests |
 | Storage regression | IndexedDB schema/indexes, preferences, per-board views, indexed operations and reduced-storage fallbacks | Real Chromium and Firefox |
 | P1 hover regression | Real hover behaviour on both PCB sides | Real Chromium and Firefox |
+| A500 Rev 8A board-switch regression | A500 package loads in Chromium and Firefox; saved side/selection restore per board; transient hover/search state clears on switching | Real Chromium and Firefox |
 
 The registered-board validator reads board IDs from `js/board-registry.js`. It does not hard-code the current A600/A1200 list. Board-specific QA remains board-specific: only omissions explicitly identified by a board's QA data are treated as documented exceptions.
 
@@ -68,7 +69,9 @@ python scripts/build_a1200_rev1d1.py
 node docs/testing/a1200_rev1d1_package_smoke_test.js .
 ```
 
-The build/publish workflow validates pull requests but only its dedicated, conditional publishing job can write generated output to the integration branch. Ordinary CI validation is read-only.
+The A500 Rev 8A builder uses the owner-supplied archive committed unchanged at `docs/provenance/A500_REV8A.7z`. Install `py7zr==0.22.0`, then run `python scripts/build_a500_rev8a.py`. For an extracted SQL dump, use `python scripts/build_a500_rev8a.py --sql /path/to/A500_REV8A.sql`. Both inputs are checked against the recorded SHA-256. The builder writes the six package scripts under `data/a500-rev8a/`; board registration and package validation are separate steps. The A500 smoke test is `node docs/testing/a500_rev8a_package_smoke_test.js .`. Its real-browser board-switch regression is `node docs/testing/a500_rev8a_browser_test.js .` and is included in `npm test`.
+
+Pull-request CI builds the A500 package, runs its smoke test and the shared regression suite, then conditionally publishes the generated package to the same-repository integration branch only after validation succeeds. The generated package is not committed by the ordinary validation job.
 
 ## Simulated, browser and manual checks
 

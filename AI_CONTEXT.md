@@ -6,7 +6,9 @@ Then read [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md) for tas
 
 Release version, publication date, tag target and current development status are maintained in [`STATUS.md`](STATUS.md). Always inspect the live `main` branch, open PRs/issues and release tag before starting work; do not assume the release snapshot and current `main` are identical.
 
-The supported boards on `main` are Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1. CN15 is the A1200 PCMCIA connector; P1 is the A1200 trapdoor expansion connector. Both CD32 revisions have upper-right expansion connectors whose fingers require explicit hover-geometry handling. Do not infer physical electrical continuity or faults from imported connectivity records or QA warnings.
+The supported boards on the current integration branch are Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1. CN15 is the A1200 PCMCIA connector; P1 is the A1200 trapdoor expansion connector. Both CD32 revisions have upper-right expansion connectors whose fingers require explicit hover-geometry handling. Do not infer physical electrical continuity or faults from imported connectivity records or QA warnings.
+
+**A500 Rev 8A source archive** is committed at `docs/provenance/A500_REV8A.7z`; its provenance and source limitations are documented in `docs/provenance/A500_REV8A_SOURCE.md`. Do not infer a physical outline or connector-finger hover mapping from the incomplete source geometry.
 
 **CD32 Rev 4.1 is integrated on `main`** (PR #43, merge commit `b2822f06fe5119e3b8de5c436849418fd866381a`). Its source-data caveats, connector mapping and validation are documented in [`docs/provenance/cd32-rev4-1.md`](docs/provenance/cd32-rev4-1.md). In particular, LINE0 is a null-copper sentinel and every LINE0 endpoint is isolated; LINE1 has no pad records or geometry, so no CD32 ground net is inferred. The connector has 79 mapped top-copper fingers and 80 mapped bottom-copper fingers. Do not fabricate missing mappings.
 

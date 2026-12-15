@@ -30,7 +30,7 @@ jobs:
       - name: Check out integration branch
         uses: actions/checkout@v4
         with:
-          ref: feature/cd32-rev4-1-integration
+          ref: ${{ github.event.pull_request.head.sha || 'feature/cd32-rev4-1-integration' }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -52,6 +52,10 @@ jobs:
           done
       - name: Run CD32 package smoke test
         run: node docs/testing/cd32_rev4_1_package_smoke_test.js .
+      - name: Generate A500 Rev 8A package for shared registered-board tests
+        run: python scripts/build_a500_rev8a.py
+      - name: Run A500 Rev 8A package smoke test
+        run: node docs/testing/a500_rev8a_package_smoke_test.js .
       - name: Install Playwright
         run: npm install --no-save playwright
       - name: Install Chromium and Firefox

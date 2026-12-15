@@ -17,7 +17,7 @@ The release tag identifies the application source snapshot. The current `main` b
 
 - **Repository:** [MrClump/Amiga-PCB-Workbench](https://github.com/MrClump/Amiga-PCB-Workbench) (private).
 - **Development branch:** `main`.
-- **Supported boards (summary):** Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1. See `PROJECT_CONTEXT.md` for the authoritative technical board list and constraints.
+- **Supported boards (summary):** Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1 on `main`; A500 Rev 8A integration is tracked in Issue #32. See `PROJECT_CONTEXT.md` for the authoritative technical board list and constraints.
 - **Open board-addition work:** see the live [open issues](https://github.com/MrClump/Amiga-PCB-Workbench/issues).
 - **Open pull requests:** see the live [pull requests](https://github.com/MrClump/Amiga-PCB-Workbench/pulls).
 

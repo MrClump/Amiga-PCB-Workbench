@@ -57,6 +57,12 @@ jobs:
       - name: Run CD32 package smoke test
         run: node docs/testing/cd32_rev3_package_smoke_test.js .
 
+      - name: Generate A500 Rev 8A package for shared registered-board tests
+        run: python scripts/build_a500_rev8a.py
+
+      - name: Run A500 Rev 8A package smoke test
+        run: node docs/testing/a500_rev8a_package_smoke_test.js .
+
       - name: Run shared core regression suite
         run: npm test -- --core-only
 
