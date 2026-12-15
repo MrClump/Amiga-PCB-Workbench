@@ -18,6 +18,8 @@ assert(board.qa.counts.fullSetPadsNotInPadArrays===85&&board.qa.counts.orphanPad
 assert(board.qa.counts.missingSvgPadIds===0&&board.qa.counts.sharedCopperGeometryConflicts===0&&board.qa.counts.duplicateGeometryFields===0,'Unexpected geometry audit');
 assert(board.qa.componentIndexSupplements.length===4&&board.qa.componentIndexGapsNotSupplemented.length===0,'Component supplements incomplete');
 assert(board.qa.componentFingerprintMismatches.length===3,'Unexpected fingerprint mismatch count');
+assert(board.qa.counts.svgClickTargets===5772&&board.qa.counts.svgClickTargetsWithoutFullSetRecord===6,'Unexpected SVG click-target audit');
+assert(board.qa.unmatchedSvgClickTargets.length===6&&board.qa.unmatchedSvgClickTargets.every(x=>Number(x.cx)<0||Number(x.cx)>2350.5||Number(x.cy)<0||Number(x.cy)>1380),'Unmatched click targets are not all outside the source viewBox');
 const svgIds=new Set(Array.from(board.svg.matchAll(/\bid="([^"]+)"/g),m=>m[1]));
 assert(svgIds.size===39615,'Wrong SVG ID count');
 for(const id of ['pcb_view','pcb_board','layer_top','layer_bot','layer_all','layer_XRT','layer_XRB','layer_CPT','layer_CPB','layer_CLT','layer_CLB'])assert(svgIds.has(id),'Missing SVG element '+id);
