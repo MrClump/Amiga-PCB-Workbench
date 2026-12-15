@@ -23,5 +23,5 @@ Sizes above are the tracked file sizes in the repository tree. SHA-256 values ar
 - Record the archive SHA-256, source attribution, extraction contents and any ambiguity in the board's provenance record before building a package.
 - Treat all candidate data as unverified until its artwork, component/pad references, nets, traces and SVG identifiers have been inspected.
 - Do not invent missing geometry or infer physical electrical continuity from imported connectivity records.
-- Follow [`docs/development/ADDING_A_BOARD.md`](../docs/development/ADDING_A_BOARD.md) once the board-addition procedure is established. Until then, follow the relevant GitHub issue and current project guidance.
+- Follow the board-specific GitHub issue and current project guidance. A dedicated board-addition procedure is planned as a separate documentation change.
 - Temporary source archives must not be included in the released application ZIP unless explicitly approved as part of the release scope.
