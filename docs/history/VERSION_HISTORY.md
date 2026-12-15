@@ -2,7 +2,7 @@
 
 This document describes the application snapshots available in the supplied release archives and the associated reconstructed Git history. The archive descriptions below are based on the README, CHANGELOG, source manifest and test reports packaged with each build. Where the archive contains no specific change note, the entry is deliberately limited.
 
-The latest numbered release is **v0.14.15**. The current `main` branch has subsequent unreleased work, including the A1200 Rev 1D.1 package, multi-board integration and A1200 connector-hover fixes. The main application line uses SVG rendering. The two WebGL proof-of-concept builds are preserved separately and are not part of the adopted line.
+The latest published numbered release is **v0.15.00**. The current `main` branch contains the subsequent five-board integration and Workbench rebrand, prepared as the **v0.16.00 release candidate**; that candidate is not yet published. The main application line uses SVG rendering. The two WebGL proof-of-concept builds are preserved separately and are not part of the adopted line.
 
 ## Main development line
 
@@ -47,7 +47,7 @@ The latest numbered release is **v0.14.15**. The current `main` branch has subse
 | `v0.14.12` | Navigation after zoom | Replaced per-row connected-pad click handlers with a delegated handler on the persistent list container, keeping navigation available after list re-rendering, including after zoom changes. |
 | `v0.14.13` | Rendering experiment | Separate test branch. Batches viewport updates with `requestAnimationFrame`; temporarily suppresses glow filters and the origin pulse while moving, restoring the normal appearance after 140 ms idle. Includes a 2,000-round simulated-DOM interaction regression report. |
 | `v0.14.14` | Adopted rendering optimisation | Adopted the v0.14.13 rendering changes into the main application. |
-| `v0.14.15` | Board-agnostic engine and interface refinements | Published release covering the manifest-driven side controls, sequential board-package loader, removal of remaining A600-specific engine/CSS coupling, optional data-quality links, logo and interface refinements, and pad tooltip regression coverage. The release notes confirm that A600 artwork and connectivity data were unchanged. |
+| `v0.14.15` | Board-agnostic engine and interface refinements | Published release covering the manifest-driven side controls, sequential board-package loader, removal of remaining A600-specific engine/CSS coupling, optional data-quality links, logo and interface refinements, and pad tooltip regression coverage. The release notes confirm that A600 artwork and connectivity data were unchanged. |\n| `v0.16.00` (candidate) | Five-board Workbench integration | Candidate snapshot on current `main`: adds CD32 Rev 3, CD32 Rev 4.1 and A500 Rev 8A alongside A600 Rev 2A and A1200 Rev 1D.1; rebrands the application as Amiga PCB Workbench; includes board-specific connector hover, source provenance, reproducible package builders and data-quality validation. Not published yet. |
 
 ## Experimental WebGL branch
 
@@ -63,4 +63,4 @@ The original POC reports and code are preserved on the experimental branch. No W
 - v0.8 modular, v0.13 series, v0.14.0 and several later incremental builds were explicitly described in their archives as development/test builds. Tags record available snapshots, not an assertion that every one was a fully promoted public release.
 - Testing claims must be read with their accompanying report and limitations. Several historical browser tests used in-memory Chromium pages because the test environment blocked direct `file://` navigation. Do not describe those as native local-file launch tests.
 - The v0.14.13 regression harness uses a lightweight simulated DOM. It validates application interaction logic and update scheduling, not actual GPU rendering or frame rate.
-- The latest numbered release is defined by the `v0.14.15` tag. Current development behaviour is defined by `main`; it includes unreleased changes and must not be described as the contents of the v0.14.15 release.
+- The latest published numbered release is defined by the `v0.15.00` tag. The v0.16.00 entry above describes a release candidate only until its tag and GitHub Release are published. Current development behaviour is defined by `main`; it must not be confused with the contents of an earlier release archive.
