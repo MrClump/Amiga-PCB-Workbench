@@ -204,13 +204,25 @@ function hoverablePadGeometryLine(target,id){
  if(!values||values.length!==4)return null;
  const [x1,y1,x2,y2]=values.map(Number),tolerance=Number(geometry.tolerance??0.05);
  if(![x1,y1,x2,y2].every(Number.isFinite))return null;
- const pitchIndex=(y1-Number(geometry.yFirst))/Number(geometry.pitch);
- if(Math.abs(x1-Number(geometry.x1))>tolerance||
-    Math.abs(x2-Number(geometry.x2))>tolerance||
-    Math.abs(y1-y2)>tolerance||
-    y1<Number(geometry.yFirst)-tolerance||
-    y1>Number(geometry.yLast)+tolerance||
-    !Number.isFinite(pitchIndex)||Math.abs(pitchIndex-Math.round(pitchIndex))>0.01)return null;
+ const pitch=Number(geometry.pitch);
+ if(!Number.isFinite(pitch)||pitch<=0)return null;
+ if(geometry.orientation==='vertical'){
+  const pitchIndex=(x1-Number(geometry.xFirst))/pitch;
+  if(Math.abs(x1-x2)>tolerance||
+     Math.abs(y1-Number(geometry.y1))>tolerance||
+     Math.abs(y2-Number(geometry.y2))>tolerance||
+     x1<Number(geometry.xFirst)-tolerance||
+     x1>Number(geometry.xLast)+tolerance||
+     !Number.isFinite(pitchIndex)||Math.abs(pitchIndex-Math.round(pitchIndex))>0.01)return null;
+ }else{
+  const pitchIndex=(y1-Number(geometry.yFirst))/pitch;
+  if(Math.abs(x1-Number(geometry.x1))>tolerance||
+     Math.abs(x2-Number(geometry.x2))>tolerance||
+     Math.abs(y1-y2)>tolerance||
+     y1<Number(geometry.yFirst)-tolerance||
+     y1>Number(geometry.yLast)+tolerance||
+     !Number.isFinite(pitchIndex)||Math.abs(pitchIndex-Math.round(pitchIndex))>0.01)return null;
+ }
  return ELEMENT_TO_LINE.get(id)||null;
 }
 function hidePadTooltip(){
