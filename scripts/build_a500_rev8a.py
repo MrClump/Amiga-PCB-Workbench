@@ -1,0 +1,454 @@
+#!/usr/bin/env python3
+"""Build the Amiga 500 Rev 8A package from the supplied, checksum-pinned SQL source."""
+import argparse
+import collections
+import hashlib
+import json
+import re
+import shutil
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ARCHIVE_SHA256 = "6de6a930f92b98f0bb12fcde189116d6356db7070e03593ea3bae183e2b3b898"
+SQL_SHA256 = "c65b446884da8703dea4fc1eb207b4ae751ccfcfc1f935f26f96145e3a043fb5"
+TABLES = {
+    "COMPONENT": ["LAYER", "ID", "COMPONENT", "PART_VALUE", "FINGER"],
+    "DATA_SVG": ["_LINE"],
+    "FULL_SET": ["_DOT", "_NAME", "_PARTVALUE", "_PININFO", "_LAYER", "_FINGER", "_SIGNAL", "SIGNAL_LINE", "_LINE"],
+    "LINE": ["_LINE", "LINETOP", "LINEBOT", "flash_BOT", "flash_TOP", "flash_SMT", "flash_SMB", "CPT", "CPB", "PAD_TOP", "PAD_BOT"],
+}
+GEOMETRY = {
+    "topCopper": "LINETOP", "bottomCopper": "LINEBOT",
+    "bottomFlash": "flash_BOT", "topFlash": "flash_TOP",
+    "topSolderMask": "flash_SMT", "bottomSolderMask": "flash_SMB",
+    "topPadOverlay": "CPT", "bottomPadOverlay": "CPB",
+    "topPadTargets": "PAD_TOP", "bottomPadTargets": "PAD_BOT",
+}
+PAD_TARGET_FIELDS = {"topPadTargets", "bottomPadTargets"}
+REPAIRED_ELEMENT_ID = "57c81de27993bcab4e37a4f7e8e160ce"
+BAD_ATTRIBUTE = 'stroke-width="1""'
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def unescape_sql_char(char):
+    return {"n": "\n", "r": "\r", "t": "\t", "0": "\0", "b": "\b", "Z": "\x1a"}.get(char, char)
+
+
+def parse_table(sql, table, columns):
+    tick = "`"
+    pattern = re.compile("INSERT INTO " + tick + re.escape(table) + tick + r" \([^\n]*?\) VALUES\s*", re.M)
+    rows = []
+    for match in pattern.finditer(sql):
+        i = match.end()
+        while i < len(sql):
+            while i < len(sql) and (sql[i].isspace() or sql[i] == ","):
+                i += 1
+            if i >= len(sql) or sql[i] == ";":
+                break
+            if sql[i] != "(":
+                raise ValueError("Malformed INSERT for " + table)
+            i += 1
+            values, chars, quoted = [], [], False
+            while i < len(sql):
+                char = sql[i]
+                if quoted:
+                    if char == "\\":
+                        i += 1
+                        if i >= len(sql):
+                            raise ValueError("Trailing SQL escape in " + table)
+                        chars.append(unescape_sql_char(sql[i]))
+                        i += 1
+                    elif char == "'":
+                        if i + 1 < len(sql) and sql[i + 1] == "'":
+                            chars.append("'")
+                            i += 2
+                        else:
+                            quoted = False
+                            i += 1
+                    else:
+                        chars.append(char)
+                        i += 1
+                elif char == "'":
+                    quoted = True
+                    i += 1
+                elif char == ",":
+                    values.append("".join(chars).strip())
+                    chars = []
+                    i += 1
+                elif char == ")":
+                    values.append("".join(chars).strip())
+                    i += 1
+                    break
+                else:
+                    chars.append(char)
+                    i += 1
+            if quoted or len(values) != len(columns):
+                raise ValueError("Unexpected row format in " + table)
+            rows.append(dict(zip(columns, values)))
+            while i < len(sql) and sql[i].isspace():
+                i += 1
+            if i < len(sql) and sql[i] == ",":
+                i += 1
+            elif i < len(sql) and sql[i] == ";":
+                break
+            elif i < len(sql):
+                raise ValueError("Unexpected data after row in " + table)
+    return rows
+
+
+def split_refs(value):
+    return [part.strip() for part in value.split(",") if part.strip()]
+
+
+def write_js(path, comment, variable, value):
+    path.write_text(
+        "// " + comment + "\nconst " + variable + " = " +
+        json.dumps(value, ensure_ascii=False, separators=(",", ":")) + ";\n",
+        encoding="utf-8",
+    )
+
+
+def line_sort(value):
+    match = re.fullmatch(r"LINE(\d+)", value)
+    return (0, int(match.group(1))) if match else (1, value)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--archive", default="docs/provenance/A500_REV8A.7z")
+    parser.add_argument("--sql", help="Use an already-extracted SQL dump instead of extracting the archive.")
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[1]
+    work = root / ".build" / "a500-rev8a"
+    work.mkdir(parents=True, exist_ok=True)
+
+    if args.sql:
+        sql_path = Path(args.sql)
+    else:
+        archive_path = Path(args.archive)
+        if not archive_path.is_file():
+            raise FileNotFoundError(
+                "Source archive missing. Preserve A500_REV8A.7z at docs/provenance/ "
+                "or pass --archive /path/to/A500_REV8A.7z."
+            )
+        actual_archive_hash = sha256(archive_path)
+        if actual_archive_hash != ARCHIVE_SHA256:
+            raise RuntimeError("Source archive SHA-256 mismatch: " + actual_archive_hash)
+        try:
+            import py7zr
+        except ImportError as error:
+            raise RuntimeError("Install py7zr==0.22.0 to extract the source archive.") from error
+        with py7zr.SevenZipFile(archive_path, "r") as archive:
+            if archive.getnames() != ["A500_REV8A.sql"]:
+                raise RuntimeError("Unexpected archive contents: " + repr(archive.getnames()))
+            archive.extract(path=work, targets=["A500_REV8A.sql"])
+        sql_path = work / "A500_REV8A.sql"
+
+    actual_sql_hash = sha256(sql_path)
+    if actual_sql_hash != SQL_SHA256:
+        raise RuntimeError("SQL SHA-256 mismatch: " + actual_sql_hash)
+    sql = sql_path.read_text(encoding="utf-8")
+    tables = {name: parse_table(sql, name, columns) for name, columns in TABLES.items()}
+    source_components = tables["COMPONENT"]
+    pads = tables["FULL_SET"]
+    source_lines = tables["LINE"]
+    svg_rows = tables["DATA_SVG"]
+
+    for name, rows, key in (
+        ("COMPONENT", source_components, "ID"),
+        ("FULL_SET", pads, "_DOT"),
+        ("LINE", source_lines, "_LINE"),
+    ):
+        values = [row[key] for row in rows]
+        if len(values) != len(set(values)):
+            raise RuntimeError("Duplicate " + key + " values in " + name)
+
+    raw_svg = "\n".join(row["_LINE"] for row in svg_rows)
+    start, end = raw_svg.find("<svg"), raw_svg.rfind("</svg>")
+    if start < 0 or end < start:
+        raise RuntimeError("Complete SVG root not found in DATA_SVG")
+    svg = raw_svg[start:end + 6]
+    if svg.count(BAD_ATTRIBUTE) != 1 or REPAIRED_ELEMENT_ID not in svg:
+        raise RuntimeError("The documented single malformed SVG attribute has changed")
+    svg = svg.replace(BAD_ATTRIBUTE, 'stroke-width="1"', 1)
+    board_group = re.search(r'<g id="pcb_board"([^>]*)>', svg)
+    if not board_group:
+        raise RuntimeError("pcb_board frame group is missing")
+    if re.search(r'\bclass\s*=', board_group.group(1)):
+        raise RuntimeError("pcb_board already has a class; review the source before rebuilding")
+    svg = svg[:board_group.start()] + '<g id="pcb_board" class="board"' + board_group.group(1) + ">" + svg[board_group.end():]
+
+    svg_root = ET.fromstring(svg)
+    if svg_root.attrib.get("pcbrev") != "A500_REV8A":
+        raise RuntimeError("Unexpected SVG revision marker")
+    if svg_root.attrib.get("xx") != "3080.5" or svg_root.attrib.get("yy") != "2170.5":
+        raise RuntimeError("Unexpected A500 Rev 8A SVG dimensions")
+    svg_ids_list = [element.attrib["id"] for element in svg_root.iter() if "id" in element.attrib]
+    if len(svg_ids_list) != len(set(svg_ids_list)):
+        raise RuntimeError("Duplicate SVG IDs")
+    svg_ids = set(svg_ids_list)
+    groups = {element.attrib.get("id") for element in svg_root.iter()
+              if element.tag.endswith("g") and element.attrib.get("id")}
+    required_groups = {"pcb_board", "layer_top", "layer_bot", "layer_all", "layer_XRT",
+                       "layer_XRB", "layer_CPT", "layer_CPB", "layer_CLT", "layer_CLB"}
+    if not required_groups.issubset(groups):
+        raise RuntimeError("Missing side or frame groups: " + repr(sorted(required_groups - groups)))
+    classes = {name for element in svg_root.iter()
+               for name in element.attrib.get("class", "").split()}
+    if not {"board", "draw", "pads", "pads_click", "silk", "hole"}.issubset(classes):
+        raise RuntimeError("Missing required semantic SVG classes")
+
+    line_map = {}
+    for row in source_lines:
+        ident = row["_LINE"]
+        line_map[ident] = {canonical: split_refs(row[source]) for canonical, source in GEOMETRY.items()}
+    if len(line_map) != 491:
+        raise RuntimeError("Unexpected LINE row count")
+
+    pads_by_line = collections.defaultdict(list)
+    for pad in pads:
+        if pad["_LAYER"] not in ("TOP", "BOT"):
+            raise RuntimeError("Unexpected pad layer " + repr(pad["_LAYER"]))
+        if pad["_LINE"] not in line_map:
+            raise RuntimeError("Pad refers to missing LINE row: " + pad["_LINE"])
+        pads_by_line[pad["_LINE"]].append(pad)
+
+    missing_svg_pads = [pad for pad in pads if pad["_DOT"] not in svg_ids]
+    missing_svg_pad_ids = {pad["_DOT"] for pad in missing_svg_pads}
+    missing_svg_pads_by_line = collections.defaultdict(list)
+    for pad in missing_svg_pads:
+        missing_svg_pads_by_line[pad["_LINE"]].append({
+            "padId": pad["_DOT"], "component": pad["_NAME"], "pin": pad["_PININFO"],
+            "layer": pad["_LAYER"], "signal": pad["_SIGNAL"],
+        })
+
+    duplicate_geometry = []
+    missing_geometry = []
+    geometry_owners = collections.defaultdict(lambda: {"lineIds": set(), "fields": set()})
+    for line_id, record in line_map.items():
+        for field, refs in record.items():
+            seen = set()
+            unique = []
+            for ref in refs:
+                if ref in seen:
+                    duplicate_geometry.append({"lineId": line_id, "field": field, "geometryId": ref})
+                    continue
+                seen.add(ref)
+                if ref not in svg_ids:
+                    if ref in missing_svg_pad_ids:
+                        missing_geometry.append({"lineId": line_id, "field": field, "geometryId": ref})
+                        continue
+                    if field in PAD_TARGET_FIELDS:
+                        continue
+                    raise RuntimeError("Unexplained missing SVG geometry: " + line_id + "." + field + ":" + ref)
+                unique.append(ref)
+                if field not in PAD_TARGET_FIELDS:
+                    geometry_owners[ref]["lineIds"].add(line_id)
+                    geometry_owners[ref]["fields"].add(field)
+            record[field] = unique
+
+    shared_geometry = [
+        {"geometryId": ident, "lineIds": sorted(item["lineIds"]),
+         "fields": sorted(item["fields"])}
+        for ident, item in geometry_owners.items() if len(item["lineIds"]) > 1
+    ]
+    shared_by_line = collections.defaultdict(list)
+    for item in shared_geometry:
+        for line_id in item["lineIds"]:
+            shared_by_line[line_id].append(item["geometryId"])
+
+    no_copper = {}
+    for line_id, rows in pads_by_line.items():
+        record = line_map[line_id]
+        if not record["topCopper"] and not record["bottomCopper"]:
+            no_copper[line_id] = {
+                "lineId": line_id, "padCount": len(rows),
+                "components": sorted({row["_NAME"] for row in rows if row["_NAME"] != "Via"}),
+                "signals": sorted({row["_SIGNAL"] for row in rows if row["_SIGNAL"]}),
+            }
+
+    # Supplement omitted component index entries only from consistent FULL_SET data.
+    components = list(source_components)
+    component_ids = {row["ID"] for row in components}
+    component_supplements = []
+    component_gaps = sorted({row["_NAME"] for row in pads if row["_NAME"] not in ("", "Via")} - component_ids)
+    unresolved_component_gaps = []
+    for ref in component_gaps:
+        rows = [row for row in pads if row["_NAME"] == ref]
+        values = {row["_PARTVALUE"] for row in rows}
+        layers = {row["_LAYER"] for row in rows}
+        fingerprints = {row["_FINGER"] for row in rows if row["_FINGER"]}
+        if len(values) != 1 or not layers:
+            unresolved_component_gaps.append(ref)
+            continue
+        label = next(iter(values))
+        if label == "Mounting hole":
+            component_type, part_value = "Mounting hole", ""
+        else:
+            match = re.match(r"^(.+?)\s+(.+)$", label)
+            component_type, part_value = (match.group(1), match.group(2)) if match else (label, label)
+        fingerprint = ""
+        if len(fingerprints) == 1:
+            candidate = next(iter(fingerprints))
+            refs = split_refs(candidate)
+            if refs and all(item in svg_ids for item in refs):
+                fingerprint = candidate
+        layer = next(iter(layers)) if len(layers) == 1 else "BOTH"
+        components.append({
+            "LAYER": layer, "ID": ref, "COMPONENT": component_type,
+            "PART_VALUE": part_value, "FINGER": fingerprint,
+        })
+        component_supplements.append({
+            "id": ref, "layer": layer, "componentType": component_type,
+            "partValue": part_value, "fingerprintAvailable": bool(fingerprint),
+            "note": "Supplemented from consistent FULL_SET records; no COMPONENT row exists.",
+        })
+    components.sort(key=lambda row: row["ID"])
+
+    click_elements = [
+        element for element in svg_root.iter()
+        if "pads_click" in element.attrib.get("class", "").split() and element.attrib.get("id")
+    ]
+    click_ids = {element.attrib["id"] for element in click_elements}
+    pad_ids = {row["_DOT"] for row in pads}
+    unmatched_click_targets = [
+        {"id": element.attrib["id"], "tag": element.tag.split("}")[-1],
+         "cx": element.attrib.get("cx"), "cy": element.attrib.get("cy"),
+         "r": element.attrib.get("r")}
+        for element in click_elements if element.attrib["id"] not in pad_ids
+    ]
+    pad_array_ids = {
+        ref for row in source_lines for field in ("PAD_TOP", "PAD_BOT")
+        for ref in split_refs(row[field])
+    }
+    pad_array_omissions = pad_ids - pad_array_ids
+    pad_array_orphans = pad_array_ids - pad_ids
+
+    component_fingerprint_mismatches = []
+    for component in source_components:
+        pad_fingerprints = sorted({
+            row["_FINGER"] for row in pads
+            if row["_NAME"] == component["ID"] and row["_FINGER"]
+        })
+        if pad_fingerprints and pad_fingerprints != [component["FINGER"]]:
+            component_fingerprint_mismatches.append({
+                "component": component["ID"], "componentFingerprint": component["FINGER"],
+                "padFingerprints": pad_fingerprints,
+            })
+
+    layers = collections.Counter(row["_LAYER"] for row in pads)
+    qa = {
+        "source": {
+            "archive": "A500_REV8A.7z", "archiveSha256": ARCHIVE_SHA256,
+            "sql": "A500_REV8A.sql", "sqlSha256": SQL_SHA256,
+            "archiveOrigin": "Supplied by project owner; upstream URL/commit not supplied.",
+            "revisionMarker": "A500_REV8A", "svgDimensions": {"width": 3080.5, "height": 2170.5},
+        },
+        "counts": {
+            "componentRows": len(source_components), "componentsInApplicationIndex": len(components),
+            "componentIndexGapsSupplemented": len(component_supplements),
+            "componentIndexGapsNotSupplemented": len(unresolved_component_gaps),
+            "padsAndVias": len(pads), "padsTop": layers["TOP"], "padsBottom": layers["BOT"],
+            "viaPadRecords": sum(row["_NAME"] == "Via" for row in pads),
+            "lineRecords": len(source_lines), "svgRows": len(svg_rows),
+            "svgElementsWithIds": len(svg_ids), "svgClickTargets": len(click_ids),
+            "unmatchedSvgClickTargets": len(unmatched_click_targets),
+            "missingSvgPadIds": len(missing_svg_pads),
+            "sharedGeometryConflicts": len(shared_geometry),
+            "duplicateGeometryReferences": len(duplicate_geometry),
+            "missingGeometryReferences": len(missing_geometry),
+            "linesWithoutCopperGeometry": len(no_copper),
+            "fullSetPadsNotInPadArrays": len(pad_array_omissions),
+            "padArrayReferences": len(pad_array_ids), "orphanPadArrayIds": len(pad_array_orphans),
+            "componentFingerprintMismatches": len(component_fingerprint_mismatches),
+        },
+        "sourceConventions": {
+            "ground": "LINE1 has 1,132 FULL_SET records, all labelled GROUND in the source.",
+            "padArrays": "PAD_TOP/PAD_BOT are sparse source arrays (33 unique references); FULL_SET is the canonical pad index.",
+            "physicalOutline": "No separately identified closed physical board perimeter is present. pcb_board contains the full-canvas frame rectangle; no viewport clip is inferred.",
+            "hover": "No P1B connector hover signature is declared because its 38 source pad IDs have no matching SVG elements.",
+        },
+        "componentIndexSupplements": component_supplements,
+        "componentIndexGapsNotSupplemented": unresolved_component_gaps,
+        "missingSvgPadIdsByLine": dict(sorted(missing_svg_pads_by_line.items(), key=lambda item: line_sort(item[0]))),
+        "unmatchedSvgClickTargets": unmatched_click_targets,
+        "sharedGeometryConflicts": shared_geometry,
+        "sharedGeometryConflictsByLine": dict(sorted(shared_by_line.items(), key=lambda item: line_sort(item[0]))),
+        "duplicateGeometryReferences": duplicate_geometry,
+        "missingGeometryReferences": missing_geometry,
+        "noCopperGeometryByLine": dict(sorted(no_copper.items(), key=lambda item: line_sort(item[0]))),
+        "padArrayCoverage": {
+            "uniqueReferences": len(pad_array_ids), "fullSetPadsNotInArrays": len(pad_array_omissions),
+            "orphanReferences": sorted(pad_array_orphans),
+        },
+        "componentFingerprintMismatches": component_fingerprint_mismatches,
+    }
+
+    out = root / "data" / "a500-rev8a"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "board.js").write_text(
+        "// Amiga 500 Rev 8A SVG artwork; one documented source attribute corrected and board class added.\n"
+        "const SVG_MARKUP = " + json.dumps(svg, ensure_ascii=False) + ";\n",
+        encoding="utf-8",
+    )
+    write_js(out / "pads.js", "Amiga 500 Rev 8A source pad and via records", "FULL_SET", pads)
+    write_js(out / "traces.js", "Amiga 500 Rev 8A source trace geometry records", "LINE_DATA", line_map)
+    write_js(out / "components.js", "Amiga 500 Rev 8A component index with documented FULL_SET supplements", "COMPONENTS", components)
+    write_js(out / "qa.js", "Amiga 500 Rev 8A source-data diagnostics", "QA_DATA", qa)
+
+    adapter = """// Amiga 500 Rev 8A adapter; A500 source conventions remain board-specific.
+(function(){
+ const manifest={
+  id:'a500-rev8a',name:'Amiga 500',revision:'Rev 8A',
+  title:'Amiga PCB Workbench — Amiga 500 Rev 8A',
+  headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
+  boardAriaLabel:'Amiga 500 Rev 8A PCB',versionLabel:'A500 REV 8A',
+  viewBox:{x:0,y:0,width:3080.5,height:2170.5},viewBoxRevision:1,
+  defaultSide:'TOP',defaultTheme:'green',
+  geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
+  selectableGeometryFields:['topCopper','bottomCopper'],
+  layerToSide:{TOP:'TOP',BOT:'BOT'},
+  svg:{rootId:'pcb_view',runtimeId:'pcbSvg',outlineId:'pcb_board',padIdPrefix:'click_'},
+  sides:{
+   TOP:{button:'front',label:'Top',groups:{layer_top:true,layer_bot:false,layer_all:true,layer_XRT:true,layer_XRB:false,layer_CPT:true,layer_CPB:false,layer_CLT:true,layer_CLB:false}},
+   BOT:{button:'back',label:'Bottom',groups:{layer_top:false,layer_bot:true,layer_all:true,layer_XRT:false,layer_XRB:true,layer_CPT:false,layer_CPB:true,layer_CLT:false,layer_CLB:true}}
+  },
+  themes:['green','black','white']
+ };
+ const pads=FULL_SET.map(r=>({id:r._DOT,traceId:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
+ const components=COMPONENTS.map(c=>({id:c.ID,fingerprint:c.FINGER,type:c.COMPONENT,value:c.PART_VALUE||''}));
+ const traces=LINE_DATA;
+ const isGroundLine=id=>id==='LINE1';
+ const canonicalTraceId=id=>id;
+ const relatedTraceIds=id=>[id];
+ const good=s=>s&&s!=='null'&&s!=='-'&&s!=='unknown'?s:'';
+ const signalName=row=>row&&isGroundLine(row.traceId)?'GROUND':good(row&&row.signalLabel)||good(row&&row.signal)||'Unlabelled source net';
+ function traceWarnings(id,relatedIds){
+  const qa=QA_DATA,out=[];
+  const missing=qa.missingSvgPadIdsByLine[id]||[];
+  if(missing.length)out.push('<li><strong>'+missing.length+' source pad record(s) have no matching SVG element.</strong> Their source records are retained; no replacement geometry is inferred.</li>');
+  const shared=qa.sharedGeometryConflictsByLine[id]||[];
+  if(shared.length)out.push('<li><strong>'+shared.length+' geometry ID(s) are shared by multiple source lines.</strong> The source mapping is preserved and the lines are not merged.</li>');
+  if(qa.noCopperGeometryByLine[id])out.push('<li><strong>No top- or bottom-copper strokes are recorded for this line.</strong> This source limitation does not establish a physical open circuit.</li>');
+  const invalid=qa.missingGeometryReferences.filter(item=>item.lineId===id);
+  if(invalid.length)out.push('<li><strong>'+invalid.length+' source geometry reference(s) are absent from the SVG and omitted from generated geometry.</strong> See the A500 QA data.</li>');
+  const duplicate=qa.duplicateGeometryReferences.filter(item=>item.lineId===id);
+  if(duplicate.length)out.push('<li><strong>Duplicate source geometry references were deduplicated in the generated package.</strong> See the A500 QA data.</li>');
+  return out;
+ }
+ window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,signalName,traceWarnings};
+})();
+"""
+    (out / "adapter.js").write_text(adapter, encoding="utf-8")
+    print(json.dumps({"status": "PASS", "board": "a500-rev8a", "counts": qa["counts"]}, indent=2))
+
+
+if __name__ == "__main__":
+    main()
