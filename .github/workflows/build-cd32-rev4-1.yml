@@ -51,8 +51,12 @@ jobs:
           done
       - name: Run CD32 package smoke test
         run: node docs/testing/cd32_rev4_1_package_smoke_test.js .
-      - name: Run shared core regression suite
-        run: npm test -- --core-only
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium and Firefox
+        run: npx playwright install --with-deps chromium firefox
+      - name: Run complete automated regression suite
+        run: npm test
       - name: Upload generated package for publisher job
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/cd32-rev4-1-integration'
         uses: actions/upload-artifact@v4
