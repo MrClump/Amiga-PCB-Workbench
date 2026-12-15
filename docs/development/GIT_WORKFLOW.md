@@ -2,7 +2,7 @@
 
 ## Source of truth
 
-- GitHub repository: `MrClump/Amiga-PCB-Prowler-OTG`.
+- GitHub repository: `MrClump/Amiga-PCB-Workbench`.
 - `main` is the adopted development line.
 - Use GitHub branches and pull requests for all changes; do not assume a local-only repository or an unconfigured remote.
 - Current release and development status: see [`STATUS.md`](../../STATUS.md). Always inspect the live branch head, release tag, open PRs and issues before working.
