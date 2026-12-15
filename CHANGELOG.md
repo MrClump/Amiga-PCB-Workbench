@@ -1,6 +1,10 @@
 # Amiga PCB Workbench — Changelog
 
-## Unreleased — Amiga 500 Rev 8A\n- Add the Amiga 500 Rev 8A as a fifth offline board, with reproducible package generation from the owner-supplied source archive, provenance and source-data QA.\n- Preserve missing pad targets and shared geometry conflicts as QA findings; do not infer physical outline clipping or connector hover geometry absent from the source.\n\n## Unreleased — Amiga PCB Workbench rebrand
+## Unreleased — Amiga 500 Rev 8A
+- Add the Amiga 500 Rev 8A as a fifth offline board, with reproducible package generation from the owner-supplied source archive, provenance and source-data QA.
+- Preserve missing pad targets and shared geometry conflicts as QA findings; do not infer physical outline clipping or connector hover geometry absent from the source.
+
+## Unreleased — Amiga PCB Workbench rebrand
 - Renamed the application from Amiga PCB Prowler OTG to Amiga PCB Workbench.
 - Replaced the previous logo assets with the supplied Amiga PCB Workbench pixel-art SVG banner.
 - Updated current documentation, project metadata and repository links to the Workbench name.
