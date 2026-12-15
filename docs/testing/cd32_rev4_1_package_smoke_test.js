@@ -33,7 +33,7 @@ assert(svgIds.size===40892,'Wrong SVG ID count');
 for(const id of ['pcb_view','pcb_board','layer_top','layer_bot','layer_all','layer_XRT','layer_XRB','layer_CPT','layer_CPB','layer_CLT','layer_CLB'])assert(svgIds.has(id),'Missing SVG element '+id);
 for(const pad of board.pads)assert(Object.prototype.hasOwnProperty.call(board.traces,pad.traceId),'Missing trace for '+pad.id);
 const nullPads=board.pads.filter(p=>p.traceId.startsWith('NULL_PAD:'));
-assert(nullPads.length===1002&&new Set(nullPads.map(p=>p.traceId)).size===255,'LINE0 endpoints are not isolated individually');
+assert(nullPads.length===1002&&new Set(nullPads.map(p=>p.traceId)).size===1002,'LINE0 endpoints are not isolated individually');
 assert(nullPads.every(p=>board.relatedTraceIds(p.traceId).join(',')===p.traceId),'LINE0 endpoint aliases another endpoint');
 assert(!board.isGroundLine('LINE0')&&!board.isGroundLine('LINE1')&&!board.isGroundLine('LINE2'),'CD32 must not infer a ground line');
 assert(board.isUnconnectedTrace(nullPads[0].traceId),'LINE0 endpoint not marked unconnected');
