@@ -2,7 +2,7 @@
 
 This document describes the application snapshots available in the supplied release archives and the associated reconstructed Git history. The archive descriptions below are based on the README, CHANGELOG, source manifest and test reports packaged with each build. Where the archive contains no specific change note, the entry is deliberately limited.
 
-The current adopted application snapshot is **v0.14.14**. The main application line uses SVG rendering. The two WebGL proof-of-concept builds are preserved separately and are not part of the adopted line.
+The latest numbered release is **v0.14.15**. The current `main` branch has subsequent unreleased work, including the A1200 Rev 1D.1 package, multi-board integration and A1200 connector-hover fixes. The main application line uses SVG rendering. The two WebGL proof-of-concept builds are preserved separately and are not part of the adopted line.
 
 ## Main development line
 
@@ -46,7 +46,8 @@ The current adopted application snapshot is **v0.14.14**. The main application l
 | `v0.14.11` | Same-net navigation fix | Connected-pad navigation bypasses the normal same-net toggle-off behaviour so clicking a connected pad does not clear the active selection. |
 | `v0.14.12` | Navigation after zoom | Replaced per-row connected-pad click handlers with a delegated handler on the persistent list container, keeping navigation available after list re-rendering, including after zoom changes. |
 | `v0.14.13` | Rendering experiment | Separate test branch. Batches viewport updates with `requestAnimationFrame`; temporarily suppresses glow filters and the origin pulse while moving, restoring the normal appearance after 140 ms idle. Includes a 2,000-round simulated-DOM interaction regression report. |
-| `v0.14.14` | Adopted rendering optimisation | Adopted the v0.14.13 rendering changes into the main application. This is the current application snapshot. |
+| `v0.14.14` | Adopted rendering optimisation | Adopted the v0.14.13 rendering changes into the main application. |
+| `v0.14.15` | Board-agnostic engine and interface refinements | Published release covering the manifest-driven side controls, sequential board-package loader, removal of remaining A600-specific engine/CSS coupling, optional data-quality links, logo and interface refinements, and pad tooltip regression coverage. The release notes confirm that A600 artwork and connectivity data were unchanged. |
 
 ## Experimental WebGL branch
 
@@ -62,4 +63,4 @@ The original POC reports and code are preserved on the experimental branch. No W
 - v0.8 modular, v0.13 series, v0.14.0 and several later incremental builds were explicitly described in their archives as development/test builds. Tags record available snapshots, not an assertion that every one was a fully promoted public release.
 - Testing claims must be read with their accompanying report and limitations. Several historical browser tests used in-memory Chromium pages because the test environment blocked direct `file://` navigation. Do not describe those as native local-file launch tests.
 - The v0.14.13 regression harness uses a lightweight simulated DOM. It validates application interaction logic and update scheduling, not actual GPU rendering or frame rate.
-- Current release and code behaviour are defined by the `v0.14.14` tag and current `main` branch, not by older archive notes.
+- The latest numbered release is defined by the `v0.14.15` tag. Current development behaviour is defined by `main`; it includes unreleased changes and must not be described as the contents of the v0.14.15 release.
