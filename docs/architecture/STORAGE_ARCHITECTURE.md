@@ -8,7 +8,7 @@ The application currently persists interface state. The storage service is delib
 
 ## Storage backend
 
-IndexedDB is the primary backend. The database retains the legacy name `amiga-pcb-prowler` for compatibility with existing browser data, and schema changes are versioned through the IndexedDB database version.
+IndexedDB is the primary backend. The database retains the legacy name `amiga-pcb-prowler` and the fallback key prefix `amiga-pcb-prowler:v1:` for compatibility with existing browser data; these internal identifiers are not application branding and must not be renamed without a migration. Schema changes are versioned through the IndexedDB database version.
 
 The initial object stores are:
 
