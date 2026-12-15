@@ -120,10 +120,13 @@ def validate_board(root: Path, board_id: str) -> dict[str, object]:
         )
 
     adapter = (folder / "adapter.js").read_text(encoding="utf-8")
+    root_match = re.search(r"rootId\s*:\s*['\"]([^'\"]+)['\"]", adapter)
     outline_match = re.search(r"outlineId\s*:\s*['\"]([^'\"]+)['\"]", adapter)
-    if not outline_match:
-        raise ValueError(f"{board_id}: adapter does not declare an SVG outlineId")
-    outline_id = outline_match.group(1)
+    if not root_match or not outline_match:
+        raise ValueError(f"{board_id}: adapter does not declare SVG rootId and outlineId")
+    root_id, outline_id = root_match.group(1), outline_match.group(1)
+    if root_id not in svg_ids:
+        raise ValueError(f"{board_id}: manifest SVG root ID {root_id!r} is absent from SVG")
     if outline_id not in svg_ids:
         raise ValueError(f"{board_id}: manifest outline ID {outline_id!r} is absent from SVG")
 
