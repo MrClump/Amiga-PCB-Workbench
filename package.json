@@ -1,8 +1,10 @@
 {
   "name": "amiga-pcb-prowler-otg",
   "private": true,
-  "version": "0.0.0",
   "description": "Development test commands for Amiga PCB Prowler OTG",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node scripts/test.js",
     "test:core": "node scripts/test.js --core-only",
