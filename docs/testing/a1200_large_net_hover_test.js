@@ -177,7 +177,7 @@ assert(fs.existsSync(logoFile)&&fs.statSync(logoFile).size>0&&fs.statSync(logoFi
 assert(!pageShell.includes('id="appTitle"'),'text masthead remains alongside the project logo');
 assert(pageStyles.includes('.header-brand img{display:block;flex:0 1 auto;width:auto;height:62px;max-width:100%')&&pageStyles.includes('.header-brand img{height:42px;max-width:100%}'),'desktop/mobile logo sizing styles are missing');
 const logoSvg=fs.readFileSync(logoFile,'utf8');
-const logoViewBox=logoSvg.match(/<svg\\b[^>]*\\bviewBox="0 0 ([\\d.]+) ([\\d.]+)"/);
+const logoViewBox=logoSvg.match(/<svg[^>]*viewBox="0 0 ([0-9.]+) ([0-9.]+)"/);
 assert(!!logoViewBox,'bundled logo SVG must declare a usable cropped viewBox');
 const logoAspect=Number(logoViewBox[1])/Number(logoViewBox[2]);
 assert(Number.isFinite(logoAspect)&&logoAspect>5&&logoAspect<7,'bundled logo SVG viewBox does not have the expected wide banner proportions');
