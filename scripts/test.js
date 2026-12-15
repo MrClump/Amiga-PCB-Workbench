@@ -20,7 +20,7 @@ const steps = [
       'docs/testing/a1200_large_net_hover_test.js',
       'docs/testing/a1200_p1_expansion_hover_test.js',
       'docs/testing/a1200_p1_expansion_hover_browser_test.js',
-      'docs/testing/storage_regression_browser_test.js'
+      'docs/testing/storage_regression_browser_test.js', 'docs/testing/a500_rev8a_browser_test.js'
     ]
   },
   {
@@ -60,7 +60,7 @@ function main() {
     for (const file of step.extra || []) execute(step.label + ' — ' + file, step.command, ['--check', file]);
   }
   if (!coreOnly) {
-    execute('Storage regression — Chromium and Firefox', process.execPath,
+    execute('A500 Rev 8A real-browser board-switch regression — Chromium and Firefox', process.execPath,\n      ['docs/testing/a500_rev8a_browser_test.js', '.']);\n    execute('Storage regression — Chromium and Firefox', process.execPath,
       ['docs/testing/storage_regression_browser_test.js', '.', '--browsers=chromium,firefox']);
     execute('P1 real-browser hover regression — Chromium and Firefox', process.execPath,
       ['docs/testing/a1200_p1_expansion_hover_browser_test.js', '.']);
