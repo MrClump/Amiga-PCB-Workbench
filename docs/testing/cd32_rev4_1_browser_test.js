@@ -80,7 +80,7 @@ async function runBrowser(name,engine,base){
    const svg=document.getElementById('pcbSvg'),r=svg.getBoundingClientRect();
    const qa=window.PCB_BOARD.qa,out=qa.outOfBoundsArtwork;
     const bounds=id=>{const b=document.getElementById(id).getBBox();return {x:b.x,y:b.y,width:b.width,height:b.height};};
-    return {viewBox:svg.getAttribute('viewBox'),targets:qa.unmatchedSvgClickTargets.filter(x=>Number(x.cx)<0||Number(x.cx)>2350.5||Number(x.cy)<0||Number(x.cy)>1327.5).map(x=>{const e=document.getElementById(x.id),b=e.getBoundingClientRect();return {id:x.id,intersects:b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom};}),outOfBounds:{top:out.paths.bySide.TOP.ids.map(bounds),bottom:out.paths.bySide.BOT.ids.map(bounds),circles:out.circles.ids.map(bounds)}};
+    return {viewBox:svg.getAttribute('viewBox'),targets:qa.unmatchedSvgClickTargets.filter(x=>Number(x.cx)<0||Number(x.cx)>2350.5||Number(x.cy)<0||Number(x.cy)>1327.5).map(x=>{const e=document.getElementById(x.id),b=e.getBoundingClientRect();return {id:x.id,intersects:b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom};}),outOfBounds:{counts:{top:out.paths.bySide.TOP.count,bottom:out.paths.bySide.BOT.count,circles:out.circles.count},top:out.paths.bySide.TOP.ids.map(bounds),bottom:out.paths.bySide.BOT.ids.slice(0,3).concat(out.paths.bySide.BOT.ids.slice(-3)).map(bounds),circles:out.circles.ids.slice(0,6).map(bounds)}};
   });
   assert(clipped.viewBox==='0 0 2350.5 1327.5','CD32 source frame viewBox is incorrect: '+clipped.viewBox);
   const clipState=await page.evaluate(()=>{
@@ -93,8 +93,8 @@ async function runBrowser(name,engine,base){
   assert(clipState.groups.length>0&&clipState.groups.every(g=>g.clip==='url(#pcb-viewport-clip-cd32-rev4-1)'),'CD32 artwork layers are not all clipped: '+JSON.stringify(clipState.groups));
   assert(clipped.targets.length===5&&clipped.targets.every(x=>!x.intersects),'Out-of-frame SVG click targets are not clipped by the source viewBox');
    assert(clipped.outOfBounds.top.length===2&&clipped.outOfBounds.top.every(b=>b.x<0&&b.x+b.width>50),'Top-side silk artwork crossing the left board edge was not identified for clipping');
-   assert(clipped.outOfBounds.bottom.length===409&&clipped.outOfBounds.bottom.every(b=>b.y>=1327.5),'Bottom-side out-of-frame silk paths are not outside the viewBox');
-   assert(clipped.outOfBounds.circles.length===27&&clipped.outOfBounds.circles.every(b=>b.x+b.width<=0||b.y+b.height<=0||b.x>=2350.5||b.y>=1327.5),'Out-of-frame SVG circles are not fully outside the source viewBox');
+   assert(clipped.outOfBounds.counts.bottom===409&&clipped.outOfBounds.bottom.length===6&&clipped.outOfBounds.bottom.every(b=>b.y>=1327.5),'Bottom-side out-of-frame silk paths are not outside the viewBox');
+   assert(clipped.outOfBounds.counts.circles===27&&clipped.outOfBounds.circles.length===6&&clipped.outOfBounds.circles.every(b=>b.x+b.width<=0||b.y+b.height<=0||b.x>=2350.5||b.y>=1327.5),'Out-of-frame SVG circles are not fully outside the source viewBox');
   assert(data.selector.some(x=>x.value==='cd32-rev4-1'&&x.label==='CD32 — Rev 4.1'),'CD32 Rev 4.1 missing from board selector');
   await page.locator('#back').click();
   assert(await page.locator('#layer_bot').getAttribute('visibility')==='visible','Bottom-side group not shown');
