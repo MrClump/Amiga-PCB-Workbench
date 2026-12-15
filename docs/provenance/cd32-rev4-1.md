@@ -41,6 +41,14 @@ The upstream repository README identifies this as CD32 Rev 4.1 and cautions that
 - The upstream README defines LINE0 as null copper and LINE1 as ground. This dump assigns 1,002 endpoints (including 464 vias) to LINE0, with source labels GROUND (608), VCC (353) and blank (41), but no copper geometry. Each endpoint is isolated separately; its source label is not represented as an electrical net.
 - LINE1 has no pad records or geometry. The adapter does not infer a CD32 ground net.
 
+## Out-of-bounds SVG artwork
+
+- 411 path elements have coordinates outside the source viewBox: 2 TOP and 409 BOT. All are silk paths.
+- The two TOP paths have bounds x=-0.8 to 143.2 and y=257.2 to 768.6. They cross the left board edge; the board clip removes their off-board portion while the in-board portion may remain visible.
+- The 409 BOT paths have bounds x=50.38 to 787.22 and y=1697.5 to 1877.5, entirely below the source viewBox.
+- 27 circles are fully outside the source viewBox: 22 flash circles and five click-target circles. Their classes are board (6), draw (5), silk (5), pads_click (5), pads (4) and draw2 (2).
+- No rectangles extend outside the source viewBox. The source artwork is preserved; the runtime SVG viewBox and board-edge clip perform the cropping.
+
 ## Expansion connector hover
 
 The source-mapped vertical connector finger paths use a 10-unit pitch over the x range 1271.46–2151.46 and run from y=148.7 to y=78.7. The LINE table maps **79 top-copper fingers and 80 bottom-copper fingers**. The adapter enables hover only for mapped copper paths matching this exact geometry. The unequal counts are preserved as a source limitation; no missing finger mapping or connectivity is fabricated. Real-browser tests exercise every mapped finger on each side and verify highlight activation and clearing in Chromium and Firefox.

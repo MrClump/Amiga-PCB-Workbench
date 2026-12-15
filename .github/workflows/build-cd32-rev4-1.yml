@@ -11,6 +11,7 @@ on:
     paths:
       - scripts/build_cd32_rev4_1.py
       - docs/testing/cd32_rev4_1_package_smoke_test.js
+      - docs/testing/cd32_rev4_1_browser_test.js
       - js/data-quality-cd32-rev4-1.js
       - data-quality-cd32-rev4-1.html
       - docs/provenance/cd32-rev4-1.md

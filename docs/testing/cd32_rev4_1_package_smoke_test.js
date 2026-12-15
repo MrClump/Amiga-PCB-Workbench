@@ -28,6 +28,12 @@ assert(board.qa.unmatchedSvgClickTargets.length===10,'Wrong unmatched click-targ
 const outside=board.qa.unmatchedSvgClickTargets.filter(x=>Number(x.cx)<0||Number(x.cx)>2350.5||Number(x.cy)<0||Number(x.cy)>1327.5);
 const inside=board.qa.unmatchedSvgClickTargets.filter(x=>!outside.includes(x));
 assert(outside.length===5&&inside.length===5&&inside.filter(x=>Number(x.r)===0).length===4,'Unexpected unmatched click-target locations/radii');
+const oob=board.qa.outOfBoundsArtwork;
+assert(oob.totalElements===438&&oob.paths.count===411&&oob.circles.count===27&&oob.rectangles.count===0,'Unexpected out-of-bounds SVG artwork totals');
+assert(oob.paths.bySide.TOP.count===2&&oob.paths.bySide.BOT.count===409,'Unexpected out-of-bounds path side distribution');
+assert(oob.paths.bySide.TOP.bounds.minX===-0.8&&oob.paths.bySide.BOT.bounds.minY===1697.5&&oob.paths.bySide.BOT.bounds.maxY===1877.5,'Unexpected out-of-bounds path bounds');
+assert(oob.circles.byClass.pads_click===5&&oob.circles.byClass.silk===5,'Unexpected out-of-bounds circle classes');
+assert(board.qa.counts.outOfBoundsSvgPaths===411&&board.qa.counts.outOfBoundsSvgCircles===27&&board.qa.counts.outOfBoundsSvgRectangles===0,'Out-of-bounds QA counts disagree');
 const svgIds=new Set(Array.from(board.svg.matchAll(/\bid="([^"]+)"/g),m=>m[1]));
 assert(svgIds.size===40892,'Wrong SVG ID count');
 for(const id of ['pcb_view','pcb_board','layer_top','layer_bot','layer_all','layer_XRT','layer_XRB','layer_CPT','layer_CPB','layer_CLT','layer_CLB'])assert(svgIds.has(id),'Missing SVG element '+id);

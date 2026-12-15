@@ -77,6 +77,66 @@ def main():
  if sr.attrib.get("pcbrev")!="CD32_REV4_1" or sr.attrib.get("xx")!="2350.5" or sr.attrib.get("yy")!="1327.5": raise RuntimeError("Wrong SVG identity/dimensions")
  svglist=[e.attrib["id"] for e in sr.iter() if "id" in e.attrib]; svgids=set(svglist)
  if len(svgids)!=len(svglist): raise RuntimeError("Duplicate SVG IDs")
+ # Audit geometry coordinates that extend beyond the source viewBox. Paths in
+ # this source use only absolute M/L commands, so bounds are deterministic.
+ parent_map={child:parent for parent in sr.iter() for child in parent}
+ def source_side(element):
+  parent=parent_map.get(element)
+  while parent is not None:
+   if parent.attrib.get("id")=="layer_top": return "TOP"
+   if parent.attrib.get("id")=="layer_bot": return "BOT"
+   parent=parent_map.get(parent)
+  return "ALL"
+ number_pattern=r"[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?"
+ out_paths_by_side={"TOP":[],"BOT":[],"ALL":[]}
+ for element in sr.iter():
+  if not element.tag.endswith("path"): continue
+  d=element.attrib.get("d","")
+  if set(re.findall(r"[A-Za-z]",d))-{"M","L"}: raise RuntimeError("Unexpected SVG path command in out-of-bounds audit")
+  nums=[float(v) for v in re.findall(number_pattern,d)]
+  if len(nums)%2: raise RuntimeError("Malformed SVG path coordinate pairs")
+  if not nums: continue
+  xs,ys=nums[0::2],nums[1::2]
+  bounds={"minX":round(min(xs),2),"minY":round(min(ys),2),"maxX":round(max(xs),2),"maxY":round(max(ys),2)}
+  if bounds["minX"]<0 or bounds["minY"]<0 or bounds["maxX"]>2350.5 or bounds["maxY"]>1327.5:
+   side=source_side(element)
+   out_paths_by_side[side].append({"id":element.attrib.get("id"),"class":element.attrib.get("class",""),"bounds":bounds})
+ out_circles=[]
+ for element in sr.iter():
+  if not element.tag.endswith("circle"): continue
+  cx=float(element.attrib.get("cx","0")); cy=float(element.attrib.get("cy","0")); radius=float(element.attrib.get("r","0"))
+  left,top,right,bottom=cx-radius,cy-radius,cx+radius,cy+radius
+  if left<0 or top<0 or right>2350.5 or bottom>1327.5:
+   if not (right<=0 or bottom<=0 or left>=2350.5 or top>=1327.5):
+    raise RuntimeError("A circle partly overlaps the source viewBox unexpectedly")
+   out_circles.append({"id":element.attrib.get("id"),"class":element.attrib.get("class","")})
+ out_rectangles=[]
+ for element in sr.iter():
+  if not element.tag.endswith("rect"): continue
+  x=float(element.attrib.get("x","0")); y=float(element.attrib.get("y","0"))
+  width=float(element.attrib.get("width","0")); height=float(element.attrib.get("height","0"))
+  if x<0 or y<0 or x+width>2350.5 or y+height>1327.5:
+   out_rectangles.append(element.attrib.get("id"))
+ if (len(out_paths_by_side["TOP"])!=2 or len(out_paths_by_side["BOT"])!=409 or
+     out_paths_by_side["ALL"] or any(x["class"]!="silk" for side in ("TOP","BOT") for x in out_paths_by_side[side])):
+  raise RuntimeError("Unexpected out-of-bounds SVG path distribution")
+ circle_classes=collections.Counter(x["class"] for x in out_circles)
+ if len(out_circles)!=27 or circle_classes!=collections.Counter({"board":6,"draw":5,"silk":5,"pads_click":5,"pads":4,"draw2":2}) or out_rectangles:
+  raise RuntimeError("Unexpected out-of-bounds SVG circle/rectangle distribution")
+ def bounds_union(items):
+  return {key:round((min if key in ("minX","minY") else max)(x["bounds"][key] for x in items),2)
+          for key in ("minX","minY","maxX","maxY")}
+ out_of_bounds_artwork={
+  "totalElements":len(out_paths_by_side["TOP"])+len(out_paths_by_side["BOT"])+len(out_circles),
+  "paths":{"count":len(out_paths_by_side["TOP"])+len(out_paths_by_side["BOT"]),
+   "bySide":{
+    "TOP":{"count":len(out_paths_by_side["TOP"]),"bounds":bounds_union(out_paths_by_side["TOP"]),"ids":sorted(x["id"] for x in out_paths_by_side["TOP"])},
+    "BOT":{"count":len(out_paths_by_side["BOT"]),"bounds":bounds_union(out_paths_by_side["BOT"]),"ids":sorted(x["id"] for x in out_paths_by_side["BOT"])}
+   }},
+  "circles":{"count":len(out_circles),"byClass":dict(sorted(circle_classes.items())),"ids":sorted(x["id"] for x in out_circles)},
+  "rectangles":{"count":len(out_rectangles),"ids":out_rectangles},
+  "handling":"SVG viewBox crops off-frame geometry; the board-edge clip crops off-board portions. The two TOP silk paths extend across the left board edge, so their in-board portions can remain visible."
+ }
  groups={e.attrib.get("id") for e in sr.iter() if e.tag.endswith("g")}
  required={"pcb_board","layer_top","layer_bot","layer_all","layer_XRT","layer_XRB","layer_CPT","layer_CPB","layer_CLT","layer_CLB"}
  if not required.issubset(groups): raise RuntimeError("Missing SVG side groups")
@@ -161,14 +221,14 @@ def main():
  layers=collections.Counter(p["_LAYER"] for p in pads)
  labels=collections.Counter((p["_SIGNAL"],p["SIGNAL_LINE"]) for p in byline["LINE0"])
  qa={"source":{"repository":REPO,"commit":COMMIT,"archivePath":ARCHIVE,"archiveSha256":SHA256,"archiveGitBlobSha":BLOB,"sourceRevisionMarker":"CD32_REV4_1","svgRootCloseAdded":True},
- "counts":{"svgRows":len(svgr),"svgElementsWithIds":len(svgids),"componentsInSourceIndex":len(comps),"componentsInApplicationIndex":len(appcomps),"componentIndexGapsSupplemented":len(supplements),"componentIndexGapsNotSupplemented":len(unresolved),"padsAndVias":len(pads),"padsTop":layers["TOP"],"padsBottom":layers["BOT"],"viaPadRecords":sum(p["_NAME"]=="Via" for p in pads),"lineRecords":len(lines),"missingLineRecords":0,"linesWithoutCopperGeometry":len(no_copper),"singlePadLinesWithoutCopper":sum(v["padCount"]==1 for v in no_copper.values()),"multiPadLinesWithoutCopper":sum(v["padCount"]>1 for v in no_copper.values()),"fullSetPadsNotInPadArrays":len(omitted),"orphanPadArrayIds":len(orphan),"missingSvgPadIds":0,"sharedCopperGeometryConflicts":0,"duplicateGeometryFields":0,"componentFingerprintMismatches":len(mismatches),"padsWithBlankFingerprints":sum(not p["_FINGER"] for p in pads),"svgClickTargets":len(click_ids),"svgClickTargetsWithoutFullSetRecord":len(unmatched_click)},
- "sourceConventions":{"line0":"Upstream README defines LINE0 as null copper. This dump assigns 1,002 endpoints (including 464 vias) to LINE0 without geometry; source labels include GROUND and VCC, but Prowler isolates every endpoint and infers no connectivity.","line1":"Upstream README defines LINE1 as ground, but this dump has no LINE1 pads or geometry; Prowler does not infer a CD32 ground net.","svgClickTargets":"Ten SVG click circles have no FULL_SET record: five lie outside the source viewBox, four in-view circles have zero radius, and one in-view circle has radius 2.975. No pad records or connectivity are invented for them."},
+ "counts":{"svgRows":len(svgr),"svgElementsWithIds":len(svgids),"componentsInSourceIndex":len(comps),"componentsInApplicationIndex":len(appcomps),"componentIndexGapsSupplemented":len(supplements),"componentIndexGapsNotSupplemented":len(unresolved),"padsAndVias":len(pads),"padsTop":layers["TOP"],"padsBottom":layers["BOT"],"viaPadRecords":sum(p["_NAME"]=="Via" for p in pads),"lineRecords":len(lines),"missingLineRecords":0,"linesWithoutCopperGeometry":len(no_copper),"singlePadLinesWithoutCopper":sum(v["padCount"]==1 for v in no_copper.values()),"multiPadLinesWithoutCopper":sum(v["padCount"]>1 for v in no_copper.values()),"fullSetPadsNotInPadArrays":len(omitted),"orphanPadArrayIds":len(orphan),"missingSvgPadIds":0,"sharedCopperGeometryConflicts":0,"duplicateGeometryFields":0,"componentFingerprintMismatches":len(mismatches),"padsWithBlankFingerprints":sum(not p["_FINGER"] for p in pads),"svgClickTargets":len(click_ids),"svgClickTargetsWithoutFullSetRecord":len(unmatched_click),"outOfBoundsSvgPaths":out_of_bounds_artwork["paths"]["count"],"outOfBoundsSvgCircles":out_of_bounds_artwork["circles"]["count"],"outOfBoundsSvgRectangles":out_of_bounds_artwork["rectangles"]["count"]},
+ "sourceConventions":{"line0":"Upstream README defines LINE0 as null copper. This dump assigns 1,002 endpoints (including 464 vias) to LINE0 without geometry; source labels include GROUND and VCC, but Prowler isolates every endpoint and infers no connectivity.","line1":"Upstream README defines LINE1 as ground, but this dump has no LINE1 pads or geometry; Prowler does not infer a CD32 ground net.","svgClickTargets":"Ten SVG click circles have no FULL_SET record: five lie outside the source viewBox, four in-view circles have zero radius, and one in-view circle has radius 2.975. No pad records or connectivity are invented for them.","outOfBoundsArtwork":"The source has 411 silk paths with coordinates outside the viewBox (2 TOP, 409 BOT) and 27 circles fully outside it (22 flash circles and 5 click targets). Off-frame portions are cropped by the SVG viewBox and board-edge clip; no source geometry is deleted."},
  "line0":{"padRecords":len(byline["LINE0"]),"viaRecords":sum(p["_NAME"]=="Via" for p in byline["LINE0"]),"padArrayOmissions":len([p for p in pads if p["_LINE"]=="LINE0" and p["_DOT"] in omitted]),"sourceSignalLabels":[{"signal":k[0],"signalLine":k[1],"count":v} for k,v in sorted(labels.items())]},
  "line1":{"padRecords":len(byline["LINE1"]),"geometryReferences":sum(len(traces["LINE1"][f]) for f in GEOM)},
  "unmatchedSvgClickTargets":unmatched_click,
  "componentIndexSupplements":supplements,"componentIndexGapsNotSupplemented":unresolved,"componentFingerprintMismatches":mismatches,
  "padsNotInPadArraysByLine":{"LINE0":sorted(omitted)},"noCopperGeometryByLine":dict(sorted(no_copper.items(),key=lambda x:sortline(x[0]))),
- "sharedCopperGeometryConflicts":[],"duplicateGeometryFields":[],"expansionConnectorHoverPaths":{"top":connector_counts["topCopper"],"bottom":connector_counts["bottomCopper"]}}
+ "sharedCopperGeometryConflicts":[],"duplicateGeometryFields":[],"expansionConnectorHoverPaths":{"top":connector_counts["topCopper"],"bottom":connector_counts["bottomCopper"]},"outOfBoundsArtwork":out_of_bounds_artwork}
  out=root/"data"/"cd32-rev4-1"; out.mkdir(parents=True,exist_ok=True)
  (out/"board.js").write_text("// CD32 Rev 4.1 SVG artwork.\nconst SVG_MARKUP = "+json.dumps(svg,ensure_ascii=False)+";\n",encoding="utf-8")
  write(out/"pads.js","CD32 Rev 4.1 source pad and net records","FULL_SET",pads)
