@@ -177,7 +177,7 @@ assert(!pageShell.includes('assets/AmigaPCBProwlerLogo.svg'),'header still refer
 assert(!pageShell.includes('id="appTitle"'),'text masthead remains alongside the project logo');
 const logoSource=fs.existsSync(logoFile)?fs.readFileSync(logoFile,'utf8'):'';
 const logoViewBox=logoSource.match(/<svg[^>]*viewBox="0 0 ([0-9.]+) ([0-9.]+)"/);
-assert(logoSource.length>0&&fs.statSync(logoFile).size<600000&&!!logoViewBox&&Number(logoViewBox[1])/Number(logoViewBox[2])>5,'SVG logo asset is missing, too large or lacks the cropped wide viewBox');
+assert(logoSource.length>0&&fs.statSync(logoFile).size<600000&&!!logoViewBox&&Number(logoViewBox[1])===9050&&Number(logoViewBox[2])===1513,'SVG logo asset is missing, too large or does not have the supplied 9050 × 1513 viewBox');
 assert(pageStyles.includes('.header-brand img{display:block;flex:0 1 auto;width:auto;height:62px;max-width:100%')&&pageStyles.includes('.header-brand img{height:42px;max-width:100%}'),'desktop/mobile logo sizing styles are missing');
 assert(/\.pad-tooltip\s*\{[^}]*opacity:\s*0?\.75\s*;/.test(pageStyles),'component-pad tooltip should have 75% opacity');
 assert(nodes.get('qualityReportLink').hidden===true,'optional QA report link should be hidden when the board manifest has no report page');
