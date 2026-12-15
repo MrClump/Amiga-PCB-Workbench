@@ -31,7 +31,7 @@ async function runBrowser(name,engine,base){
    const b=window.PCB_BOARD;
    const normal=b.pads.find(p=>p.layer==='BOT'&&!p.traceId.startsWith('NULL_PAD:')&&
     ((b.traces[p.traceId]?.topCopper?.length||0)+(b.traces[p.traceId]?.bottomCopper?.length||0)>0));
-   const nullPads=b.pads.filter(p=>p.layer==='BOT'&&p.traceId.startsWith('NULL_PAD:'));
+   const nullPads=b.pads.filter(p=>p.layer==='BOT'&&p.name!=='Via'&&p.traceId.startsWith('NULL_PAD:'));
    const other=normal&&b.pads.find(p=>p.layer==='BOT'&&p.traceId!==normal.traceId&&!p.traceId.startsWith('NULL_PAD:')&&
     ((b.traces[p.traceId]?.topCopper?.length||0)+(b.traces[p.traceId]?.bottomCopper?.length||0)>0));
    return {normal:normal&&{id:normal.id,name:normal.name,traceId:normal.traceId},nullPads:nullPads.slice(0,2).map(p=>({id:p.id,name:p.name,traceId:p.traceId})),other:other&&{id:other.id,traceId:other.traceId},selector:Array.from(document.querySelectorAll('#boardSelect option')).map(o=>({value:o.value,label:o.textContent}))};
