@@ -17,7 +17,7 @@ assert(board.qa.counts.fullSetPadsNotInPadArrays===85&&board.qa.counts.orphanPad
 assert(board.qa.counts.missingSvgPadIds===0&&board.qa.counts.sharedCopperGeometryConflicts===0&&board.qa.counts.duplicateGeometryFields===0,'Unexpected geometry audit');
 assert(board.qa.componentIndexSupplements.length===4&&board.qa.componentIndexGapsNotSupplemented.length===0,'Component supplements incomplete');
 assert(board.qa.componentFingerprintMismatches.length===3,'Unexpected fingerprint mismatch count');
-const svgIds=new Set(Array.from(board.svg.matchAll(/\\bid="([^"]+)"/g),m=>m[1]));
+const svgIds=new Set(Array.from(board.svg.matchAll(/\bid="([^"]+)"/g),m=>m[1]));
 assert(svgIds.size===39615,'Wrong SVG ID count');
 for(const id of ['pcb_view','pcb_board','layer_top','layer_bot','layer_all','layer_XRT','layer_XRB','layer_CPT','layer_CPB','layer_CLT','layer_CLB'])assert(svgIds.has(id),'Missing SVG element '+id);
 for(const pad of board.pads)assert(Object.prototype.hasOwnProperty.call(board.traces,pad.traceId),'Missing trace for '+pad.id);
