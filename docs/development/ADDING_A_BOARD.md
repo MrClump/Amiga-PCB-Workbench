@@ -53,7 +53,89 @@ Map source-specific field names, aliases and exceptions inside this board's adap
 
 Check that every canonical geometry reference resolves to the intended SVG element, and that all required semantic SVG classes and side/outline metadata are correct. Confirm top/bottom side visibility and board boundary/clipping at useful zoom levels, including stray artwork beyond the physical perimeter.
 
-## 5. Register and load the board
+## 5. Keep source structures separate from the canonical contract
+
+The six package scripts contain source-derived data; they are not themselves the shared viewer's interface. The final `adapter.js` is the boundary between that board's source representation and the canonical `window.PCB_BOARD` contract. Follow the contract in [the architecture document](../architecture/ARCHITECTURE.md), and inspect both existing adapters before choosing how to map the new source.
+
+### Package globals
+
+The standard scripts publish these globals for the adapter:
+
+| File | Global | Role |
+| --- | --- | --- |
+| `board.js` | `SVG_MARKUP` | SVG artwork markup |
+| `pads.js` | `FULL_SET` | Source pad/via records |
+| `traces.js` | `LINE_DATA` | Source trace/geometry records |
+| `components.js` | `COMPONENTS` | Source component records |
+| `qa.js` | `QA_DATA` | Board-specific source-data diagnostics |
+| `adapter.js` | `window.PCB_BOARD` | Normalised interface consumed by the shared app |
+
+Keep the package script names and globals compatible with the loader. The internal fields of `FULL_SET`, `LINE_DATA`, `COMPONENTS` and `QA_DATA` may reflect the supplied source and can differ between boards. Do not assume a new source database uses the A600 or A1200 field names.
+
+### Canonical adapter output
+
+The adapter must expose the following common shape:
+
+```js
+window.PCB_BOARD = {
+  manifest,
+  svg: SVG_MARKUP,
+  components,
+  pads,
+  traces,
+  qa: QA_DATA,
+  canonicalTraceId,
+  relatedTraceIds,
+  isGroundLine,
+  signalName,
+  traceWarnings
+};
+```
+
+The canonical records consumed by the shared app are:
+
+```js
+// One component
+{ id, fingerprint, type, value }
+
+// One pad or via
+{ id, traceId, name, value, pinInfo, layer, signal, signalLabel }
+
+// One trace: trace ID -> canonical geometry groups
+{
+  LINE_ID: {
+    topCopper: [],
+    bottomCopper: [],
+    bottomFlash: [],
+    topFlash: [],
+    topSolderMask: [],
+    bottomSolderMask: [],
+    topPadOverlay: [],
+    bottomPadOverlay: [],
+    topPadTargets: [],
+    bottomPadTargets: []
+  }
+}
+```
+
+The trace geometry arrays contain SVG element IDs, not SVG markup or electrical-net guesses. The keys are canonical names: use the names declared in `manifest.geometryFields`. `manifest.selectableGeometryFields` is the subset that can initiate a trace selection. Keep these names stable even when the source uses different names.
+
+The manifest must provide the board-specific identity and presentation metadata required by the architecture contract: `id`, `name`, `revision`, `viewBox`, `defaultSide`, `defaultTheme`, `geometryFields`, `selectableGeometryFields`, `layerToSide`, `svg` metadata and `sides`. Supply the relevant title/labels and viewport clipping metadata used by the current app. Side keys and SVG group IDs are board-defined; the shared app must not depend on literal `TOP`/`BOT` keys or a particular board's element IDs.
+
+The SVG must expose the shared semantic class vocabulary used by the renderer: `board`, `draw`, `pads`, `pads_click`, `silk` and `hole`. The adapter's manifest identifies the SVG root, runtime ID, outline group and pad ID prefix where applicable.
+
+### What the existing boards demonstrate
+
+- **A600 Rev 2A:** its source `LINE_DATA` uses fields such as `LINETOP`, `LINEBOT`, `flash_BOT`, `CPT` and `PAD_TOP`. Its adapter maps those fields into the canonical geometry names. It also handles A600-specific LINE1/LINE129 ground aliasing and paired geometry.
+- **A1200 Rev 1D.1:** its `LINE_DATA` is already stored with canonical geometry names, so its adapter can pass the trace structure through. It has its own LINE1 ground convention and its own source-data diagnostics and P1 hover metadata.
+
+Both adapters normalise pad records into the same canonical pad fields and component records into the same canonical component fields. Their raw source records and QA report shapes are not required to be identical.
+
+### QA is deliberately board-specific
+
+Pass the board's `QA_DATA` through as `window.PCB_BOARD.qa` and interpret it in that board's adapter methods, especially `traceWarnings`. The diagnostic schema should describe the actual source limitations and audit findings for that board. Do not force A600 and A1200 QA fields into a fabricated universal schema, and do not turn missing source geometry into invented records. A future shared QA schema would need a separately designed and tested contract; it is not a requirement for adding a board now.
+
+## 6. Register and load the board
 
 Add one exact model/revision entry to `js/board-registry.js`. Use the same stable ID in the registry, package directory and body data attribute / loader path. Do not register a board until its package is complete.
 
@@ -64,7 +146,7 @@ Confirm that:
 - switching boards preserves only that board's saved view/selection and clears transient hover/search state;
 - the existing boards still load and behave as before.
 
-## 6. Validate the package
+## 7. Validate the package
 
 Add or adapt focused automated checks for the new board. Prefer reusable package/contract checks where possible, with board-specific source assertions kept separate. At minimum, check:
 - source archive checksum and pinned source identity, where applicable;
@@ -77,7 +159,7 @@ Add or adapt focused automated checks for the new board. Prefer reusable package
 
 Run the relevant commands documented in `PROJECT_CONTEXT.md`, plus the new board's build and validation commands. Confirm the applicable GitHub Actions workflows pass. Distinguish simulated-DOM tests, real-browser automation and manual checks; one does not substitute for another.
 
-## 7. Complete manual acceptance and record evidence
+## 8. Complete manual acceptance and record evidence
 
 Work through the manual acceptance table in the board issue. Test the exact board in the app, including both sides, zoom/pan/clipping, representative selections/highlights, board switching and an existing board after the addition. Record Pass, Fail or N/A, browser/device, date, notes and evidence. Do not mark a manual check complete based only on an automated test.
 
