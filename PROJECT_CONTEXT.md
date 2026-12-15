@@ -72,7 +72,7 @@ Use `npm run test:core` to run syntax, simulated-DOM, board-package, multi-board
 
 Read [the testing guide](docs/testing/TESTING_GUIDE.md) for setup, coverage, test limitations and manual acceptance requirements. The registered-board validator discovers packages from `js/board-registry.js`; board-specific source-data omissions remain documented in each board's QA data.
 
-The rendering and large-net harnesses use a simulated DOM; they are not real-browser performance measurements. Playwright tests run in Chromium and Firefox and cover the storage service, A1200 P1 hover, CD32 Rev 3 expansion-connector hover, CD32 Rev 4.1 board interactions and A500 Rev 8A package validation including every mapped expansion finger on both sides. Browser automation does not replace manual desktop/tablet acceptance.
+The rendering and large-net harnesses use a simulated DOM; they are not real-browser performance measurements. Playwright tests run in Chromium and Firefox and cover the storage service, A1200 P1 hover, CD32 Rev 3 expansion-connector hover, CD32 Rev 4.1 board interactions and A500 Rev 8A board switching, saved side/selection restoration and transient-state clearing. Browser automation does not replace manual desktop/tablet acceptance.
 
 ## Task-specific references
 
