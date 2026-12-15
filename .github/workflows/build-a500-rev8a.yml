@@ -1,0 +1,56 @@
+name: Build A500 Rev 8A package
+
+on:
+  push:
+    branches:
+      - feature/a500-rev8a-integration
+    paths:
+      - '.github/workflows/build-a500-rev8a.yml'
+      - 'scripts/build_a500_rev8a.py'
+      - 'docs/provenance/A500_REV8A.7z'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/a500-rev8a-integration
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pinned archive dependency
+        run: python -m pip install py7zr==0.22.0
+
+      - name: Build A500 Rev 8A package from committed source
+        run: python scripts/build_a500_rev8a.py
+
+      - name: Run A500 package smoke test
+        run: node docs/testing/a500_rev8a_package_smoke_test.js .
+
+      - name: Validate all registered board packages
+        run: python docs/testing/validate_board_packages.py .
+
+      - name: Run core regression suite
+        run: npm run test:core
+
+      - name: Commit generated A500 package
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/a500-rev8a/board.js data/a500-rev8a/pads.js data/a500-rev8a/traces.js data/a500-rev8a/components.js data/a500-rev8a/qa.js data/a500-rev8a/adapter.js
+          if git diff --cached --quiet; then
+            echo "Generated package is already up to date."
+          else
+            git commit -m "Generate Amiga 500 Rev 8A board package"
+            git push origin HEAD:feature/a500-rev8a-integration
+          fi
