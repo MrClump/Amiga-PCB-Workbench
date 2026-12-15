@@ -17,7 +17,7 @@ class BoardPackageValidatorTests(unittest.TestCase):
         self.folder.mkdir(parents=True)
         (self.folder / "board.js").write_text(
             'const SVG_MARKUP = "<svg xmlns=\\"http://www.w3.org/2000/svg\\" id=\\"root\\">'
-            '<g id=\\"outline\\"/><g id=\\"side\\"/><path id=\\"trace1\\"/>'
+            '<g id=\\"outline\\"/><g id=\\"side\\"/><circle id=\\"pad1\\"/><path id=\\"trace1\\"/>'
             '</svg>";\n',
             encoding="utf-8"
         )
@@ -48,7 +48,7 @@ class BoardPackageValidatorTests(unittest.TestCase):
         path = self.folder / "board.js"
         path.write_text(
             'const SVG_MARKUP = "<svg xmlns=\\"http://www.w3.org/2000/svg\\" id=\\"root\\">'
-            '<g id=\\"outline\\"/><g id=\\"outline\\"/><g id=\\"side\\"/><path id=\\"trace1\\"/>'
+            '<g id=\\"outline\\"/><g id=\\"outline\\"/><g id=\\"side\\"/><circle id=\\"pad1\\"/><path id=\\"trace1\\"/>'
             '</svg>";\n',
             encoding="utf-8"
         )
