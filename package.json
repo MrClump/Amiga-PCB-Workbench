@@ -8,6 +8,6 @@
   "scripts": {
     "test": "node scripts/test.js",
     "test:core": "node scripts/test.js --core-only",
-    "test:browser": "node docs/testing/storage_regression_browser_test.js . --browsers=chromium,firefox && node docs/testing/a1200_p1_expansion_hover_browser_test.js . && node docs/testing/cd32_rev3_browser_test.js ."
+    "test:browser": "node docs/testing/storage_regression_browser_test.js . --browsers=chromium,firefox && node docs/testing/a1200_p1_expansion_hover_browser_test.js . && node docs/testing/cd32_rev3_browser_test.js . && node docs/testing/cd32_rev4_1_browser_test.js ."
   }
 }
