@@ -13,7 +13,7 @@
 - SVG metadata dimensions: `xx="3080.5"`, `yy="2170.5"`
 - Archive origin URL / upstream commit: **not supplied or established**. Do not invent a source repository or pin.
 
-The archive and SQL checksums were independently recomputed from the supplied file. The archive is preserved unchanged in the working session. The source archive still needs to be committed at `docs/provenance/A500_REV8A.7z` before the repository builder can be run from a clean checkout; the GitHub file-writing connector cannot transfer this binary attachment into the repository.
+The archive and SQL checksums were independently recomputed from the supplied file. The original archive is preserved unchanged in the repository at `docs/provenance/A500_REV8A.7z` on the integration branch. Its Git blob SHA-1 is `fe10d97fc85999c2e95a2dde7f3494235843123c`, matching the supplied archive identity. The builder's default clean-checkout path therefore resolves to the committed source archive.
 
 The SQL contains four tables: `COMPONENT`, `DATA_SVG`, `FULL_SET` and `LINE`. Artwork is embedded in `DATA_SVG`; the archive does not contain a separate SVG file.
 
