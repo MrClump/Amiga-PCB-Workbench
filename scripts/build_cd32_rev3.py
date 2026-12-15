@@ -118,12 +118,12 @@ def main():
      values=re.findall(r"[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?",element.attrib.get("d",""))
      if len(values)==4:
       x1,y1,x2,y2=map(float,values)
-      pitch_index=(x1-1681.46)/10
+      pitch_index=(x1-1271.46)/10
       if (abs(x1-x2)<=0.05 and abs(y1-201.2)<=0.05 and abs(y2-131.2)<=0.05
-          and 1681.46-0.05<=x1<=2191.46+0.05
+          and 1271.46-0.05<=x1<=2151.46+0.05
           and abs(pitch_index-round(pitch_index))<=0.01):
        connector_counts[field]+=1
- if connector_counts!={"topCopper":43,"bottomCopper":44}:
+ if connector_counts!={"topCopper":80,"bottomCopper":80}:
   raise RuntimeError("Unexpected CD32 expansion connector finger geometry/net mapping: "+repr(connector_counts))
  padids={p["_DOT"] for p in pads}; omitted=padids-arrays; orphan=arrays-padids
  if orphan or len(omitted)!=85 or {p["_LINE"] for p in pads if p["_DOT"] in omitted}!={"LINE0"}: raise RuntimeError("Unexpected pad array coverage")
@@ -172,7 +172,7 @@ def main():
  write(out/"qa.js","CD32 Rev 3 source-data diagnostics","QA_DATA",qa)
  adapter="""// CD32 Rev 3 adapter; source conventions stay in this board package.
 (function(){
- const manifest={id:'cd32-rev3',name:'CD32',revision:'Rev 3',title:'Amiga PCB Prowler OTG — CD32 Rev 3',headerTitle:'Amiga PCB Prowler OTG',headerSubtitle:'',boardAriaLabel:'CD32 Rev 3 PCB',versionLabel:'CD32 REV 3',viewBox:{x:0,y:0,width:2350.5,height:1380},viewBoxRevision:2,viewportClip:{d:'M50 130 H1190 V248.6 H1263.6 V130 H1758.4 V210 H1773 V130 H2197.8 L2200 248.6 V1287.8 H50 Z',margin:10},defaultSide:'TOP',defaultTheme:'green',geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],selectableGeometryFields:['topCopper','bottomCopper'],hoverablePadGeometry:{orientation:'vertical',xFirst:1681.46,xLast:2191.46,y1:201.2,y2:131.2,pitch:10,tolerance:0.05},layerToSide:{TOP:'TOP',BOT:'BOT'},svg:{rootId:'pcb_view',runtimeId:'pcbSvg',outlineId:'pcb_board',padIdPrefix:'click_'},sides:{TOP:{button:'front',label:'Top',groups:{layer_top:true,layer_bot:false,layer_all:true,layer_XRT:true,layer_XRB:false,layer_CPT:true,layer_CPB:false,layer_CLT:true,layer_CLB:false}},BOT:{button:'back',label:'Bottom',groups:{layer_top:false,layer_bot:true,layer_all:true,layer_XRT:false,layer_XRB:true,layer_CPT:false,layer_CPB:true,layer_CLT:false,layer_CLB:true}}},themes:['green','black','white'],dataQualityPage:'data-quality-cd32-rev3.html',reportTarget:'CD32Rev3DataQuality'};
+ const manifest={id:'cd32-rev3',name:'CD32',revision:'Rev 3',title:'Amiga PCB Prowler OTG — CD32 Rev 3',headerTitle:'Amiga PCB Prowler OTG',headerSubtitle:'',boardAriaLabel:'CD32 Rev 3 PCB',versionLabel:'CD32 REV 3',viewBox:{x:0,y:0,width:2350.5,height:1380},viewBoxRevision:2,viewportClip:{d:'M50 130 H1190 V248.6 H1263.6 V130 H1758.4 V210 H1773 V130 H2197.8 L2200 248.6 V1287.8 H50 Z',margin:10},defaultSide:'TOP',defaultTheme:'green',geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],selectableGeometryFields:['topCopper','bottomCopper'],hoverablePadGeometry:{orientation:'vertical',xFirst:1271.46,xLast:2151.46,y1:201.2,y2:131.2,pitch:10,tolerance:0.05},layerToSide:{TOP:'TOP',BOT:'BOT'},svg:{rootId:'pcb_view',runtimeId:'pcbSvg',outlineId:'pcb_board',padIdPrefix:'click_'},sides:{TOP:{button:'front',label:'Top',groups:{layer_top:true,layer_bot:false,layer_all:true,layer_XRT:true,layer_XRB:false,layer_CPT:true,layer_CPB:false,layer_CLT:true,layer_CLB:false}},BOT:{button:'back',label:'Bottom',groups:{layer_top:false,layer_bot:true,layer_all:true,layer_XRT:false,layer_XRB:true,layer_CPT:false,layer_CPB:true,layer_CLT:false,layer_CLB:true}}},themes:['green','black','white'],dataQualityPage:'data-quality-cd32-rev3.html',reportTarget:'CD32Rev3DataQuality'};
  const pads=FULL_SET.map(r=>({id:r._DOT,traceId:r._LINE==='LINE0'?'NULL_PAD:'+r._DOT:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
  const components=COMPONENTS.map(c=>({id:c.ID,fingerprint:c.FINGER,type:c.COMPONENT,value:c.PART_VALUE||''}));
  const traces=LINE_DATA,isGroundLine=()=>false,isUnconnectedTrace=id=>String(id).startsWith('NULL_PAD:'),canonicalTraceId=id=>id,relatedTraceIds=id=>[id],good=s=>s&&s!=='null'&&s!=='-'&&s!=='unknown'?s:'',signalName=row=>good(row&&row.signalLabel)||good(row&&row.signal)||'Unlabelled source endpoint';
