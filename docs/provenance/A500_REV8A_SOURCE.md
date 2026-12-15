@@ -1,0 +1,77 @@
+# A500 Rev 8A source provenance and audit
+
+## Source identity
+
+- Board selector identity intended by Issue #32: **Amiga 500 — Rev 8A**
+- Supplied archive: `A500_REV8A.7z`
+- Archive size: 1,608,618 bytes
+- Archive SHA-256: `6de6a930f92b98f0bb12fcde189116d6356db7070e03593ea3bae183e2b3b898`
+- Archive contents: one file, `A500_REV8A.sql`
+- Extracted SQL size: 13,145,786 bytes
+- SQL SHA-256: `c65b446884da8703dea4fc1eb207b4ae751ccfcfc1f935f26f96145e3a043fb5`
+- Embedded SVG marker: `pcbrev="A500_REV8A"`
+- SVG metadata dimensions: `xx="3080.5"`, `yy="2170.5"`
+- Archive origin URL / upstream commit: **not supplied or established**. Do not invent a source repository or pin.
+
+The archive and SQL checksums were independently recomputed from the supplied file. The archive is preserved unchanged in the working session. The source archive still needs to be committed at `docs/provenance/A500_REV8A.7z` before the repository builder can be run from a clean checkout; the GitHub file-writing connector cannot transfer this binary attachment into the repository.
+
+The SQL contains four tables: `COMPONENT`, `DATA_SVG`, `FULL_SET` and `LINE`. Artwork is embedded in `DATA_SVG`; the archive does not contain a separate SVG file.
+
+## Dataset counts
+
+| Source data | Count |
+|---|---:|
+| COMPONENT rows | 341 |
+| FULL_SET pad/via rows | 5,875 |
+| TOP pad/via rows | 2,951 |
+| BOT pad/via rows | 2,924 |
+| Via rows (`_NAME = Via`) | 1,718 |
+| LINE rows | 491 |
+| DATA_SVG rows | 70,709 |
+| SVG elements with IDs | 70,675 |
+| SVG click targets (`pads_click`) | 5,958 |
+
+All component IDs, FULL_SET pad IDs and LINE IDs are unique. All 5,875 pad records refer to a LINE row. The SVG has no duplicate element IDs.
+
+## Source audit findings
+
+### SVG structure and conversion corrections
+
+- The SVG root identifies itself as `A500_REV8A`. It has no explicit `viewBox` attribute; the dimensions are recorded in the source-specific `xx` and `yy` attributes.
+- The SVG contains the shared artwork classes `draw`, `pads`, `pads_click`, `silk` and `hole`, but no `board` class. The package builder must add the `board` semantic class to the existing `pcb_board` frame group. This is a class annotation only; it must not create board-outline geometry.
+- The source contains exactly one malformed attribute: `stroke-width="1""` on SVG element `57c81de27993bcab4e37a4f7e8e160ce`. The deterministic build may remove the single surplus quote in generated output. The original SQL/archive must remain unchanged.
+- The `pcb_board` group contains a full-canvas `rect` with class `frame`. The source does not provide a separately identified closed physical board-perimeter path or a dedicated board-outline class. Do not treat the full-canvas frame rectangle as the physical PCB perimeter. No `viewportClip` polygon is approved from source inspection alone; board framing and off-perimeter artwork require visual/manual acceptance before a clip is introduced.
+- The side groups present are `layer_top`, `layer_bot`, `layer_all`, `layer_XRT`, `layer_XRB`, `layer_CPT`, `layer_CPB`, `layer_CLT` and `layer_CLB`.
+
+### Pads and SVG targets
+
+- 39 FULL_SET pad IDs are absent from the SVG: 38 records named P1B and one P9 record (`click_TOP_3300`). The P1B records use `click_BOT_CONNB...` IDs that are not present in the SVG. Retain the source records in the canonical pad index and report them; do not create replacement SVG elements or infer alternative IDs.
+- The source contains 154 `pads_click` elements with no matching FULL_SET row. Preserve these as artwork only; do not create pad, net or component records for them.
+- The source `PAD_TOP` / `PAD_BOT` arrays contain only 33 unique references. They are not a complete mirror of FULL_SET. FULL_SET remains the source of canonical pad records; preserve the supplied arrays without fabricating coverage.
+
+### Geometry and connectivity
+
+- The LINE table contains 491 rows. LINE1 has 1,132 pad records, all labelled GROUND in the source; the board adapter may identify LINE1 as GROUND. This is an A500-specific source convention.
+- 37 pad-bearing LINE records have no top- or bottom-copper strokes. They remain source limitations, not proof of physical opens.
+- 77 geometry IDs are referenced by more than one LINE record. Preserve each source mapping and report the conflict. Do not merge the nets or silently reassign the geometry.
+- One geometry reference is absent from the SVG: `LINE200.CPB -> click_BOT_CONNB22`. It is also one of the missing P1B pad IDs. A generated package may omit this one unresolvable overlay reference, but must record the exact omission in QA.
+- One duplicate reference occurs within a source geometry array: `LINE303.flash_SMT`. A generated package may deduplicate this repeated element ID to avoid repeated rendering work, but must record the source duplicate in QA.
+- No source component fingerprint mismatches were found for entries already present in COMPONENT.
+
+### Component index gaps
+
+The source COMPONENT index omits 29 names that occur in FULL_SET: MT1, MT2, MT4, MT5, MT6, MT7, P1A, P1B, V1–V20 and Y9. Any application-index supplements must be explicitly derived from consistent FULL_SET names, values and layers. Do not invent fingerprints. Y9 has a malformed source fingerprint value ending in an unmatched `) `; do not use it as an SVG fingerprint unless it is independently shown to resolve to valid SVG IDs.
+
+## Adapter and interaction constraints
+
+- Keep all source-schema handling in `data/a500-rev8a/adapter.js`; do not add A500-specific SQL or SVG-ID assumptions to `js/app.js`.
+- Use the canonical geometry field names declared by the manifest and the existing six-script package contract.
+- Map `TOP` and `BOT` to the board's actual side groups. The source has no verified P1B SVG target mapping; do not enable connector-finger hover by guessing geometry signatures.
+- Preserve shared geometry conflicts and missing pad targets in QA. A warning describes source data, not physical electrical continuity or a board fault.
+- Board switching and saved-view isolation are shared application behaviours; verify them with the existing board-switch regression and new A500 coverage.
+
+## Reproducible package generation
+
+The planned builder is `scripts/build_a500_rev8a.py`. It must accept the supplied SQL or archive, verify the pinned hashes above, validate the embedded revision marker, perform only the two documented SVG/geometry corrections, generate the six scripts under `data/a500-rev8a/`, and emit the QA findings above. The original archive should be committed unchanged at `docs/provenance/A500_REV8A.7z` before a clean-checkout build is considered reproducible.
+
+The package is not yet registered or accepted. The absence of an explicit physical perimeter and the missing P1B SVG targets remain open for manual review.
