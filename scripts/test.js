@@ -61,6 +61,8 @@ function main() {
       ['docs/testing/storage_regression_browser_test.js', '.', '--browsers=chromium,firefox']);
     execute('P1 real-browser hover regression — Chromium and Firefox', process.execPath,
       ['docs/testing/a1200_p1_expansion_hover_browser_test.js', '.']);
+    execute('CD32 Rev 3 real-browser interaction and board-switch regression — Chromium and Firefox', process.execPath,
+      ['docs/testing/cd32_rev3_browser_test.js', '.']);
   }
   process.stdout.write('\n' + (coreOnly ? 'Core' : 'Full') + ' test suite: PASS\n');
 }
