@@ -10,6 +10,9 @@ function assert(ok,message){if(!ok)throw new Error(message);}
 assert(board,'Adapter did not publish PCB_BOARD');
 assert(board.manifest.id==='cd32-rev3'&&board.manifest.name==='CD32'&&board.manifest.revision==='Rev 3','Wrong board identity');
 assert(board.manifest.viewBox.width===2350.5&&board.manifest.viewBox.height===1380,'Wrong source viewBox');
+assert(board.manifest.hoverablePadGeometry?.orientation==='vertical','CD32 expansion connector hover geometry is missing');
+assert(board.manifest.hoverablePadGeometry.xFirst===1681.46&&board.manifest.hoverablePadGeometry.xLast===2191.46&&board.manifest.hoverablePadGeometry.y1===201.2&&board.manifest.hoverablePadGeometry.y2===131.2&&board.manifest.hoverablePadGeometry.pitch===10,'CD32 expansion connector geometry signature changed');
+assert(board.qa.expansionConnectorHoverPaths?.top===43&&board.qa.expansionConnectorHoverPaths?.bottom===43,'Unexpected CD32 expansion connector source path counts');
 assert(board.pads.length===5766,'Wrong pad count');
 assert(board.components.length===615,'Wrong component index count');
 assert(Object.keys(board.traces).length===1227,'Wrong canonical trace/endpoint count');
@@ -37,4 +40,5 @@ assert(board.manifest.sides.BOT.groups.layer_bot&&!board.manifest.sides.BOT.grou
 assert(appSource.includes("const isUnconnected=BOARD.isUnconnectedTrace?.(effectiveLine)===true;"),'Shared viewer does not recognize isolated source endpoints');
 assert(appSource.includes("Source label (not a PCB net)"),'Viewer does not distinguish source labels from PCB nets');
 assert(appSource.includes("source endpoint record(s)"),'Viewer endpoint count is misleading');
+assert(appSource.includes("geometry.orientation==='vertical'"),'Shared viewer does not support vertical connector fingers');
 console.log(JSON.stringify({status:'PASS',board:board.manifest.id,pads:board.pads.length,components:board.components.length,sourceLines:board.qa.counts.lineRecords,canonicalTraceEntries:Object.keys(board.traces).length,line0Endpoints:nullPads.length,qa:board.qa.counts},null,2));
