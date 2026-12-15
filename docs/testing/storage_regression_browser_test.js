@@ -85,7 +85,31 @@ async function indexedDbChecks(browser, url, storagePath) {
       try { await window.PCBStorage.get('not-a-store', 'x'); } catch { invalidStoreRejected = true; }
       assert(invalidStoreRejected, 'Unknown store was not rejected');
       db.close();
-      return { stores: expected.length, indexes: 'PASS', preferences: 'PASS', boardViews: 'PASS', indexedQueries: 'PASS', duplicateAddRejected: true };
+
+      const upgraded = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('amiga-pcb-prowler', 2);
+        request.onupgradeneeded = () => request.result.createObjectStore('migrationProbe');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => reject(new Error('Storage service did not release its connection for a database upgrade'));
+      });
+      const afterUpgrade = await window.PCBStorage.init();
+      assert(afterUpgrade.mode !== 'indexeddb' && afterUpgrade.projectStorageAvailable === false,
+        'Storage service did not report reduced capability after a version change');
+      await window.PCBStorage.setPreference('after-upgrade', 'fallback');
+      assert(await window.PCBStorage.getPreference('after-upgrade') === 'fallback',
+        'Preference fallback failed after a database version change');
+      upgraded.close();
+
+      return {
+        stores: expected.length,
+        indexes: 'PASS',
+        preferences: 'PASS',
+        boardViews: 'PASS',
+        indexedQueries: 'PASS',
+        duplicateAddRejected: true,
+        versionChangeFallback: afterUpgrade.mode
+      };
     });
     return result;
   } finally {
