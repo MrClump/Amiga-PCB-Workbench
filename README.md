@@ -4,7 +4,7 @@
 >
 > **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 source database)
 
-> **Current mainline:** the last numbered release documented is v0.14.15; main also contains subsequent unreleased changes.
+> **Current release:** [v0.15.00 — Amiga 1200 Goodness](https://github.com/MrClump/Amiga-PCB-Prowler-OTG/releases/tag/v0.15.00), published 2026-12-15. See [project status](STATUS.md) for the authoritative release and development baseline.
 
 An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current main branch contains two bundled boards: **Amiga 600 Rev 2A** and **Amiga 1200 Rev 1D.1**. The toolbar allows switching between them.
 
@@ -37,7 +37,9 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 ## Documentation
 
+- [Project status](STATUS.md) — single source of truth for the current release and development status.
 - [Project context](PROJECT_CONTEXT.md) — authoritative handover describing the implemented application, supported boards, architecture, storage boundaries, tests and limitations.
+- [Working baseline](WORKING_BASELINE.md) — version-control and working-practice summary; defer to STATUS.md for release facts.
 - [AI development guide](docs/AI_DEVELOPMENT_GUIDE.md) — short entry point directing contributors to the current project context.
 - [Reconstructed version history](docs/history/VERSION_HISTORY.md) — release-by-release snapshot history.
 - [History reconstruction notes](docs/history/RECONSTRUCTION_NOTES.md) — import method, archive counts and limitations.
@@ -45,7 +47,8 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - [A1200 Rev 1D.1 provenance](docs/provenance/A1200_REV1D1_SOURCE.md) — pinned database archive, import details and board-specific data limitations.
 - [Storage architecture](docs/architecture/STORAGE_ARCHITECTURE.md) — persistent preferences now and the planned project / trace-verification data model.
 - [A1200 multi-board manual acceptance checklist](docs/testing/A1200_MULTIBOARD_MANUAL_ACCEPTANCE.md) — real-browser and tablet checks required before merge.
-- [Archive inventory](docs/history/ARCHIVE_INVENTORY.csv) — SHA-256 fingerprints and provenance of supplied ZIPs.
+- [Archive inventory](docs/history/ARCHIVE_INVENTORY.csv) — SHA-256 fingerprints and provenance of historical supplied archives.
+- [Staged board sources](temporary-board-sources/README.md) — inventory and handling rules for candidate board source archives.
 
 - [Changelog](CHANGELOG.md) — consolidated release history.
 - [Testing and regression evidence](docs/testing/) — retained reports from previous releases and the v0.14.13 rendering test.
@@ -90,4 +93,4 @@ The rendering harness exercises the application engine with a lightweight simula
 
 The project is maintained in Git. The `main` branch is the current development line; release tags identify known-good versions. The v0.14.12 pre-optimisation baseline is tagged, and the original rendering experiment is retained on `experiment/rendering-v0.14.13`. See [the Git workflow notes](docs/development/GIT_WORKFLOW.md).
 
-Each release should update this consolidated README and changelog. Supporting test reports and architecture material belong under `docs/`, not as version-specific files cluttering the project root. Board artwork and connectivity data should only change when explicitly required and verified.
+Each release must update the consolidated README and changelog and complete the handover-document checks in [the release procedure](docs/development/RELEASE_PROCESS.md). Supporting test reports and architecture material belong under `docs/`, not as version-specific files cluttering the project root. Board artwork and connectivity data should only change when explicitly required and verified.
