@@ -19,7 +19,7 @@ The SQL dump's SVG markup omits the final root `</svg>` close. The builder appen
 ## Dataset counts
 
 - Components in source index: 611
-- Components in Prowler index after source-derived supplements: 615
+- Components in Workbench index after source-derived supplements: 615
 - Pad/via records: 5,766 (3,329 top, 2,437 bottom)
 - Via records: 3,145
 - Source `LINE` rows: 972 (`LINE0` through `LINE971`, contiguous)
