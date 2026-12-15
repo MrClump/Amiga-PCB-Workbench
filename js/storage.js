@@ -91,7 +91,7 @@
         }
       };
       request.onerror = () => reject(request.error || new Error('Unable to open IndexedDB.'));
-      request.onblocked = () => reject(new Error('IndexedDB upgrade is blocked by another open Prowler tab.'));
+      request.onblocked = () => reject(new Error('IndexedDB upgrade is blocked by another open Workbench tab.'));
       request.onsuccess = () => {
         const database = request.result;
         database.onversionchange = () => {
