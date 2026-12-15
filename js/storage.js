@@ -2,6 +2,7 @@
 (function(global){
   'use strict';
 
+  // Legacy database and localStorage keys are intentionally stable: renaming them would hide existing saved preferences and board views.
   const DB_NAME = 'amiga-pcb-prowler';
   const DB_VERSION = 1;
   const STORE_NAMES = [
@@ -24,7 +25,7 @@
   let initPromise = null;
 
   function validateStore(name){
-    if(!STORE_NAMES.includes(name)) throw new Error('Unknown Prowler storage store: ' + name);
+    if(!STORE_NAMES.includes(name)) throw new Error('Unknown Workbench storage store: ' + name);
   }
 
   function hasLocalStorage(){
@@ -115,7 +116,7 @@
       } catch(error) {
         db = null;
         mode = hasLocalStorage() ? 'localStorage' : hasSessionStorage() ? 'sessionStorage' : 'memory';
-        console.warn('Prowler IndexedDB unavailable; using ' + mode + ' for preferences and board views.', error);
+        console.warn('Workbench IndexedDB unavailable; using ' + mode + ' for preferences and board views.', error);
       }
       return describe();
     })();
@@ -147,7 +148,7 @@
         const raw = fallbackStorage().getItem(storageKey(store, key));
         return raw === null ? null : JSON.parse(raw);
       } catch(error) {
-        console.warn('Prowler local preference read failed.', error);
+        console.warn('Workbench local preference read failed.', error);
         return null;
       }
     }
@@ -181,7 +182,7 @@
         if(value !== null) records.push(JSON.parse(value));
       }
     } catch(error) {
-      console.warn('Prowler local preference listing failed.', error);
+      console.warn('Workbench local preference listing failed.', error);
     }
     return records;
   }
