@@ -41,9 +41,9 @@ The SQL dump's SVG markup omits the final root `</svg>` close. The builder appen
 
 ## Expansion connector hover mapping
 
-The upper-right expansion connector's source fingers are vertical SVG `path` elements in the `draw` class, not `FULL_SET` click-target circles. Their source geometry is a repeated 10-unit pitch from x=1681.46 to x=2191.46, with each mapped finger running from y=201.2 to y=131.2. The builder validates the actual path-to-LINE references and requires 43 mapped top-copper fingers and 44 mapped bottom-copper fingers. The remaining visible source paths are not assigned synthetic connectivity.
+The upper-right expansion connector's source fingers are vertical SVG `path` elements in the `draw` class, not `FULL_SET` click-target circles. Their source geometry is a repeated 10-unit pitch from x=1271.46 to x=2151.46, with each mapped finger running from y=201.2 to y=131.2. The builder validates the actual path-to-LINE references and requires all 80 mapped top-copper fingers and all 80 mapped bottom-copper fingers. The remaining visible source paths are not assigned synthetic connectivity.
 
-The CD32 adapter declares this vertical geometry through `hoverablePadGeometry`. The shared hover matcher supports both the existing horizontal A1200 P1 geometry and this CD32 vertical geometry; it still requires a source-mapped copper path and does not enable general track hover. The CD32 browser regression moves the pointer over a mapped finger on each side and verifies highlight activation and clearing in Chromium and Firefox.
+The CD32 adapter declares this vertical geometry through `hoverablePadGeometry`. The shared hover matcher supports both the existing horizontal A1200 P1 geometry and this CD32 vertical geometry; it still requires a source-mapped copper path and does not enable general track hover. The CD32 browser regression moves the pointer over every mapped finger (80 per side) and verifies highlight activation and clearing in Chromium and Firefox, including the leftmost and rightmost fingers.
 
 ## Reproducible generation
 
