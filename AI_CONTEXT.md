@@ -1,10 +1,10 @@
 # Start here when using an AI assistant
 
-Read [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) first. It is the concise, authoritative handover for the current application: supported boards, architecture, constraints, data caveats, test commands and development boundaries.
+Read [`STATUS.md`](STATUS.md) first for the current release and development status. Then read [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) for the concise, authoritative handover covering supported boards, architecture, constraints, data caveats, test commands and development boundaries.
 
 Then read [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md) for task-based reading guidance and working practices. Consult [`docs/history/VERSION_HISTORY.md`](docs/history/VERSION_HISTORY.md) and [`docs/history/RECONSTRUCTION_NOTES.md`](docs/history/RECONSTRUCTION_NOTES.md) when historical snapshots or reconstructed Git history are relevant. Git tags and commit history identify version snapshots; the documentation explains their provenance and limitations.
 
-The latest numbered application release is **v0.15.00**, published on 2026-12-15. The release is titled **Amiga 1200 Goodness**. The `main` branch contains the release-process documentation update merged in PR #36 after the release source commit; this documentation-only merge does not change the application ZIP contents. Main may also contain subsequent unreleased changes, so always inspect the live branch and release tag rather than assuming they are identical.
+Release version, publication date, tag target and current development status are maintained in [`STATUS.md`](STATUS.md). Always inspect the live `main` branch, open PRs/issues and release tag before starting work; do not assume the release snapshot and current `main` are identical.
 
 The supported boards on `main` are Amiga 600 Rev 2A and Amiga 1200 Rev 1D.1. CN15 is the A1200 PCMCIA connector; P1 is the trapdoor expansion connector. Do not infer physical electrical continuity or faults from imported connectivity records or QA warnings.
 

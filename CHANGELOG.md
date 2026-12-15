@@ -1,8 +1,8 @@
 # Amiga PCB Prowler OTG — Changelog
 
-## Unreleased — changes on main since v0.14.15
+## v0.15.00 — Amiga 1200 Goodness
 
-These changes are present on the development branch but are not part of a numbered release.
+Published 2026-12-15. This release adds the Amiga 1200 Rev 1D.1 as the second supported offline board and includes the A1200 connector-hover work described below.
 
 ### A1200 P1 trapdoor expansion connector hover
 - Restore real-time hover highlighting for the A1200 P1 edge fingers, which the source SVG represents as copper paths rather than FULL_SET pad records. Ordinary copper-track hover remains disabled.

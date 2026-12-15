@@ -5,7 +5,7 @@
 - GitHub repository: `MrClump/Amiga-PCB-Prowler-OTG`.
 - `main` is the adopted development line.
 - Use GitHub branches and pull requests for all changes; do not assume a local-only repository or an unconfigured remote.
-- Latest numbered application release: `v0.15.00` (published 2026-12-15). Main can contain unreleased changes beyond that tag.
+- Current release and development status: see [`STATUS.md`](../../STATUS.md). Always inspect the live branch head, release tag, open PRs and issues before working.
 
 ## Working rules
 
