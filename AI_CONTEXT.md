@@ -4,7 +4,7 @@ Read [`STATUS.md`](STATUS.md) first for the current release and development stat
 
 Then read [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md) for task-based reading guidance and working practices. Consult [`docs/history/VERSION_HISTORY.md`](docs/history/VERSION_HISTORY.md) and [`docs/history/RECONSTRUCTION_NOTES.md`](docs/history/RECONSTRUCTION_NOTES.md) when historical snapshots or reconstructed Git history are relevant. Git tags and commit history identify version snapshots; the documentation explains their provenance and limitations.
 
-Release version, publication date, tag target and current development status are maintained in [`STATUS.md`](STATUS.md). Always inspect the live `main` branch, open PRs/issues and release tag before starting work; do not assume the release snapshot and current `main` are identical.
+Release version, publication date, tag target, candidate verification and current development status are maintained in [`STATUS.md`](STATUS.md). The latest published release remains v0.15.00; v0.16.00 is being prepared as a candidate from the five-board Workbench integration and is not yet published. Always inspect the live `main` branch, open PRs/issues and release tag before starting work; do not assume the release snapshot and current `main` are identical.
 
 The supported boards on the current integration branch are Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1. CN15 is the A1200 PCMCIA connector; P1 is the A1200 trapdoor expansion connector. Both CD32 revisions have upper-right expansion connectors whose fingers require explicit hover-geometry handling. Do not infer physical electrical continuity or faults from imported connectivity records or QA warnings.
 
