@@ -12,14 +12,14 @@ const steps = [
     command: process.execPath,
     args: ['--check', 'js/board-registry.js'],
     extra: [
-      ['js/storage.js'], ['js/bootstrap.js'], ['js/board-loader.js'], ['js/app.js'],
-      ['docs/testing/board_loader_smoke_test.js'],
-      ['docs/testing/a1200_rev1d1_package_smoke_test.js'],
-      ['docs/testing/rendering_performance_regression_harness.js'],
-      ['docs/testing/a1200_large_net_hover_test.js'],
-      ['docs/testing/a1200_p1_expansion_hover_test.js'],
-      ['docs/testing/a1200_p1_expansion_hover_browser_test.js'],
-      ['docs/testing/storage_regression_browser_test.js']
+      'js/storage.js', 'js/bootstrap.js', 'js/board-loader.js', 'js/app.js',
+      'docs/testing/board_loader_smoke_test.js',
+      'docs/testing/a1200_rev1d1_package_smoke_test.js',
+      'docs/testing/rendering_performance_regression_harness.js',
+      'docs/testing/a1200_large_net_hover_test.js',
+      'docs/testing/a1200_p1_expansion_hover_test.js',
+      'docs/testing/a1200_p1_expansion_hover_browser_test.js',
+      'docs/testing/storage_regression_browser_test.js'
     ]
   },
   {
@@ -51,7 +51,7 @@ function execute(label, command, args) {
 function main() {
   for (const step of steps) {
     execute(step.label, step.command, step.args);
-    for (const extra of step.extra || []) execute(step.label + ' — ' + extra[0], step.command, extra);
+    for (const file of step.extra || []) execute(step.label + ' — ' + file, step.command, ['--check', file]);
   }
   if (!coreOnly) {
     execute('Storage regression — Chromium and Firefox', process.execPath,
