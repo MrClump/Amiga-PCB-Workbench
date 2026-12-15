@@ -97,5 +97,5 @@ jobs:
             echo "Generated package is already up to date."
             exit 0
           fi
-          git commit -m "data: add Amiga 1200 Rev 1D.1 board package"
+          git commit -m "data: add CD32 Rev 3 board package"
           git push origin HEAD:feature/add-cd32-rev3
