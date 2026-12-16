@@ -31,6 +31,7 @@ class BoardPackageValidatorTests(unittest.TestCase):
         (self.folder / "components.js").write_text("const COMPONENTS = [];\n", encoding="utf-8")
         (self.folder / "qa.js").write_text("const QA_DATA = {};\n", encoding="utf-8")
         (self.folder / "adapter.js").write_text(
+            "const PAD_LINE_INTEGRITY = {\\"aliases\\":{},\\"nullCopperLines\\":[]};\\n"
             "const manifest={svg:{rootId:'root',outlineId:'outline'},"
             "sides:{TOP:{groups:{side:true}}}};\n",
             encoding="utf-8"
@@ -43,6 +44,51 @@ class BoardPackageValidatorTests(unittest.TestCase):
         result = validate_board(self.root, "test-board-r1")
         self.assertEqual(result["status"], "PASS")
         self.assertEqual(result["pads"], 1)
+
+    def test_pad_line_assignment_mismatch_is_reported(self):
+        (self.folder / "traces.js").write_text(
+            'const LINE_DATA = {"LINE2":{"topCopper":["trace1"],"topPadTargets":["pad1"]}};\\n',
+            encoding="utf-8"
+        )
+        result = validate_board(self.root, "test-board-r1")
+        integrity = result["padLineIntegrity"]
+        self.assertEqual(integrity["assignmentMismatches"], 1)
+        self.assertEqual(integrity["nullCopperTargetConflicts"], 0)
+
+    def test_declared_line_alias_is_normalised(self):
+        adapter = self.folder / "adapter.js"
+        adapter.write_text(
+            'const PAD_LINE_INTEGRITY = {"aliases":{"LINE2":"LINE1"},"nullCopperLines":[]};\\n'
+            "const manifest={svg:{rootId:'root',outlineId:'outline'},"
+            "sides:{TOP:{groups:{side:true}}}};\\n",
+            encoding="utf-8"
+        )
+        (self.folder / "traces.js").write_text(
+            'const LINE_DATA = {"LINE2":{"topCopper":["trace1"],"topPadTargets":["pad1"]}};\\n',
+            encoding="utf-8"
+        )
+        result = validate_board(self.root, "test-board-r1")
+        self.assertEqual(result["padLineIntegrity"]["assignmentMismatches"], 0)
+
+    def test_null_copper_pad_target_is_reported_separately(self):
+        adapter = self.folder / "adapter.js"
+        adapter.write_text(
+            'const PAD_LINE_INTEGRITY = {"aliases":{},"nullCopperLines":["LINE0"]};\\n'
+            "const manifest={svg:{rootId:'root',outlineId:'outline'},"
+            "sides:{TOP:{groups:{side:true}}}};\\n",
+            encoding="utf-8"
+        )
+        (self.folder / "pads.js").write_text(
+            'const FULL_SET = [{"_DOT":"pad1","_LINE":"LINE0"}];\\n', encoding="utf-8"
+        )
+        (self.folder / "traces.js").write_text(
+            'const LINE_DATA = {"LINE1":{"topCopper":["trace1"],"topPadTargets":["pad1"]}};\\n',
+            encoding="utf-8"
+        )
+        result = validate_board(self.root, "test-board-r1")
+        integrity = result["padLineIntegrity"]
+        self.assertEqual(integrity["assignmentMismatches"], 0)
+        self.assertEqual(integrity["nullCopperTargetConflicts"], 1)
 
     def test_duplicate_svg_ids_fail(self):
         path = self.folder / "board.js"
