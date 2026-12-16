@@ -1,0 +1,50 @@
+# Working with Claude Code
+
+How to run Claude Code sessions on this project, with ready-to-use prompts. The rules themselves live in [`AI_CONTEXT.md`](../../AI_CONTEXT.md), [`PROJECT_CONTEXT.md`](../../PROJECT_CONTEXT.md) and [`AI_DEVELOPMENT_GUIDE.md`](../AI_DEVELOPMENT_GUIDE.md); the root [`CLAUDE.md`](../../CLAUDE.md) points to them. Claude Code starts each session without memory of previous ones, so everything a session needs to resume must be in the repository or in a GitHub issue.
+
+## Setup
+
+1. Clone the repository and check that Node 22 or later is installed (`node --version`).
+2. For browser tests: `npm install --no-save playwright` then `npx playwright install chromium firefox`.
+3. Run `npm run test:core` once to confirm a clean baseline before starting work.
+4. Start Claude Code in the repository root so that `CLAUDE.md` is loaded.
+
+## Session habits
+
+- One task per session, on one branch. Start a new session for a new task.
+- Ask for a plan before code on anything that touches board data, the adapter contract or the shared engine, and approve it first.
+- Keep a progress log for long work. Board implementations use a temporary log (for example `docs/A2000_IMP.MD` on its feature branch) that records what is done, what is verified and what is outstanding. Remove it when the work is complete, after moving durable findings into the provenance documentation and the issue.
+- Update the log after each meaningful step, not only at the end, because a session can end at any time.
+- Commit small, coherent steps with descriptive messages, and push the branch regularly so that work is not lost.
+
+## Prompt: start a session
+
+```text
+Read CLAUDE.md, then AI_CONTEXT.md, STATUS.md and PROJECT_CONTEXT.md, and the relevant parts of docs/AI_DEVELOPMENT_GUIDE.md. Inspect the current branch, main, open pull requests and open issues. Tell me which branch and commit you are on, and list anywhere the documentation disagrees with the code or with itself. Then propose a plan for this task and wait for my approval before changing anything.
+
+Task: <describe the task or give the issue number>
+```
+
+## Prompt: resume the A2000 Rev 6A implementation
+
+Use this in a new session. The A2000 work is on the branch `feature/a2000-rev6a`, tracked by issue #29.
+
+```text
+We are resuming the Amiga 2000 Rev 6A implementation (issue #29), which another AI started and could not finish.
+
+1. Read CLAUDE.md, AI_CONTEXT.md, STATUS.md, PROJECT_CONTEXT.md and docs/development/ADDING_A_BOARD.md.
+2. Check out the branch feature/a2000-rev6a. Read docs/A2000_IMP.MD in full; it records the source audit so far. Read issue #29 in full, including its checklist, acceptance table and completion criteria, and any comments.
+3. Check whether the branch is behind main, and tell me before rebasing or merging anything.
+4. The source SQL (A2000_REV6A.sql, or the A2000_REV6A.7z archive) may not be in the working tree. If it is not, ask me to supply it, and verify its SHA-256 against the values recorded in docs/A2000_IMP.MD before using it. Do not modify the original source file.
+5. Use the most recent existing board builders (scripts/build_a500_rev8a.py and scripts/build_cd32_rev4_1.py) as the pattern. Do not copy geometry bounds, counts or conventions from another board; inspect this board's source.
+6. Before writing any code, give me a short plan covering: how you will handle the source SVG's missing closing tags (a packaging-only correction that must be recorded), the duplicate component references, the TOP-only component table, the 160 pads with blank LINE values and the edge-connector hover check for every connector on both sides.
+7. Work in small steps. After each step, update docs/A2000_IMP.MD with what was done, what was verified and what is outstanding, commit, and push the branch.
+8. Run npm run test:core and report exactly what ran and the results. Run the browser tests if the environment allows, and say plainly if it does not.
+9. Do not mark manual acceptance as complete, do not merge, and do not close issue #29. Open or update a draft pull request when there is something to review.
+```
+
+## Prompt: end of session handover
+
+```text
+We are ending this session. Update the progress log or issue so that a new session with no memory of this one can continue. Include: the branch and last commit, what was completed and verified, what is unfinished, decisions made and why, tests run with exact results (distinguishing simulated-DOM, real-browser and manual), known problems, and the next three steps. Commit and push. Then check whether any project documentation is now inaccurate because of today's work and list what needs updating.
+```
