@@ -120,6 +120,46 @@ def validate_board(root: Path, board_id: str) -> dict[str, object]:
         )
 
     adapter = (folder / "adapter.js").read_text(encoding="utf-8")
+    integrity = assignment(adapter, "PAD_LINE_INTEGRITY")
+    if not isinstance(integrity, dict):
+        raise ValueError(f"{board_id}: PAD_LINE_INTEGRITY must be an object")
+    aliases = integrity.get("aliases", {})
+    null_copper_lines = set(integrity.get("nullCopperLines", []))
+    if not isinstance(aliases, dict) or not all(
+        isinstance(key, str) and isinstance(value, str) for key, value in aliases.items()
+    ):
+        raise ValueError(f"{board_id}: PAD_LINE_INTEGRITY aliases must map strings to strings")
+    if not all(isinstance(line_id, str) for line_id in null_copper_lines):
+        raise ValueError(f"{board_id}: PAD_LINE_INTEGRITY nullCopperLines must contain strings")
+
+    def canonical_line(line_id: str) -> str:
+        seen: set[str] = set()
+        while line_id in aliases and line_id not in seen:
+            seen.add(line_id)
+            line_id = aliases[line_id]
+        return line_id
+
+    pads_by_id = {row["_DOT"]: row for row in pads}
+    assignment_mismatches: list[str] = []
+    null_copper_target_conflicts: list[str] = []
+    for line_id, line in traces.items():
+        for field, values in line.items():
+            if field not in PAD_TARGET_FIELDS:
+                continue
+            for pad_id in values:
+                pad = pads_by_id.get(pad_id)
+                if pad is None:
+                    continue
+                pad_line = pad.get("_LINE")
+                if not isinstance(pad_line, str):
+                    continue
+                detail = f"{line_id}.{field}:{pad_id} (FULL_SET={pad_line})"
+                if pad_line in null_copper_lines:
+                    if canonical_line(line_id) != canonical_line(pad_line):
+                        null_copper_target_conflicts.append(detail)
+                elif canonical_line(pad_line) != canonical_line(line_id):
+                    assignment_mismatches.append(detail)
+
     root_match = re.search(r"rootId\s*:\s*['\"]([^'\"]+)['\"]", adapter)
     outline_match = re.search(r"outlineId\s*:\s*['\"]([^'\"]+)['\"]", adapter)
     if not root_match or not outline_match:
@@ -146,6 +186,12 @@ def validate_board(root: Path, board_id: str) -> dict[str, object]:
         "traces": len(traces),
         "geometryReferences": geometry_count,
         "documentedMissingPadIds": len(set(missing_pads)),
+        "padLineIntegrity": {
+            "assignmentMismatches": len(assignment_mismatches),
+            "nullCopperTargetConflicts": len(null_copper_target_conflicts),
+            "assignmentMismatchExamples": assignment_mismatches[:20],
+            "nullCopperConflictExamples": null_copper_target_conflicts[:20],
+        },
         "status": "PASS",
     }
 
