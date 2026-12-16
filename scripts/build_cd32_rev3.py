@@ -209,7 +209,7 @@ const PAD_LINE_INTEGRITY = {"aliases":{},"nullCopperLines":["LINE0"]};
  const traces=LINE_DATA,isGroundLine=()=>false,isUnconnectedTrace=id=>String(id).startsWith('NULL_PAD:'),canonicalTraceId=id=>id,relatedTraceIds=id=>[id],good=s=>s&&s!=='null'&&s!=='-'&&s!=='unknown'?s:'',signalName=row=>good(row&&row.signalLabel)||good(row&&row.signal)||'Unlabelled source endpoint';
  function traceWarnings(id){
   const out=[],conflicts=sourceConflictPadIdsByLine.get(id)||[];
-  if(conflicts.length)out.push('<li><strong>Source assignment conflict.</strong> '+conflicts.length+' pad(s) are listed in this line\'s pad-target arrays, but their FULL_SET records assign them to LINE0. The viewer follows the unique LINE target reference for highlighting/navigation only; this does not establish physical continuity.</li>');
+  if(conflicts.length)out.push('<li><strong>Source assignment conflict.</strong> '+conflicts.length+' pad(s) are listed in this line&#39;s pad-target arrays, but their FULL_SET records assign them to LINE0. The viewer follows the unique LINE target reference for highlighting/navigation only; this does not establish physical continuity.</li>');
   if(isUnconnectedTrace(id))out.push('<li><strong>LINE0 is the source null-copper sentinel.</strong> This pad is isolated; other LINE0 records are not treated as electrically connected.</li>');
   const key=isUnconnectedTrace(id)?'LINE0':id;
   if(QA_DATA.noCopperGeometryByLine[key]&&!isUnconnectedTrace(id))out.push('<li><strong>No top- or bottom-copper strokes are recorded in the source for this line.</strong> This source limitation does not establish a physical open circuit.</li>');
