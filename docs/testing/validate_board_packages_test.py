@@ -47,7 +47,7 @@ class BoardPackageValidatorTests(unittest.TestCase):
 
     def test_pad_line_assignment_mismatch_is_reported(self):
         (self.folder / "traces.js").write_text(
-            'const LINE_DATA = {"LINE2":{"topCopper":["trace1"],"topPadTargets":["pad1"]}};\\n',
+            'const LINE_DATA = {"LINE2":{"topCopper":["trace1"],"topPadTargets":["pad1"]}};\n',
             encoding="utf-8"
         )
         result = validate_board(self.root, "test-board-r1")
@@ -58,13 +58,13 @@ class BoardPackageValidatorTests(unittest.TestCase):
     def test_declared_line_alias_is_normalised(self):
         adapter = self.folder / "adapter.js"
         adapter.write_text(
-            'const PAD_LINE_INTEGRITY = {"aliases":{"LINE2":"LINE1"},"nullCopperLines":[]};\\n'
+            'const PAD_LINE_INTEGRITY = {"aliases":{"LINE2":"LINE1"},"nullCopperLines":[]};\n'
             "const manifest={svg:{rootId:'root',outlineId:'outline'},"
-            "sides:{TOP:{groups:{side:true}}}};\\n",
+            "sides:{TOP:{groups:{side:true}}}};\n",
             encoding="utf-8"
         )
         (self.folder / "traces.js").write_text(
-            'const LINE_DATA = {"LINE2":{"topCopper":["trace1"],"topPadTargets":["pad1"]}};\\n',
+            'const LINE_DATA = {"LINE2":{"topCopper":["trace1"],"topPadTargets":["pad1"]}};\n',
             encoding="utf-8"
         )
         result = validate_board(self.root, "test-board-r1")
@@ -73,16 +73,16 @@ class BoardPackageValidatorTests(unittest.TestCase):
     def test_null_copper_pad_target_is_reported_separately(self):
         adapter = self.folder / "adapter.js"
         adapter.write_text(
-            'const PAD_LINE_INTEGRITY = {"aliases":{},"nullCopperLines":["LINE0"]};\\n'
+            'const PAD_LINE_INTEGRITY = {"aliases":{},"nullCopperLines":["LINE0"]};\n'
             "const manifest={svg:{rootId:'root',outlineId:'outline'},"
-            "sides:{TOP:{groups:{side:true}}}};\\n",
+            "sides:{TOP:{groups:{side:true}}}};\n",
             encoding="utf-8"
         )
         (self.folder / "pads.js").write_text(
-            'const FULL_SET = [{"_DOT":"pad1","_LINE":"LINE0"}];\\n', encoding="utf-8"
+            'const FULL_SET = [{"_DOT":"pad1","_LINE":"LINE0"}];\n', encoding="utf-8"
         )
         (self.folder / "traces.js").write_text(
-            'const LINE_DATA = {"LINE1":{"topCopper":["trace1"],"topPadTargets":["pad1"]}};\\n',
+            'const LINE_DATA = {"LINE1":{"topCopper":["trace1"],"topPadTargets":["pad1"]}};\n',
             encoding="utf-8"
         )
         result = validate_board(self.root, "test-board-r1")
