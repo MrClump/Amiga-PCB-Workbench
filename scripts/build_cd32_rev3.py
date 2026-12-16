@@ -130,6 +130,15 @@ def main():
  line0={p["_DOT"] for p in pads if p["_LINE"]=="LINE0"}
  if len(line0)!=255: raise RuntimeError("Unexpected LINE0 pad count")
  for dot in line0: traces["NULL_PAD:"+dot]={f:[] for f in GEOM}
+ target_lines_by_pad=collections.defaultdict(set)
+ for lid,row in traces.items():
+  if lid=="LINE0" or lid.startswith("NULL_PAD:"): continue
+  for field in ("topPadTargets","bottomPadTargets"):
+   for dot in row[field]: target_lines_by_pad[dot].add(lid)
+ line0_target_associations={dot:next(iter(target_lines_by_pad[dot])) for dot in line0
+  if len(target_lines_by_pad[dot])==1
+  and (traces[next(iter(target_lines_by_pad[dot]))]["topCopper"] or traces[next(iter(target_lines_by_pad[dot]))]["bottomCopper"])}
+ if len(line0_target_associations)!=170: raise RuntimeError("Unexpected unique LINE0 pad-target association count")
  appcomps=list(comps); known={c["ID"] for c in appcomps}; supplements=[]
  gaps=sorted({p["_NAME"] for p in pads if p["_NAME"] not in ("","Via")}-known)
  for ref in gaps:
@@ -157,8 +166,8 @@ def main():
  labels=collections.Counter((p["_SIGNAL"],p["SIGNAL_LINE"]) for p in byline["LINE0"])
  qa={"source":{"repository":REPO,"commit":COMMIT,"archivePath":ARCHIVE,"archiveSha256":SHA256,"archiveGitBlobSha":BLOB,"sourceRevisionMarker":"CD32_REV3","svgRootCloseAdded":True},
  "counts":{"svgRows":len(svgr),"svgElementsWithIds":len(svgids),"componentsInSourceIndex":len(comps),"componentsInApplicationIndex":len(appcomps),"componentIndexGapsSupplemented":len(supplements),"componentIndexGapsNotSupplemented":len(unresolved),"padsAndVias":len(pads),"padsTop":layers["TOP"],"padsBottom":layers["BOT"],"viaPadRecords":sum(p["_NAME"]=="Via" for p in pads),"lineRecords":len(lines),"missingLineRecords":0,"linesWithoutCopperGeometry":len(no_copper),"singlePadLinesWithoutCopper":sum(v["padCount"]==1 for v in no_copper.values()),"multiPadLinesWithoutCopper":sum(v["padCount"]>1 for v in no_copper.values()),"fullSetPadsNotInPadArrays":len(omitted),"orphanPadArrayIds":len(orphan),"missingSvgPadIds":0,"sharedCopperGeometryConflicts":0,"duplicateGeometryFields":0,"componentFingerprintMismatches":len(mismatches),"padsWithBlankFingerprints":sum(not p["_FINGER"] for p in pads),"svgClickTargets":len(click_ids),"svgClickTargetsWithoutFullSetRecord":len(unmatched_click)},
- "sourceConventions":{"line0":"Upstream README defines LINE0 as null copper. This dump assigns 255 endpoints to LINE0 without geometry; Workbench isolates them individually and infers no connectivity.","line1":"Upstream README defines LINE1 as ground, but this dump has no LINE1 pads or geometry; Workbench does not infer a CD32 ground net.","svgClickTargets":"Six SVG click circles have no FULL_SET record; all six lie outside the source viewBox and are cropped by the app's viewBox."},
- "line0":{"padRecords":len(byline["LINE0"]),"viaRecords":sum(p["_NAME"]=="Via" for p in byline["LINE0"]),"padArrayOmissions":len([p for p in pads if p["_LINE"]=="LINE0" and p["_DOT"] in omitted]),"sourceSignalLabels":[{"signal":k[0],"signalLine":k[1],"count":v} for k,v in sorted(labels.items())]},
+ "sourceConventions":{"line0":"Upstream README defines LINE0 as null copper. This dump assigns 255 endpoints to LINE0 without geometry. 170 are also listed in exactly one non-LINE0 LINE pad-target array whose line has copper geometry; the viewer follows that unique target reference for highlighting/navigation only and displays a source-conflict warning. The remaining 85 have no such target reference and remain isolated. No physical continuity is inferred.","line1":"Upstream README defines LINE1 as ground, but this dump has no LINE1 pads or geometry; Workbench does not infer a CD32 ground net.","svgClickTargets":"Six SVG click circles have no FULL_SET record; all six lie outside the source viewBox and are cropped by the app's viewBox."},
+ "line0":{"padRecords":len(byline["LINE0"]),"viaRecords":sum(p["_NAME"]=="Via" for p in byline["LINE0"]),"padArrayOmissions":len([p for p in pads if p["_LINE"]=="LINE0" and p["_DOT"] in omitted]),"uniquePadTargetAssociations":len(line0_target_associations),"remainingIsolatedEndpoints":len(line0)-len(line0_target_associations),"sourceSignalLabels":[{"signal":k[0],"signalLine":k[1],"count":v} for k,v in sorted(labels.items())]},
  "line1":{"padRecords":len(byline["LINE1"]),"geometryReferences":sum(len(traces["LINE1"][f]) for f in GEOM)},
  "unmatchedSvgClickTargets":unmatched_click,
  "componentIndexSupplements":supplements,"componentIndexGapsNotSupplemented":unresolved,"componentFingerprintMismatches":mismatches,
