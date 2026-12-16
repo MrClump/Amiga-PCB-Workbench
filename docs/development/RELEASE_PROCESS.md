@@ -35,10 +35,17 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 1. Confirm relevant automated GitHub Actions checks have passed for the release candidate.
 2. Run applicable local regression checks against the candidate where the environment permits: JavaScript syntax, board-loader and board-package smoke tests, rendering regression, board-specific hover tests, and SVG/data ID integrity.
 3. Confirm required real-browser tests have passed in the supported browser workflow.
-4. Obtain the user's confirmation that required manual desktop/tablet acceptance checks are complete.
+4. Obtain the user's confirmation that required manual desktop/tablet acceptance checks are complete. For a release, the user's explicit confirmation in the assistant chat session is an accepted proxy for a separately written manual acceptance record (see *Manual acceptance confirmed in chat* below).
 5. Record tests that could not be run. Distinguish automated, browser-workflow and manual results; never describe simulated-DOM tests as real-browser tests.
 
 **Owner:** Assistant runs and records automated checks; user performs and confirms manual acceptance.
+
+#### Manual acceptance confirmed in chat
+- The user may confirm release manual acceptance directly in the assistant chat session. That confirmation stands in for a separate manual acceptance record for the release.
+- The assistant must ask for it explicitly, naming the release version and source commit. It must not infer acceptance from a request to build, a go-ahead to publish, silence or automated test results.
+- The confirmation applies only to the release and commit named when it was given, and only to what the user says they checked. If the user reports exceptions or failed checks, record them as known issues.
+- Record it in `STATUS.md` under the release's verification as "Manual acceptance: confirmed by the owner in the assistant chat on YYYY-MM-DD", followed by any scope or exceptions the user stated.
+- This applies to release acceptance only. Board-issue manual acceptance tables (see `ADDING_A_BOARD.md`) are still completed by the person who performed the test.
 
 ### 3. Build the application ZIP
 1. Select the exact approved `main` commit and record its full SHA.

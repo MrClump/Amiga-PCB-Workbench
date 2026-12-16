@@ -20,7 +20,7 @@ Then inspect live state before changing anything: the current branch, `main`, op
 - Missing source geometry is reported, never invented. Imported connectivity and QA warnings are source evidence, not proof of physical continuity or faults.
 - Keep the app offline, classic-script based and SVG driven. Do not add runtime network dependencies.
 - Keep board-specific conventions in that board's adapter, not in the shared engine.
-- Do not mark manual desktop or tablet acceptance as complete; the user performs and records it.
+- Do not mark manual desktop or tablet acceptance as complete; the user performs and records it. For a release, the user's explicit confirmation in chat counts, as set out in `docs/development/RELEASE_PROCESS.md`.
 
 ## Working on a board
 
