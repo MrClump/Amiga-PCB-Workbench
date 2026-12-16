@@ -1,0 +1,45 @@
+// Amiga 2000 Rev 6A adapter; A2000 source conventions remain board-specific.
+(function(){
+ const manifest={
+  id:'a2000-rev6a',name:'Amiga 2000',revision:'Rev 6A',
+  title:'Amiga PCB Workbench — Amiga 2000 Rev 6A',
+  headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
+  boardAriaLabel:'Amiga 2000 Rev 6A PCB',versionLabel:'A2000 REV 6A',
+  viewBox:{x:0,y:0,width:3350,height:3050},viewBoxRevision:1,
+  viewportClip:{d:'M1234.5 46.434 L3237.6 46.434 L3237.6 2653.234 L99.6 2653.234 L99.6 170.834 L1234.20152 170.834 L1234.20152 46.384 Z',margin:10},
+  defaultSide:'TOP',defaultTheme:'green',
+  geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
+  selectableGeometryFields:['topCopper','bottomCopper'],
+  layerToSide:{TOP:'TOP',BOT:'BOT'},
+  svg:{rootId:'pcb_view',runtimeId:'pcbSvg',outlineId:'pcb_board',padIdPrefix:'click_'},
+  sides:{
+   TOP:{button:'front',label:'Top',groups:{layer_top:true,layer_bot:false,layer_all:true,layer_XRT:true,layer_XRB:false,layer_CPT:true,layer_CPB:false,layer_CLT:true,layer_CLB:false}},
+   BOT:{button:'back',label:'Bottom',groups:{layer_top:false,layer_bot:true,layer_all:true,layer_XRT:false,layer_XRB:true,layer_CPT:false,layer_CPB:true,layer_CLT:false,layer_CLB:true}}
+  },
+  themes:['green','black','white'],
+  dataQualityPage:'data-quality-a2000-rev6a.html',reportTarget:'A2000Rev6ADataQuality'
+ };
+ const NO_LINE='NO_LINE:';
+ const pads=FULL_SET.map(r=>({id:r._DOT,traceId:r._LINE?r._LINE:NO_LINE+r._DOT,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
+ const components=COMPONENTS.map(c=>({id:c.ID,fingerprint:c.FINGER,type:c.COMPONENT,value:c.PART_VALUE||''}));
+ const traces=LINE_DATA;
+ const isGroundLine=id=>id==='LINE1';
+ const isUnconnectedTrace=id=>String(id).startsWith(NO_LINE);
+ const canonicalTraceId=id=>id;
+ const relatedTraceIds=id=>[id];
+ const good=s=>s&&s!=='null'&&s!=='-'&&s!=='unknown'&&!/click_(TOP|BOT)_|[0-9a-f]{32}/.test(s)?s:'';
+ const signalName=row=>row&&isGroundLine(row.traceId)?'GROUND':good(row&&row.signalLabel)||good(row&&row.signal)||(row&&isUnconnectedTrace(row.traceId)?'No source net':'Unlabelled source net');
+ function traceWarnings(id){
+  const qa=QA_DATA,out=[];
+  if(isUnconnectedTrace(id)){out.push('<li><strong>This pad has no LINE (net) record in the source.</strong> It is shown as an isolated endpoint; no connection is inferred.</li>');return out;}
+  const shared=qa.sharedGeometryConflictsByLine[id]||[];
+  if(shared.length)out.push('<li><strong>'+shared.length+' geometry ID(s) are shared with other source lines.</strong> The source mapping is preserved and the lines are not merged.</li>');
+  const missing=qa.missingGeometryReferences.filter(x=>x.lineId===id);
+  if(missing.length)out.push('<li><strong>'+missing.length+' source geometry reference(s) are absent from the SVG and omitted.</strong> See the A2000 QA data.</li>');
+  const malformed=qa.malformedSvgPathsByLine[id]||[];
+  if(malformed.length)out.push('<li><strong>'+malformed.length+' copper path(s) on this line have malformed source path data.</strong> Browsers draw them only up to the error; the source data is preserved unchanged.</li>');
+  if(qa.noCopperGeometryByLine[id])out.push('<li><strong>No top- or bottom-copper strokes are recorded for this line.</strong> This source limitation does not establish a physical open circuit.</li>');
+  return out;
+ }
+ window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,signalName,traceWarnings};
+})();

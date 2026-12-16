@@ -72,6 +72,27 @@ These findings describe the supplied dataset. They are not evidence of physical 
 
 CN200–CN707 and HY200 (31 references) are all represented as through-hole pad records with SVG click targets on both sides: 1,290 pads per side. This includes the Zorro II slots CN601–CN605 (100 per side), the CPU slot CN600 (86 per side) and the ISA slots CN700–CN707 (62 or 36 per side). No connector is represented only by copper-path fingers.
 
+### Further findings from the builder audit
+
+- **Ground:** LINE1 has 1,701 pad records. Every pad labelled `GND` (1,171) is on LINE1, and no other LINE carries a GND label. The adapter therefore identifies LINE1 as GROUND. This is established from this source, not copied from another board. `GND_AUDIO` (LINE12) is a separate source net and is not treated as ground.
+- **LINE0** has no pad records and no geometry.
+- **Truncated component fingerprints:** `COMPONENT.FINGER` is `varchar(255)`. The five component rows whose last fingerprint ID is "missing" from the SVG (C1, R2, CN200, CN201, X1) are exactly 255 characters long, and their last ID is cut short. For CN200, CN201 and X1, the `FULL_SET._FINGER` value (`mediumtext`) holds the complete list, which begins with the truncated value; these three are the only component fingerprint mismatches. C1 and R2 have no pads under those names. The source rows are kept unchanged.
+- **Off-canvas artwork:** 1,190 top-layer `rect` elements (1,183 `silk`, 6 `pads`, 1 `draw`) have negative `y` coordinates (x 1851.9–3212.6, y −2525.7 to −248.9) and no transform. They lie wholly above the SVG canvas and are not drawn. None is referenced by a LINE record or a component fingerprint. They are kept unchanged, and no corrected position is inferred.
+- **Malformed path data:** three paths have malformed `d` attributes, for example `m141.28.075.58v-24.41…`. Two are LINE1 top copper and one is top silk. Browsers draw such a path only up to the error. The source data is kept unchanged.
+- **Unmatched click targets:** `click_BOT_0712` (`pads_click`, layer_CLB) is listed in LINE1's pad array but has no FULL_SET record. `click_TOP_4937` (class `pads`, layer_CLT) is referenced by nothing. No pad records are invented for them.
+- **Unusual pad labels:** the two vias `click_TOP_8914` and `click_BOT_1240` (LINE1) carry a list of click IDs as their signal label. RP203 pin 1 (`click_TOP_92401`, `click_BOT_92401`) has a tab in `_PININFO`.
+- **Shared geometry:** 124 geometry IDs are referenced by more than one LINE. The mapping is preserved and the lines are not merged.
+- **Outline:** the outline encloses every FULL_SET pad target. 29 top-silk paths lie wholly outside it and 10 cross it.
+- **Edge copper:** the only copper within 2 units of the outline is four LINE1 arc segments near the bottom edge (around x 2122 and 2179, y 2623–2640). No straight copper path reaches the board edge, so the board has no card-edge connector fingers. All connector pins are FULL_SET pad targets.
+
 ## Reproducible package generation
 
-Pending: the builder, generated package and validation results will be recorded here as they are completed.
+The builder is `scripts/build_a2000_rev6a.py`. By default it reads the committed archive. It verifies both SHA-256 values, extracts the SQL into a temporary directory and checks that the source still matches every audited count and exception listed above. It then writes the six classic scripts in `data/a2000-rev6a/`. Rebuilding from the archive and from an extracted SQL (`--sql`) gives byte-identical output.
+
+Conversion decisions:
+
+- **SVG closing tags:** the builder appends exactly `</g></svg>`, and only after confirming that the source ends after `layer_CLB`, is one group short and does not parse without the correction. This is the only change to the artwork. It is recorded in `board.js`'s header and in `QA_DATA.source.svgClosingTagsAppended`.
+- **Pads with no LINE:** each of the 160 blank-`_LINE` pads gets its own empty trace record, `NO_LINE:<pad id>`, so it highlights only itself. `pads.js` keeps the source's blank `_LINE`.
+- **Components:** all 544 COMPONENT rows are kept, including both rows for each duplicated reference. No component rows are supplemented.
+- **Missing geometry:** the absent `flash_TOP_914` reference (LINE271 `flash_BOT`) is left out of the generated geometry and recorded in QA.
+- **Viewport clip:** the clip follows the vertices of the source outline path, closed, with a 10-unit margin. The outline path itself is not altered. Whether this framing is right is for manual acceptance to confirm.
