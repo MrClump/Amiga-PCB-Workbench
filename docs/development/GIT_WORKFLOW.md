@@ -16,6 +16,7 @@
 5. Commit changes with descriptive messages. Do not amend shared commits or rewrite/delete release tags.
 6. Open a pull request targeting `main`, summarising scope, implementation, tests and limitations.
 7. Keep the pull request open for review. Do not merge unless the user explicitly approves.
+   When the issue's work is complete, post a work record on the issue: reproduction, root cause, options considered, the fix, tests and where to look if it regresses. A link to the pull request alone is not enough. See [the AI development guide](../AI_DEVELOPMENT_GUIDE.md#recording-completed-work-on-the-issue).
 8. Update `CHANGELOG.md` for application changes. Keep `README.md`, `PROJECT_CONTEXT.md` and supporting docs aligned with the actual implementation.
 9. Keep uncertain or experimental work separate until accepted.
 
