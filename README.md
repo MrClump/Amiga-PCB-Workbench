@@ -4,7 +4,7 @@
 >
 > **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 and CD32 Rev 3 / Rev 4.1 source databases)
 
-> **Latest published release:** [v0.17.00 — A2000 Rev 6A - The first big boy!](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.17.00), published 2026-12-16, adding the Amiga 2000 Rev 6A as the sixth board. **In preparation:** v0.17.01 — Flipping marvellous, a fix release for the Bottom view and the saved board side; it is not yet published. See [project status](STATUS.md) for the authoritative release and development baseline.
+> **Latest published release:** [v0.17.01 — Flipping marvellous](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.17.01), published 2026-12-16, a fix release: the Bottom view now shows the board flipped, as it looks turned over on the bench, and each board reopens on its saved side. See [project status](STATUS.md) for the authoritative release and development baseline.
 
 An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Rev 6A**, **CD32 Rev 3** and **CD32 Rev 4.1**. The toolbar allows switching between them.
 
