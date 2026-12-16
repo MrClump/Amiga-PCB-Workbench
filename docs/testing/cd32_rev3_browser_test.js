@@ -70,7 +70,8 @@ async function runBrowser(name,engine,base){
    const nullPads=b.pads.filter(p=>p.layer==='BOT'&&p.name!=='Via'&&p.traceId.startsWith('NULL_PAD:'));
    const other=normal&&b.pads.find(p=>p.layer==='BOT'&&p.name!=='Via'&&p.traceId!==normal.traceId&&!p.traceId.startsWith('NULL_PAD:')&&
     ((b.traces[p.traceId]?.topCopper?.length||0)+(b.traces[p.traceId]?.bottomCopper?.length||0)>0));
-   return {normal:normal&&{id:normal.id,name:normal.name,traceId:normal.traceId},nullPads:nullPads.slice(0,2).map(p=>({id:p.id,name:p.name,traceId:p.traceId})),other:other&&{id:other.id,traceId:other.traceId},selector:Array.from(document.querySelectorAll('#boardSelect option')).map(o=>({value:o.value,label:o.textContent}))};
+   const mapped=b.pads.find(p=>p.id==='click_TOP_5408'),mappedPeer=b.pads.find(p=>p.id==='click_TOP_5624'),mappedGeometry=b.traces.LINE299?.topCopper?.[0];
+   return {normal:normal&&{id:normal.id,name:normal.name,traceId:normal.traceId},nullPads:nullPads.slice(0,2).map(p=>({id:p.id,name:p.name,traceId:p.traceId})),other:other&&{id:other.id,traceId:other.traceId},mapped:mapped&&{id:mapped.id,traceId:mapped.traceId},mappedPeer:mappedPeer&&{id:mappedPeer.id,traceId:mappedPeer.traceId},mappedGeometry,selector:Array.from(document.querySelectorAll('#boardSelect option')).map(o=>({value:o.value,label:o.textContent}))};
   });
   assert(data.normal&&data.other,'Could not find representative bottom-side connected pads');
   assert(data.nullPads.length===2,'Could not find two bottom-side LINE0 endpoint records');
@@ -91,6 +92,14 @@ async function runBrowser(name,engine,base){
   assert(clipState.groups.length>0&&clipState.groups.every(g=>g.clip==='url(#pcb-viewport-clip-cd32-rev3)'),'CD32 artwork layers are not all clipped: '+JSON.stringify(clipState.groups));
   assert(clipped.targets.length===6&&clipped.targets.every(x=>!x.intersects),'Out-of-frame SVG click targets are not clipped by the source viewBox');
   assert(data.selector.some(x=>x.value==='cd32-rev3'&&x.label==='CD32 — Rev 3'),'CD32 Rev 3 missing from board selector');
+  assert(data.mapped?.traceId==='LINE299'&&data.mappedPeer?.traceId==='LINE299'&&data.mappedGeometry,'Issue #56 pad target mapping is missing');
+  await page.locator('#front').click();
+  await page.locator('#'+data.mapped.id).click();
+  await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('Source assignment conflict'),null,{timeout:5000});
+  assert(await page.locator('#'+data.mappedGeometry).evaluate(el=>el.classList.contains('net-selected')),'Selecting U2 pin 15 did not highlight LINE299 copper');
+  assert(await page.locator('#'+data.mappedPeer.id).evaluate(el=>el.classList.contains('net-selected')),'Selecting U2 pin 15 did not highlight C2B pin 2');
+  const mappedInfo=await page.locator('#selectedInfo').innerText();
+  assert(mappedInfo.includes('does not establish physical continuity'),'Mapped source conflict warning does not explain its limitation');
   await page.locator('#back').click();
   assert(await page.locator('#layer_bot').getAttribute('visibility')==='visible','Bottom-side group not shown');
   assert(await page.locator('#layer_top').getAttribute('visibility')==='hidden','Top-side group remained visible on bottom view');
