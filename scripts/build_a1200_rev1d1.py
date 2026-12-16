@@ -229,6 +229,7 @@ def main():
     js(out/"qa.js","A1200 Rev 1D.1 data quality diagnostics","QA_DATA",qa)
 
     adapter = """// A1200 Rev 1D.1 adapter; source conventions stay in this board package.
+const PAD_LINE_INTEGRITY = {"aliases":{},"nullCopperLines":[]};
 (function(){
  const manifest={
   id:'a1200-rev1d1',name:'Amiga 1200',revision:'Rev 1D.1',
