@@ -5,7 +5,7 @@ This is the short technical handover for contributors. It records the current pr
 ## Project at a glance
 
 - Repository: `MrClump/Amiga-PCB-Workbench`; `main` is the adopted development line.
-- Current published release and development status: see [`STATUS.md`](STATUS.md). v0.17.00 (six boards, adding Amiga 2000 Rev 6A) is the latest published release. Do not duplicate release numbers or commit SHAs here; check the live branch and tag before each task.
+- Current published release and development status: see [`STATUS.md`](STATUS.md). v0.17.00 (six boards, adding Amiga 2000 Rev 6A) is the latest published release; v0.17.01, a fix release, is in preparation. Do not duplicate release numbers or commit SHAs here; check the live branch and tag before each task.
 - Offline browser-based SVG PCB inspection and connectivity viewer. Users open `index.html` locally; the app uses bundled classic scripts and data, with no runtime network dependency.
 - Six registered boards: Amiga 2000 Rev 6A (`data/a2000-rev6a/`), Amiga 500 Rev 8A (`data/a500-rev8a/`), Amiga 600 Rev 2A (`data/a600-rev2a/`), Amiga 1200 Rev 1D.1 (`data/a1200-rev1d1/`), CD32 Rev 3 (`data/cd32-rev3/`) and CD32 Rev 4.1 (`data/cd32-rev4-1/`). A600 Rev 1.5 is out of scope.
 - CD32 Rev 3 and CD32 Rev 4.1 are integrated on `main`; their board-specific source audits, connector mappings and regression coverage are documented in the corresponding provenance and testing files. CD32 Rev 4.1 was merged in PR [#43](https://github.com/MrClump/Amiga-PCB-Workbench/pull/43).

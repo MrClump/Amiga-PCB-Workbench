@@ -34,10 +34,31 @@ This file is the single project-level source of truth for the current numbered a
 
 The v0.17.00 tag identifies the latest release's application source snapshot. Later commits on `main` must not be assumed to match the v0.17.00 release ZIP.
 
+## Current release in preparation
+
+- **Version:** v0.17.01 (in preparation; not published).
+- **Release title:** Flipping marvellous.
+- **Scope:** everything on `main` since v0.17.00. The application fixes are:
+  - [#44](https://github.com/MrClump/Amiga-PCB-Workbench/issues/44) (PR #72): the Bottom view shows the board flipped side to side, as it looks turned over on the bench. Flipping keeps the selected pad, or the view centre, in place. Board packages mark the flipped side with a new `mirrored` side option.
+  - [#66](https://github.com/MrClump/Amiga-PCB-Workbench/issues/66) (PR #69): reopening or switching back to a board shows the side saved for it.
+- **Also in scope:** faster CI and browser tests ([#75](https://github.com/MrClump/Amiga-PCB-Workbench/issues/75), PRs #76 and #77), and the issue work-record rule (PR #74). These don't change application behaviour.
+- **Known issues to be listed with the release:**
+  - [#63](https://github.com/MrClump/Amiga-PCB-Workbench/issues/63): A2000 Rev 6A bottom-side view shows silkscreen-like artwork.
+  - [#64](https://github.com/MrClump/Amiga-PCB-Workbench/issues/64): A2000 Rev 6A uneven background margin when zoomed out.
+  - [#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71): black areas on A1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1. It was reported before the #44 fix was merged, so it is not caused by it.
+  - [#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73): wheel zoom, pinch and drag-pan drift when the view has blank margins. It is also present in v0.17.00.
+  - [#65](https://github.com/MrClump/Amiga-PCB-Workbench/issues/65) and [#70](https://github.com/MrClump/Amiga-PCB-Workbench/issues/70): ground and other large-net selection is slow.
+- **CI:** since the #66 fix, CI on `main` runs every browser test in both Chromium and Firefox again, as parallel jobs.
+- **Next steps:**
+  1. Merge this documentation.
+  2. Build `Amiga_PCB_Workbench_v0.17.01.zip` from the resulting exact `main` commit and verify the extracted package.
+  3. Record the source commit, SHA-256, size and file count.
+  4. Obtain the owner's manual acceptance and publication approval, then tag and publish.
+
 ## Current development baseline
 
 - **Repository:** [MrClump/Amiga-PCB-Workbench](https://github.com/MrClump/Amiga-PCB-Workbench) (private).
-- **Development branch:** `main`; at the time of this close-out it matches the published v0.17.00 application apart from documentation.
+- **Development branch:** `main`; it contains the published v0.17.00 application plus the #44 and #66 fixes, which are the scope of v0.17.01.
 - **Supported boards:** Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 2000 Rev 6A, CD32 Rev 3 and CD32 Rev 4.1. All six are in v0.17.00; Amiga 2000 Rev 6A was added in that release. See `PROJECT_CONTEXT.md` for the authoritative technical board list and constraints.
 - **Open board-addition and maintenance work:** see the live [open issues](https://github.com/MrClump/Amiga-PCB-Workbench/issues).
 - **Open pull requests:** see the live [pull requests](https://github.com/MrClump/Amiga-PCB-Workbench/pulls).
