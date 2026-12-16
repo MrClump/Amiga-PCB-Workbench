@@ -1,0 +1,48 @@
+# Instructions for Claude Code — Amiga PCB Workbench
+
+This file is a short entry point. It points to the project's handover documents and does not replace them. Do not copy release numbers, commit SHAs or board lists into this file; they go stale.
+
+## Read first, in this order
+
+1. [`AI_CONTEXT.md`](AI_CONTEXT.md) — the AI entry point.
+2. [`STATUS.md`](STATUS.md) — the single source of truth for the current release and project status.
+3. [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) — supported boards, architecture, constraints, data caveats and test commands.
+4. [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md) — task-based reading map and working rules. Read only the parts relevant to the task.
+
+Then inspect live state before changing anything: the current branch, `main`, open pull requests and issues. Old chat summaries and branch maps may be stale. If the documents disagree with the code or with each other, say so before proceeding.
+
+## Rules that must not be broken
+
+- Work on a named branch from current `main`. Never commit directly to `main`.
+- Never merge a pull request, and never close an issue, without the user's explicit approval.
+- Never rewrite shared commits or move or delete release tags.
+- Do not change PCB artwork, electrical or connectivity data, board revisions, appearance or application behaviour unless the task explicitly requires it.
+- Missing source geometry is reported, never invented. Imported connectivity and QA warnings are source evidence, not proof of physical continuity or faults.
+- Keep the app offline, classic-script based and SVG driven. Do not add runtime network dependencies.
+- Keep board-specific conventions in that board's adapter, not in the shared engine.
+- Do not mark manual desktop or tablet acceptance as complete; the user performs and records it.
+
+## Working on a board
+
+Follow [`docs/development/ADDING_A_BOARD.md`](docs/development/ADDING_A_BOARD.md) and the edge-connector hover check in [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md). Preserve original source archives and record only provenance details you have actually verified.
+
+## Tests
+
+From the repository root (Node 22 or later):
+
+```sh
+npm run test:core      # syntax, simulated-DOM, package, SVG/data and documentation checks (no browsers)
+npm run test:browser   # Playwright regressions; needs Chromium and Firefox installed
+```
+
+Run the tests relevant to the change and report exactly what ran, what passed, what failed and what was not run. Distinguish simulated-DOM tests, real-browser tests and manual testing. Read [`docs/testing/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md) before changing tests. Do not weaken coverage to shorten output.
+
+## Keeping context small
+
+- The `data/<board-id>/*.js` files are several megabytes each. Never read them whole; search them, or inspect them with a script.
+- Read test files and historical reports by section, not in full.
+- For long tasks, keep a progress log in the repository or the issue as you go, so a new session can resume from it. See [`docs/development/CLAUDE_CODE.md`](docs/development/CLAUDE_CODE.md).
+
+## Pull requests
+
+Open a pull request using the template, with a summary, the exact tests run and any limitations. Update `CHANGELOG.md` for application changes and update any documentation your change makes inaccurate. See [`docs/development/GIT_WORKFLOW.md`](docs/development/GIT_WORKFLOW.md).
