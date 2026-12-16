@@ -1,5 +1,6 @@
 // Amiga 600 Rev 2A adapter. This is the only layer that knows the source archive's schema and exceptions.
 // A different motherboard supplies its own manifest, source data and adapter implementing this contract.
+const PAD_LINE_INTEGRITY = {"aliases":{"LINE129":"LINE1"},"nullCopperLines":[]};
 (function(){
  const manifest={
   id:'a600-rev2a', name:'Amiga 600', revision:'Rev 2A', title:'Amiga PCB Workbench — Amiga 600 Rev 2A', headerTitle:'Amiga PCB Workbench', headerSubtitle:'', boardAriaLabel:'Amiga 600 Rev 2A PCB', versionLabel:'A600 REV 2A · v0.14.15',
