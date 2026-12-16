@@ -187,13 +187,28 @@ function updateOppositeGhost(el,mode='lock'){
  el.classList.toggle('opposite-side-ghost',ghost);
  el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
 }
+// The displayed x of the selected pad, if it is inside the current view. When
+// the board is flipped, this point is kept at the same place on screen.
+function sideFlipAnchorX(){
+ const el=selectedDot&&svg?.querySelector?.('#'+CSS.escape(selectedDot));if(!el)return null;
+ let b;try{b=el.getBBox()}catch{return null}if(!b||!Number.isFinite(b.x))return null;
+ const x=viewCentreX(b),y=b.y+b.height/2;
+ return x>=vb.x&&x<=vb.x+vb.w&&y>=vb.y&&y<=vb.y+vb.h?x:null;
+}
 // Flip the artwork for a mirrored side. When the flip state changes, mirror the
-// view too, so the same physical area of the board stays on screen.
+// view too, so the same area of the board stays on screen, seen from the other
+// side. A selected pad in view keeps its place on screen; otherwise the centre
+// of the view stays fixed.
 function applySideMirror(sideKey){
  const drawbox=svg?.querySelector?.('#svg_drawbox');if(!drawbox)return;
  if(drawboxBaseTransform===null)drawboxBaseTransform=drawbox.getAttribute('transform')||'';
  const mirrored=sideIsMirrored(sideKey);
- if(viewMirrored!==null&&mirrored!==viewMirrored){vb=mirrorViewBox(vb);setViewBox();}
+ if(viewMirrored!==null&&mirrored!==viewMirrored){
+  const anchorX=sideFlipAnchorX(),before={...vb};
+  vb=mirrorViewBox(vb);
+  if(anchorX!==null)vb.x=mirrorViewX(anchorX)-(anchorX-before.x);
+  setViewBox();
+ }
  viewMirrored=mirrored;
  const transform=mirrored?`matrix(-1 0 0 1 ${MIRROR_AXIS_SUM} 0) ${drawboxBaseTransform}`.trim():drawboxBaseTransform;
  if(transform)drawbox.setAttribute('transform',transform);else drawbox.removeAttribute('transform');

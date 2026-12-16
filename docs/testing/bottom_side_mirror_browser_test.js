@@ -7,7 +7,9 @@
 //   topmost hit-test target there, and real pointer hover activates it;
 // - wheel zoom keeps the point under the pointer fixed, and drag-pan follows
 //   the pointer;
-// - switching sides keeps the same physical area on screen;
+// - switching sides shows the same area from the other side: a selected pad
+//   keeps its place on screen, and with nothing selected the view centre stays
+//   fixed;
 // - a reload restores the mirrored side and the same view.
 // It does not check that silkscreen text "reads correctly": that is a visual
 // judgement for manual acceptance.
@@ -103,16 +105,28 @@ async function checkBoard(page,boardId){
  await page.waitForTimeout(150);
  const panned=await padGeometry(page,padId);
  assert(near(panned.screen.x,zoomed.screen.x+dx,3)&&near(panned.screen.y,zoomed.screen.y+dy,3),boardId+': drag-pan did not follow the pointer: '+JSON.stringify({before:zoomed.screen,after:panned.screen,dx,dy}));
- // Switching sides keeps the same physical area on screen.
+ // Switching sides shows the same area from the other side. The selected pad
+ // (still selected from the search result, and off-centre after the drag)
+ // keeps its place on screen.
  const mirroredView=await readViewBox(page);
  await page.locator('#'+info.plainButton).click();
  const plainView=await readViewBox(page);
- assert(near(plainView[0],info.axis-mirroredView[0]-mirroredView[2],0.01)&&near(plainView[1],mirroredView[1],0.01)&&near(plainView[2],mirroredView[2],0.01),boardId+': switching sides did not mirror the view: '+JSON.stringify({mirroredView,plainView}));
+ const flipped=await padGeometry(page,padId);
+ assert(near(flipped.screen.x,panned.screen.x)&&near(flipped.screen.y,panned.screen.y),boardId+': selected pad moved on screen when the board was flipped: '+JSON.stringify({before:panned.screen,after:flipped.screen}));
+ assert(near(plainView[1],mirroredView[1],0.01)&&near(plainView[2],mirroredView[2],0.01)&&near(plainView[3],mirroredView[3],0.01),boardId+': flipping changed the zoom or vertical position: '+JSON.stringify({mirroredView,plainView}));
  await page.locator('#'+info.mirroredButton).click();
  const backView=await readViewBox(page);
  assert(backView.every((v,i)=>near(v,mirroredView[i],0.01)),boardId+': switching back did not restore the view: '+JSON.stringify({mirroredView,backView}));
  const back=await padGeometry(page,padId);
  assert(near(back.screen.x,panned.screen.x)&&near(back.screen.y,panned.screen.y),boardId+': pad moved after switching sides and back');
+ // With nothing selected, the centre of the view stays fixed.
+ await page.locator('#clearTrace').click();
+ await page.locator('#'+info.plainButton).click();
+ const unselectedView=await readViewBox(page);
+ assert(near(unselectedView[0],info.axis-mirroredView[0]-mirroredView[2],0.01)&&near(unselectedView[1],mirroredView[1],0.01)&&near(unselectedView[2],mirroredView[2],0.01),boardId+': with no selection, flipping did not keep the view centre: '+JSON.stringify({mirroredView,unselectedView}));
+ await page.locator('#'+info.mirroredButton).click();
+ const restoredView=await readViewBox(page);
+ assert(restoredView.every((v,i)=>near(v,mirroredView[i],0.01)),boardId+': with no selection, switching back did not restore the view: '+JSON.stringify({mirroredView,restoredView}));
  // A reload restores the mirrored side and the same view.
  await page.waitForTimeout(800);
  await page.reload({waitUntil:'load'});
