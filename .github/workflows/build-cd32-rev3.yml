@@ -56,6 +56,12 @@ jobs:
 
       - name: Run CD32 package smoke test
         run: node docs/testing/cd32_rev3_package_smoke_test.js .
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium and Firefox
+        run: npx playwright install --with-deps chromium firefox
+      - name: Run CD32 Rev 3 browser regression
+        run: node docs/testing/cd32_rev3_browser_test.js .
 
       - name: Generate A500 Rev 8A package for shared registered-board tests
         run: python scripts/build_a500_rev8a.py
