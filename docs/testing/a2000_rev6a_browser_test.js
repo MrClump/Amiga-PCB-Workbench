@@ -1,6 +1,7 @@
 'use strict';
 // Real-browser (Playwright: Chromium and Firefox) regression for Amiga 2000 Rev 6A.
-// Hovers every connector pad on both PCB sides, then checks clipping, isolated
+// Checks every connector pad on both PCB sides (in-page hover for every pad,
+// real pointer hover on a sample; see checkConnectorPads), then clipping, isolated
 // blank-LINE endpoints, the LINE1 ground convention and board-switch state.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {chromium,firefox}=require('playwright');
@@ -21,40 +22,90 @@ async function waitBoard(page,id){
  await page.waitForSelector('#pcbSvg',{timeout:60000});
  await page.waitForFunction(()=>document.getElementById('status')?.textContent.includes('components'),null,{timeout:60000});
 }
-async function hoverEveryConnectorPad(page,side){
+// Connector-pad coverage (issue #75). The A2000 connectors are ordinary pad
+// records: every pad goes through the same engine hover code, and the adapter
+// declares no board-specific finger geometry. So:
+// - every connector pad, on each side, is checked inside the page: it must be
+//   the topmost element at its centre, and a pointermove dispatched on it must
+//   run the app's hover code, highlighting that pad only, clearing the previous
+//   one and showing its connection details (isolated pads highlight nothing
+//   else);
+// - a real pointer hover is then made on a sample: the first, middle and last
+//   pad of each connector, every isolated pad and one ground pad per connector.
+// Hovering every finger with the real pointer remains required for boards whose
+// fingers use board-specific geometry (A1200 P1 and the CD32 adapters).
+async function checkConnectorPads(page,side){
  await page.locator(side==='TOP'?'#front':'#back').click();
  await page.waitForFunction(side=>document.getElementById(side==='TOP'?'layer_CLT':'layer_CLB')?.getAttribute('visibility')==='visible',side,{timeout:5000});
  await page.mouse.move(2,2);
- const targets=await page.evaluate(side=>{
-  const b=window.PCB_BOARD,connectorIds=new Set(b.qa.connectors.map(c=>c.id));
-  return b.pads.filter(p=>p.layer===side&&connectorIds.has(p.name)).map(p=>{
-   const el=document.getElementById(p.id),r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
-   return {id:p.id,name:p.name,traceId:p.traceId,isolated:b.isUnconnectedTrace(p.traceId),x,y,hit:hit?hit.id:null};
-  });
+ const t0=Date.now();
+ const inPage=await page.evaluate(side=>{
+  const b=window.PCB_BOARD,connectorIds=new Set(b.qa.connectors.map(c=>c.id)),svg=document.getElementById('pcbSvg');
+  const pads=b.pads.filter(p=>p.layer===side&&connectorIds.has(p.name));
+  // Live class collections avoid a full-document selector scan per pad.
+  const padHover=document.getElementsByClassName('pad-hover'),netHover=document.getElementsByClassName('net-hover'),info=document.getElementById('selectedInfo');
+  const failures=[],targets=[];let previous=null;
+  // Pass 1: geometry and hit-testing for every pad, before any hover changes
+  // the DOM (each change would force a style and layout recalculation).
+  const hits=new Map();
+  for(const p of pads){
+   const el=document.getElementById(p.id),r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+   const hit=document.elementFromPoint(x,y);
+   const isolated=b.isUnconnectedTrace(p.traceId),ground=!isolated&&b.isGroundLine(p.traceId);
+   targets.push({id:p.id,name:p.name,traceId:p.traceId,isolated,ground,x,y});
+   hits.set(p.id,hit===el);
+   if(hit!==el)failures.push(p.name+' pad '+p.id+' is not the topmost element at its centre (found '+(hit?.id||null)+')');
+  }
+  // Pass 2: run the app's hover code on every pad.
+  for(const t of targets){
+   if(!hits.get(t.id))continue;
+   const p=t,el=document.getElementById(p.id),x=t.x,y=t.y,isolated=t.isolated;
+   el.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerType:'mouse'}));
+   if(!el.classList.contains('pad-hover'))failures.push(p.name+' pad '+p.id+' ('+p.traceId+') did not activate hover');
+   if(previous&&previous!==el&&previous.classList.contains('pad-hover'))failures.push('hover from '+previous.id+' did not clear when moving to '+p.id);
+   if(padHover.length!==1)failures.push('more than one pad highlighted while hovering '+p.id);
+   if(!info.textContent.includes(p.name))failures.push(p.name+' pad '+p.id+' hover did not show its connection details');
+   if(isolated&&netHover.length>1)failures.push('isolated pad '+p.id+' highlighted other elements');
+   previous=el;
+   if(failures.length>20)break;
+  }
+  svg.dispatchEvent(new PointerEvent('pointerleave',{bubbles:false,pointerType:'mouse'}));
+  return {failures,targets,connectors:new Set(pads.map(p=>p.name)).size};
  },side);
- assert(targets.length===1290,side+': expected 1290 connector pads, found '+targets.length);
- const perConnector={};let previous=null,isolated=0;
- for(const target of targets){
-  assert(target.hit===target.id,side+' '+target.name+' pad '+target.id+' is not the topmost element at its centre (found '+target.hit+')');
+ assert(inPage.targets.length===1290,side+': expected 1290 connector pads, found '+inPage.targets.length);
+ assert(inPage.failures.length===0,side+' connector pad check failed: '+inPage.failures.slice(0,10).join('; '));
+ await page.waitForFunction(()=>document.querySelectorAll('.pad-hover,.net-hover').length===0,null,{timeout:5000})
+  .catch(()=>{throw new Error(side+' hover did not clear after the in-page connector check');});
+ const inPageMs=Date.now()-t0,t1=Date.now();
+ // Real pointer hover on a sample.
+ const byConnector=new Map();
+ for(const t of inPage.targets){if(!byConnector.has(t.name))byConnector.set(t.name,[]);byConnector.get(t.name).push(t);}
+ const sample=new Map();
+ for(const list of byConnector.values()){
+  for(const t of [list[0],list[Math.floor(list.length/2)],list[list.length-1]])sample.set(t.id,t);
+  const ground=list.find(t=>t.ground);if(ground)sample.set(ground.id,ground);
+ }
+ for(const t of inPage.targets)if(t.isolated)sample.set(t.id,t);
+ let previous=null;
+ for(const target of sample.values()){
   await page.mouse.move(target.x,target.y);
   const state=await page.evaluate(([id,prev,name])=>({
    hovered:document.getElementById(id).classList.contains('pad-hover'),
-   prevCleared:!prev||!document.getElementById(prev).classList.contains('pad-hover'),
+   prevCleared:!prev||prev===id||!document.getElementById(prev).classList.contains('pad-hover'),
    padHoverCount:document.querySelectorAll('.pad-hover').length,
    netHoverCount:document.querySelectorAll('.net-hover').length,
    info:document.getElementById('selectedInfo').textContent.includes(name)
   }),[target.id,previous,target.name]);
-  assert(state.hovered,side+' '+target.name+' pad '+target.id+' ('+target.traceId+') did not activate hover');
-  assert(state.prevCleared&&state.padHoverCount===1,side+' hover from '+previous+' did not clear when moving to '+target.id);
-  assert(state.info,side+' '+target.name+' pad '+target.id+' hover did not show its connection details');
-  if(target.isolated){isolated++;assert(state.netHoverCount<=1,side+' isolated pad '+target.id+' highlighted other elements');}
-  perConnector[target.name]=(perConnector[target.name]||0)+1;
+  assert(state.hovered,side+' '+target.name+' pad '+target.id+' ('+target.traceId+') did not activate hover with the real pointer');
+  assert(state.prevCleared&&state.padHoverCount===1,side+' real-pointer hover from '+previous+' did not clear when moving to '+target.id);
+  assert(state.info,side+' '+target.name+' pad '+target.id+' real-pointer hover did not show its connection details');
+  if(target.isolated)assert(state.netHoverCount<=1,side+' isolated pad '+target.id+' highlighted other elements');
   previous=target.id;
  }
  await page.mouse.move(2,2);
  await page.waitForFunction(()=>document.querySelectorAll('.pad-hover,.net-hover').length===0,null,{timeout:5000})
   .catch(()=>{throw new Error(side+' hover did not clear after leaving the last connector pad');});
- return {side,padsHovered:targets.length,connectors:Object.keys(perConnector).length,isolatedConnectorPads:isolated,allActivated:true,allCleared:true};
+ return {side,padsChecked:inPage.targets.length,connectors:inPage.connectors,isolatedConnectorPads:inPage.targets.filter(t=>t.isolated).length,realPointerSample:sample.size,inPageMs,realPointerMs:Date.now()-t1,allActivated:true,allCleared:true};
 }
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
@@ -90,8 +141,8 @@ async function runBrowser(name,engine,base){
   assert(setup.offCanvasMaxBottom<0,'Off-canvas source rects are not wholly above the SVG canvas');
   assert(setup.isolated.length===2&&setup.ground&&setup.normal&&setup.hoverPad,'Could not find representative pads');
 
-  const top=await hoverEveryConnectorPad(page,'TOP');
-  const bottom=await hoverEveryConnectorPad(page,'BOT');
+  const top=await checkConnectorPads(page,'TOP');
+  const bottom=await checkConnectorPads(page,'BOT');
 
   await page.locator('#front').click();
   for(const pad of setup.isolated){
