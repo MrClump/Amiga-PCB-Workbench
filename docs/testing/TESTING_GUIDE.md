@@ -57,7 +57,7 @@ The full suite returns a non-zero exit code on the first failed check. Successfu
 | P1 hover regression | Real hover behaviour on both PCB sides | Real Chromium and Firefox |
 | A500 Rev 8A board-switch regression | A500 package loads in Chromium and Firefox; saved side/selection restore per board; transient hover/search state clears on switching | Real Chromium and Firefox |
 
-The registered-board validator reads board IDs from `js/board-registry.js`. It does not hard-code the current A600/A1200 list. Board-specific QA remains board-specific: only omissions explicitly identified by a board's QA data are treated as documented exceptions.
+The registered-board validator reads board IDs from `js/board-registry.js` and cross-checks each `FULL_SET._LINE` assignment against pad IDs listed in LINE pad-target arrays. Board adapters declare `PAD_LINE_INTEGRITY` metadata for source-defined line aliases and null-copper sentinel lines. Alias-equivalent assignments are normalised; null-copper pads listed as targets on other lines are reported separately. Other mismatches are reported as unresolved source-data discrepancies. These findings are warnings, not automatic corrections or proof of physical connectivity; imported data is preserved.
 
 ## Board package build
 
