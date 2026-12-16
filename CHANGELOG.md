@@ -1,5 +1,10 @@
 # Amiga PCB Workbench — Changelog
 
+## Unreleased
+
+### Fixes
+- Reopening a board, or switching back to it, now shows the PCB side that was saved for it, even when the saved pad selection is on the other side. Previously, restoring the saved pad switched to that pad's side and saved that side over the stored one. This happened when a pad was selected, the view was flipped to the other side, and the board was then switched or reopened. ([#66](https://github.com/MrClump/Amiga-PCB-Workbench/issues/66))
+
 ## v0.17.00 — A2000 Rev 6A - The first big boy!
 
 Published 2026-12-16.
