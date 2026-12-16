@@ -1,6 +1,6 @@
 # Amiga PCB Workbench — Changelog
 
-## Unreleased
+## v0.17.00 — Amiga 2000 Rev 6A (in preparation; not yet published)
 
 ### Amiga 2000 Rev 6A (Issue #29)
 - Added the Amiga 2000 Rev 6A as an offline board package, with reproducible generation from the owner-supplied source archive, provenance, a source-data QA report and a data-quality page.
@@ -8,10 +8,20 @@
 - The 160 pads with no source LINE are shown as isolated endpoints, not as a shared net. LINE1 is identified as GROUND from the source's GND labels.
 - Added an optional adapter hook, `unconnectedTraceLabel`, so an isolated endpoint is no longer always labelled with the CD32 Rev 4.1 `LINE0` wording. CD32 behaviour is unchanged.
 - Added an A2000 package smoke test and a Chromium/Firefox regression that hovers every connector pad on both PCB sides.
+- The application now bundles six boards.
 
-## v0.16.00 — Five-board Workbench release (candidate; publication pending)
+### Known issues
+- [#63](https://github.com/MrClump/Amiga-PCB-Workbench/issues/63) A2000 Rev 6A: the bottom-side view shows silkscreen-like artwork.
+- [#64](https://github.com/MrClump/Amiga-PCB-Workbench/issues/64) A2000 Rev 6A: uneven background margin around the board when zoomed out.
 
-This release candidate is based on the five-board integration currently on `main`. It is not a published release yet.
+### Forthcoming boards
+- [#28](https://github.com/MrClump/Amiga-PCB-Workbench/issues/28) Amiga 1200 Rev 2B.
+- [#31](https://github.com/MrClump/Amiga-PCB-Workbench/issues/31) Amiga 4000D Rev 2.
+- [#27](https://github.com/MrClump/Amiga-PCB-Workbench/issues/27) Amiga 4000T Rev 4.
+
+## v0.16.00 — Five-board Workbench release
+
+Published 2026-12-15.
 
 ### Supported-board expansion
 - Added the Amiga CD32 Rev 3 as an offline board package, with pinned-source reproducible package generation, board-specific provenance and data-quality reporting.

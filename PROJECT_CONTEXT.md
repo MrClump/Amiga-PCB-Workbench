@@ -5,11 +5,11 @@ This is the short technical handover for contributors. It records the current pr
 ## Project at a glance
 
 - Repository: `MrClump/Amiga-PCB-Workbench`; `main` is the adopted development line.
-- Current published release and development status: see [`STATUS.md`](STATUS.md). The v0.16.00 five-board Workbench release candidate is not published yet. Do not duplicate release numbers or commit SHAs here; check the live branch and tag before each task.
+- Current published release and development status: see [`STATUS.md`](STATUS.md). v0.16.00 (five boards) is the latest published release; v0.17.00 adds Amiga 2000 Rev 6A and is in preparation. Do not duplicate release numbers or commit SHAs here; check the live branch and tag before each task.
 - Offline browser-based SVG PCB inspection and connectivity viewer. Users open `index.html` locally; the app uses bundled classic scripts and data, with no runtime network dependency.
 - Six registered boards: Amiga 2000 Rev 6A (`data/a2000-rev6a/`), Amiga 500 Rev 8A (`data/a500-rev8a/`), Amiga 600 Rev 2A (`data/a600-rev2a/`), Amiga 1200 Rev 1D.1 (`data/a1200-rev1d1/`), CD32 Rev 3 (`data/cd32-rev3/`) and CD32 Rev 4.1 (`data/cd32-rev4-1/`). A600 Rev 1.5 is out of scope.
 - CD32 Rev 3 and CD32 Rev 4.1 are integrated on `main`; their board-specific source audits, connector mappings and regression coverage are documented in the corresponding provenance and testing files. CD32 Rev 4.1 was merged in PR [#43](https://github.com/MrClump/Amiga-PCB-Workbench/pull/43).
-- A2000 Rev 6A is integrated on `main` (Issue [#29](https://github.com/MrClump/Amiga-PCB-Workbench/issues/29), PR [#62](https://github.com/MrClump/Amiga-PCB-Workbench/pull/62)); it is not part of the v0.16.00 candidate; its owner-supplied source archive, reproducible builder, QA findings and limitations are documented in `docs/provenance/A2000_REV6A_SOURCE.md`.
+- A2000 Rev 6A is integrated on `main` (Issue [#29](https://github.com/MrClump/Amiga-PCB-Workbench/issues/29), PR [#62](https://github.com/MrClump/Amiga-PCB-Workbench/pull/62)); it is not in v0.16.00 and is new in v0.17.00; its owner-supplied source archive, reproducible builder, QA findings and limitations are documented in `docs/provenance/A2000_REV6A_SOURCE.md`.
 - A500 Rev 8A is integrated on `main` (PR [#50](https://github.com/MrClump/Amiga-PCB-Workbench/pull/50)); its owner-supplied source archive, reproducible builder, QA findings and limitations are documented in `docs/provenance/A500_REV8A_SOURCE.md`.
 - Preserve original PCB source material and provenance. Do not replace, regenerate or alter source archives, board artwork or connectivity data unless the task explicitly requires it.
 
@@ -76,13 +76,13 @@ Use `npm run test:core` to run syntax, simulated-DOM, board-package, multi-board
 
 Read [the testing guide](docs/testing/TESTING_GUIDE.md) for setup, coverage, test limitations and manual acceptance requirements. The registered-board validator discovers packages from `js/board-registry.js`; board-specific source-data omissions remain documented in each board's QA data.
 
-The rendering and large-net harnesses use a simulated DOM; they are not real-browser performance measurements. Playwright tests run in Chromium and Firefox and cover the storage service, A1200 P1 hover, CD32 Rev 3 expansion-connector hover, CD32 Rev 4.1 board interactions and A500 Rev 8A board switching, saved side/selection restoration and transient-state clearing. Browser automation does not replace manual desktop/tablet acceptance.
+The rendering and large-net harnesses use a simulated DOM; they are not real-browser performance measurements. Playwright tests run in Chromium and Firefox and cover the storage service, A1200 P1 hover, CD32 Rev 3 expansion-connector hover, CD32 Rev 4.1 board interactions, A2000 Rev 6A connector hover on both sides and A500 Rev 8A board switching, saved side/selection restoration and transient-state clearing. Browser automation does not replace manual desktop/tablet acceptance.
 
 ## Task-specific references
 
 - Shared engine, loader or board-package contract: [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
 - Browser persistence: [STORAGE_ARCHITECTURE.md](docs/architecture/STORAGE_ARCHITECTURE.md).
-- Board source or connectivity data: the relevant adapter, [A600 provenance](docs/provenance/SOURCE_DATA_PROVENANCE.md), [A1200 provenance](docs/provenance/A1200_REV1D1_SOURCE.md), [CD32 Rev 3 provenance](docs/provenance/cd32-rev3.md) and [CD32 Rev 4.1 provenance](docs/provenance/cd32-rev4-1.md), [A500 Rev 8A provenance](docs/provenance/A500_REV8A_SOURCE.md), build scripts and data-validation tests.
+- Board source or connectivity data: the relevant adapter, [A600 provenance](docs/provenance/SOURCE_DATA_PROVENANCE.md), [A1200 provenance](docs/provenance/A1200_REV1D1_SOURCE.md), [CD32 Rev 3 provenance](docs/provenance/cd32-rev3.md) and [CD32 Rev 4.1 provenance](docs/provenance/cd32-rev4-1.md), [A500 Rev 8A provenance](docs/provenance/A500_REV8A_SOURCE.md), [A2000 Rev 6A provenance](docs/provenance/A2000_REV6A_SOURCE.md), build scripts and data-validation tests.
 - Browser interaction or regression: relevant test files, CI workflow and [manual acceptance checklist](docs/testing/A1200_MULTIBOARD_MANUAL_ACCEPTANCE.md); CD32 Rev 4.1-specific browser coverage is in `docs/testing/cd32_rev4_1_browser_test.js`.
 - Git branching, pull requests and releases: [GIT_WORKFLOW.md](docs/development/GIT_WORKFLOW.md) and [RELEASE_PROCESS.md](docs/development/RELEASE_PROCESS.md).
 - Historical archive/release reconstruction: [archive inventory](docs/history/ARCHIVE_INVENTORY.csv), [reconstruction notes](docs/history/RECONSTRUCTION_NOTES.md) and [version history](docs/history/VERSION_HISTORY.md).
