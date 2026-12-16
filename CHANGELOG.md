@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-### Amiga 2000 Rev 6A (Issue #29; in progress)
+### Amiga 2000 Rev 6A (Issue #29)
 - Added the Amiga 2000 Rev 6A as an offline board package, with reproducible generation from the owner-supplied source archive, provenance, a source-data QA report and a data-quality page.
 - The source SVG omits its closing `</g></svg>` tags; the builder appends them as a recorded, packaging-only correction.
 - The 160 pads with no source LINE are shown as isolated endpoints, not as a shared net. LINE1 is identified as GROUND from the source's GND labels.

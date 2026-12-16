@@ -31,8 +31,8 @@ The v0.15.00 tag identifies that release's application source snapshot. The curr
 ## Current development baseline
 
 - **Repository:** [MrClump/Amiga-PCB-Workbench](https://github.com/MrClump/Amiga-PCB-Workbench) (private).
-- **Development branch:** `main`; the five-board integration is present.
-- **Supported boards:** Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1. See `PROJECT_CONTEXT.md` for the authoritative technical board list and constraints.
+- **Development branch:** `main`; the five-board integration is present, and Amiga 2000 Rev 6A has been added since the v0.16.00 candidate (Issue #29, PR #62).
+- **Supported boards:** Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 2000 Rev 6A, CD32 Rev 3 and CD32 Rev 4.1. The v0.16.00 candidate covers the first five; Amiga 2000 Rev 6A is not in it. See `PROJECT_CONTEXT.md` for the authoritative technical board list and constraints.
 - **Open board-addition and maintenance work:** see the live [open issues](https://github.com/MrClump/Amiga-PCB-Workbench/issues).
 - **Open pull requests:** see the live [pull requests](https://github.com/MrClump/Amiga-PCB-Workbench/pulls).
 

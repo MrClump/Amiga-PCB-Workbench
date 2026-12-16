@@ -6,9 +6,9 @@ Then read [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md) for tas
 
 Release version, publication date, tag target, candidate verification and current development status are maintained in [`STATUS.md`](STATUS.md). The latest published release remains v0.15.00; v0.16.00 is being prepared as a candidate from the five-board Workbench integration and is not yet published. Always inspect the live `main` branch, open PRs/issues and release tag before starting work; do not assume the release snapshot and current `main` are identical.
 
-The supported boards on `main` are Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1. CN15 is the A1200 PCMCIA connector; P1 is the A1200 trapdoor expansion connector. Both CD32 revisions have upper-right expansion connectors whose fingers require explicit hover-geometry handling. Do not infer physical electrical continuity or faults from imported connectivity records or QA warnings.
+The supported boards on `main` are Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 2000 Rev 6A, CD32 Rev 3 and CD32 Rev 4.1. CN15 is the A1200 PCMCIA connector; P1 is the A1200 trapdoor expansion connector. Both CD32 revisions have upper-right expansion connectors whose fingers require explicit hover-geometry handling. Do not infer physical electrical continuity or faults from imported connectivity records or QA warnings.
 
-**Amiga 2000 Rev 6A** is being added on `feature/a2000-rev6a` (Issue #29). Its source archive is committed at `docs/provenance/A2000_REV6A.7z`; its source limitations and conversion decisions are in `docs/provenance/A2000_REV6A_SOURCE.md`.
+**Amiga 2000 Rev 6A** is integrated on `main` (Issue #29, PR #62) and is not part of the v0.16.00 candidate. Its source archive is committed at `docs/provenance/A2000_REV6A.7z`; its source limitations and conversion decisions are in `docs/provenance/A2000_REV6A_SOURCE.md`.
 
 **A500 Rev 8A source archive** is committed at `docs/provenance/A500_REV8A.7z`; its provenance and source limitations are documented in `docs/provenance/A500_REV8A_SOURCE.md`. Do not infer a physical outline or connector-finger hover mapping from the incomplete source geometry.
 

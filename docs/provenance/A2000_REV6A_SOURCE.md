@@ -29,6 +29,8 @@ The SQL is a MySQL dump with four tables: `COMPONENT`, `DATA_SVG`, `FULL_SET` an
 | TOP pad/via rows | 5,127 |
 | BOT pad/via rows | 5,124 |
 | Via rows (`_NAME = Via`) | 2,444 |
+| Distinct FULL_SET signal values | 647 |
+| Distinct FULL_SET component/name values | 541 |
 | LINE rows | 651 |
 | DATA_SVG rows | 56,782 |
 | SVG elements with IDs | 56,759 (no duplicates) |
@@ -45,7 +47,7 @@ These findings describe the supplied dataset. They are not evidence of physical 
 
 ### Pads and SVG targets
 
-- All 10,251 FULL_SET `_DOT` IDs resolve to SVG elements. Two SVG click targets have no FULL_SET record: `click_BOT_0712` and `click_TOP_4937`.
+- All 10,251 FULL_SET `_DOT` IDs resolve to SVG elements, and all 15,497 geometry IDs referenced by `_FINGER` resolve. Two SVG click targets have no FULL_SET record: `click_BOT_0712` and `click_TOP_4937`.
 - `_LINE` is blank on 160 FULL_SET records, and all 160 also have a blank `_SIGNAL`. None are vias. 158 form 79 TOP/BOT pairs with the same component and pin; the other two are J102 pins 1 and 2 (`click_TOP_98053`, `click_TOP_98054`), which have TOP records only. These records have no source net. They must not be grouped together or assigned to a net.
 - `_SIGNAL`/`SIGNAL_LINE` is blank on 2,602 records.
 - `click_BOT_92401` (RP203) has a literal tab character in `_PININFO` (`pin1<TAB>(1)`).
@@ -95,4 +97,20 @@ Conversion decisions:
 - **Pads with no LINE:** each of the 160 blank-`_LINE` pads gets its own empty trace record, `NO_LINE:<pad id>`, so it highlights only itself. `pads.js` keeps the source's blank `_LINE`.
 - **Components:** all 544 COMPONENT rows are kept, including both rows for each duplicated reference. No component rows are supplemented.
 - **Missing geometry:** the absent `flash_TOP_914` reference (LINE271 `flash_BOT`) is left out of the generated geometry and recorded in QA.
-- **Viewport clip:** the clip follows the vertices of the source outline path, closed, with a 10-unit margin. The outline path itself is not altered. Whether this framing is right is for manual acceptance to confirm.
+- **Viewport clip:** the clip follows the vertices of the source outline path, closed, with a 10-unit margin. The outline path itself is not altered. Manual acceptance passed the clipping; the uneven canvas margin around the board is tracked separately (#64).
+
+## Validation
+
+Recorded when the board was added (Issue [#29](https://github.com/MrClump/Amiga-PCB-Workbench/issues/29), PR [#62](https://github.com/MrClump/Amiga-PCB-Workbench/pull/62)).
+
+- **Automated:**
+  - `npm run test:core` passed, including the A2000 package smoke test and the registered-board validator.
+  - `docs/testing/a2000_rev6a_browser_test.js` passed in Chromium. Every connector pad (1,290 per side) on both sides is the topmost element at its centre, activates hover and clears. Isolated endpoints, GROUND, the clip, off-canvas artwork, per-board state and the data-quality page were also checked.
+  - Playwright's Firefox could not be started on the development machine.
+- **Manual acceptance** by the board owner, in Firefox: seven checks passed and one failed. The failure is silkscreen-like artwork in the bottom-side view, judged not a blocker. The owner considers Firefox a pass in all respects.
+- **Follow-ups:**
+  - [#63](https://github.com/MrClump/Amiga-PCB-Workbench/issues/63) bottom-side silkscreen-like artwork. The bottom layer has no `silk` elements; its `draw` artwork is the likely source.
+  - [#64](https://github.com/MrClump/Amiga-PCB-Workbench/issues/64) uneven background margin: the source canvas extends 397 units below the outline.
+  - [#65](https://github.com/MrClump/Amiga-PCB-Workbench/issues/65) slow ground selection.
+  - [#66](https://github.com/MrClump/Amiga-PCB-Workbench/issues/66) the pre-existing A500 browser-test failure, which stops the full suite before the A2000 browser test in CI.
+- Open PR [#57](https://github.com/MrClump/Amiga-PCB-Workbench/pull/57) (pad-to-line integrity validation) may need to allow for the 160 isolated `NO_LINE:` endpoints described above.
