@@ -404,6 +404,7 @@ def main():
     write_js(out / "qa.js", "Amiga 500 Rev 8A source-data diagnostics", "QA_DATA", qa)
 
     adapter = """// Amiga 500 Rev 8A adapter; A500 source conventions remain board-specific.
+const PAD_LINE_INTEGRITY = {"aliases":{},"nullCopperLines":[]};
 (function(){
  const manifest={
   id:'a500-rev8a',name:'Amiga 500',revision:'Rev 8A',
