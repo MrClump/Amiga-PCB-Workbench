@@ -291,11 +291,11 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
 }
 function canonicalLineId(lineId){return BOARD.canonicalTraceId(lineId);}
 function isLockedNet(lineId){return !!selectedLine&&canonicalLineId(lineId)===selectedLine;}
-function selectDot(dot,center=false,fromConnectedList=false){clearHover();const row=DOT_MAP.get(dot);if(!row){$('selectedInfo').innerHTML=`<strong>No pin record</strong><p>${esc(dot)}</p>`;return}
+function selectDot(dot,center=false,fromConnectedList=false,preserveSide=false){clearHover();const row=DOT_MAP.get(dot);if(!row){$('selectedInfo').innerHTML=`<strong>No pin record</strong><p>${esc(dot)}</p>`;return}
  // Clicking any pad already included in the locked highlight toggles that
  // selection off. This also covers every endpoint on the same selected net.
  if(!fromConnectedList&&(selectedElementIds.has(dot)||isLockedNet(row.traceId))){clearTrace();return;}
- const targetLayer=BOARD.manifest.layerToSide[row.layer]||BOARD.manifest.defaultSide;if(targetLayer!==side)setSide(targetLayer);
+ const targetLayer=BOARD.manifest.layerToSide[row.layer]||BOARD.manifest.defaultSide;if(!preserveSide&&targetLayer!==side)setSide(targetLayer);
  traceLine(row.traceId,dot,center===true);
  if(center==='preserve-zoom')panCenterOnSvgElement(dot);
 }
@@ -529,5 +529,7 @@ function init(){
  // never carried across.
 }
 init();
+// Restore the saved pad without changing sides. The saved side wins: a pad can
+// stay selected after the user flips to the other side (issue #66).
 const lastSelectedPad=APP_SETTINGS.boardView?.lastSelectedPad;
-if(lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false);
+if(lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false,false,true);
