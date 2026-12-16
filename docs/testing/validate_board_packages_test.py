@@ -31,7 +31,7 @@ class BoardPackageValidatorTests(unittest.TestCase):
         (self.folder / "components.js").write_text("const COMPONENTS = [];\n", encoding="utf-8")
         (self.folder / "qa.js").write_text("const QA_DATA = {};\n", encoding="utf-8")
         (self.folder / "adapter.js").write_text(
-            "const PAD_LINE_INTEGRITY = {\\"aliases\\":{},\\"nullCopperLines\\":[]};\\n"
+            'const PAD_LINE_INTEGRITY = {"aliases":{},"nullCopperLines":[]};\n'
             "const manifest={svg:{rootId:'root',outlineId:'outline'},"
             "sides:{TOP:{groups:{side:true}}}};\n",
             encoding="utf-8"
