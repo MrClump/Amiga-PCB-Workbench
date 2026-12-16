@@ -96,7 +96,7 @@ async function runBrowser(name,engine,base){
   await page.locator('#front').click();
   await page.locator('#'+data.mapped.id).click();
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('Source assignment conflict'),null,{timeout:5000});
-  assert(await page.locator('#'+data.mappedGeometry).evaluate(el=>el.classList.contains('net-selected')),'Selecting U2 pin 15 did not highlight LINE299 copper');
+  assert(await page.locator('[id="'+data.mappedGeometry+'"]').evaluate(el=>el.classList.contains('net-selected')),'Selecting U2 pin 15 did not highlight LINE299 copper');
   assert(await page.locator('#'+data.mappedPeer.id).evaluate(el=>el.classList.contains('net-selected')),'Selecting U2 pin 15 did not highlight C2B pin 2');
   const mappedInfo=await page.locator('#selectedInfo').innerText();
   assert(mappedInfo.includes('does not establish physical continuity'),'Mapped source conflict warning does not explain its limitation');
