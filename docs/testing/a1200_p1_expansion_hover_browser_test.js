@@ -77,8 +77,14 @@ async function testBrowser(name,type,base){
  try{
   const base='http://127.0.0.1:'+server.address().port;
   const results=[];
-  results.push(await testBrowser('Chromium',chromium,base));
-  results.push(await testBrowser('Firefox',firefox,base));
+  const arg=process.argv.find(x=>x.startsWith('--browsers='));
+  const wanted=(arg?arg.slice('--browsers='.length):'chromium,firefox').split(',').map(x=>x.trim()).filter(Boolean);
+  const engines={chromium:['Chromium',chromium],firefox:['Firefox',firefox]};
+  if(!wanted.length)throw new Error('No browsers requested');
+  for(const key of wanted){
+   if(!engines[key])throw new Error('Unknown browser '+key);
+   results.push(await testBrowser(engines[key][0],engines[key][1],base));
+  }
   console.log(JSON.stringify({status:'PASS',tests:results},null,2));
  }finally{await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error.stack||error);process.exitCode=1;});

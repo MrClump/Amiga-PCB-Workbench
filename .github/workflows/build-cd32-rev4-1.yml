@@ -60,8 +60,12 @@ jobs:
         run: npm install --no-save playwright
       - name: Install Chromium and Firefox
         run: npx playwright install --with-deps chromium firefox
-      - name: Run complete automated regression suite
-        run: npm test
+      # ci.yml runs the complete suite on every pull request; this workflow runs the
+      # shared core suite and the CD32 Rev 4.1 browser regression only (issue #75).
+      - name: Run shared core regression suite
+        run: npm test -- --core-only
+      - name: Run CD32 Rev 4.1 browser regression in Chromium and Firefox
+        run: node docs/testing/cd32_rev4_1_browser_test.js .
       - name: Upload generated package for publisher job
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/cd32-rev4-1-integration'
         uses: actions/upload-artifact@v4

@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Tests
+- Continuous integration is faster. `ci.yml` now runs the browser tests as four parallel jobs, Chromium and Firefox each split into the A2000 Rev 6A test and the other browser tests, alongside a job that builds the packages and runs the core suite. The CD32 Rev 4.1 workflow now runs the core suite and its own browser test, not the complete suite again. Every browser test accepts `--browsers=`, and `scripts/test.js` accepts `--browser-only`, `--browsers=`, `--only=` and `--skip=`. `npm test` still runs everything in both browsers, and `npm run test:browser` now also runs the A500 Rev 8A browser test, which it previously left out. ([#75](https://github.com/MrClump/Amiga-PCB-Workbench/issues/75))
 - The A2000 Rev 6A browser regression is faster: about two minutes per browser instead of about six. Every connector pad is still checked in the page, for hit-testing and the app's hover code, and real pointer hovers now cover a sample of each connector and every isolated pad. Hovering every finger with the real pointer remains required for connector fingers matched by board-specific geometry. ([#75](https://github.com/MrClump/Amiga-PCB-Workbench/issues/75))
 
 ### Fixes
