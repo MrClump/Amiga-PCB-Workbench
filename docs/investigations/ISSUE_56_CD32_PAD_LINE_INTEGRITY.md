@@ -93,3 +93,33 @@ The immediate work remaining is to review and validate PR #57, complete the outs
 - [PR status comment](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56#issuecomment-7761208820) — draft implementation handover.
 - [Manual validation checklist](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56#issuecomment-7761557238) — 50 additional cases and current tick state.
 - [PR #57](https://github.com/MrClump/Amiga-PCB-Workbench/pull/57) — implementation and test changes under review.
+
+## New finding — GND plane is not represented in Workbench highlighting
+
+**Reported during follow-up visual comparison (16 December 2026).**
+
+The user compared the same CD32 Rev 3 capacitor pin in the external Locator2 viewer and the local Workbench build:
+
+- In Locator2, the selected net is labelled **GND**, identified as **net #5**, and the UI reports **238 holes** across the top, inner1 and bottom layers. The board view shows extensive highlighted copper-plane regions, with multiple visible GND labels.
+- In the Workbench screenshot, **C6A pin 1 (NEG)** is selected. The connection panel identifies it as **PCB net VCC — LINE184**, reports 26 connected component pads and 3 vias, and shows a source-assignment conflict warning. The visible highlight is a routed connection, not the broad GND-plane artwork shown by Locator2.
+
+This is a material discrepancy beyond the original U2/C2B pad-highlighting defect. The current fix can make a pad follow a unique LINE pad-target reference for viewer navigation, but that does not recover a ground plane that is absent from, or not associated with, the Workbench's imported connectivity/geometry model.
+
+### What this establishes — and what it does not
+
+- The screenshots demonstrate that the two applications present materially different copper highlighting for the comparison the user identifies as C6A pin 1.
+- The Workbench's current CD32 Rev 3 data reports the selected pad as VCC / LINE184; Locator2 presents a GND net with extensive multi-layer plane coverage.
+- The screenshots alone do **not** establish whether the discrepancy is caused by missing plane geometry, missing net-to-plane associations, a different net/pad mapping between source datasets, or a display-layer/selection difference.
+- The Locator2 view is useful comparative evidence, but its displayed net number and plane assignment must be traced to its underlying source data before copying those associations into Workbench.
+
+### Investigation required
+
+1. Verify the exact physical pad identity in both applications (component, pin, side, and pad/click ID). Confirm that Locator2's GND selection is the net containing C6A pin 1, rather than only a separately selected GND net.
+2. Inspect the CD32 Rev 3 source package and imported Workbench records for C6A pin 1: its FULL_SET row, _LINE value, signal labels, LINE target membership, and any plane/pour records.
+3. Establish what Locator2 uses for GND net #5 and its 238 holes. Identify whether its source includes explicit plane polygons, layer-specific copper regions, thermal/clearance data, or connectivity associations not present in Workbench's current package.
+4. Compare the actual plane geometry and net assignment layer by layer. Do not infer that all visually adjacent copper belongs to GND.
+5. Update the CD32 Rev 3 provenance/QA and this investigation note with source-backed findings before proposing a data or renderer change.
+
+### Current assessment
+
+**PR #57's pad-to-LINE highlighting correction is not sufficient to claim CD32 Rev 3 ground-plane highlighting is correct.** Keep the PR's narrowly scoped pad navigation fix distinct from this newly identified plane/net representation problem. Do not assign LINE184 or any other route to GND, and do not fabricate plane geometry, until the source comparison establishes the correct mapping.
