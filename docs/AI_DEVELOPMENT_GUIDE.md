@@ -36,3 +36,18 @@ Use this guide for working rules. [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) is
 - Run the relevant automated tests and report exactly what passed, failed or was not run. Distinguish simulated-DOM tests, real-browser tests and manual device testing.
 - Update the changelog and technical documentation when an adopted change makes them inaccurate.
 - Open a pull request with a clear summary and test results. **Never merge without the user's explicit approval.**
+- When work on an issue is complete, post a work record on the issue (see below). A link to the pull request or commit is not enough.
+
+## Recording completed work on the issue
+
+When the work for an issue is complete (normally once the pull request is ready and any manual acceptance has been recorded), post a comment on the issue that tells the story of the work. It is for people reading the issue and for a future AI contributor investigating a regression, who will start without this session's context. Keep it brief, factual and limited to what was actually done and verified. Cover:
+
+- **Reproduction:** how the problem was reproduced or confirmed, and on which boards. Note any boards that were not affected and why.
+- **Root cause:** how it was found and what it was, naming the functions, files or data involved.
+- **Options considered:** the alternatives and why they were rejected, including decisions the owner made.
+- **The fix:** what changed and where, plus any follow-up changes made after review or manual testing.
+- **Tests:** what ran and the results, distinguishing simulated-DOM, real-browser and manual checks, and what was not run.
+- **If it regresses:** where to look first, and any easy mistakes.
+- **Found along the way:** related or newly raised issues, linked.
+
+Do not close the issue: that remains the owner's decision. Issue [#44](https://github.com/MrClump/Amiga-PCB-Workbench/issues/44) has an example work record.

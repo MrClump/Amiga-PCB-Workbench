@@ -46,3 +46,5 @@ Run the tests relevant to the change and report exactly what ran, what passed, w
 ## Pull requests
 
 Open a pull request using the template, with a summary, the exact tests run and any limitations. Update `CHANGELOG.md` for application changes and update any documentation your change makes inaccurate. See [`docs/development/GIT_WORKFLOW.md`](docs/development/GIT_WORKFLOW.md).
+
+When the work on an issue is complete, post a work record on the issue, not just a link to the change. It covers how the problem was reproduced, how the root cause was found, the options considered, the fix, the tests and where to look if it regresses. See "Recording completed work on the issue" in [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md).
