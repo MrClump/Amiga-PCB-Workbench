@@ -56,7 +56,7 @@ Detailed loading sequence, adapter contract, SVG requirements and rendering desi
 
 ## Implemented behaviour and boundaries
 
-The viewer supports pad/net selection and highlighting, pad hover preview, component/net search, connected-pad lists, top/bottom side switching, optional opposite-side highlighting (off by default), PCB palettes, fit/zoom/pan and touch pinch zoom. Large-net hover and viewport updates are batched to reduce interaction overhead.
+The viewer supports pad/net selection and highlighting, pad hover preview, component/net search, connected-pad lists, top/bottom side switching (the bottom side is shown flipped side to side, as the turned-over board looks on the bench), optional opposite-side highlighting (off by default), PCB palettes, fit/zoom/pan and touch pinch zoom. Large-net hover and viewport updates are batched to reduce interaction overhead.
 
 Browser persistence currently covers shared preferences and per-board view state. IndexedDB also contains reserved stores for projects, project events, verified traces and attachments, but there is no corresponding UI or workflow. Fallback storage supports only preferences and board views. Do not describe project management, trace verification, attachments, cloud sync or backup as implemented.
 
@@ -76,7 +76,7 @@ Use `npm run test:core` to run syntax, simulated-DOM, board-package, multi-board
 
 Read [the testing guide](docs/testing/TESTING_GUIDE.md) for setup, coverage, test limitations and manual acceptance requirements. The registered-board validator discovers packages from `js/board-registry.js`; board-specific source-data omissions remain documented in each board's QA data.
 
-The rendering and large-net harnesses use a simulated DOM; they are not real-browser performance measurements. Playwright tests run in Chromium and Firefox and cover the storage service, A1200 P1 hover, CD32 Rev 3 expansion-connector hover, CD32 Rev 4.1 board interactions, A2000 Rev 6A connector hover on both sides and A500 Rev 8A board switching, saved side/selection restoration and transient-state clearing. Browser automation does not replace manual desktop/tablet acceptance.
+The rendering and large-net harnesses use a simulated DOM; they are not real-browser performance measurements. Playwright tests run in Chromium and Firefox and cover the storage service, A1200 P1 hover, CD32 Rev 3 expansion-connector hover, CD32 Rev 4.1 board interactions, A2000 Rev 6A connector hover on both sides, A500 Rev 8A board switching, saved side/selection restoration and transient-state clearing, and the mirrored bottom-side view on every board. Browser automation does not replace manual desktop/tablet acceptance.
 
 ## Task-specific references
 
