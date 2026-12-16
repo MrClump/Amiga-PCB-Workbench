@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixes
+- The Bottom view now shows the board flipped side to side, as it looks when you turn the physical board over on the bench. Previously the bottom layers were shown as if seen through the board from the top, so the bottom side was back to front and its silkscreen text was mirrored. Switching sides keeps the same part of the board on screen, and saved views reopen in the same place. Board packages mark the flipped side with a new `mirrored` side option. ([#44](https://github.com/MrClump/Amiga-PCB-Workbench/issues/44))
 - Reopening a board, or switching back to it, now shows the PCB side that was saved for it, even when the saved pad selection is on the other side. Previously, restoring the saved pad switched to that pad's side and saved that side over the stored one. This happened when a pad was selected, the view was flipped to the other side, and the board was then switched or reopened. ([#66](https://github.com/MrClump/Amiga-PCB-Workbench/issues/66))
 
 ## v0.17.00 — A2000 Rev 6A - The first big boy!
