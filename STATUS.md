@@ -26,7 +26,7 @@ This file is the single project-level source of truth for the current numbered a
 - **Real-browser checks on the extracted copy, Chromium only:** storage regression and A2000 Rev 6A connector hover/board switch passed. CD32 Rev 3, CD32 Rev 4.1 and A1200 P1 ran their Chromium phase without failure, then stopped when Firefox could not launch, so no summary was printed.
 - **Firefox:** not run locally. Playwright 1.66's Firefox build (firefox-1586) does not start on the release operator's Windows 10.0.26300 (26H2) machine: a Windows side-by-side error for the `mozglue` assembly, unchanged after a forced reinstall.
 - **CI:** the run on the source commit fails at the A500 Rev 8A browser board-switch regression ([#66](https://github.com/MrClump/Amiga-PCB-Workbench/issues/66)). `scripts/test.js` stops at the first failure and runs that test first, so the other browser regressions have not run in CI since PR #50. The owner reports #66 does not occur in a real browser and accepted it as non-blocking.
-- **Manual desktop/tablet acceptance:** the owner's responsibility; no result is recorded here by the assistant.
+- **Manual acceptance:** confirmed by the owner in the assistant chat on 2026-12-16 for v0.17.00 (commit `5e3dcfd`). No exceptions were stated beyond the listed known issues (#63, #64).
 
 ## Previous release
 
