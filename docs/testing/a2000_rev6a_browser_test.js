@@ -27,17 +27,16 @@ async function hoverEveryConnectorPad(page,side){
  await page.mouse.move(2,2);
  const targets=await page.evaluate(side=>{
   const b=window.PCB_BOARD,connectorIds=new Set(b.qa.connectors.map(c=>c.id));
-  return b.pads.filter(p=>p.layer===side&&connectorIds.has(p.name)).map(p=>({id:p.id,name:p.name,traceId:p.traceId,isolated:b.isUnconnectedTrace(p.traceId)}));
+  return b.pads.filter(p=>p.layer===side&&connectorIds.has(p.name)).map(p=>{
+   const el=document.getElementById(p.id),r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
+   return {id:p.id,name:p.name,traceId:p.traceId,isolated:b.isUnconnectedTrace(p.traceId),x,y,hit:hit?hit.id:null};
+  });
  },side);
  assert(targets.length===1290,side+': expected 1290 connector pads, found '+targets.length);
  const perConnector={};let previous=null,isolated=0;
  for(const target of targets){
-  const point=await page.evaluate(id=>{
-   const el=document.getElementById(id),r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
-   return {x,y,hit:hit?hit.id:null};
-  },target.id);
-  assert(point.hit===target.id,side+' '+target.name+' pad '+target.id+' is not the topmost element at its centre (found '+point.hit+')');
-  await page.mouse.move(point.x,point.y);
+  assert(target.hit===target.id,side+' '+target.name+' pad '+target.id+' is not the topmost element at its centre (found '+target.hit+')');
+  await page.mouse.move(target.x,target.y);
   const state=await page.evaluate(([id,prev,name])=>({
    hovered:document.getElementById(id).classList.contains('pad-hover'),
    prevCleared:!prev||!document.getElementById(prev).classList.contains('pad-hover'),
@@ -74,7 +73,7 @@ async function runBrowser(name,engine,base){
    const offCanvas=b.qa.offCanvasArtwork.ids.slice(0,5).concat(b.qa.offCanvasArtwork.ids.slice(-5)).map(id=>{const r=document.getElementById(id).getBBox();return r.y+r.height;});
    const isolated=b.pads.filter(p=>p.layer==='TOP'&&b.isUnconnectedTrace(p.traceId)&&p.name==='CN305').slice(0,2).map(p=>({id:p.id,name:p.name}));
    const ground=b.pads.find(p=>p.layer==='TOP'&&p.traceId==='LINE1'&&p.name!=='Via');
-   const normal=b.pads.find(p=>p.layer==='TOP'&&p.name==='CN601'&&!b.isUnconnectedTrace(p.traceId)&&p.traceId!=='LINE1');
+   const normal=b.pads.find(p=>p.layer==='BOT'&&p.name==='CN601'&&!b.isUnconnectedTrace(p.traceId)&&p.traceId!=='LINE1');
    const hoverPad=b.pads.find(p=>p.layer==='BOT'&&p.name==='U100'&&p.traceId!=='LINE1');
    return {
     selector:Array.from(document.querySelectorAll('#boardSelect option')).map(o=>({value:o.value,label:o.textContent})),
@@ -106,10 +105,11 @@ async function runBrowser(name,engine,base){
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('GROUND'),null,{timeout:10000});
 
   // Board switch: saved side and selection are per board; transient state is cleared.
-  await page.locator('[id="'+setup.normal.id+'"]').click({force:true});
-  await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB net:'),null,{timeout:10000});
+  // The saved pad is on the bottom side: the engine restores a saved pad on its own side.
   await page.locator('#back').click();
   await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+  await page.locator('[id="'+setup.normal.id+'"]').click({force:true});
+  await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB net:'),null,{timeout:10000});
   await page.locator('[id="'+setup.hoverPad.id+'"]').hover({force:true});
   await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('pad-hover'),setup.hoverPad.id,{timeout:5000});
   await page.locator('#search').fill('CN601');
@@ -140,8 +140,15 @@ async function runBrowser(name,engine,base){
  const server=await startServer();
  try{
   const base='http://127.0.0.1:'+server.address().port,results=[];
-  results.push(await runBrowser('Chromium',chromium,base));
-  results.push(await runBrowser('Firefox',firefox,base));
+  const arg=process.argv.find(x=>x.startsWith('--browsers='));
+  const wanted=(arg?arg.slice('--browsers='.length):'chromium,firefox').split(',').map(x=>x.trim()).filter(Boolean);
+  const engines={chromium:['Chromium',chromium],firefox:['Firefox',firefox]};
+  for(const key of wanted){
+   assert(engines[key],'Unknown browser '+key);
+   const result=await runBrowser(engines[key][0],engines[key][1],base);
+   console.error(engines[key][0]+': PASS');
+   results.push(result);
+  }
   console.log(JSON.stringify({status:'PASS',tests:results},null,2));
  }finally{await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error('A2000 Rev 6A browser test FAILED:',error.stack||error);process.exitCode=1;});
