@@ -23,6 +23,7 @@ This is the short technical handover for contributors. It records the current pr
 - A600-specific source convention: LINE1 and LINE129 are ground aliases with companion geometry.
 - A1200-specific source convention: LINE1 is GROUND, including records whose per-pad labels may say VIDEO or audio. Do not apply this rule to A600 or CD32.
 - Imported connectivity and QA warnings describe the source dataset; they do not prove physical continuity or a physical fault. Missing source geometry must be reported, not fabricated.
+- The registered-board validator cross-checks pad `FULL_SET._LINE` assignments against LINE pad-target arrays. Board adapters declare source aliases and null-copper sentinel lines in `PAD_LINE_INTEGRITY`; unresolved conflicts are reported without changing source data.
 
 For connector geometry, source-database details and board-specific QA evidence, read the relevant board adapter and provenance note: `docs/provenance/A1200_REV1D1_SOURCE.md`, `docs/provenance/cd32-rev3.md`, `docs/provenance/cd32-rev4-1.md` and `docs/provenance/A500_REV8A_SOURCE.md`.
 
