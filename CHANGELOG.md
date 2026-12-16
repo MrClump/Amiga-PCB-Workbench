@@ -1,5 +1,14 @@
 # Amiga PCB Workbench — Changelog
 
+## Unreleased
+
+### Amiga 2000 Rev 6A (Issue #29)
+- Added the Amiga 2000 Rev 6A as an offline board package, with reproducible generation from the owner-supplied source archive, provenance, a source-data QA report and a data-quality page.
+- The source SVG omits its closing `</g></svg>` tags; the builder appends them as a recorded, packaging-only correction.
+- The 160 pads with no source LINE are shown as isolated endpoints, not as a shared net. LINE1 is identified as GROUND from the source's GND labels.
+- Added an optional adapter hook, `unconnectedTraceLabel`, so an isolated endpoint is no longer always labelled with the CD32 Rev 4.1 `LINE0` wording. CD32 behaviour is unchanged.
+- Added an A2000 package smoke test and a Chromium/Firefox regression that hovers every connector pad on both PCB sides.
+
 ## v0.16.00 — Five-board Workbench release (candidate; publication pending)
 
 This release candidate is based on the five-board integration currently on `main`. It is not a published release yet.

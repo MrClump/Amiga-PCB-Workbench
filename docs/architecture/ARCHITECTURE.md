@@ -28,6 +28,8 @@ Each `data/<board-id>/adapter.js` converts its source format to a common contrac
 - `canonicalTraceId(id)` and `relatedTraceIds(id)`.
 - `isGroundLine(id)` and `signalName(padRecord)`.
 - `traceWarnings(lineId, relatedIds)`.
+- Optional `isUnconnectedTrace(id)`: returns `true` for a trace ID that represents an isolated source endpoint rather than a net. The engine then labels the selection as a source pad label, not a PCB net.
+- Optional `unconnectedTraceLabel(id)`: the text shown beside an isolated endpoint. If it is absent, the engine shows `LINE0 · isolated endpoint`, which is the CD32 Rev 4.1 wording. The A2000 Rev 6A adapter supplies `No LINE record · isolated endpoint` for its pads that have no source LINE.
 
 Side keys are opaque to the engine. Each `manifest.sides` entry provides its own `button` element ID, optional `label`, and a map of SVG group IDs to visibility states. The engine binds controls by iterating those entries; it does not assume side names such as `TOP` or `BOT`.
 

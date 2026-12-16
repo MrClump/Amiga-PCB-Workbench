@@ -56,6 +56,8 @@ The full suite returns a non-zero exit code on the first failed check. Successfu
 | Storage regression | IndexedDB schema/indexes, preferences, per-board views, indexed operations and reduced-storage fallbacks | Real Chromium and Firefox |
 | P1 hover regression | Real hover behaviour on both PCB sides | Real Chromium and Firefox |
 | A500 Rev 8A board-switch regression | A500 package loads in Chromium and Firefox; saved side/selection restore per board; transient hover/search state clears on switching | Real Chromium and Firefox |
+| A2000 Rev 6A package smoke test | Source checksums, the recorded SVG closing-tag correction, record counts, isolated blank-LINE endpoints, LINE1 ground convention, duplicate and truncated component records, audited source exceptions, connector coverage and the source-outline clip | Node VM |
+| A2000 Rev 6A connector-hover and board-switch regression | Every connector pad (1,290 per side) on both PCB sides is the topmost element at its centre, activates hover and clears; isolated endpoints, ground, clip, off-canvas artwork, per-board state and the data-quality page | Real Chromium and Firefox |
 
 The registered-board validator reads board IDs from `js/board-registry.js`. It does not hard-code the current A600/A1200 list. Board-specific QA remains board-specific: only omissions explicitly identified by a board's QA data are treated as documented exceptions.
 
@@ -70,6 +72,8 @@ node docs/testing/a1200_rev1d1_package_smoke_test.js .
 ```
 
 The A500 Rev 8A builder uses the owner-supplied archive committed unchanged at `docs/provenance/A500_REV8A.7z`. Install `py7zr==0.22.0`, then run `python scripts/build_a500_rev8a.py`. For an extracted SQL dump, use `python scripts/build_a500_rev8a.py --sql /path/to/A500_REV8A.sql`. Both inputs are checked against the recorded SHA-256. The builder writes the six package scripts under `data/a500-rev8a/`; board registration and package validation are separate steps. The A500 smoke test is `node docs/testing/a500_rev8a_package_smoke_test.js .`. Its real-browser board-switch regression is `node docs/testing/a500_rev8a_browser_test.js .` and is included in `npm test`.
+
+The A2000 Rev 6A builder uses the owner-supplied archive committed unchanged at `docs/provenance/A2000_REV6A.7z`. Install `py7zr==0.22.0`, then run `python scripts/build_a2000_rev6a.py`, or `python scripts/build_a2000_rev6a.py --sql /path/to/A2000_REV6A.sql` for an extracted dump. Both inputs are checked against the recorded SHA-256, and the builder stops if the source differs from its audited counts and exceptions. The smoke test is `node docs/testing/a2000_rev6a_package_smoke_test.js .`. The real-browser regression is `node docs/testing/a2000_rev6a_browser_test.js .`; it takes several minutes per browser because it hovers every connector pad, and it accepts `--browsers=chromium` or `--browsers=firefox` to run one engine. CI rebuilds the A2000 package and fails if the committed package differs from the rebuild.
 
 Pull-request CI builds the A500 package, runs its smoke test and the shared regression suite, then conditionally publishes the generated package to the same-repository integration branch only after validation succeeds. The generated package is not committed by the ordinary validation job.
 
