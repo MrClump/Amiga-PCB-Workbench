@@ -4,7 +4,16 @@ const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const coreOnly = process.argv.includes('--core-only');
+const argv = process.argv.slice(2);
+const coreOnly = argv.includes('--core-only');
+const browserOnly = argv.includes('--browser-only');
+function listOption(name) {
+  const found = argv.find(value => value.startsWith('--' + name + '='));
+  return found ? found.slice(name.length + 3).split(',').map(value => value.trim()).filter(Boolean) : null;
+}
+const browsers = listOption('browsers') || ['chromium', 'firefox'];
+const onlyTests = listOption('only');
+const skipTests = listOption('skip') || [];
 const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 const steps = [
   {
@@ -57,28 +66,47 @@ function execute(label, command, args) {
   process.stdout.write('PASS ' + label + '\n');
 }
 
+// Real-browser regressions. Each script takes --browsers=chromium,firefox (default: both).
+// CI runs them in parallel jobs with --browser-only, --browsers= and --only=/--skip= (see .github/workflows/ci.yml).
+const browserTests = [
+  { id: 'a500', label: 'A500 Rev 8A real-browser board-switch regression', file: 'docs/testing/a500_rev8a_browser_test.js' },
+  { id: 'storage', label: 'Storage regression', file: 'docs/testing/storage_regression_browser_test.js' },
+  { id: 'a1200-p1', label: 'P1 real-browser hover regression', file: 'docs/testing/a1200_p1_expansion_hover_browser_test.js' },
+  { id: 'cd32-rev3', label: 'CD32 Rev 3 real-browser interaction and board-switch regression', file: 'docs/testing/cd32_rev3_browser_test.js' },
+  { id: 'cd32-rev4-1', label: 'CD32 Rev 4.1 real-browser interaction and board-switch regression', file: 'docs/testing/cd32_rev4_1_browser_test.js' },
+  { id: 'a2000', label: 'A2000 Rev 6A real-browser connector hover and board-switch regression', file: 'docs/testing/a2000_rev6a_browser_test.js' },
+  { id: 'mirror', label: 'Mirrored bottom-side view regression, all boards', file: 'docs/testing/bottom_side_mirror_browser_test.js' }
+];
+const browserNames = { chromium: 'Chromium', firefox: 'Firefox' };
+
+function checkOptions() {
+  const fail = message => { process.stderr.write(message + '\n'); process.exit(2); };
+  if (coreOnly && browserOnly) fail('--core-only and --browser-only cannot be combined.');
+  if (!browsers.length) fail('--browsers= needs at least one browser.');
+  for (const name of browsers) if (!browserNames[name]) fail('Unknown browser: ' + name);
+  const ids = new Set(browserTests.map(test => test.id));
+  for (const id of (onlyTests || []).concat(skipTests)) if (!ids.has(id)) fail('Unknown browser test: ' + id + ' (known: ' + [...ids].join(', ') + ')');
+}
+
 function main() {
-  for (const step of steps) {
-    execute(step.label, step.command, step.args);
-    for (const file of step.extra || []) execute(step.label + ' — ' + file, step.command, ['--check', file]);
+  checkOptions();
+  if (!browserOnly) {
+    for (const step of steps) {
+      execute(step.label, step.command, step.args);
+      for (const file of step.extra || []) execute(step.label + ' — ' + file, step.command, ['--check', file]);
+    }
   }
   if (!coreOnly) {
-    execute('A500 Rev 8A real-browser board-switch regression — Chromium and Firefox', process.execPath,
-      ['docs/testing/a500_rev8a_browser_test.js', '.']);
-    execute('Storage regression — Chromium and Firefox', process.execPath,
-      ['docs/testing/storage_regression_browser_test.js', '.', '--browsers=chromium,firefox']);
-    execute('P1 real-browser hover regression — Chromium and Firefox', process.execPath,
-      ['docs/testing/a1200_p1_expansion_hover_browser_test.js', '.']);
-    execute('CD32 Rev 3 real-browser interaction and board-switch regression — Chromium and Firefox', process.execPath,
-      ['docs/testing/cd32_rev3_browser_test.js', '.']);
-    execute('CD32 Rev 4.1 real-browser interaction and board-switch regression — Chromium and Firefox', process.execPath,
-      ['docs/testing/cd32_rev4_1_browser_test.js', '.']);
-    execute('A2000 Rev 6A real-browser connector hover and board-switch regression — Chromium and Firefox', process.execPath,
-      ['docs/testing/a2000_rev6a_browser_test.js', '.']);
-    execute('Mirrored bottom-side view regression, all boards — Chromium and Firefox', process.execPath,
-      ['docs/testing/bottom_side_mirror_browser_test.js', '.']);
+    const selected = browserTests.filter(test => (!onlyTests || onlyTests.includes(test.id)) && !skipTests.includes(test.id));
+    if (!selected.length) { process.stderr.write('No browser tests selected.\n'); process.exit(2); }
+    const browserLabel = browsers.map(name => browserNames[name]).join(' and ');
+    for (const test of selected) {
+      execute(test.label + ' — ' + browserLabel, process.execPath, [test.file, '.', '--browsers=' + browsers.join(',')]);
+    }
   }
-  process.stdout.write('\n' + (coreOnly ? 'Core' : 'Full') + ' test suite: PASS\n');
+  const partial = onlyTests || skipTests.length || browsers.length < 2;
+  const kind = coreOnly ? 'Core' : browserOnly ? 'Browser' : 'Full';
+  process.stdout.write('\n' + kind + ' test suite' + (partial && !coreOnly ? ' (selected part)' : '') + ': PASS\n');
 }
 
 try {

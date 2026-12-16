@@ -12,9 +12,14 @@ on:
 permissions:
   contents: read
 
+# The suite is split into parallel jobs to shorten the wait for a pull request (issue #75):
+# one job builds the packages and runs the core suite, and four jobs run the real-browser
+# regressions, one per browser for the A2000 test and one per browser for all the others.
+# Together they run exactly what `npm test` runs locally.
+
 jobs:
   test:
-    name: Automated regression suite
+    name: Package build and core suite
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -58,18 +63,55 @@ jobs:
             docs/provenance/A500_REV8A_SOURCE.md
           if-no-files-found: error
 
+      - name: Run core suite
+        run: npm test -- --core-only
+
+  browser:
+    name: Browser tests (${{ matrix.browser }}, ${{ matrix.part }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+        part: [a2000, others]
+        include:
+          - part: a2000
+            select: --only=a2000
+          - part: others
+            select: --skip=a2000
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pinned board-build dependency
+        run: python -m pip install py7zr==0.22.0
+
+      # Test the freshly generated A500 package, as the publisher job would commit it.
+      - name: Build A500 Rev 8A package
+        run: python scripts/build_a500_rev8a.py
+
       - name: Install Playwright
         run: npm install --no-save playwright
 
-      - name: Install Chromium and Firefox
-        run: npx playwright install --with-deps chromium firefox
+      - name: Install ${{ matrix.browser }}
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
-      - name: Run complete automated suite
-        run: npm test
+      - name: Run browser regressions
+        run: node scripts/test.js --browser-only --browsers=${{ matrix.browser }} ${{ matrix.select }}
 
   publish-a500-package:
     name: Publish validated A500 package to the integration branch
-    needs: test
+    needs: [test, browser]
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:

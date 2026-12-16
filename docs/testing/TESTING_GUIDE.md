@@ -39,6 +39,19 @@ npm run test:browser
 
 The full suite returns a non-zero exit code on the first failed check. Successful output is intentionally concise. On failure, the runner prints the failing command's complete standard output and error output.
 
+### Running part of the browser suite
+
+`node scripts/test.js` accepts options that select part of the browser suite. Continuous integration uses them to run the browser tests as parallel jobs. With no options, `npm test` and `npm run test:browser` run every browser test in both browsers.
+
+| Option | Effect |
+|---|---|
+| `--core-only` | Run only the core suite, without browsers (`npm run test:core`). |
+| `--browser-only` | Run only the browser tests (`npm run test:browser`). |
+| `--browsers=chromium` or `--browsers=firefox` | Run the browser tests in one engine. The default is `chromium,firefox`. |
+| `--only=<ids>` / `--skip=<ids>` | Run, or leave out, browser tests by comma-separated ID: `a500`, `storage`, `a1200-p1`, `cd32-rev3`, `cd32-rev4-1`, `a2000`, `mirror`. |
+
+For example, `node scripts/test.js --browser-only --browsers=firefox --only=a2000` runs the A2000 Rev 6A browser test in Firefox. Every browser test script also accepts `--browsers=` directly, for example `node docs/testing/a500_rev8a_browser_test.js . --browsers=chromium`.
+
 ## What the suite covers
 
 | Check | What it verifies | Execution type |
@@ -72,11 +85,21 @@ python scripts/build_a1200_rev1d1.py
 node docs/testing/a1200_rev1d1_package_smoke_test.js .
 ```
 
-The A500 Rev 8A builder uses the owner-supplied archive committed unchanged at `docs/provenance/A500_REV8A.7z`. Install `py7zr==0.22.0`, then run `python scripts/build_a500_rev8a.py`. For an extracted SQL dump, use `python scripts/build_a500_rev8a.py --sql /path/to/A500_REV8A.sql`. Both inputs are checked against the recorded SHA-256. The builder writes the six package scripts under `data/a500-rev8a/`; board registration and package validation are separate steps. The A500 smoke test is `node docs/testing/a500_rev8a_package_smoke_test.js .`. Its real-browser board-switch regression is `node docs/testing/a500_rev8a_browser_test.js .` and is included in `npm test`.
+The A500 Rev 8A builder uses the owner-supplied archive committed unchanged at `docs/provenance/A500_REV8A.7z`. Install `py7zr==0.22.0`, then run `python scripts/build_a500_rev8a.py`. For an extracted SQL dump, use `python scripts/build_a500_rev8a.py --sql /path/to/A500_REV8A.sql`. Both inputs are checked against the recorded SHA-256. The builder writes the six package scripts under `data/a500-rev8a/`; board registration and package validation are separate steps. The A500 smoke test is `node docs/testing/a500_rev8a_package_smoke_test.js .`. Its real-browser board-switch regression is `node docs/testing/a500_rev8a_browser_test.js .` and is included in `npm test` and `npm run test:browser`.
 
 The A2000 Rev 6A builder uses the owner-supplied archive committed unchanged at `docs/provenance/A2000_REV6A.7z`. Install `py7zr==0.22.0`, then run `python scripts/build_a2000_rev6a.py`, or `python scripts/build_a2000_rev6a.py --sql /path/to/A2000_REV6A.sql` for an extracted dump. Both inputs are checked against the recorded SHA-256, and the builder stops if the source differs from its audited counts and exceptions. The smoke test is `node docs/testing/a2000_rev6a_package_smoke_test.js .`. The real-browser regression is `node docs/testing/a2000_rev6a_browser_test.js .`; it takes about two minutes per browser, and it accepts `--browsers=chromium` or `--browsers=firefox` to run one engine. CI rebuilds the A2000 package and fails if the committed package differs from the rebuild.
 
-Pull-request CI builds the A500 package, runs its smoke test and the shared regression suite, then conditionally publishes the generated package to the same-repository integration branch only after validation succeeds. The generated package is not committed by the ordinary validation job.
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request to `main` and every push to `main`. It splits the complete suite into five parallel jobs, which together run everything `npm test` runs:
+
+- **Package build and core suite:** builds the A500 package and runs its smoke test, rebuilds the A2000 package and checks it matches the committed one, runs the A2000 smoke test, then runs `npm test -- --core-only`. No browsers are installed in this job.
+- **Browser tests (chromium, a2000)** and **(firefox, a2000):** the A2000 Rev 6A browser test in one browser.
+- **Browser tests (chromium, others)** and **(firefox, others):** every other browser test in one browser.
+
+Each browser job builds the A500 package, so it tests the freshly generated package, and installs only its own browser. After all five jobs pass, a pull request from a branch in this repository publishes the generated A500 package to that branch. The generated package is not committed by the validation jobs.
+
+The CD32 board-build workflows (`build-cd32-rev3.yml` and `build-cd32-rev4-1.yml`) check their own generated package and run `npm test -- --core-only`; the CD32 Rev 4.1 workflow also runs its own browser test in both browsers. The A500 and A1200 board-build workflows run their package smoke tests only. They do not repeat the complete browser suite, because `ci.yml` runs it.
 
 ## Simulated, browser and manual checks
 
