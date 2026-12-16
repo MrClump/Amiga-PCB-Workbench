@@ -45,6 +45,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 2. Start from a clean checkout or source snapshot of that commit. Do not build from a PR branch ZIP, stale local copy or previous release archive.
 3. Apply the agreed package-contents policy. Exclude temporary source archives for boards not included in the released application.
 4. Preserve the application directory structure so `index.html` is at the package root.
+   On Windows, Git's `core.autocrlf` also applies to `git archive`; build with `git -c core.autocrlf=false archive ...` so the ZIP holds the committed bytes, then byte-compare the extracted files with the commit.
 5. Name the archive using the established convention: `Amiga_PCB_Workbench_vX.Y.Z.zip`.
 6. Do not substitute GitHub's automatically generated source archive for the application ZIP.
 

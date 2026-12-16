@@ -1,6 +1,8 @@
 # Amiga PCB Workbench — Changelog
 
-## v0.17.00 — Amiga 2000 Rev 6A (in preparation; not yet published)
+## v0.17.00 — A2000 Rev 6A - The first big boy!
+
+Published 2026-12-16.
 
 ### Amiga 2000 Rev 6A (Issue #29)
 - Added the Amiga 2000 Rev 6A as an offline board package, with reproducible generation from the owner-supplied source archive, provenance, a source-data QA report and a data-quality page.
