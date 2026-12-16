@@ -52,6 +52,7 @@ function execute(label, command, args) {
     process.exit(result.status || 1);
   }
   process.stdout.write('PASS ' + label + '\n');
+  if (label === 'Registered-board SVG and data validation' && result.stdout) process.stdout.write(result.stdout);
 }
 
 function main() {
