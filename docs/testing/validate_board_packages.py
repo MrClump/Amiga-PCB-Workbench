@@ -120,10 +120,16 @@ def validate_board(root: Path, board_id: str) -> dict[str, object]:
         )
 
     adapter = (folder / "adapter.js").read_text(encoding="utf-8")
-    integrity_match = re.search(r"^const\\s+PAD_LINE_INTEGRITY\\s*=\\s*(\\{[^\\n]*\\});?\\s*$", adapter, re.MULTILINE)
-    if not integrity_match:
+    integrity_line = next(
+        (line for line in adapter.splitlines() if line.startswith("const PAD_LINE_INTEGRITY = ")),
+        None,
+    )
+    if integrity_line is None:
         raise ValueError(f"{board_id}: could not locate PAD_LINE_INTEGRITY metadata")
-    integrity = json.loads(integrity_match.group(1))
+    integrity_json = integrity_line.split("=", 1)[1].strip()
+    if integrity_json.endswith(";"):
+        integrity_json = integrity_json[:-1]
+    integrity = json.loads(integrity_json)
     if not isinstance(integrity, dict):
         raise ValueError(f"{board_id}: PAD_LINE_INTEGRITY must be an object")
     aliases = integrity.get("aliases", {})
