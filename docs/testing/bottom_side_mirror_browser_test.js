@@ -79,6 +79,16 @@ async function checkBoard(page,boardId){
  assert(fitted.hitId===padId,boardId+': pad '+padId+' is not the hit-test target at its drawn position (got '+fitted.hitId+')');
  await page.mouse.move(fitted.screen.x,fitted.screen.y);
  await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('pad-hover'),padId,{timeout:5000});
+ // In the fitted view, flipping with a pad selected keeps the whole board in
+ // view: the board must not be pushed sideways to hold the pad in place.
+ await page.mouse.click(fitted.screen.x,fitted.screen.y);
+ await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB'),null,{timeout:10000});
+ const fittedView=await readViewBox(page);
+ await page.locator('#'+info.plainButton).click();
+ const fittedFlipView=await readViewBox(page);
+ assert(fittedFlipView.every((v,i)=>near(v,fittedView[i],0.01)),boardId+': flipping the fitted view with a pad selected moved the board: '+JSON.stringify({fittedView,fittedFlipView}));
+ await page.locator('#'+info.mirroredButton).click();
+ await page.locator('#clearTrace').click();
  // Selecting the pad from a search result centres it on the mirrored side. The
  // centred view matches the screen's aspect ratio, so it is not letterboxed and
  // pointer positions map exactly onto the viewBox on both axes.

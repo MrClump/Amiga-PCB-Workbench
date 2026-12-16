@@ -198,7 +198,9 @@ function sideFlipAnchorX(){
 // Flip the artwork for a mirrored side. When the flip state changes, mirror the
 // view too, so the same area of the board stays on screen, seen from the other
 // side. A selected pad in view keeps its place on screen; otherwise the centre
-// of the view stays fixed.
+// of the view stays fixed. Keeping the pad in place never shows more space
+// beyond the board's left or right edge than the plain mirrored view would, so
+// a fitted view stays fitted and the board is not pushed off screen.
 function applySideMirror(sideKey){
  const drawbox=svg?.querySelector?.('#svg_drawbox');if(!drawbox)return;
  if(drawboxBaseTransform===null)drawboxBaseTransform=drawbox.getAttribute('transform')||'';
@@ -206,7 +208,11 @@ function applySideMirror(sideKey){
  if(viewMirrored!==null&&mirrored!==viewMirrored){
   const anchorX=sideFlipAnchorX(),before={...vb};
   vb=mirrorViewBox(vb);
-  if(anchorX!==null)vb.x=mirrorViewX(anchorX)-(anchorX-before.x);
+  if(anchorX!==null){
+   const board=readBoardViewBox(),plainX=vb.x;
+   const lo=Math.min(board.x,plainX),hi=Math.max(board.x+board.w-vb.w,plainX);
+   vb.x=Math.min(hi,Math.max(lo,mirrorViewX(anchorX)-(anchorX-before.x)));
+  }
   setViewBox();
  }
  viewMirrored=mirrored;
