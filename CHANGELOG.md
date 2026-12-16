@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Tests
+- The A2000 Rev 6A browser regression is faster: about two minutes per browser instead of about six. Every connector pad is still checked in the page, for hit-testing and the app's hover code, and real pointer hovers now cover a sample of each connector and every isolated pad. Hovering every finger with the real pointer remains required for connector fingers matched by board-specific geometry. ([#75](https://github.com/MrClump/Amiga-PCB-Workbench/issues/75))
+
 ### Fixes
 - The Bottom view now shows the board flipped side to side, as it looks when you turn the physical board over on the bench. Previously the bottom layers were shown as if seen through the board from the top, so the bottom side was back to front and its silkscreen text was mirrored. Switching sides shows the same area of the board from the other side: a selected pad stays where it is on screen (moving only as far as needed to keep the board in view), and with nothing selected the centre of the view stays fixed. Saved views reopen in the same place. Board packages mark the flipped side with a new `mirrored` side option. ([#44](https://github.com/MrClump/Amiga-PCB-Workbench/issues/44))
 - Reopening a board, or switching back to it, now shows the PCB side that was saved for it, even when the saved pad selection is on the other side. Previously, restoring the saved pad switched to that pad's side and saved that side over the stored one. This happened when a pad was selected, the view was flipped to the other side, and the board was then switched or reopened. ([#66](https://github.com/MrClump/Amiga-PCB-Workbench/issues/66))
