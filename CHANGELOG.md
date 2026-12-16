@@ -1,5 +1,10 @@
 # Amiga PCB Workbench — Changelog
 
+## Unreleased
+
+### Data integrity
+- Extend registered-board validation to compare pad `FULL_SET._LINE` assignments with LINE pad-target arrays, normalising documented aliases and separately reporting null-copper sentinel conflicts without rewriting source connectivity.
+
 ## v0.16.00 — Five-board Workbench release (candidate; publication pending)
 
 This release candidate is based on the five-board integration currently on `main`. It is not a published release yet.
