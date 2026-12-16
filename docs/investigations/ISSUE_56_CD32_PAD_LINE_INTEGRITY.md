@@ -123,3 +123,18 @@ This is a material discrepancy beyond the original U2/C2B pad-highlighting defec
 ### Current assessment
 
 **PR #57's pad-to-LINE highlighting correction is not sufficient to claim CD32 Rev 3 ground-plane highlighting is correct.** Keep the PR's narrowly scoped pad navigation fix distinct from this newly identified plane/net representation problem. Do not assign LINE184 or any other route to GND, and do not fabricate plane geometry, until the source comparison establishes the correct mapping.
+
+### Source-data check for C6A pin 1
+
+I inspected the current CD32 Rev 3 package on this branch, rather than relying only on the screenshot text. The source records confirm the following:
+
+- C6A pin 1 (NEG), bottom side, is `click_BOT_10389`.
+- Its original `FULL_SET` assignment is `LINE0`; its `_SIGNAL` field is `VCC` and `SIGNAL_LINE` is blank.
+- `LINE184.bottomPadTargets` includes `click_BOT_10389`, and LINE184 has both top- and bottom-copper geometry.
+- The adapter's unique-target navigation rule therefore presents this pad as **VCC / LINE184**, while retaining `LINE0` as its source assignment and displaying the source-conflict warning. This explains the Workbench panel shown in the screenshot; it is not an independent proof that the pad is physically on VCC.
+- `LINE1` exists in the package but every geometry and pad-target array is empty. QA records zero LINE1 pad records and zero geometry references.
+- The CD32 adapter currently defines `isGroundLine=()=>false`. Its QA/provenance note records that the upstream README convention says LINE1 is ground, but this particular dump has no LINE1 pads or geometry, so Workbench deliberately does not infer a ground net.
+
+This is now stronger than a purely visual observation: **the checked-in CD32 Rev 3 source package has no LINE1 ground-plane geometry or pad associations to highlight.** Locator2's GND net #5 and its 238 holes are therefore not represented by the current imported LINE1 data. The exact origin of Locator2's plane data remains to be established; it may be using a different or augmented source dataset. The screenshot alone cannot tell us which.
+
+The critical distinction is that C6A pin 1's source record says `LINE0` / signal label `VCC`, while the independent Locator2 view identifies the comparison net as GND. The unique LINE184 pad-target membership explains the Workbench navigation result but does not resolve this underlying source disagreement. Do not treat the viewer's VCC/LINE184 label as authoritative physical connectivity, and do not assign the Locator2 GND plane to this pad until the source datasets have been compared.
