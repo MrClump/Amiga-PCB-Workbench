@@ -25,6 +25,7 @@
  const traces=LINE_DATA;
  const isGroundLine=id=>id==='LINE1';
  const isUnconnectedTrace=id=>String(id).startsWith(NO_LINE);
+ const unconnectedTraceLabel=()=>'No LINE record · isolated endpoint';
  const canonicalTraceId=id=>id;
  const relatedTraceIds=id=>[id];
  const good=s=>s&&s!=='null'&&s!=='-'&&s!=='unknown'&&!/click_(TOP|BOT)_|[0-9a-f]{32}/.test(s)?s:'';
@@ -41,5 +42,5 @@
   if(qa.noCopperGeometryByLine[id])out.push('<li><strong>No top- or bottom-copper strokes are recorded for this line.</strong> This source limitation does not establish a physical open circuit.</li>');
   return out;
  }
- window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,signalName,traceWarnings};
+ window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings};
 })();

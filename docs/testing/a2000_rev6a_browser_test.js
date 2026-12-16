@@ -1,0 +1,147 @@
+'use strict';
+// Real-browser (Playwright: Chromium and Firefox) regression for Amiga 2000 Rev 6A.
+// Hovers every connector pad on both PCB sides, then checks clipping, isolated
+// blank-LINE endpoints, the LINE1 ground convention and board-switch state.
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {chromium,firefox}=require('playwright');
+const root=path.resolve(process.argv[2]||'.');
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.md':'text/markdown; charset=utf-8','.png':'image/png'};
+function assert(ok,message){if(!ok)throw new Error(message);}
+function startServer(){
+ const server=http.createServer((req,res)=>{
+  let pathname;try{pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);}catch{res.writeHead(400).end('Bad request');return;}
+  const relative=pathname==='/'?'index.html':pathname.replace(/^\/+/,''),filename=path.resolve(root,relative);
+  if(!filename.startsWith(root+path.sep)&&filename!==path.join(root,'index.html')){res.writeHead(403).end('Forbidden');return;}
+  fs.readFile(filename,(err,bytes)=>{if(err){res.writeHead(404).end('Not found');return;}res.writeHead(200,{'content-type':mime[path.extname(filename)]||'application/octet-stream'});res.end(bytes);});
+ });
+ return new Promise(resolve=>server.listen(0,'127.0.0.1',()=>resolve(server)));
+}
+async function waitBoard(page,id){
+ await page.waitForFunction(expected=>window.PCB_BOARD?.manifest?.id===expected,id,{timeout:60000});
+ await page.waitForSelector('#pcbSvg',{timeout:60000});
+ await page.waitForFunction(()=>document.getElementById('status')?.textContent.includes('components'),null,{timeout:60000});
+}
+async function hoverEveryConnectorPad(page,side){
+ await page.locator(side==='TOP'?'#front':'#back').click();
+ await page.waitForFunction(side=>document.getElementById(side==='TOP'?'layer_CLT':'layer_CLB')?.getAttribute('visibility')==='visible',side,{timeout:5000});
+ await page.mouse.move(2,2);
+ const targets=await page.evaluate(side=>{
+  const b=window.PCB_BOARD,connectorIds=new Set(b.qa.connectors.map(c=>c.id));
+  return b.pads.filter(p=>p.layer===side&&connectorIds.has(p.name)).map(p=>({id:p.id,name:p.name,traceId:p.traceId,isolated:b.isUnconnectedTrace(p.traceId)}));
+ },side);
+ assert(targets.length===1290,side+': expected 1290 connector pads, found '+targets.length);
+ const perConnector={};let previous=null,isolated=0;
+ for(const target of targets){
+  const point=await page.evaluate(id=>{
+   const el=document.getElementById(id),r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
+   return {x,y,hit:hit?hit.id:null};
+  },target.id);
+  assert(point.hit===target.id,side+' '+target.name+' pad '+target.id+' is not the topmost element at its centre (found '+point.hit+')');
+  await page.mouse.move(point.x,point.y);
+  const state=await page.evaluate(([id,prev,name])=>({
+   hovered:document.getElementById(id).classList.contains('pad-hover'),
+   prevCleared:!prev||!document.getElementById(prev).classList.contains('pad-hover'),
+   padHoverCount:document.querySelectorAll('.pad-hover').length,
+   netHoverCount:document.querySelectorAll('.net-hover').length,
+   info:document.getElementById('selectedInfo').textContent.includes(name)
+  }),[target.id,previous,target.name]);
+  assert(state.hovered,side+' '+target.name+' pad '+target.id+' ('+target.traceId+') did not activate hover');
+  assert(state.prevCleared&&state.padHoverCount===1,side+' hover from '+previous+' did not clear when moving to '+target.id);
+  assert(state.info,side+' '+target.name+' pad '+target.id+' hover did not show its connection details');
+  if(target.isolated){isolated++;assert(state.netHoverCount<=1,side+' isolated pad '+target.id+' highlighted other elements');}
+  perConnector[target.name]=(perConnector[target.name]||0)+1;
+  previous=target.id;
+ }
+ await page.mouse.move(2,2);
+ await page.waitForFunction(()=>document.querySelectorAll('.pad-hover,.net-hover').length===0,null,{timeout:5000})
+  .catch(()=>{throw new Error(side+' hover did not clear after leaving the last connector pad');});
+ return {side,padsHovered:targets.length,connectors:Object.keys(perConnector).length,isolatedConnectorPads:isolated,allActivated:true,allCleared:true};
+}
+async function runBrowser(name,engine,base){
+ const browser=await engine.launch({headless:true});
+ try{
+  const context=await browser.newContext({viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base+'/index.html',{waitUntil:'load'});
+  await waitBoard(page,'a600-rev2a');
+  await page.locator('#boardSelect').selectOption('a2000-rev6a');
+  await waitBoard(page,'a2000-rev6a');
+
+  const setup=await page.evaluate(()=>{
+   const b=window.PCB_BOARD,svg=document.getElementById('pcbSvg'),drawbox=svg.querySelector('#svg_drawbox');
+   const clip=svg.querySelector('#pcb-viewport-clip-a2000-rev6a');
+   const groups=Array.from(drawbox.children).filter(e=>e.localName==='g'&&e.id!=='pcb_board');
+   const offCanvas=b.qa.offCanvasArtwork.ids.slice(0,5).concat(b.qa.offCanvasArtwork.ids.slice(-5)).map(id=>{const r=document.getElementById(id).getBBox();return r.y+r.height;});
+   const isolated=b.pads.filter(p=>p.layer==='TOP'&&b.isUnconnectedTrace(p.traceId)&&p.name==='CN305').slice(0,2).map(p=>({id:p.id,name:p.name}));
+   const ground=b.pads.find(p=>p.layer==='TOP'&&p.traceId==='LINE1'&&p.name!=='Via');
+   const normal=b.pads.find(p=>p.layer==='TOP'&&p.name==='CN601'&&!b.isUnconnectedTrace(p.traceId)&&p.traceId!=='LINE1');
+   const hoverPad=b.pads.find(p=>p.layer==='BOT'&&p.name==='U100'&&p.traceId!=='LINE1');
+   return {
+    selector:Array.from(document.querySelectorAll('#boardSelect option')).map(o=>({value:o.value,label:o.textContent})),
+    title:document.title,viewBox:svg.getAttribute('viewBox'),
+    clipD:clip?.querySelector('path')?.getAttribute('d'),expectedClip:b.manifest.viewportClip.d,
+    clipped:groups.length>0&&groups.every(g=>g.getAttribute('clip-path')==='url(#pcb-viewport-clip-a2000-rev6a)'),
+    offCanvasMaxBottom:Math.max(...offCanvas),isolated,
+    ground:ground&&{id:ground.id,name:ground.name},normal:normal&&{id:normal.id,name:normal.name},hoverPad:hoverPad&&{id:hoverPad.id}
+   };
+  });
+  assert(setup.selector.some(o=>o.value==='a2000-rev6a'&&o.label==='Amiga 2000 — Rev 6A'),'A2000 Rev 6A missing from the board selector');
+  assert(setup.title.includes('Amiga 2000 Rev 6A'),'Document title does not name the board');
+  assert(setup.clipD===setup.expectedClip&&setup.clipped,'Source-outline viewport clip was not applied to every artwork layer');
+  assert(setup.offCanvasMaxBottom<0,'Off-canvas source rects are not wholly above the SVG canvas');
+  assert(setup.isolated.length===2&&setup.ground&&setup.normal&&setup.hoverPad,'Could not find representative pads');
+
+  const top=await hoverEveryConnectorPad(page,'TOP');
+  const bottom=await hoverEveryConnectorPad(page,'BOT');
+
+  await page.locator('#front').click();
+  for(const pad of setup.isolated){
+   await page.locator('[id="'+pad.id+'"]').click({force:true});
+   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('Source label (not a PCB net)'),null,{timeout:5000});
+   const text=await page.locator('#selectedInfo').innerText();
+   assert(text.includes('No LINE record · isolated endpoint')&&!text.includes('LINE0'),'Isolated endpoint is labelled incorrectly: '+text.slice(0,200));
+   assert(text.includes('1 source endpoint record(s)'),'Blank-LINE pad '+pad.id+' was merged with other pads');
+  }
+  await page.locator('[id="'+setup.ground.id+'"]').click({force:true});
+  await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('GROUND'),null,{timeout:10000});
+
+  // Board switch: saved side and selection are per board; transient state is cleared.
+  await page.locator('[id="'+setup.normal.id+'"]').click({force:true});
+  await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB net:'),null,{timeout:10000});
+  await page.locator('#back').click();
+  await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+  await page.locator('[id="'+setup.hoverPad.id+'"]').hover({force:true});
+  await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('pad-hover'),setup.hoverPad.id,{timeout:5000});
+  await page.locator('#search').fill('CN601');
+  await page.waitForFunction(()=>document.getElementById('searchResults')?.classList.contains('is-open'),null,{timeout:5000});
+  await page.locator('#boardSelect').selectOption('a500-rev8a');
+  await waitBoard(page,'a500-rev8a');
+  const cleared=await page.evaluate(()=>({search:document.getElementById('search').value,searchOpen:document.getElementById('searchResults').classList.contains('is-open'),hoverCount:document.querySelectorAll('.net-hover,.pad-hover').length,selected:document.getElementById('selectedInfo').textContent}));
+  assert(cleared.search===''&&!cleared.searchOpen,'Search state survived switching away from A2000');
+  assert(cleared.hoverCount===0,'Hover state survived switching away from A2000');
+  assert(!cleared.selected.includes('CN601'),'A2000 selection leaked into A500');
+  await page.locator('#boardSelect').selectOption('a2000-rev6a');
+  await waitBoard(page,'a2000-rev6a');
+  const restored=await page.evaluate(()=>({bottomVisible:document.getElementById('layer_bot').getAttribute('visibility')==='visible',topHidden:document.getElementById('layer_top').getAttribute('visibility')==='hidden',selected:document.getElementById('selectedInfo').textContent,search:document.getElementById('search').value,hoverCount:document.querySelectorAll('.net-hover,.pad-hover').length}));
+  assert(restored.bottomVisible&&restored.topHidden,'A2000 bottom-side view was not restored');
+  assert(restored.selected.includes(setup.normal.name),'A2000 saved pad selection was not restored');
+  assert(restored.search===''&&restored.hoverCount===0,'Transient search/hover state was restored on A2000');
+
+  const report=await context.newPage();
+  report.on('pageerror',e=>errors.push('report: '+e.message));
+  await report.goto(base+'/data-quality-a2000-rev6a.html',{waitUntil:'load'});
+  await report.waitForFunction(()=>document.querySelectorAll('#report .summary-card').length===8,null,{timeout:10000});
+  assert(errors.length===0,name+' browser page errors: '+errors.join('; '));
+  await context.close();
+  return {browser:name,status:'PASS',connectorHover:{top,bottom},isolatedEndpoints:setup.isolated.map(p=>p.id),clipApplied:true,sideRestored:'BOT',selectionRestored:true,transientStateCleared:true,dataQualityReport:'PASS'};
+ }finally{await browser.close();}
+}
+(async()=>{
+ const server=await startServer();
+ try{
+  const base='http://127.0.0.1:'+server.address().port,results=[];
+  results.push(await runBrowser('Chromium',chromium,base));
+  results.push(await runBrowser('Firefox',firefox,base));
+  console.log(JSON.stringify({status:'PASS',tests:results},null,2));
+ }finally{await new Promise(resolve=>server.close(resolve));}
+})().catch(error=>{console.error('A2000 Rev 6A browser test FAILED:',error.stack||error);process.exitCode=1;});
