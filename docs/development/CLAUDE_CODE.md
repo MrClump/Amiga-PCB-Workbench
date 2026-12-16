@@ -32,7 +32,7 @@ Use this in a new session. The A2000 work is on the branch `feature/a2000-rev6a`
 ```text
 We are resuming the Amiga 2000 Rev 6A implementation (issue #29), which another AI started and could not finish.
 
-1. Read CLAUDE.md, AI_CONTEXT.md, STATUS.md, PROJECT_CONTEXT.md and docs/development/ADDING_A_BOARD.md.
+1. Read CLAUDE.md, AI_CONTEXT.md, STATUS.md, PROJECT_CONTEXT.md and docs/development/ADDING_A_BOARD.md. The feature branch may not contain CLAUDE.md yet; if it does not, read it from main (git show origin/main:CLAUDE.md).
 2. Check out the branch feature/a2000-rev6a. Read docs/A2000_IMP.MD in full; it records the source audit so far. Read issue #29 in full, including its checklist, acceptance table and completion criteria, and any comments.
 3. Check whether the branch is behind main, and tell me before rebasing or merging anything.
 4. The source SQL (A2000_REV6A.sql, or the A2000_REV6A.7z archive) may not be in the working tree. If it is not, ask me to supply it, and verify its SHA-256 against the values recorded in docs/A2000_IMP.MD before using it. Do not modify the original source file.
