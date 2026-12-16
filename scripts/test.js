@@ -61,14 +61,14 @@ function main() {
     for (const file of step.extra || []) execute(step.label + ' — ' + file, step.command, ['--check', file]);
   }
   if (!coreOnly) {
+    execute('CD32 Rev 3 real-browser interaction and board-switch regression — Chromium and Firefox', process.execPath,
+      ['docs/testing/cd32_rev3_browser_test.js', '.']);
     execute('A500 Rev 8A real-browser board-switch regression — Chromium and Firefox', process.execPath,
       ['docs/testing/a500_rev8a_browser_test.js', '.']);
     execute('Storage regression — Chromium and Firefox', process.execPath,
       ['docs/testing/storage_regression_browser_test.js', '.', '--browsers=chromium,firefox']);
     execute('P1 real-browser hover regression — Chromium and Firefox', process.execPath,
       ['docs/testing/a1200_p1_expansion_hover_browser_test.js', '.']);
-    execute('CD32 Rev 3 real-browser interaction and board-switch regression — Chromium and Firefox', process.execPath,
-      ['docs/testing/cd32_rev3_browser_test.js', '.']);
     execute('CD32 Rev 4.1 real-browser interaction and board-switch regression — Chromium and Firefox', process.execPath,
       ['docs/testing/cd32_rev4_1_browser_test.js', '.']);
   }
