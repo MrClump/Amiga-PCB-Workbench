@@ -71,9 +71,10 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 ### 5. Prepare version and handover documentation
 1. Update `CHANGELOG.md` with the changes included in the release.
 2. Update release/version references in `README.md` and version-history documentation as appropriate.
-3. **Refresh all three handover documents on every release:** `AI_CONTEXT.md`, `PROJECT_CONTEXT.md` and `WORKING_BASELINE.md`. Verify the latest numbered release and publication date, release tag/source commit, current `main` head and any difference between the released application snapshot and later unreleased changes. Recheck supported boards, implemented behaviour, architecture, test commands and relevant constraints against the actual repository; do not merely change the version string.
-4. Record the source commit SHA, application ZIP filename, SHA-256, package size/file count and test results in the appropriate release records.
-5. Do not mark a release as published in project documentation until the GitHub Release exists and its asset is verified.
+3. Consider whether `README.md` should describe significant new features in the release. Where a feature is visual, consider adding or updating a screenshot in `docs/screenshots/`, placed beside the feature it shows.
+4. **Refresh all three handover documents on every release:** `AI_CONTEXT.md`, `PROJECT_CONTEXT.md` and `WORKING_BASELINE.md`. Verify the latest numbered release and publication date, release tag/source commit, current `main` head and any difference between the released application snapshot and later unreleased changes. Recheck supported boards, implemented behaviour, architecture, test commands and relevant constraints against the actual repository; do not merely change the version string.
+5. Record the source commit SHA, application ZIP filename, SHA-256, package size/file count and test results in the appropriate release records.
+6. Do not mark a release as published in project documentation until the GitHub Release exists and its asset is verified.
 
 **Owner:** Assistant prepares and checks documentation; user confirms the release scope.
 
