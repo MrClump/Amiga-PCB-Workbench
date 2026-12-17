@@ -22,7 +22,10 @@ PLANES={"PLANE:GND":{"name":"GND","locator2Net":5,"labels":[]},
 "PLANE:+AV":{"name":"+AV","locator2Net":126,"labels":["+AV"]},
 "PLANE:+VID":{"name":"+VID","locator2Net":116,"labels":[]},
 "PLANE:AUDIO":{"name":"AUDIO","locator2Net":20,"labels":[]}}
-EXPECTED_PLANES={"PLANE:GND":(199,41),"PLANE:VCC":(88,0),"PLANE:+AV":(15,0),"PLANE:+VID":(11,0),"PLANE:AUDIO":(38,2)}
+EXPECTED_PLANES={"PLANE:GND":(199,41),"PLANE:VCC":(88,0),"PLANE:+AV":(15,0),"PLANE:+VID":(11,0),"PLANE:AUDIO":(40,2)}
+EXPECTED_ATTACHED_COPPER={"PLANE:GND":(2541,3479),"PLANE:VCC":(0,0),"PLANE:+AV":(0,0),"PLANE:+VID":(0,0),"PLANE:AUDIO":(0,2)}
+EXPECTED_ORPHAN_COPPER_LEFT={"Locator2 net is not a plane net":692,"touches another net":10}
+EXPECTED_STRAY_PAD_LINES={"LINE185":"PLANE:AUDIO","LINE837":"PLANE:AUDIO"}
 EXPECTED_SPLIT_LINES={"LINE142","LINE185","LINE309","LINE515","LINE803","LINE837","LINE843"}
 COLS={"COMPONENT":["LAYER","ID","COMPONENT","PART_VALUE","FINGER"],"DATA_SVG":["_LINE"],
 "FULL_SET":["_DOT","_NAME","_PARTVALUE","_PININFO","_LAYER","_FINGER","_SIGNAL","SIGNAL_LINE","_LINE"],
@@ -125,20 +128,23 @@ def main():
  # The upper-right expansion connector has vertical copper-finger paths rather
  # than FULL_SET click targets. Validate the source geometry and its net mapping.
  svg_by_id={e.attrib.get("id"):e for e in sr.iter() if e.attrib.get("id")}
- connector_counts={"topCopper":0,"bottomCopper":0}
- for lid,row in lm.items():
-  for field in connector_counts:
-   for ref in traces[lid][field]:
-    element=svg_by_id[ref]
-    if element.tag.endswith("path") and element.attrib.get("class","")=="draw":
-     values=re.findall(r"[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?",element.attrib.get("d",""))
-     if len(values)==4:
-      x1,y1,x2,y2=map(float,values)
-      pitch_index=(x1-1271.46)/10
-      if (abs(x1-x2)<=0.05 and abs(y1-201.2)<=0.05 and abs(y2-131.2)<=0.05
-          and 1271.46-0.05<=x1<=2151.46+0.05
-          and abs(pitch_index-round(pitch_index))<=0.01):
-       connector_counts[field]+=1
+ def count_fingers(line_ids):
+  counts={"topCopper":0,"bottomCopper":0}
+  for lid in line_ids:
+   for field in counts:
+    for ref in traces[lid][field]:
+     element=svg_by_id[ref]
+     if element.tag.endswith("path") and element.attrib.get("class","")=="draw":
+      values=re.findall(r"[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?",element.attrib.get("d",""))
+      if len(values)==4:
+       x1,y1,x2,y2=map(float,values)
+       pitch_index=(x1-1271.46)/10
+       if (abs(x1-x2)<=0.05 and abs(y1-201.2)<=0.05 and abs(y2-131.2)<=0.05
+           and 1271.46-0.05<=x1<=2151.46+0.05
+           and abs(pitch_index-round(pitch_index))<=0.01):
+        counts[field]+=1
+  return counts
+ connector_counts=count_fingers(lm)
  if connector_counts!={"topCopper":80,"bottomCopper":80}:
   raise RuntimeError("Unexpected CD32 expansion connector finger geometry/net mapping: "+repr(connector_counts))
  padids={p["_DOT"] for p in pads}; omitted=padids-arrays; orphan=arrays-padids
@@ -157,14 +163,24 @@ def main():
  if set(conn["splitLines"])!=EXPECTED_SPLIT_LINES: raise RuntimeError("Unexpected Locator2 split lines "+repr(sorted(conn["splitLines"])))
  if [c.get("line") for c in conn["conflicts"]]!=["LINE142"]: raise RuntimeError("Unexpected plane conflicts "+repr(conn["conflicts"]))
  if len(conn["isolatedEndpoints"])!=42: raise RuntimeError("Unexpected isolated LINE0 endpoint count")
- for lid,plane in ((l,k) for k,v in conn["planes"].items() for l in v["lines"]):
-  if lid in conn["splitLines"]: raise RuntimeError("Plane "+plane+" contains Locator2-split line "+lid)
+ # A Locator2-split line joins a plane only when the pads off the plane's net sit on same-named Locator2 nets
+ # that hold nothing but this line's pads (issue #89 checks 10, 20 and 21); every other split line stays out.
+ in_planes={l:k for k,v in conn["planes"].items() for l in v["lines"] if l in conn["splitLines"]}
+ if in_planes!=EXPECTED_STRAY_PAD_LINES or any(set(v["strayPads"])!={l for l,k in in_planes.items() if k==pid} for pid,v in conn["planes"].items()):
+  raise RuntimeError("Unexpected Locator2-split lines in planes "+repr(in_planes))
  uncovered={}
  for pid,spec in PLANES.items():
   members=set(conn["planes"][pid]["lines"])|{pid}
   rows=[p for p in pads if match["nets"].get(p["_DOT"])==spec["locator2Net"] and (conn["padTraceIds"].get(p["_DOT"]) or p["_LINE"]) not in members]
   uncovered[pid]=[{"padId":p["_DOT"],"component":p["_NAME"],"pin":p["_PININFO"],"line":p["_LINE"],"viewerTrace":conn["padTraceIds"].get(p["_DOT"]) or ("NULL_PAD:"+p["_DOT"] if p["_LINE"]=="LINE0" else p["_LINE"])} for p in rows]
+ # Copper that no LINE lists (short power tracks and the outer-layer pour) joins a plane only where Locator2 confirms it.
+ orphan_copper=cd32_plane_nets.attach_orphan_copper(sr,traces,pads,conn,snapshot,match["transform"],PLANES)
+ got={k:(len(v["topCopper"]),len(v["bottomCopper"])) for k,v in orphan_copper["attached"].items()}
+ if orphan_copper["orphanPaths"]!=6724 or got!=EXPECTED_ATTACHED_COPPER or orphan_copper["left"]!=EXPECTED_ORPHAN_COPPER_LEFT: raise RuntimeError("Unexpected orphan copper attachment "+repr((orphan_copper["orphanPaths"],got,orphan_copper["left"])))
  for dot in conn["isolatedEndpoints"]: traces["NULL_PAD:"+dot]={f:[] for f in GEOM}
+ for pid,copper in orphan_copper["attached"].items(): traces[pid]={f:copper.get(f,[]) for f in GEOM}
+ # Connector fingers with no source LINE that Locator2 puts on a plane net become hoverable too.
+ plane_fingers=count_fingers(PLANES)
  appcomps=list(comps); known={c["ID"] for c in appcomps}; supplements=[]
  gaps=sorted({p["_NAME"] for p in pads if p["_NAME"] not in ("","Via")}-known)
  for ref in gaps:
@@ -198,13 +214,14 @@ def main():
  "unmatchedSvgClickTargets":unmatched_click,
  "componentIndexSupplements":supplements,"componentIndexGapsNotSupplemented":unresolved,"componentFingerprintMismatches":mismatches,
  "padsNotInPadArraysByLine":{"LINE0":sorted(omitted)},"noCopperGeometryByLine":dict(sorted(no_copper.items(),key=lambda x:sortline(x[0]))),
- "sharedCopperGeometryConflicts":[],"duplicateGeometryFields":[],"expansionConnectorHoverPaths":{"top":connector_counts["topCopper"],"bottom":connector_counts["bottomCopper"]},
+ "sharedCopperGeometryConflicts":[],"duplicateGeometryFields":[],"expansionConnectorHoverPaths":{"top":connector_counts["topCopper"]+plane_fingers["topCopper"],"bottom":connector_counts["bottomCopper"]+plane_fingers["bottomCopper"],"fromSourceLines":{"top":connector_counts["topCopper"],"bottom":connector_counts["bottomCopper"]},"attachedToPlaneNets":{"top":plane_fingers["topCopper"],"bottom":plane_fingers["bottomCopper"]}},
  "planeNets":{"note":"The CD32 inner copper planes are not in the AmigaPCB source. These groups join LINE fragments and LINE0 endpoints for selection and highlighting only; the inner-layer copper is not drawn, and a group does not establish physical continuity.",
   "locator2":{k:LOCATOR2[k] for k in ("url","sha256","fetched","lastModified","permission")}|{"snapshotFile":LOCATOR2["snapshot"],"nets":snapshot["nets"],"fitPins":match["fitPins"],"fitMedianResidualMm":round(match["fitMedianResidualMm"],5),"matchedPads":match["matchedPads"],"maxMatchDistanceMm":round(match["maxMatchDistanceMm"],4),"transform":{k:round(v,6) for k,v in match["transform"].items()}},
   "uniqueTargetPads":len(conn["uniqueTargetPads"]),"planeEndpoints":sum(len(v["endpoints"]) for v in conn["planes"].values()),"isolatedEndpoints":len(conn["isolatedEndpoints"]),
-  "planes":{k:{"name":v["name"],"evidence":v["evidence"],"labels":v["labels"],"locator2Net":v["locator2Net"],"lineCount":len(v["lines"]),"endpointCount":len(v["endpoints"]),"lines":v["lines"],"endpoints":v["endpoints"],"locator2PadsOutsideGroup":uncovered[k]} for k,v in conn["planes"].items()},
+  "planes":{k:{"name":v["name"],"evidence":v["evidence"],"labels":v["labels"],"locator2Net":v["locator2Net"],"lineCount":len(v["lines"]),"endpointCount":len(v["endpoints"]),"attachedCopperPaths":len(orphan_copper["attached"][k]["topCopper"])+len(orphan_copper["attached"][k]["bottomCopper"]),"lines":v["lines"],"endpoints":v["endpoints"],"strayPads":v["strayPads"],"locator2PadsOutsideGroup":uncovered[k]} for k,v in conn["planes"].items()},
   "labelConflicts":conn["conflicts"],"locator2SplitLines":conn["splitLines"],"uniqueTargetDisagreements":conn["uniqueTargetDisagreements"],
-  "uniqueTargetPadList":[{"padId":d,"line":l} for d,l in sorted(conn["uniqueTargetPads"].items())],"isolatedEndpointList":conn["isolatedEndpoints"]}}
+  "uniqueTargetPadList":[{"padId":d,"line":l} for d,l in sorted(conn["uniqueTargetPads"].items())],"isolatedEndpointList":conn["isolatedEndpoints"],
+  "orphanCopper":{"note":"Copper paths in the source drawing that no LINE lists, mostly the outer-layer copper pour drawn as hatch lines. A path joins a plane only if every sampled point lies inside Locator2 copper of that plane's net on the same layer and nothing it touches is on another net.","paths":orphan_copper["orphanPaths"],"attached":{k:len(v["topCopper"])+len(v["bottomCopper"]) for k,v in orphan_copper["attached"].items()},"left":orphan_copper["left"],"leftByLocator2Net":orphan_copper["leftByLocator2Net"],"contactConflicts":orphan_copper["contactConflicts"]}}}
  out=root/"data"/"cd32-rev3"; out.mkdir(parents=True,exist_ok=True)
  (out/"board.js").write_text("// CD32 Rev 3 SVG artwork.\nconst SVG_MARKUP = "+json.dumps(svg,ensure_ascii=False)+";\n",encoding="utf-8")
  write(out/"pads.js","CD32 Rev 3 source pad and net records","FULL_SET",pads)
@@ -213,7 +230,7 @@ def main():
  write(out/"qa.js","CD32 Rev 3 source-data diagnostics","QA_DATA",qa)
  connectivity={"uniqueTargetPads":dict(sorted(conn["uniqueTargetPads"].items())),
   "planeEndpoints":{d:k for k,v in conn["planes"].items() for d in v["endpoints"]},
-  "planes":{k:{"name":v["name"],"evidence":v["evidence"],"labels":v["labels"],"lines":v["lines"]} for k,v in conn["planes"].items()},
+  "planes":{k:{"name":v["name"],"evidence":v["evidence"],"labels":v["labels"],"lines":v["lines"],"strayPads":v["strayPads"]} for k,v in conn["planes"].items()},
   "groundPlane":conn["groundPlane"]}
  adapter="""const PAD_LINE_INTEGRITY = {"aliases":{},"nullCopperLines":["LINE0"]};
 // CD32 Rev 3 adapter; source conventions stay in this board package.
@@ -228,7 +245,7 @@ def main():
  const components=COMPONENTS.map(c=>({id:c.ID,fingerprint:c.FINGER,type:c.COMPONENT,value:c.PART_VALUE||''}));
  // Plane nets are virtual traces with no geometry of their own; their LINE fragments supply it.
  const traces=Object.assign({},LINE_DATA),noGeometry=Object.fromEntries(Object.keys(LINE_DATA.LINE0).map(f=>[f,[]]));
- for(const plane of Object.keys(PLANES))traces[plane]=noGeometry;
+ for(const plane of Object.keys(PLANES))if(!traces[plane])traces[plane]=noGeometry;
  const canonicalTraceId=id=>PLANE_OF_LINE.get(id)||id;
  const relatedTraceIds=id=>{const c=canonicalTraceId(id);return PLANES[c]?[c,...PLANES[c].lines]:[c];};
  const isGroundLine=id=>canonicalTraceId(id)===CONNECTIVITY.groundPlane,isUnconnectedTrace=id=>String(id).startsWith('NULL_PAD:');
@@ -238,9 +255,9 @@ def main():
   const out=[],c=canonicalTraceId(id),plane=PLANES[c];
   if(isUnconnectedTrace(id))out.push('<li><strong>LINE0 is the source null-copper sentinel.</strong> This pad is isolated: neither a unique LINE pad-target reference nor plane evidence places it on a net, and other LINE0 records are not treated as connected to it.</li>');
   if(plane){
-   const endpoints=Object.values(CONNECTIVITY.planeEndpoints).filter(p=>p===c).length;
+   const endpoints=Object.values(CONNECTIVITY.planeEndpoints).filter(p=>p===c).length,attached=traces[c].topCopper.length+traces[c].bottomCopper.length;
    const evidence=plane.evidence==='labels'?'the source signal label '+plane.labels.join(', ')+', checked pad by pad against a Locator2 netlist snapshot':'a Locator2 netlist snapshot, because no source label identifies this net';
-   out.push('<li><strong>Plane net assembled from '+plane.lines.length+' source LINE fragments'+(endpoints?' and '+endpoints+' LINE0 endpoints':'')+'.</strong> The CD32 inner copper planes are not in the AmigaPCB source, so these fragments are joined using '+evidence+'. The inner-layer copper itself is not drawn. This grouping is for navigation and does not establish physical continuity.</li>');
+   out.push('<li><strong>Plane net assembled from '+plane.lines.length+' source LINE fragments'+(endpoints?' and '+endpoints+' LINE0 endpoints':'')+'.</strong> The CD32 inner copper planes are not in the AmigaPCB source, so these fragments are joined using '+evidence+'. '+(attached?attached+' copper path(s) that no source LINE lists, such as the copper pour, are attached because Locator2 places them on this net. ':'')+Object.entries(plane.strayPads).map(([line,vias])=>line+' is included although Locator2 puts '+vias.length+' of its pads ('+[...new Set(vias.map(v=>v.component==='Via'?'vias':v.component+' pin '+v.pin))].join(', ')+') on '+[...new Set(vias.map(v=>v.locator2Net))].join(', ')+': nets with the same name that hold nothing but pads of this line, most likely copper Locator2 could not follow through the inner layers. ').join('')+'The inner-layer copper itself is not drawn. This grouping is for navigation and does not establish physical continuity.</li>');
   }
   const moved=relatedTraceIds(id).reduce((n,line)=>n+(MOVED_BY_LINE.get(line)||[]).length,0);
   if(moved)out.push('<li><strong>Source assignment conflict.</strong> '+moved+' pad(s) on this net are listed in a LINE pad-target array, but their FULL_SET records assign them to LINE0. The viewer follows the unique LINE pad-target reference for highlighting and navigation only; this does not establish physical continuity.</li>');
@@ -251,5 +268,5 @@ def main():
 })();
 """
  (out/"adapter.js").write_text(adapter.replace("__CONNECTIVITY__",json.dumps(connectivity,separators=(",",":"))),encoding="utf-8")
- print(json.dumps({"status":"PASS","counts":qa["counts"],"line0Pads":len(line0),"planeNets":{k:(len(v["lines"]),len(v["endpoints"])) for k,v in conn["planes"].items()},"isolatedEndpoints":len(conn["isolatedEndpoints"]),"supplements":supplements,"fingerprintMismatches":mismatches},indent=2))
+ print(json.dumps({"status":"PASS","counts":qa["counts"],"line0Pads":len(line0),"planeNets":{k:(len(v["lines"]),len(v["endpoints"])) for k,v in conn["planes"].items()},"attachedCopper":{k:len(v["topCopper"])+len(v["bottomCopper"]) for k,v in orphan_copper["attached"].items()},"isolatedEndpoints":len(conn["isolatedEndpoints"]),"supplements":supplements,"fingerprintMismatches":mismatches},indent=2))
 if __name__=="__main__": main()

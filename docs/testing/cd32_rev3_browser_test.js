@@ -36,7 +36,8 @@ async function testExpansionConnectorHover(page,side,field){
   }
   return found.sort((a,b)=>a.x-b.x);
  },field);
- assert(targets.length===80,side+' expected 80 mapped expansion connector fingers, found '+targets.length);
+ const expectedCount=side==='TOP'?80:82; // 80 per side from source LINEs, plus 2 bottom fingers attached to a plane net from Locator2
+ assert(targets.length===expectedCount,side+' expected '+expectedCount+' mapped expansion connector fingers, found '+targets.length);
  for(const target of targets){
   const point=await page.locator('[id="'+target.id+'"]').evaluate(el=>{
    const p=el.getPointAtLength(el.getTotalLength()/2),m=el.getScreenCTM(),screen=p.matrixTransform(m);
@@ -85,6 +86,12 @@ async function testPlaneNets(page){
  state=await selectedState(page);
  assert(state.info.includes('PLANE:VCC')&&!state.info.includes('GROUND'),'C6A pin 1 is not on VCC');
  await page.locator('#clearTrace').click();
+ // C305 pin 1 (LINE185) joins AUDIO: its CN3/CN4 shield pins are alone on same-named Locator2 nets (#89 check 21).
+ await clickPad(page,'click_BOT_10370');
+ state=await selectedState(page);
+ assert(state.info.includes('PLANE:AUDIO')&&state.selected.includes('click_TOP_5673')&&state.selected.includes('click_TOP_5599'),'C305 pin 1 is not joined to AUDIO with FB301B pin 2 and CN4 pin 3');
+ assert(state.info.includes('LINE185 is included although Locator2 puts 2 of its pads (CN4 pin 3 (SHIELD), CN3 pin 3 (SHIELD))'),'LINE185 stray-pad note missing');
+ await page.locator('#clearTrace').click();
  const gndPadMs=await clickPad(page,'click_BOT_10390');
  state=await selectedState(page);
  assert(state.info.includes('GROUND')&&state.info.includes('PLANE:GND'),'C6A pin 2 is not on the GND plane net');
@@ -99,8 +106,12 @@ async function testPlaneNets(page){
  const gndCopperMs=Date.now()-t0;
  state=await selectedState(page);
  assert(state.info.includes('GROUND'),'GND fragment copper click is not shown as ground');
- await page.locator('#clearTrace').click();
- return {u2Pin15:'LINE299 + C2B pin 2 in PLANE:VCC',c6aPin1:'VCC',c6aPin2:'GND',gndFragment:b.gndFragment.line,gndSelectedElements:state.selected.length,gndPadSelectMs:gndPadMs,gndCopperSelectMs:gndCopperMs};
+ // After a copper click Loupe pulses the clicked track; over a net this large, headless Chromium's software
+ // rendering then takes seconds per frame (A1200 GROUND behaves the same), so Playwright's actionability wait
+ // can time out. Clear with a dispatched click, as the selection above was made, and confirm it cleared.
+ await page.locator('#clearTrace').evaluate(el=>el.click());
+ await page.waitForFunction(()=>!document.querySelector('.net-selected'),null,{timeout:30000});
+ return {u2Pin15:'LINE299 + C2B pin 2 in PLANE:VCC',c6aPin1:'VCC',c305Pin1:'PLANE:AUDIO',c6aPin2:'GND',gndFragment:b.gndFragment.line,gndSelectedElements:state.selected.length,gndPadSelectMs:gndPadMs,gndCopperSelectMs:gndCopperMs};
 }
 // An isolated LINE0 endpoint shows exactly one record: one pad, or (for the vias that remain isolated) one via.
 const isolatedText=(text,name)=>name==='Via'?text.includes('0 source endpoint record(s)')&&text.includes('1 vias'):text.includes('1 source endpoint record(s)')&&text.includes('0 vias');

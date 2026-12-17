@@ -14,7 +14,8 @@ assert(board.manifest.viewBoxRevision===2,'CD32 viewBox revision was not advance
 assert(board.manifest.viewportClip?.margin===10&&board.manifest.viewportClip.d==='M50 130 H1190 V248.6 H1263.6 V130 H1758.4 V210 H1773 V130 H2197.8 L2200 248.6 V1287.8 H50 Z','CD32 source-derived perimeter clip is missing');
 assert(board.manifest.hoverablePadGeometry?.orientation==='vertical','CD32 expansion connector hover geometry is missing');
 assert(board.manifest.hoverablePadGeometry.xFirst===1271.46&&board.manifest.hoverablePadGeometry.xLast===2151.46&&board.manifest.hoverablePadGeometry.y1===201.2&&board.manifest.hoverablePadGeometry.y2===131.2&&board.manifest.hoverablePadGeometry.pitch===10,'CD32 expansion connector geometry signature changed');
-assert(board.qa.expansionConnectorHoverPaths?.top===80&&board.qa.expansionConnectorHoverPaths?.bottom===80,'Unexpected CD32 expansion connector source path counts');
+assert(board.qa.expansionConnectorHoverPaths?.fromSourceLines?.top===80&&board.qa.expansionConnectorHoverPaths.fromSourceLines.bottom===80,'Unexpected CD32 expansion connector source path counts');
+assert(board.qa.expansionConnectorHoverPaths.top===80&&board.qa.expansionConnectorHoverPaths.bottom===82,'Unexpected CD32 expansion connector hover counts with Locator2-attached fingers');
 assert(board.pads.length===5766,'Wrong pad count');
 assert(board.components.length===615,'Wrong component index count');
 assert(Object.keys(board.traces).length===1019,'Wrong canonical trace/endpoint count (972 LINEs, 42 isolated LINE0 endpoints, 5 plane nets)');
@@ -38,18 +39,25 @@ assert(nullPads.length===42&&new Set(nullPads.map(p=>p.traceId)).size===42,'Rema
 assert(nullPads.every(p=>p.name==='Via'&&p.sourceTraceId==='LINE0'),'An isolated endpoint is not a LINE0 via');
 assert(nullPads.every(p=>board.relatedTraceIds(p.traceId).join(',')===p.traceId&&board.canonicalTraceId(p.traceId)===p.traceId),'LINE0 endpoint aliases another endpoint');
 assert(plane.uniqueTargetPads===170&&plane.planeEndpoints===43&&plane.isolatedEndpoints===42,'Unexpected LINE0 resolution counts');
-const expectedPlanes={'PLANE:GND':[199,41,'locator2'],'PLANE:VCC':[88,0,'labels'],'PLANE:+AV':[15,0,'labels'],'PLANE:+VID':[11,0,'locator2'],'PLANE:AUDIO':[38,2,'locator2']};
+const expectedPlanes={'PLANE:GND':[199,41,'locator2'],'PLANE:VCC':[88,0,'labels'],'PLANE:+AV':[15,0,'labels'],'PLANE:+VID':[11,0,'locator2'],'PLANE:AUDIO':[40,2,'locator2']};
 assert(Object.keys(plane.planes).sort().join()===Object.keys(expectedPlanes).sort().join(),'Unexpected plane nets');
-for(const [id,[lines,endpoints,evidence]] of Object.entries(expectedPlanes)){
+const attachedCopper={'PLANE:GND':6020,'PLANE:VCC':0,'PLANE:+AV':0,'PLANE:+VID':0,'PLANE:AUDIO':2};
+const copperOwner=new Map();
+for(const [id,t] of Object.entries(board.traces))for(const f of ['topCopper','bottomCopper'])for(const g of t[f]||[]){assert(!copperOwner.has(g),'Copper '+g+' belongs to both '+copperOwner.get(g)+' and '+id);copperOwner.set(g,id);}
+assert(plane.orphanCopper.paths===6724&&Object.entries(attachedCopper).every(([k,n])=>plane.orphanCopper.attached[k]===n),'Unexpected orphan copper summary');for(const [id,[lines,endpoints,evidence]] of Object.entries(expectedPlanes)){
  const q=plane.planes[id],related=board.relatedTraceIds(id);
  assert(q.lineCount===lines&&q.endpointCount===endpoints&&q.evidence===evidence,'Unexpected membership for '+id);
  assert(related[0]===id&&related.length===lines+1,id+' does not relate its whole group');
- assert(Object.values(board.traces[id]).every(v=>Array.isArray(v)&&v.length===0),id+' must have no geometry of its own');
+ // A plane's own geometry is only copper that no LINE lists, attached where Locator2 confirms it.
+ assert(Object.entries(board.traces[id]).every(([f,v])=>Array.isArray(v)&&(f==='topCopper'||f==='bottomCopper'||v.length===0)),id+' has non-copper geometry of its own');
+ assert(board.traces[id].topCopper.length+board.traces[id].bottomCopper.length===attachedCopper[id]&&q.attachedCopperPaths===attachedCopper[id],'Unexpected attached copper for '+id);
  for(const line of q.lines){
   assert(board.canonicalTraceId(line)===id,line+' does not resolve to '+id);
   assert(board.relatedTraceIds(line).join()===related.join(),line+' does not relate the whole '+id+' group');
-  assert(!plane.locator2SplitLines[line],id+' contains a line that Locator2 splits: '+line);
+  // A split line joins only when its off-net pads sit on same-named Locator2 nets that hold nothing but this line's pads.
+  assert(!plane.locator2SplitLines[line]||(q.strayPads[line]||[]).length>0,id+' contains a line that Locator2 splits: '+line);
  }
+ assert(JSON.stringify(Object.fromEntries(Object.entries(q.strayPads).map(([l,v])=>[l,v.map(x=>x.padId+' '+x.locator2Net)])))===JSON.stringify({'PLANE:AUDIO':{LINE185:['click_TOP_5599 AUDIO (31)','click_TOP_5600 AUDIO (89)'],LINE837:['click_BOT_10185 AUDIO (482)','click_TOP_5007 AUDIO (482)']}}[id]||{}),'Unexpected stray vias for '+id);
  for(const endpoint of q.endpoints)assert(pad(endpoint).traceId===id&&pad(endpoint).sourceTraceId==='LINE0',endpoint+' is not a '+id+' endpoint');
 }
 const memberLines=Object.values(plane.planes).flatMap(q=>q.lines);
@@ -57,6 +65,10 @@ assert(new Set(memberLines).size===memberLines.length,'A line belongs to more th
 assert(board.isGroundLine('PLANE:GND')&&board.isGroundLine(plane.planes['PLANE:GND'].lines[0]),'GND plane is not styled as ground');
 assert(['PLANE:VCC','PLANE:+AV','PLANE:+VID','PLANE:AUDIO','LINE0','LINE1',plane.planes['PLANE:VCC'].lines[0]].every(id=>!board.isGroundLine(id)),'A non-ground net is styled as ground');
 assert(Object.keys(plane.locator2SplitLines).sort().join()==='LINE142,LINE185,LINE309,LINE515,LINE803,LINE837,LINE843','Unexpected Locator2 split lines');
+assert(board.canonicalTraceId('LINE837')==='PLANE:AUDIO'&&board.canonicalTraceId('LINE185')==='PLANE:AUDIO'&&board.canonicalTraceId(pad('click_BOT_10370').traceId)==='PLANE:AUDIO','LINE185 and LINE837 (C305 pin 1, FB301B pin 2) must join PLANE:AUDIO');
+assert(['LINE309','LINE515','LINE803','LINE843','LINE142'].every(l=>board.canonicalTraceId(l)===l),'A split line off the plane nets was joined to a plane');
+assert(board.traceWarnings('PLANE:AUDIO').some(x=>x.includes('LINE185 is included although Locator2 puts 2 of its pads (CN4 pin 3 (SHIELD), CN3 pin 3 (SHIELD)) on AUDIO (31), AUDIO (89)')),'LINE185 stray-pad note missing');
+assert(board.traceWarnings('PLANE:AUDIO').some(x=>x.includes('LINE837 is included although Locator2 puts 2 of its pads (vias) on AUDIO (482)')),'LINE837 stray-via note missing');
 assert(plane.labelConflicts.length===1&&plane.labelConflicts[0].line==='LINE142','LINE142 mixed-label guard missing');
 assert(plane.locator2.matchedPads===5766&&plane.locator2.fitMedianResidualMm<0.005&&plane.locator2.maxMatchDistanceMm<0.05,'Locator2 pad match out of tolerance');
 assert(/John Hertell/.test(plane.locator2.permission)&&plane.locator2.sha256==='0e8091b296b855a60218400e3f8b26596da4f6cabd6b267cbe313e0b358e60b5','Locator2 provenance missing');
