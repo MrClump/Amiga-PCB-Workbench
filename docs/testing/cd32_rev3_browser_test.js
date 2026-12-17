@@ -54,6 +54,56 @@ async function testExpansionConnectorHover(page,side,field){
  }
  return {side,fingersTested:targets.length,firstX:targets[0].x,lastX:targets.at(-1).x,allHighlighted:true,allCleared:true};
 }
+// Issue #56: LINE0 pads that follow a unique LINE target, and plane nets built from evidence.
+async function selectedState(page){
+ return page.evaluate(()=>({info:document.getElementById('selectedInfo').innerText,selected:Array.from(document.querySelectorAll('.net-selected'),e=>e.id)}));
+}
+async function clickPad(page,id){
+ const t0=Date.now();
+ await page.locator('[id="'+id+'"]').click();
+ await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('net-selected'),id,{timeout:15000});
+ return Date.now()-t0;
+}
+async function testPlaneNets(page){
+ const b=await page.evaluate(()=>{const b=window.PCB_BOARD,q=b.qa.planeNets.planes;
+  return {line299:b.traces.LINE299.topCopper,gndLines:q['PLANE:GND'].lines,vccLines:q['PLANE:VCC'].lines,
+   gndFragment:q['PLANE:GND'].lines.map(l=>({line:l,copper:b.traces[l].topCopper[0]})).find(x=>x.copper&&x.line!=='LINE167')};});
+ await page.locator('#front').click();
+ // U2 pin 15 (the reported case): LINE299 copper and C2B pin 2 highlight, inside the VCC group.
+ await clickPad(page,'click_TOP_5408');
+ let state=await selectedState(page);
+ assert(b.line299.every(id=>state.selected.includes(id)),'U2 pin 15 did not highlight LINE299 copper');
+ assert(state.selected.includes('click_TOP_5624'),'U2 pin 15 did not highlight C2B pin 2');
+ assert(state.info.includes('PLANE:VCC')&&state.info.includes('VCC'),'U2 pin 15 is not shown on the VCC plane net: '+state.info.slice(0,200));
+ assert(state.info.includes('Source assignment conflict')&&state.info.includes('does not establish physical continuity'),'Source-conflict warning missing for U2 pin 15');
+ const vccOther=await page.evaluate(lines=>window.PCB_BOARD.traces[lines.find(l=>l!=='LINE299'&&window.PCB_BOARD.traces[l].topCopper.length)].topCopper[0],b.vccLines);
+ assert(state.selected.includes(vccOther),'VCC selection does not include copper from another VCC fragment');
+ await page.locator('#clearTrace').click();
+ await page.locator('#back').click();
+ // C6A pin 1 "(NEG)" is VCC; C6A pin 2 "(POS)" is GND. The pin labels do not reflect polarity.
+ await clickPad(page,'click_BOT_10389');
+ state=await selectedState(page);
+ assert(state.info.includes('PLANE:VCC')&&!state.info.includes('GROUND'),'C6A pin 1 is not on VCC');
+ await page.locator('#clearTrace').click();
+ const gndPadMs=await clickPad(page,'click_BOT_10390');
+ state=await selectedState(page);
+ assert(state.info.includes('GROUND')&&state.info.includes('PLANE:GND'),'C6A pin 2 is not on the GND plane net');
+ assert(state.info.includes('Locator2 netlist snapshot'),'GND plane evidence warning missing');
+ assert(state.selected.length>1000,'GND plane selection is too small: '+state.selected.length);
+ await page.locator('#clearTrace').click();
+ await page.locator('#front').click();
+ // A click on one GND fragment's copper selects the whole GND group, including C6A pin 2.
+ const t0=Date.now();
+ await page.locator('[id="'+b.gndFragment.copper+'"]').evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window})));
+ await page.waitForFunction(()=>document.getElementById('click_BOT_10390')?.classList.contains('net-selected'),null,{timeout:15000});
+ const gndCopperMs=Date.now()-t0;
+ state=await selectedState(page);
+ assert(state.info.includes('GROUND'),'GND fragment copper click is not shown as ground');
+ await page.locator('#clearTrace').click();
+ return {u2Pin15:'LINE299 + C2B pin 2 in PLANE:VCC',c6aPin1:'VCC',c6aPin2:'GND',gndFragment:b.gndFragment.line,gndSelectedElements:state.selected.length,gndPadSelectMs:gndPadMs,gndCopperSelectMs:gndCopperMs};
+}
+// An isolated LINE0 endpoint shows exactly one record: one pad, or (for the vias that remain isolated) one via.
+const isolatedText=(text,name)=>name==='Via'?text.includes('0 source endpoint record(s)')&&text.includes('1 vias'):text.includes('1 source endpoint record(s)')&&text.includes('0 vias');
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
  try{
@@ -67,7 +117,7 @@ async function runBrowser(name,engine,base){
    const b=window.PCB_BOARD;
    const normal=b.pads.find(p=>p.layer==='BOT'&&p.name!=='Via'&&!p.traceId.startsWith('NULL_PAD:')&&
     ((b.traces[p.traceId]?.topCopper?.length||0)+(b.traces[p.traceId]?.bottomCopper?.length||0)>0));
-   const nullPads=b.pads.filter(p=>p.layer==='BOT'&&p.name!=='Via'&&p.traceId.startsWith('NULL_PAD:'));
+   const nullPads=b.pads.filter(p=>p.layer==='BOT'&&p.traceId.startsWith('NULL_PAD:'));
    const other=normal&&b.pads.find(p=>p.layer==='BOT'&&p.name!=='Via'&&p.traceId!==normal.traceId&&!p.traceId.startsWith('NULL_PAD:')&&
     ((b.traces[p.traceId]?.topCopper?.length||0)+(b.traces[p.traceId]?.bottomCopper?.length||0)>0));
    return {normal:normal&&{id:normal.id,name:normal.name,traceId:normal.traceId},nullPads:nullPads.slice(0,2).map(p=>({id:p.id,name:p.name,traceId:p.traceId})),other:other&&{id:other.id,traceId:other.traceId},selector:Array.from(document.querySelectorAll('#boardSelect option')).map(o=>({value:o.value,label:o.textContent}))};
@@ -76,6 +126,7 @@ async function runBrowser(name,engine,base){
   assert(data.nullPads.length===2,'Could not find two bottom-side LINE0 endpoint records');
   const connectorTop=await testExpansionConnectorHover(page,'TOP','topCopper');
   const connectorBottom=await testExpansionConnectorHover(page,'BOT','bottomCopper');
+  const planeNets=await testPlaneNets(page);
   const clipped=await page.evaluate(()=>{
    const svg=document.getElementById('pcbSvg'),r=svg.getBoundingClientRect();
    return {viewBox:svg.getAttribute('viewBox'),targets:window.PCB_BOARD.qa.unmatchedSvgClickTargets.map(x=>{const e=document.getElementById(x.id),b=e.getBoundingClientRect();return {id:x.id,intersects:b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom};})};
@@ -99,10 +150,10 @@ async function runBrowser(name,engine,base){
   await page.locator('#'+data.nullPads[0].id).click();
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('Source label (not a PCB net)'),null,{timeout:5000});
   const nullText1=await page.locator('#selectedInfo').innerText();
-  assert(nullText1.includes('1 source endpoint record(s)'),'LINE0 endpoint count was not isolated');
+  assert(isolatedText(nullText1,data.nullPads[0].name),'LINE0 endpoint count was not isolated: '+nullText1.slice(0,300));
   await page.locator('#'+data.nullPads[1].id).click();
   const nullText2=await page.locator('#selectedInfo').innerText();
-  assert(nullText2.includes('1 source endpoint record(s)')&&nullText2.includes(data.nullPads[1].name),'Second LINE0 pad was merged with or toggled off by the first');
+  assert(isolatedText(nullText2,data.nullPads[1].name)&&nullText2.includes(data.nullPads[1].name),'Second LINE0 pad was merged with or toggled off by the first');
   await page.locator('#'+data.normal.id).click();
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB net:'),null,{timeout:5000});
   await page.locator('#back').click();
@@ -137,7 +188,7 @@ async function runBrowser(name,engine,base){
   assert(restored.search===''&&restored.hoverCount===0,'Transient state was restored across board switch');
   assert(errors.length===0,name+' browser page errors: '+errors.join('; '));
   await context.close();
-  return {browser:name,status:'PASS',normalPad:data.normal.id,nullEndpoints:data.nullPads.map(p=>p.id),expansionConnector:{top:connectorTop,bottom:connectorBottom},restoredBoardSide:'BOT',selectionRestored:true,transientStateCleared:true};
+  return {browser:name,status:'PASS',normalPad:data.normal.id,nullEndpoints:data.nullPads.map(p=>p.id),expansionConnector:{top:connectorTop,bottom:connectorBottom},planeNets,restoredBoardSide:'BOT',selectionRestored:true,transientStateCleared:true};
  }finally{await browser.close();}
 }
 (async()=>{

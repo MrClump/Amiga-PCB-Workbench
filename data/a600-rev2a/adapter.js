@@ -1,3 +1,4 @@
+const PAD_LINE_INTEGRITY = {"aliases":{"LINE129":"LINE1"},"nullCopperLines":[]};
 // Amiga 600 Rev 2A adapter. This is the only layer that knows the source archive's schema and exceptions.
 // A different motherboard supplies its own manifest, source data and adapter implementing this contract.
 (function(){

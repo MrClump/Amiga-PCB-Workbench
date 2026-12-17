@@ -1,13 +1,29 @@
 #!/usr/bin/env python3
 """Reproducibly build CD32 Rev 3 from the pinned upstream SQL archive."""
-import argparse,collections,hashlib,json,re,shutil,urllib.request,xml.etree.ElementTree as ET
+import argparse,collections,hashlib,json,re,shutil,sys,urllib.request,xml.etree.ElementTree as ET
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import cd32_plane_nets
 REPO="MrClump/Amiga-PCB-explorer-Custom"
 COMMIT="aa538909b728113f8803df55653835b88385f395"
 ARCHIVE="db/CD32_REV3.7z"
 URL="https://raw.githubusercontent.com/"+REPO+"/"+COMMIT+"/"+ARCHIVE
 SHA256="986d8b49259c481e9b23e019b8aa9eb73bee545ba71c25276bf198bba7e07bb5"
 BLOB="e28f2d3709e5db4ef8a3f7b2568363cfa7cda3d4"
+# Locator2 (https://locator2.reamiga.info/, board cd32-rev-3) is a second source for the
+# inner-layer plane nets, used with its owner's permission. See docs/provenance/cd32-rev3.md.
+LOCATOR2={"snapshot":"docs/provenance/locator2/cd32-rev-3.geometry.json.xz","url":"https://locator2.reamiga.info/api/boards/cd32-rev-3/geometry",
+"sha256":"0e8091b296b855a60218400e3f8b26596da4f6cabd6b267cbe313e0b358e60b5","fetched":"2026-12-17","lastModified":"Wed, 16 Dec 2026 20:25:15 GMT",
+"permission":"John Hertell, Locator2 site owner, by Facebook direct message on 2026-12-16"}
+# Plane nets. Labels are used where they exist; Locator2 membership only where no
+# source label identifies the net (owner decision on issue #56).
+PLANES={"PLANE:GND":{"name":"GND","locator2Net":5,"labels":[]},
+"PLANE:VCC":{"name":"VCC","locator2Net":12,"labels":["VCC"]},
+"PLANE:+AV":{"name":"+AV","locator2Net":126,"labels":["+AV"]},
+"PLANE:+VID":{"name":"+VID","locator2Net":116,"labels":[]},
+"PLANE:AUDIO":{"name":"AUDIO","locator2Net":20,"labels":[]}}
+EXPECTED_PLANES={"PLANE:GND":(199,41),"PLANE:VCC":(88,0),"PLANE:+AV":(15,0),"PLANE:+VID":(11,0),"PLANE:AUDIO":(38,2)}
+EXPECTED_SPLIT_LINES={"LINE142","LINE185","LINE309","LINE515","LINE803","LINE837","LINE843"}
 COLS={"COMPONENT":["LAYER","ID","COMPONENT","PART_VALUE","FINGER"],"DATA_SVG":["_LINE"],
 "FULL_SET":["_DOT","_NAME","_PARTVALUE","_PININFO","_LAYER","_FINGER","_SIGNAL","SIGNAL_LINE","_LINE"],
 "LINE":["_LINE","LINETOP","LINEBOT","flash_BOT","flash_TOP","flash_SMT","flash_SMB","CPT","CPB","PAD_TOP","PAD_BOT"]}
@@ -129,7 +145,26 @@ def main():
  if orphan or len(omitted)!=85 or {p["_LINE"] for p in pads if p["_DOT"] in omitted}!={"LINE0"}: raise RuntimeError("Unexpected pad array coverage")
  line0={p["_DOT"] for p in pads if p["_LINE"]=="LINE0"}
  if len(line0)!=255: raise RuntimeError("Unexpected LINE0 pad count")
- for dot in line0: traces["NULL_PAD:"+dot]={f:[] for f in GEOM}
+ # Issue #56: resolve LINE0 pads and plane nets from evidence; source rows are not rewritten.
+ snapshot=cd32_plane_nets.load_snapshot(root/LOCATOR2["snapshot"],LOCATOR2["sha256"])
+ match=cd32_plane_nets.match_pads(pads,cd32_plane_nets.svg_pad_positions(sr),snapshot)
+ if match["matchedPads"]!=len(pads) or match["unmatchedPads"] or match["fitMedianResidualMm"]>0.005 or match["maxMatchDistanceMm"]>0.05:
+  raise RuntimeError("Locator2 pad match out of tolerance: "+repr({k:v for k,v in match.items() if k!="nets"}))
+ conn=cd32_plane_nets.resolve(pads,traces,match["nets"],snapshot["names"],PLANES,"PLANE:GND")
+ if len(conn["uniqueTargetPads"])!=170: raise RuntimeError("Unexpected unique LINE0 pad-target count")
+ got={k:(len(v["lines"]),len(v["endpoints"])) for k,v in conn["planes"].items()}
+ if got!=EXPECTED_PLANES: raise RuntimeError("Unexpected plane membership "+repr(got))
+ if set(conn["splitLines"])!=EXPECTED_SPLIT_LINES: raise RuntimeError("Unexpected Locator2 split lines "+repr(sorted(conn["splitLines"])))
+ if [c.get("line") for c in conn["conflicts"]]!=["LINE142"]: raise RuntimeError("Unexpected plane conflicts "+repr(conn["conflicts"]))
+ if len(conn["isolatedEndpoints"])!=42: raise RuntimeError("Unexpected isolated LINE0 endpoint count")
+ for lid,plane in ((l,k) for k,v in conn["planes"].items() for l in v["lines"]):
+  if lid in conn["splitLines"]: raise RuntimeError("Plane "+plane+" contains Locator2-split line "+lid)
+ uncovered={}
+ for pid,spec in PLANES.items():
+  members=set(conn["planes"][pid]["lines"])|{pid}
+  rows=[p for p in pads if match["nets"].get(p["_DOT"])==spec["locator2Net"] and (conn["padTraceIds"].get(p["_DOT"]) or p["_LINE"]) not in members]
+  uncovered[pid]=[{"padId":p["_DOT"],"component":p["_NAME"],"pin":p["_PININFO"],"line":p["_LINE"],"viewerTrace":conn["padTraceIds"].get(p["_DOT"]) or ("NULL_PAD:"+p["_DOT"] if p["_LINE"]=="LINE0" else p["_LINE"])} for p in rows]
+ for dot in conn["isolatedEndpoints"]: traces["NULL_PAD:"+dot]={f:[] for f in GEOM}
  appcomps=list(comps); known={c["ID"] for c in appcomps}; supplements=[]
  gaps=sorted({p["_NAME"] for p in pads if p["_NAME"] not in ("","Via")}-known)
  for ref in gaps:
@@ -157,29 +192,64 @@ def main():
  labels=collections.Counter((p["_SIGNAL"],p["SIGNAL_LINE"]) for p in byline["LINE0"])
  qa={"source":{"repository":REPO,"commit":COMMIT,"archivePath":ARCHIVE,"archiveSha256":SHA256,"archiveGitBlobSha":BLOB,"sourceRevisionMarker":"CD32_REV3","svgRootCloseAdded":True},
  "counts":{"svgRows":len(svgr),"svgElementsWithIds":len(svgids),"componentsInSourceIndex":len(comps),"componentsInApplicationIndex":len(appcomps),"componentIndexGapsSupplemented":len(supplements),"componentIndexGapsNotSupplemented":len(unresolved),"padsAndVias":len(pads),"padsTop":layers["TOP"],"padsBottom":layers["BOT"],"viaPadRecords":sum(p["_NAME"]=="Via" for p in pads),"lineRecords":len(lines),"missingLineRecords":0,"linesWithoutCopperGeometry":len(no_copper),"singlePadLinesWithoutCopper":sum(v["padCount"]==1 for v in no_copper.values()),"multiPadLinesWithoutCopper":sum(v["padCount"]>1 for v in no_copper.values()),"fullSetPadsNotInPadArrays":len(omitted),"orphanPadArrayIds":len(orphan),"missingSvgPadIds":0,"sharedCopperGeometryConflicts":0,"duplicateGeometryFields":0,"componentFingerprintMismatches":len(mismatches),"padsWithBlankFingerprints":sum(not p["_FINGER"] for p in pads),"svgClickTargets":len(click_ids),"svgClickTargetsWithoutFullSetRecord":len(unmatched_click)},
- "sourceConventions":{"line0":"Upstream README defines LINE0 as null copper. This dump assigns 255 endpoints to LINE0 without geometry; Workbench isolates them individually and infers no connectivity.","line1":"Upstream README defines LINE1 as ground, but this dump has no LINE1 pads or geometry; Workbench does not infer a CD32 ground net.","svgClickTargets":"Six SVG click circles have no FULL_SET record; all six lie outside the source viewBox and are cropped by the app's viewBox."},
+ "sourceConventions":{"line0":"Upstream README defines LINE0 as null copper. This dump assigns 255 endpoints to LINE0 without geometry. Most of them connect only through an inner copper plane, which the source does not contain. Workbench resolves 213 of them from evidence (see planeNets) and isolates the other 42 individually.","line1":"Upstream README defines LINE1 as ground, but this dump has no LINE1 pads or geometry. Workbench builds its ground net, PLANE:GND, from the Locator2 snapshot instead.","svgClickTargets":"Six SVG click circles have no FULL_SET record; all six lie outside the source viewBox and are cropped by the app's viewBox."},
  "line0":{"padRecords":len(byline["LINE0"]),"viaRecords":sum(p["_NAME"]=="Via" for p in byline["LINE0"]),"padArrayOmissions":len([p for p in pads if p["_LINE"]=="LINE0" and p["_DOT"] in omitted]),"sourceSignalLabels":[{"signal":k[0],"signalLine":k[1],"count":v} for k,v in sorted(labels.items())]},
  "line1":{"padRecords":len(byline["LINE1"]),"geometryReferences":sum(len(traces["LINE1"][f]) for f in GEOM)},
  "unmatchedSvgClickTargets":unmatched_click,
  "componentIndexSupplements":supplements,"componentIndexGapsNotSupplemented":unresolved,"componentFingerprintMismatches":mismatches,
  "padsNotInPadArraysByLine":{"LINE0":sorted(omitted)},"noCopperGeometryByLine":dict(sorted(no_copper.items(),key=lambda x:sortline(x[0]))),
- "sharedCopperGeometryConflicts":[],"duplicateGeometryFields":[],"expansionConnectorHoverPaths":{"top":connector_counts["topCopper"],"bottom":connector_counts["bottomCopper"]}}
+ "sharedCopperGeometryConflicts":[],"duplicateGeometryFields":[],"expansionConnectorHoverPaths":{"top":connector_counts["topCopper"],"bottom":connector_counts["bottomCopper"]},
+ "planeNets":{"note":"The CD32 inner copper planes are not in the AmigaPCB source. These groups join LINE fragments and LINE0 endpoints for selection and highlighting only; the inner-layer copper is not drawn, and a group does not establish physical continuity.",
+  "locator2":{k:LOCATOR2[k] for k in ("url","sha256","fetched","lastModified","permission")}|{"snapshotFile":LOCATOR2["snapshot"],"nets":snapshot["nets"],"fitPins":match["fitPins"],"fitMedianResidualMm":round(match["fitMedianResidualMm"],5),"matchedPads":match["matchedPads"],"maxMatchDistanceMm":round(match["maxMatchDistanceMm"],4),"transform":{k:round(v,6) for k,v in match["transform"].items()}},
+  "uniqueTargetPads":len(conn["uniqueTargetPads"]),"planeEndpoints":sum(len(v["endpoints"]) for v in conn["planes"].values()),"isolatedEndpoints":len(conn["isolatedEndpoints"]),
+  "planes":{k:{"name":v["name"],"evidence":v["evidence"],"labels":v["labels"],"locator2Net":v["locator2Net"],"lineCount":len(v["lines"]),"endpointCount":len(v["endpoints"]),"lines":v["lines"],"endpoints":v["endpoints"],"locator2PadsOutsideGroup":uncovered[k]} for k,v in conn["planes"].items()},
+  "labelConflicts":conn["conflicts"],"locator2SplitLines":conn["splitLines"],"uniqueTargetDisagreements":conn["uniqueTargetDisagreements"],
+  "uniqueTargetPadList":[{"padId":d,"line":l} for d,l in sorted(conn["uniqueTargetPads"].items())],"isolatedEndpointList":conn["isolatedEndpoints"]}}
  out=root/"data"/"cd32-rev3"; out.mkdir(parents=True,exist_ok=True)
  (out/"board.js").write_text("// CD32 Rev 3 SVG artwork.\nconst SVG_MARKUP = "+json.dumps(svg,ensure_ascii=False)+";\n",encoding="utf-8")
  write(out/"pads.js","CD32 Rev 3 source pad and net records","FULL_SET",pads)
- write(out/"traces.js","CD32 Rev 3 copper geometry and isolated LINE0 endpoints","LINE_DATA",traces)
+ write(out/"traces.js","CD32 Rev 3 copper geometry and the LINE0 endpoints that stay isolated","LINE_DATA",traces)
  write(out/"components.js","CD32 Rev 3 component index with FULL_SET-derived supplements","COMPONENTS",appcomps)
  write(out/"qa.js","CD32 Rev 3 source-data diagnostics","QA_DATA",qa)
- adapter="""// CD32 Rev 3 adapter; source conventions stay in this board package.
+ connectivity={"uniqueTargetPads":dict(sorted(conn["uniqueTargetPads"].items())),
+  "planeEndpoints":{d:k for k,v in conn["planes"].items() for d in v["endpoints"]},
+  "planes":{k:{"name":v["name"],"evidence":v["evidence"],"labels":v["labels"],"lines":v["lines"]} for k,v in conn["planes"].items()},
+  "groundPlane":conn["groundPlane"]}
+ adapter="""const PAD_LINE_INTEGRITY = {"aliases":{},"nullCopperLines":["LINE0"]};
+// CD32 Rev 3 adapter; source conventions stay in this board package.
 (function(){
+ // Generated by scripts/build_cd32_rev3.py from the source records and the Locator2 snapshot (issue #56).
+ const CONNECTIVITY=__CONNECTIVITY__;
  const manifest={id:'cd32-rev3',name:'CD32',revision:'Rev 3',title:'Amiga PCB Workbench — CD32 Rev 3',headerTitle:'Amiga PCB Workbench',headerSubtitle:'',boardAriaLabel:'CD32 Rev 3 PCB',versionLabel:'CD32 REV 3',viewBox:{x:0,y:0,width:2350.5,height:1380},viewBoxRevision:2,viewportClip:{d:'M50 130 H1190 V248.6 H1263.6 V130 H1758.4 V210 H1773 V130 H2197.8 L2200 248.6 V1287.8 H50 Z',margin:10},defaultSide:'TOP',defaultTheme:'green',geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],selectableGeometryFields:['topCopper','bottomCopper'],hoverablePadGeometry:{orientation:'vertical',xFirst:1271.46,xLast:2151.46,y1:201.2,y2:131.2,pitch:10,tolerance:0.05},layerToSide:{TOP:'TOP',BOT:'BOT'},svg:{rootId:'pcb_view',runtimeId:'pcbSvg',outlineId:'pcb_board',padIdPrefix:'click_'},sides:{TOP:{button:'front',label:'Top',groups:{layer_top:true,layer_bot:false,layer_all:true,layer_XRT:true,layer_XRB:false,layer_CPT:true,layer_CPB:false,layer_CLT:true,layer_CLB:false}},BOT:{button:'back',label:'Bottom',mirrored:true,groups:{layer_top:false,layer_bot:true,layer_all:true,layer_XRT:false,layer_XRB:true,layer_CPT:false,layer_CPB:true,layer_CLT:false,layer_CLB:true}}},themes:['green','black','white'],dataQualityPage:'data-quality-cd32-rev3.html',reportTarget:'CD32Rev3DataQuality'};
- const pads=FULL_SET.map(r=>({id:r._DOT,traceId:r._LINE==='LINE0'?'NULL_PAD:'+r._DOT:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
+ const PLANES=CONNECTIVITY.planes,PLANE_OF_LINE=new Map(),MOVED_BY_LINE=new Map();
+ for(const [plane,p] of Object.entries(PLANES))for(const line of p.lines)PLANE_OF_LINE.set(line,plane);
+ for(const [pad,line] of Object.entries(CONNECTIVITY.uniqueTargetPads)){if(!MOVED_BY_LINE.has(line))MOVED_BY_LINE.set(line,[]);MOVED_BY_LINE.get(line).push(pad);}
+ const pads=FULL_SET.map(r=>({id:r._DOT,traceId:CONNECTIVITY.uniqueTargetPads[r._DOT]||CONNECTIVITY.planeEndpoints[r._DOT]||(r._LINE==='LINE0'?'NULL_PAD:'+r._DOT:r._LINE),sourceTraceId:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
  const components=COMPONENTS.map(c=>({id:c.ID,fingerprint:c.FINGER,type:c.COMPONENT,value:c.PART_VALUE||''}));
- const traces=LINE_DATA,isGroundLine=()=>false,isUnconnectedTrace=id=>String(id).startsWith('NULL_PAD:'),canonicalTraceId=id=>id,relatedTraceIds=id=>[id],good=s=>s&&s!=='null'&&s!=='-'&&s!=='unknown'?s:'',signalName=row=>good(row&&row.signalLabel)||good(row&&row.signal)||'Unlabelled source endpoint';
- function traceWarnings(id){const out=[];if(isUnconnectedTrace(id))out.push('<li><strong>LINE0 is the source null-copper sentinel.</strong> This pad is isolated; other LINE0 records are not treated as electrically connected.</li>');const key=isUnconnectedTrace(id)?'LINE0':id;if(QA_DATA.noCopperGeometryByLine[key]&&!isUnconnectedTrace(id))out.push('<li><strong>No top- or bottom-copper strokes are recorded in the source for this line.</strong> This source limitation does not establish a physical open circuit.</li>');return out;}
+ // Plane nets are virtual traces with no geometry of their own; their LINE fragments supply it.
+ const traces=Object.assign({},LINE_DATA),noGeometry=Object.fromEntries(Object.keys(LINE_DATA.LINE0).map(f=>[f,[]]));
+ for(const plane of Object.keys(PLANES))traces[plane]=noGeometry;
+ const canonicalTraceId=id=>PLANE_OF_LINE.get(id)||id;
+ const relatedTraceIds=id=>{const c=canonicalTraceId(id);return PLANES[c]?[c,...PLANES[c].lines]:[c];};
+ const isGroundLine=id=>canonicalTraceId(id)===CONNECTIVITY.groundPlane,isUnconnectedTrace=id=>String(id).startsWith('NULL_PAD:');
+ const good=s=>s&&s!=='null'&&s!=='-'&&s!=='unknown'?s:'';
+ const signalName=row=>{const plane=PLANES[canonicalTraceId(row&&row.traceId)];return plane?plane.name:good(row&&row.signalLabel)||good(row&&row.signal)||'Unlabelled source endpoint';};
+ function traceWarnings(id){
+  const out=[],c=canonicalTraceId(id),plane=PLANES[c];
+  if(isUnconnectedTrace(id))out.push('<li><strong>LINE0 is the source null-copper sentinel.</strong> This pad is isolated: neither a unique LINE pad-target reference nor plane evidence places it on a net, and other LINE0 records are not treated as connected to it.</li>');
+  if(plane){
+   const endpoints=Object.values(CONNECTIVITY.planeEndpoints).filter(p=>p===c).length;
+   const evidence=plane.evidence==='labels'?'the source signal label '+plane.labels.join(', ')+', checked pad by pad against a Locator2 netlist snapshot':'a Locator2 netlist snapshot, because no source label identifies this net';
+   out.push('<li><strong>Plane net assembled from '+plane.lines.length+' source LINE fragments'+(endpoints?' and '+endpoints+' LINE0 endpoints':'')+'.</strong> The CD32 inner copper planes are not in the AmigaPCB source, so these fragments are joined using '+evidence+'. The inner-layer copper itself is not drawn. This grouping is for navigation and does not establish physical continuity.</li>');
+  }
+  const moved=relatedTraceIds(id).reduce((n,line)=>n+(MOVED_BY_LINE.get(line)||[]).length,0);
+  if(moved)out.push('<li><strong>Source assignment conflict.</strong> '+moved+' pad(s) on this net are listed in a LINE pad-target array, but their FULL_SET records assign them to LINE0. The viewer follows the unique LINE pad-target reference for highlighting and navigation only; this does not establish physical continuity.</li>');
+  if(!plane&&!isUnconnectedTrace(id)&&QA_DATA.noCopperGeometryByLine[id])out.push('<li><strong>No top- or bottom-copper strokes are recorded in the source for this line.</strong> This source limitation does not establish a physical open circuit.</li>');
+  return out;
+ }
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,signalName,traceWarnings};
 })();
 """
- (out/"adapter.js").write_text(adapter,encoding="utf-8")
- print(json.dumps({"status":"PASS","counts":qa["counts"],"line0Pads":len(line0),"supplements":supplements,"fingerprintMismatches":mismatches},indent=2))
+ (out/"adapter.js").write_text(adapter.replace("__CONNECTIVITY__",json.dumps(connectivity,separators=(",",":"))),encoding="utf-8")
+ print(json.dumps({"status":"PASS","counts":qa["counts"],"line0Pads":len(line0),"planeNets":{k:(len(v["lines"]),len(v["endpoints"])) for k,v in conn["planes"].items()},"isolatedEndpoints":len(conn["isolatedEndpoints"]),"supplements":supplements,"fingerprintMismatches":mismatches},indent=2))
 if __name__=="__main__": main()
