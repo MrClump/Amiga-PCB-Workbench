@@ -8,6 +8,24 @@
 
 An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Rev 6A**, **CD32 Rev 3** and **CD32 Rev 4.1**. The toolbar allows switching between them.
 
+## Screenshots
+
+![Amiga 1200 Rev 1D.1 top side, fitted to the window](docs/screenshots/a1200-overview.png)
+
+*The Amiga 1200 Rev 1D.1 top side, with Fit board.*
+
+![Amiga 500 Rev 8A with the /CAS net of the RAM bank traced and its connected pads listed](docs/screenshots/a500-net-trace.png)
+
+*Tracing a net on the Amiga 500 Rev 8A. The selected pad (U16 pin 17, /CAS) pulses. The whole route is highlighted and the right-hand panel lists every connected pad.*
+
+![Amiga 500 Rev 8A search results for /cas](docs/screenshots/a500-search.png)
+
+*Searching for a pin function. Results list each matching pad by component, side and pin.*
+
+![CD32 Rev 4.1 bottom side with the black PCB colour](docs/screenshots/cd32-bottom-black.png)
+
+*The CD32 Rev 4.1 bottom side, shown flipped as on the bench, with the black PCB colour.*
+
 ## Run
 
 1. Extract the release archive.
