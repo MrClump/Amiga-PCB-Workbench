@@ -17,6 +17,8 @@ npx playwright install chromium firefox
 
 On a fresh Linux CI machine, use `npx playwright install --with-deps chromium firefox` to install the required system packages as well.
 
+On Windows, if Firefox fails to launch with `browserType.launch: spawn UNKNOWN` (Windows reports "side-by-side configuration is incorrect") while Chromium works, the browsers were probably installed from a packaged app such as the Claude desktop app. Windows redirects that app's writes under `%LOCALAPPDATA%` to a private folder, and Firefox cannot load its `mozglue` library from there. Install the browsers outside `AppData` instead: set the user environment variable `PLAYWRIGHT_BROWSERS_PATH` (for example to `%USERPROFILE%\.ms-playwright`), restart the app or terminal, and run `npx playwright install chromium firefox` again.
+
 ## Standard commands
 
 Run the complete automated suite, including storage and P1 browser regressions:
