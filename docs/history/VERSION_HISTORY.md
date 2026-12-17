@@ -55,12 +55,12 @@ The latest published numbered release is **v0.17.01**, a fix release for the Bot
 
 ## Experimental WebGL branch
 
-The two files below are preserved on `experiment/webgl-poc`, branched from the v0.14.0 board-agnostic SVG baseline. They are **not** in the mainline and must not be treated as the current renderer.
+The two snapshots below were placed on `experiment/webgl-poc`, branched from the v0.14.0 board-agnostic SVG baseline. That branch no longer exists, so their code and reports are no longer in the repository; their source archives are listed in [`ARCHIVE_INVENTORY.csv`](ARCHIVE_INVENTORY.csv) (see [the reconstruction notes](RECONSTRUCTION_NOTES.md)). They were **not** in the mainline and must not be treated as the current renderer.
 
 - `webgl-poc/v0.14.0`: optional WebGL 1 textured-artwork proof of concept. The SVG DOM remained as the interaction/hit-test and vector-highlight layer; an SVG fallback was retained if WebGL was unavailable or failed.
 - `webgl-poc/v0.14.1`: corrected the blank WebGL board under `file://` when browser policy restricted CSSOM access to local linked stylesheets. The POC copied artwork styles into its texture snapshot rather than scraping stylesheet CSSOM.
 
-The original POC reports and code are preserved on the experimental branch. No WebGL renderer was adopted into the main application.
+No WebGL renderer was adopted into the main application.
 
 ## Notes on status and testing
 
