@@ -128,7 +128,7 @@ The rendering harness exercises the application engine with a lightweight simula
 
 ## Version control and release discipline
 
-The project is maintained in Git. The `main` branch is the current development line; release tags identify known-good versions. The v0.14.12 pre-optimisation baseline is tagged, and the v0.14.13 rendering experiment is tagged `v0.14.13` on `main`. The pre-reconstruction copy of that experiment is retained on `archive/original-rendering-v0.14.13` (see [the history reconstruction notes](docs/history/RECONSTRUCTION_NOTES.md)). See [the Git workflow notes](docs/development/GIT_WORKFLOW.md).
+The project is maintained in Git. The `main` branch is the current development line; release tags identify known-good versions. See [the Git workflow notes](docs/development/GIT_WORKFLOW.md).
 
 Each release must update the consolidated README and changelog and complete the handover-document checks in [the release procedure](docs/development/RELEASE_PROCESS.md). Supporting test reports and architecture material belong under `docs/`, not as version-specific files cluttering the project root. Board artwork and connectivity data should only change when explicitly required and verified.
 
