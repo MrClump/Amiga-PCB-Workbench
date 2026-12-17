@@ -40,12 +40,15 @@ Use this guide for working rules. [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) is
 
 ## Recording completed work on the issue
 
-When the work for an issue is complete (normally once the pull request is ready and any manual acceptance has been recorded), post a comment on the issue that tells the story of the work. It is for people reading the issue and for a future AI contributor investigating a regression, who will start without this session's context. Keep it brief, factual and limited to what was actually done and verified. Cover:
+When the work for an issue is complete (normally once the pull request is ready and any manual acceptance has been recorded), post a comment on the issue that tells the story of the work. It is for people reading the issue and for a future AI contributor investigating a regression, who will start without this session's context. Keep it factual and limited to what was actually done and verified, but be thorough about the cause and the fix: a reader should understand both without opening the pull request.
 
-- **Reproduction:** how the problem was reproduced or confirmed, and on which boards. Note any boards that were not affected and why.
-- **Root cause:** how it was found and what it was, naming the functions, files or data involved.
-- **Options considered:** the alternatives and why they were rejected, including decisions the owner made.
-- **The fix:** what changed and where, plus any follow-up changes made after review or manual testing.
+Lead with two main sections, in this order:
+
+1. **Root cause:** a full description of what was actually wrong and why it produced the reported symptom, naming the functions, files or data involved. Include how the problem was reproduced or confirmed and on which boards (noting any boards that were not affected, and why), and how the cause was tracked down.
+2. **Resolution:** a detailed description of what changed and where, and why that change addresses the root cause rather than only the symptom. Include the options considered and why they were rejected, decisions the owner made, and any follow-up changes made after review or manual testing.
+
+Then cover:
+
 - **Tests:** what ran and the results, distinguishing simulated-DOM, real-browser and manual checks, and what was not run.
 - **If it regresses:** where to look first, and any easy mistakes.
 - **Found along the way:** related or newly raised issues, linked.
