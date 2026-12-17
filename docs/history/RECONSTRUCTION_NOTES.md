@@ -27,6 +27,8 @@ The earliest supplied application snapshot is v0.2. No v0.1 application archive 
 5. The v0.14.13 rendering test snapshot was placed on `experiment/rendering-v0.14.13`, based on v0.14.12, then merged into `main` before the v0.14.14 adopted snapshot.
 6. The existing pre-reconstruction Git history has been retained on `archive/original-git-main` and `archive/original-rendering-v0.14.13`. Its former v0.14.12 and v0.14.14 tags are retained as `archive/original-v0.14.12` and `archive/original-v0.14.14`.
 
+**Branch status (checked 2026-12-17):** the `experiment/rendering-v0.14.13` and `experiment/webgl-poc` branches named in steps 4 and 5 no longer exist on GitHub. The v0.14.13 rendering snapshot is unaffected, because it was merged into `main` and is tagged `v0.14.13`. The two WebGL POC snapshots are not on any remaining branch or tag, so they are no longer in the repository. Their source archives are still listed, with SHA-256 fingerprints, in [`ARCHIVE_INVENTORY.csv`](ARCHIVE_INVENTORY.csv). The `archive/` branches and tags in step 6 still exist.
+
 ## What the reconstructed timestamps mean
 
 ZIP snapshots preserve files and package content, but they do not provide reliable original Git author/committer metadata or original commit ancestry. The reconstructed commits are authored as **Archive Reconstruction** and have reconstruction-time Git dates. Their order and tags represent the archive sequence; their timestamps must not be interpreted as the original development dates.
