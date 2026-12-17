@@ -20,7 +20,7 @@ This is the short technical handover for contributors. It records the current pr
 - **CD32 Rev 3 upper-right expansion connector:** its fingers are also copper paths rather than ordinary pad click-target records. The adapter uses a vertical-finger geometry signature and maps each path back to its source LINE/net. The documented mapping is 80 fingers on each PCB side.
 - **CD32 Rev 4.1 upper-right expansion connector:** the source maps 79 top-copper fingers and 80 bottom-copper fingers. The adapter only enables hover for mapped paths matching the documented vertical-finger geometry; the unequal counts are preserved as a source limitation. Automated builder validation and Playwright browser tests cover every mapped finger on both sides in Chromium and Firefox.
 - **A500 Rev 8A:** source `LINE1` is GROUND. The source contains 5,875 pad/via records and 491 LINE records; 39 pad IDs have no SVG target, 154 SVG click targets have no FULL_SET record, 77 geometry IDs are shared across LINE records, and 37 pad-bearing lines have no copper strokes. The SVG has no separately identified physical board perimeter, so no viewport clip or P1B connector hover geometry is inferred. See [A500 Rev 8A provenance](docs/provenance/A500_REV8A_SOURCE.md).
-- **CD32 Rev 4.1 LINE0/LINE1 convention:** the upstream README describes LINE0 as null copper and LINE1 as ground. The imported dump assigns 1,002 pad/via endpoints to LINE0 but supplies no copper geometry for them; Prowler isolates every LINE0 endpoint separately and does not treat source labels such as GROUND or VCC as connectivity. LINE1 has no pad records or geometry, so the adapter does not infer a CD32 ground net. See [CD32 Rev 4.1 provenance and data audit](docs/provenance/cd32-rev4-1.md).
+- **CD32 Rev 4.1 LINE0/LINE1 convention:** the upstream README describes LINE0 as null copper and LINE1 as ground. The imported dump assigns 1,002 pad/via endpoints to LINE0 but supplies no copper geometry for them; the adapter isolates every LINE0 endpoint separately and does not treat source labels such as GROUND or VCC as connectivity. LINE1 has no pad records or geometry, so the adapter does not infer a CD32 ground net. See [CD32 Rev 4.1 provenance and data audit](docs/provenance/cd32-rev4-1.md).
 - **A2000 Rev 6A:** source `LINE1` is GROUND; every GND-labelled pad is on LINE1. 160 pad records have no LINE; each is isolated as its own `NO_LINE:<pad>` endpoint, and no connectivity is inferred. All 31 connectors, including the Zorro II, CPU and ISA slots, are through-hole FULL_SET pad records on both sides (1,290 per side), and the board has no card-edge fingers, so no copper-finger hover geometry is declared. The SVG omits its closing `</g></svg>`, which the builder appends as a packaging-only correction. The viewport clip follows the source outline path. See [A2000 Rev 6A provenance](docs/provenance/A2000_REV6A_SOURCE.md).
 - A600-specific source convention: LINE1 and LINE129 are ground aliases with companion geometry.
 - A1200-specific source convention: LINE1 is GROUND, including records whose per-pad labels may say VIDEO or audio. Do not apply this rule to A600 or CD32.
@@ -47,10 +47,10 @@ When adding a board:
 - `index.html`: common application shell.
 - `js/board-registry.js`, `js/bootstrap.js`, `js/board-loader.js`: board selection and sequential package loading.
 - `js/storage.js`: browser persistence service.
-- `js/app.js`: shared SVG viewer and interaction engine.
+- `js/app.js`: Loupe, the shared SVG viewer and interaction engine.
 - `data/<board-id>/`: board artwork, source-derived records, QA and board-specific adapter.
 
-The shared engine consumes the canonical `window.PCB_BOARD` adapter contract. Keep board-specific source conventions and SVG identifiers in the relevant adapter, not generic engine conditionals. The application remains offline, classic-script based and SVG driven. Board switching saves state and reloads the page; it is not an in-place package swap.
+Loupe consumes the canonical `window.PCB_BOARD` adapter contract. Keep board-specific source conventions and SVG identifiers in the relevant adapter, not Loupe conditionals. The application remains offline, classic-script based and SVG driven. Board switching saves state and reloads the page; it is not an in-place package swap.
 
 Detailed loading sequence, adapter contract, SVG requirements and rendering design are in [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
 
@@ -80,7 +80,7 @@ The rendering and large-net harnesses use a simulated DOM; they are not real-bro
 
 ## Task-specific references
 
-- Shared engine, loader or board-package contract: [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
+- Loupe (`js/app.js`), loader or board-package contract: [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
 - Browser persistence: [STORAGE_ARCHITECTURE.md](docs/architecture/STORAGE_ARCHITECTURE.md).
 - Board source or connectivity data: the relevant adapter, [A600 provenance](docs/provenance/SOURCE_DATA_PROVENANCE.md), [A1200 provenance](docs/provenance/A1200_REV1D1_SOURCE.md), [CD32 Rev 3 provenance](docs/provenance/cd32-rev3.md) and [CD32 Rev 4.1 provenance](docs/provenance/cd32-rev4-1.md), [A500 Rev 8A provenance](docs/provenance/A500_REV8A_SOURCE.md), [A2000 Rev 6A provenance](docs/provenance/A2000_REV6A_SOURCE.md), build scripts and data-validation tests.
 - Browser interaction or regression: relevant test files, CI workflow and [manual acceptance checklist](docs/testing/A1200_MULTIBOARD_MANUAL_ACCEPTANCE.md); CD32 Rev 4.1-specific browser coverage is in `docs/testing/cd32_rev4_1_browser_test.js`.

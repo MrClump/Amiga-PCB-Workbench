@@ -95,7 +95,7 @@ The application header also provides direct links to this README, the changelog 
 
 - `index.html` — application shell.
 - `css/` — interface and board styling.
-- `js/` — board registry, startup bootstrap, storage service, generic explorer engine and offline board-package loader.
+- `js/` — board registry, startup bootstrap, storage service, Loupe (the shared viewer engine, `js/app.js`) and offline board-package loader.
 - `data/a600-rev2a/` — Amiga 600 Rev 2A artwork, pad/trace/component data and board adapter.
 - `data/a1200-rev1d1/` — Amiga 1200 Rev 1D.1 artwork, pad/trace/component data and board adapter.
 - `data/cd32-rev3/` — CD32 Rev 3 artwork, pad/trace/component data and board adapter.

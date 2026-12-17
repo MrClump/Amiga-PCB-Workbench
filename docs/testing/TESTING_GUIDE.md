@@ -59,7 +59,7 @@ For example, `node scripts/test.js --browser-only --browsers=firefox --only=a200
 | JavaScript/Python syntax | Shared application, test and builder syntax | Static/runtime syntax |
 | Board-loader smoke test | Package load order, invalid board IDs and missing-file handling | Simulated DOM |
 | A1200 package smoke test | A1200 adapter, source QA, SVG and geometry expectations | Node VM |
-| Rendering regression | Shared viewer interactions and rendering performance guardrails | Simulated DOM |
+| Rendering regression | Loupe interactions and rendering performance guardrails | Simulated DOM |
 | A1200 large-net hover | CN15/large-net hover regression | Simulated DOM |
 | A1200 P1 geometry | Source geometry and contact mapping | Static data test |
 | Registered-board SVG/data validation | Every registered board's package, SVG XML, duplicate IDs, pad references, trace geometry references, outline and side-group IDs | Python/XML |
