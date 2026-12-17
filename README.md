@@ -1,11 +1,5 @@
 # Amiga PCB Workbench
 
-> **AI disclosure:** The application and project documentation are 100% AI-generated. The PCB source data is the exception and is attributed to the original repositories below.
->
-> **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 and CD32 Rev 3 / Rev 4.1 source databases)
-
-> **Latest published release:** [v0.17.01 — Flipping marvellous](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.17.01), published 2026-12-16, a fix release: the Bottom view now shows the board flipped, as it looks turned over on the bench, and each board reopens on its saved side. See [project status](STATUS.md) for the authoritative release and development baseline.
-
 An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Rev 6A**, **CD32 Rev 3** and **CD32 Rev 4.1**. The toolbar allows switching between them.
 
 ![Amiga PCB Workbench showing the Amiga 1200 Rev 1D.1 with the CCK clock net traced across the board](docs/screenshots/a1200-overview.png)
@@ -137,3 +131,9 @@ The rendering harness exercises the application engine with a lightweight simula
 The project is maintained in Git. The `main` branch is the current development line; release tags identify known-good versions. The v0.14.12 pre-optimisation baseline is tagged, and the original rendering experiment is retained on `experiment/rendering-v0.14.13`. See [the Git workflow notes](docs/development/GIT_WORKFLOW.md).
 
 Each release must update the consolidated README and changelog and complete the handover-document checks in [the release procedure](docs/development/RELEASE_PROCESS.md). Supporting test reports and architecture material belong under `docs/`, not as version-specific files cluttering the project root. Board artwork and connectivity data should only change when explicitly required and verified.
+
+> **AI disclosure:** The application and project documentation are 100% AI-generated. The PCB source data is the exception and is attributed to the original repositories below.
+>
+> **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 and CD32 Rev 3 / Rev 4.1 source databases)
+
+> **Latest published release:** [v0.17.01 — Flipping marvellous](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.17.01), published 2026-12-16, a fix release: the Bottom view now shows the board flipped, as it looks turned over on the bench, and each board reopens on its saved side. See [project status](STATUS.md) for the authoritative release and development baseline.
