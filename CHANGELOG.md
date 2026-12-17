@@ -1,5 +1,15 @@
 # Amiga PCB Workbench — Changelog
 
+## Unreleased
+
+### Fixes
+- CD32 Rev 3: selecting U2 pin 15 or C2B pin 2 now highlights their connection. 170 pads that the source assigns to the null line `LINE0`, but that one copper line lists as its own, now follow that line. The connection panel shows a source-assignment conflict warning for them. ([#56](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56))
+- CD32 Rev 3: the ground and power nets are now selected whole. The board's inner copper planes are not in the source, so GND, VCC, +AV, +VID and AUDIO were split into many small pieces; GND, for example, was split into 240. They are now joined as plane nets: VCC and +AV by the source's own labels, and GND, +VID and AUDIO from a committed snapshot of the Locator2 netlist, used with its owner's permission. GND is styled as ground. The inner-layer copper itself is not drawn. Source records are unchanged, and the data-quality page lists the evidence and the source lines that are left as they are. ([#56](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56))
+
+### Tests
+- The board validator reports, for every board, pads that a LINE's pad-target arrays list while the pad's own record names a different line. A board declares its documented conventions in `PAD_LINE_INTEGRITY` at the top of its adapter: the A600 `LINE129`→`LINE1` alias and the CD32 Rev 3 null line `LINE0`. `npm test` prints a one-line summary per board. It reports and does not fail. ([#56](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56))
+- The CD32 Rev 3 package smoke test and browser regression cover the plane nets: U2 pin 15 with `LINE299` and C2B pin 2, C6A pin 1 on VCC, C6A pin 2 on GND, and a click on GND copper selecting the whole ground net.
+
 ## v0.17.01 — Flipping marvellous
 
 Published 2026-12-16.

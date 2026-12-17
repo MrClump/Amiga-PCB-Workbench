@@ -43,6 +43,48 @@ class BoardPackageValidatorTests(unittest.TestCase):
         result = validate_board(self.root, "test-board-r1")
         self.assertEqual(result["status"], "PASS")
         self.assertEqual(result["pads"], 1)
+        self.assertEqual(result["padLineIntegrity"]["assignmentMismatches"], 0)
+        self.assertEqual(result["padLineIntegrity"]["nullCopperTargetConflicts"], 0)
+
+    def write_adapter(self, integrity: str | None):
+        (self.folder / "adapter.js").write_text(
+            (f"const PAD_LINE_INTEGRITY = {integrity};\n" if integrity else "")
+            + "const manifest={svg:{rootId:'root',outlineId:'outline'},"
+            "sides:{TOP:{groups:{side:true}}}};\n",
+            encoding="utf-8"
+        )
+
+    def test_pad_line_assignment_mismatch_is_reported(self):
+        (self.folder / "traces.js").write_text(
+            'const LINE_DATA = {"LINE2":{"topCopper":["trace1"],"topPadTargets":["pad1"]}};\n',
+            encoding="utf-8"
+        )
+        integrity = validate_board(self.root, "test-board-r1")["padLineIntegrity"]
+        self.assertEqual(integrity["assignmentMismatches"], 1)
+        self.assertEqual(integrity["nullCopperTargetConflicts"], 0)
+        self.assertEqual(integrity["assignmentMismatchExamples"], ["LINE2.topPadTargets:pad1 (FULL_SET=LINE1)"])
+
+    def test_declared_line_alias_is_normalised(self):
+        self.write_adapter('{"aliases":{"LINE2":"LINE1"},"nullCopperLines":[]}')
+        (self.folder / "traces.js").write_text(
+            'const LINE_DATA = {"LINE2":{"topCopper":["trace1"],"topPadTargets":["pad1"]}};\n',
+            encoding="utf-8"
+        )
+        self.assertEqual(validate_board(self.root, "test-board-r1")["padLineIntegrity"]["assignmentMismatches"], 0)
+
+    def test_null_copper_pad_target_is_reported_separately(self):
+        self.write_adapter('{"aliases":{},"nullCopperLines":["LINE0"]}')
+        (self.folder / "pads.js").write_text(
+            'const FULL_SET = [{"_DOT":"pad1","_LINE":"LINE0"}];\n', encoding="utf-8"
+        )
+        integrity = validate_board(self.root, "test-board-r1")["padLineIntegrity"]
+        self.assertEqual(integrity["assignmentMismatches"], 0)
+        self.assertEqual(integrity["nullCopperTargetConflicts"], 1)
+
+    def test_malformed_integrity_declaration_fails(self):
+        self.write_adapter('{"aliases":{"LINE2":2},"nullCopperLines":[]}')
+        with self.assertRaisesRegex(ValueError, "aliases must map strings"):
+            validate_board(self.root, "test-board-r1")
 
     def test_duplicate_svg_ids_fail(self):
         path = self.folder / "board.js"

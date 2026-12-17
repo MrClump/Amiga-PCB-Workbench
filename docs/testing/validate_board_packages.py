@@ -49,6 +49,66 @@ def flatten_strings(value: object) -> set[str]:
     return found
 
 
+def read_pad_line_integrity(board_id: str, adapter: str) -> tuple[dict[str, str], set[str]]:
+    """Read the optional PAD_LINE_INTEGRITY declaration from the first lines of an adapter.
+
+    It declares a board's documented source conventions: line aliases (A600
+    LINE129 -> LINE1) and null-copper lines (CD32 LINE0). A board without the
+    declaration has neither.
+    """
+    line = next((x for x in adapter.splitlines() if x.startswith("const PAD_LINE_INTEGRITY = ")), None)
+    if line is None:
+        return {}, set()
+    value = json.loads(line.split("=", 1)[1].strip().rstrip(";"))
+    aliases = value.get("aliases", {}) if isinstance(value, dict) else None
+    null_lines = value.get("nullCopperLines", []) if isinstance(value, dict) else None
+    if not isinstance(aliases, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in aliases.items()):
+        raise ValueError(f"{board_id}: PAD_LINE_INTEGRITY aliases must map strings to strings")
+    if not isinstance(null_lines, list) or not all(isinstance(x, str) for x in null_lines):
+        raise ValueError(f"{board_id}: PAD_LINE_INTEGRITY nullCopperLines must be a list of strings")
+    return aliases, set(null_lines)
+
+
+def check_pad_line_integrity(board_id: str, adapter: str, pads: list, traces: dict) -> dict[str, object]:
+    """Compare each pad's FULL_SET _LINE with the LINE records whose pad-target arrays list it.
+
+    This reports source disagreements (issue #56); it does not fail the build
+    or change any record.
+    """
+    aliases, null_lines = read_pad_line_integrity(board_id, adapter)
+
+    def canonical(line_id: str) -> str:
+        seen: set[str] = set()
+        while line_id in aliases and line_id not in seen:
+            seen.add(line_id)
+            line_id = aliases[line_id]
+        return line_id
+
+    pad_lines = {row.get("_DOT"): row.get("_LINE") for row in pads if isinstance(row, dict)}
+    mismatches: list[str] = []
+    null_conflicts: list[str] = []
+    for line_id, line in traces.items():
+        if not isinstance(line, dict):
+            continue
+        for field, values in line.items():
+            if field not in PAD_TARGET_FIELDS:
+                continue
+            for pad_id in values:
+                pad_line = pad_lines.get(pad_id)
+                if not isinstance(pad_line, str) or canonical(pad_line) == canonical(line_id):
+                    continue
+                detail = f"{line_id}.{field}:{pad_id} (FULL_SET={pad_line})"
+                (null_conflicts if pad_line in null_lines else mismatches).append(detail)
+    return {
+        "aliases": aliases,
+        "nullCopperLines": sorted(null_lines),
+        "assignmentMismatches": len(mismatches),
+        "nullCopperTargetConflicts": len(null_conflicts),
+        "assignmentMismatchExamples": mismatches[:20],
+        "nullCopperConflictExamples": null_conflicts[:20],
+    }
+
+
 def validate_board(root: Path, board_id: str) -> dict[str, object]:
     folder = root / "data" / board_id
     missing_files = [name for name in PACKAGE_FILES if not (folder / name).is_file()]
@@ -120,6 +180,7 @@ def validate_board(root: Path, board_id: str) -> dict[str, object]:
         )
 
     adapter = (folder / "adapter.js").read_text(encoding="utf-8")
+    pad_line_integrity = check_pad_line_integrity(board_id, adapter, pads, traces)
     root_match = re.search(r"rootId\s*:\s*['\"]([^'\"]+)['\"]", adapter)
     outline_match = re.search(r"outlineId\s*:\s*['\"]([^'\"]+)['\"]", adapter)
     if not root_match or not outline_match:
@@ -146,6 +207,7 @@ def validate_board(root: Path, board_id: str) -> dict[str, object]:
         "traces": len(traces),
         "geometryReferences": geometry_count,
         "documentedMissingPadIds": len(set(missing_pads)),
+        "padLineIntegrity": pad_line_integrity,
         "status": "PASS",
     }
 

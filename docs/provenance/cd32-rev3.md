@@ -35,8 +35,8 @@ The SQL dump's SVG markup omits the final root `</svg>` close. The builder appen
 - Three component references have pad fingerprints that differ from their `COMPONENT.FINGER` values: R801, C334 and R203. The source values are preserved and listed in `QA_DATA.componentFingerprintMismatches`.
 - 3,165 pad records have blank `_FINGER` values. They remain blank.
 - 95 pad-bearing source lines have no top- or bottom-copper strokes. These are source-data observations, not evidence of physical open circuits.
-- The upstream README says `LINE0` is null copper and `LINE1` is ground. In this dump, `LINE0` contains 255 endpoint records (including 62 vias) but no geometry; some records still carry labels such as VCC. To avoid asserting false connectivity, the adapter maps each LINE0 pad to its own synthetic isolated endpoint. It never treats all LINE0 pads as one net.
-- `LINE1` contains no pad records and no geometry. The CD32 adapter therefore does not classify any line as ground based on the upstream general convention.
+- The upstream README says `LINE0` is null copper and `LINE1` is ground. In this dump, `LINE0` contains 255 endpoint records (including 62 vias) but no geometry; some records still carry labels such as VCC. The adapter never treats all LINE0 pads as one net. Since issue #56, 213 of them are placed on a net from evidence and the other 42 stay isolated, each as its own synthetic endpoint; see [Inner-layer plane nets](#inner-layer-plane-nets-issue-56).
+- `LINE1` contains no pad records and no geometry, so the source alone gives no ground net. Since issue #56 the ground net is `PLANE:GND`, built from the Locator2 snapshot described below.
 - The SVG contains the required semantic classes and side groups. The source has fragmented board-edge strokes rather than one closed physical-perimeter path. The CD32 adapter therefore defines a clip polygon from the main perimeter fragments: x=50 to 2200, y=130 to 1287.8, including the two source-defined top-edge recesses at x=1190–1263.6 and x=1758.4–1773. A 10-unit stroke margin follows the source edge, and the shared viewer applies the clip to every artwork layer while leaving the rectangular frame as the black backdrop. The board view revision is incremented so an earlier saved view cannot bypass the new framing. The source does not provide a complete closed perimeter path, so manual inspection must confirm the resulting crop, particularly around edge recesses and on both PCB sides. Manual visual acceptance remains outstanding in Issue #33.
 
 ## Expansion connector hover mapping
@@ -45,9 +45,47 @@ The upper-right expansion connector's source fingers are vertical SVG `path` ele
 
 The CD32 adapter declares this vertical geometry through `hoverablePadGeometry`. The shared hover matcher supports both the existing horizontal A1200 P1 geometry and this CD32 vertical geometry; it still requires a source-mapped copper path and does not enable general track hover. The CD32 browser regression moves the pointer over every mapped finger (80 per side) and verifies highlight activation and clearing in Chromium and Firefox, including the leftmost and rightmost fingers.
 
+## Inner-layer plane nets (issue #56)
+
+The CD32 Rev 3 board has four copper layers: top, inner1 (mostly GND), inner2 (mostly VCC, with split areas for +AV, +VID and AUDIO) and bottom. The AmigaPCB source captured only the top and bottom layers, and its SVG has only top and bottom layer groups. Two things follow:
+
+- Most `LINE0` records are pads and vias that connect only through an inner plane.
+- The power nets are split into many `LINE` fragments that are joined on the real board only by the planes. Before this change, Locator2's GND net was split into 240 separate Workbench nets and VCC into 258.
+
+The builder (`scripts/build_cd32_rev3.py`, with the shared module `scripts/cd32_plane_nets.py`) resolves this from evidence. It does not rewrite any source row: `pads.js` keeps every `FULL_SET._LINE`, and each pad keeps it as `sourceTraceId`.
+
+1. **Unique-target pads.** The source disagrees with itself for 170 `LINE0` pads: each is listed in exactly one copper-bearing LINE's `PAD_TOP`/`PAD_BOT` array. One example is U2 pin 15 and C2B pin 2, which `LINE299` lists. Those pads follow that LINE for highlighting and navigation, and the connection panel shows a source-assignment conflict warning. Locator2 agrees for 168 of the 170. The two exceptions, R953D and R953F on `LINE142`, are listed in `QA_DATA.planeNets.uniqueTargetDisagreements`.
+2. **Plane nets.** The adapter adds five virtual nets with no geometry of their own. Their LINE fragments join through the adapter's `canonicalTraceId` and `relatedTraceIds` hooks, so selecting any member selects the whole net. `PLANE:GND` is styled as ground.
+
+| Plane net | Evidence | LINE fragments | LINE0 endpoints |
+|---|---|---:|---:|
+| `PLANE:GND` | Locator2 net 5; no source label identifies GND | 199 | 41 |
+| `PLANE:VCC` | source label `VCC`, checked against Locator2 net 12 | 88 | 0 |
+| `PLANE:+AV` | source label `+AV`, checked against Locator2 net 126 | 15 | 0 |
+| `PLANE:+VID` | Locator2 net 116; Locator2 has a second, separate +VID net (489), so the label cannot be used | 11 | 0 |
+| `PLANE:AUDIO` | Locator2 net 20; Locator2 has several separate AUDIO nets | 38 | 2 |
+
+The owner decided on issue #56 that source labels are used where they identify the net, and Locator2 only where they do not. A LINE joins a plane by label only if no other meaningful label appears on it, and only if Locator2 puts every one of its pads on that plane's net. `LINE142`, which carries both VCC and `: A_12`, is refused by this guard and recorded in `labelConflicts`. A LINE joins a plane through Locator2 only if every one of its pads is on that net.
+
+The remaining 42 `LINE0` endpoints stay isolated. 41 are vias in nets with no component, and one is an unlabelled VCC via. One more unlabelled VCC via sits on its own `LINE50`. The labels cannot reach these two VCC vias, so they stay outside `PLANE:VCC`. They are listed in `planes["PLANE:VCC"].locator2PadsOutsideGroup`.
+
+Seven source LINEs put pads on more than one Locator2 net: `LINE142`, `LINE185`, `LINE309`, `LINE515`, `LINE803`, `LINE837` and `LINE843`. They are reported in `locator2SplitLines` and not altered. No plane contains one, so AUDIO remains in three pieces where `LINE185` and `LINE837` mix separate AUDIO nets.
+
+The inner-layer copper itself is not drawn. Showing it would need Locator2's polygon geometry and is left for a separate issue. A plane net is a navigation aid: it does not establish physical continuity.
+
+### Locator2 second source
+
+- **Site:** [Locator2](https://locator2.reamiga.info/), board `cd32-rev-3`. Server software: [ChuckyGang/Locator2](https://github.com/ChuckyGang/Locator2).
+- **Permission:** given by the site owner, John Hertell, by Facebook direct message on 16 December 2026, for use of Locator2's data in this project.
+- **Snapshot:** `https://locator2.reamiga.info/api/boards/cd32-rev-3/geometry`, fetched 17 December 2026 (server `Last-Modified: Wed, 16 Dec 2026 20:25:15 GMT`). It is committed, xz-compressed and unmodified, as `docs/provenance/locator2/cd32-rev-3.geometry.json.xz`.
+  - SHA-256 of the JSON: `0e8091b296b855a60218400e3f8b26596da4f6cabd6b267cbe313e0b358e60b5`
+  - SHA-256 of the `.xz` file: `8e4b73733b8edc8c1c4ebabf6aa5bdf0548b43c2d687a288958d3e8cca3e04bd`
+- **Use:** only the builder reads the snapshot, and it checks the JSON hash. The application makes no network requests; it receives only the resulting LINE and pad ID lists, generated into `adapter.js`.
+- **Pad matching:** the builder fits a per-axis linear transform from 2,619 component pins that share a reference designator and pin number, and then matches every pad by position (x mm = 0.127 × x SVG; y mm = 0.127 × y SVG − 175.26). The median fit residual is 0.0003 mm. All 5,766 pads match a Locator2 pad or hole, the furthest at 0.011 mm, and the build fails if any pad does not.
+
 ## Reproducible generation
 
-Run `python scripts/build_cd32_rev3.py` from the repository root. The builder downloads the archive from the pinned upstream commit, verifies its SHA-256, extracts the SQL dump, validates its structure and SVG references, and generates the six classic scripts under `data/cd32-rev3/`.
+Run `python scripts/build_cd32_rev3.py` from the repository root. The builder downloads the archive from the pinned upstream commit, verifies its SHA-256, extracts the SQL dump, validates its structure and SVG references, and generates the six classic scripts under `data/cd32-rev3/`. It also reads the committed Locator2 snapshot (see above), which needs no network access. Its assertions fix the unique-target and plane-membership counts, the Locator2 split lines and the pad-match tolerance, so any change to the source or the snapshot stops the build.
 
 For offline builder testing with an already-extracted SQL dump, run:
 

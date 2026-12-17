@@ -64,8 +64,10 @@ For example, `node scripts/test.js --browser-only --browsers=firefox --only=a200
 | Rendering regression | Loupe interactions and rendering performance guardrails | Simulated DOM |
 | A1200 large-net hover | CN15/large-net hover regression | Simulated DOM |
 | A1200 P1 geometry | Source geometry and contact mapping | Static data test |
-| Registered-board SVG/data validation | Every registered board's package, SVG XML, duplicate IDs, pad references, trace geometry references, outline and side-group IDs | Python/XML |
-| Board validator self-tests | Valid package acceptance, duplicate SVG ID detection, missing geometry rejection and QA-backed exceptions | Python unit tests |
+| Registered-board SVG/data validation | Every registered board's package, SVG XML, duplicate IDs, pad references, trace geometry references, outline and side-group IDs. It also reports pad-to-LINE integrity: pads that a LINE's pad-target arrays list while the pad's own record names a different line, after the board's `PAD_LINE_INTEGRITY` aliases and null lines. This is reported, not enforced (#56). | Python/XML |
+| Board validator self-tests | Valid package acceptance, duplicate SVG ID detection, missing geometry rejection, QA-backed exceptions, and pad-to-LINE mismatch, alias and null-line reporting | Python unit tests |
+| CD32 Rev 3 package smoke test | Record counts, connector geometry, clip, and the #56 connectivity: source lines kept as `sourceTraceId`, 170 unique-target pads, the five plane nets (membership, grouping through `relatedTraceIds`, ground only for `PLANE:GND`), the `LINE142` label guard, Locator2 split lines and match tolerance, and the reported pads (U2 pin 15, C2B pin 2, C6A pins 1 and 2) | Node VM |
+| CD32 Rev 3 interaction and board-switch regression | Every mapped expansion-connector finger on both sides; U2 pin 15 highlights `LINE299` copper, C2B pin 2 and other VCC copper; C6A pin 1 is VCC and pin 2 GND; a click on GND copper selects the whole ground net; isolated LINE0 endpoints; board-switch state | Real Chromium and Firefox |
 | Documentation consistency | Local Markdown links, required docs, registered package files and testing-guide commands | Static documentation check |
 | Documentation checker self-tests | Detection of broken local links, missing package files and missing testing-guide command targets | Python unit tests |
 | Storage regression | IndexedDB schema/indexes, preferences, per-board views, indexed operations and reduced-storage fallbacks | Real Chromium and Firefox |

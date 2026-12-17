@@ -17,7 +17,7 @@ assert(board.manifest.hoverablePadGeometry.xFirst===1271.46&&board.manifest.hove
 assert(board.qa.expansionConnectorHoverPaths?.top===80&&board.qa.expansionConnectorHoverPaths?.bottom===80,'Unexpected CD32 expansion connector source path counts');
 assert(board.pads.length===5766,'Wrong pad count');
 assert(board.components.length===615,'Wrong component index count');
-assert(Object.keys(board.traces).length===1227,'Wrong canonical trace/endpoint count');
+assert(Object.keys(board.traces).length===1019,'Wrong canonical trace/endpoint count (972 LINEs, 42 isolated LINE0 endpoints, 5 plane nets)');
 assert(board.qa.counts.lineRecords===972&&board.qa.counts.missingLineRecords===0,'Wrong LINE audit');
 assert(board.qa.counts.fullSetPadsNotInPadArrays===85&&board.qa.counts.orphanPadArrayIds===0,'Wrong pad-array audit');
 assert(board.qa.counts.missingSvgPadIds===0&&board.qa.counts.sharedCopperGeometryConflicts===0&&board.qa.counts.duplicateGeometryFields===0,'Unexpected geometry audit');
@@ -29,13 +29,49 @@ const svgIds=new Set(Array.from(board.svg.matchAll(/\bid="([^"]+)"/g),m=>m[1]));
 assert(svgIds.size===39615,'Wrong SVG ID count');
 for(const id of ['pcb_view','pcb_board','layer_top','layer_bot','layer_all','layer_XRT','layer_XRB','layer_CPT','layer_CPB','layer_CLT','layer_CLB'])assert(svgIds.has(id),'Missing SVG element '+id);
 for(const pad of board.pads)assert(Object.prototype.hasOwnProperty.call(board.traces,pad.traceId),'Missing trace for '+pad.id);
+// Issue #56: LINE0 pads and plane nets. Source rows stay unchanged; only viewer trace IDs are resolved.
+const pad=id=>board.pads.find(p=>p.id===id),plane=board.qa.planeNets;
+assert(board.pads.every(p=>typeof p.sourceTraceId==='string'),'Pads do not keep their FULL_SET source line');
+assert(board.pads.filter(p=>p.sourceTraceId==='LINE0').length===255,'LINE0 source assignments changed');
 const nullPads=board.pads.filter(p=>p.traceId.startsWith('NULL_PAD:'));
-assert(nullPads.length===255&&new Set(nullPads.map(p=>p.traceId)).size===255,'LINE0 endpoints are not isolated individually');
-assert(nullPads.every(p=>board.relatedTraceIds(p.traceId).join(',')===p.traceId),'LINE0 endpoint aliases another endpoint');
-assert(!board.isGroundLine('LINE0')&&!board.isGroundLine('LINE1')&&!board.isGroundLine('LINE2'),'CD32 must not infer a ground line');
+assert(nullPads.length===42&&new Set(nullPads.map(p=>p.traceId)).size===42,'Remaining LINE0 endpoints are not isolated individually');
+assert(nullPads.every(p=>p.name==='Via'&&p.sourceTraceId==='LINE0'),'An isolated endpoint is not a LINE0 via');
+assert(nullPads.every(p=>board.relatedTraceIds(p.traceId).join(',')===p.traceId&&board.canonicalTraceId(p.traceId)===p.traceId),'LINE0 endpoint aliases another endpoint');
+assert(plane.uniqueTargetPads===170&&plane.planeEndpoints===43&&plane.isolatedEndpoints===42,'Unexpected LINE0 resolution counts');
+const expectedPlanes={'PLANE:GND':[199,41,'locator2'],'PLANE:VCC':[88,0,'labels'],'PLANE:+AV':[15,0,'labels'],'PLANE:+VID':[11,0,'locator2'],'PLANE:AUDIO':[38,2,'locator2']};
+assert(Object.keys(plane.planes).sort().join()===Object.keys(expectedPlanes).sort().join(),'Unexpected plane nets');
+for(const [id,[lines,endpoints,evidence]] of Object.entries(expectedPlanes)){
+ const q=plane.planes[id],related=board.relatedTraceIds(id);
+ assert(q.lineCount===lines&&q.endpointCount===endpoints&&q.evidence===evidence,'Unexpected membership for '+id);
+ assert(related[0]===id&&related.length===lines+1,id+' does not relate its whole group');
+ assert(Object.values(board.traces[id]).every(v=>Array.isArray(v)&&v.length===0),id+' must have no geometry of its own');
+ for(const line of q.lines){
+  assert(board.canonicalTraceId(line)===id,line+' does not resolve to '+id);
+  assert(board.relatedTraceIds(line).join()===related.join(),line+' does not relate the whole '+id+' group');
+  assert(!plane.locator2SplitLines[line],id+' contains a line that Locator2 splits: '+line);
+ }
+ for(const endpoint of q.endpoints)assert(pad(endpoint).traceId===id&&pad(endpoint).sourceTraceId==='LINE0',endpoint+' is not a '+id+' endpoint');
+}
+const memberLines=Object.values(plane.planes).flatMap(q=>q.lines);
+assert(new Set(memberLines).size===memberLines.length,'A line belongs to more than one plane');
+assert(board.isGroundLine('PLANE:GND')&&board.isGroundLine(plane.planes['PLANE:GND'].lines[0]),'GND plane is not styled as ground');
+assert(['PLANE:VCC','PLANE:+AV','PLANE:+VID','PLANE:AUDIO','LINE0','LINE1',plane.planes['PLANE:VCC'].lines[0]].every(id=>!board.isGroundLine(id)),'A non-ground net is styled as ground');
+assert(Object.keys(plane.locator2SplitLines).sort().join()==='LINE142,LINE185,LINE309,LINE515,LINE803,LINE837,LINE843','Unexpected Locator2 split lines');
+assert(plane.labelConflicts.length===1&&plane.labelConflicts[0].line==='LINE142','LINE142 mixed-label guard missing');
+assert(plane.locator2.matchedPads===5766&&plane.locator2.fitMedianResidualMm<0.005&&plane.locator2.maxMatchDistanceMm<0.05,'Locator2 pad match out of tolerance');
+assert(/John Hertell/.test(plane.locator2.permission)&&plane.locator2.sha256==='0e8091b296b855a60218400e3f8b26596da4f6cabd6b267cbe313e0b358e60b5','Locator2 provenance missing');
+// The reported cases: U2 pin 15 and C2B pin 2 follow LINE299 into VCC; C6A pin 1 is VCC and pin 2 GND.
+for(const id of ['click_TOP_5408','click_TOP_5624']){const p=pad(id);assert(p.sourceTraceId==='LINE0'&&p.traceId==='LINE299'&&board.canonicalTraceId(p.traceId)==='PLANE:VCC','Issue #56 pad '+id+' does not follow LINE299 into VCC');}
+assert(board.canonicalTraceId(pad('click_BOT_10389').traceId)==='PLANE:VCC'&&board.signalName(pad('click_BOT_10389'))==='VCC','C6A pin 1 is not on VCC');
+assert(board.canonicalTraceId(pad('click_BOT_10390').traceId)==='PLANE:GND'&&board.isGroundLine(pad('click_BOT_10390').traceId),'C6A pin 2 is not on GND');
+assert(pad('click_BOT_10940').traceId==='LINE142'&&board.canonicalTraceId('LINE142')==='LINE142','R953D must stay on LINE142, outside the VCC plane');
+assert(board.traceWarnings('PLANE:VCC').some(x=>x.includes('Source assignment conflict')&&x.includes('does not establish physical continuity')),'Source-conflict warning missing');
+assert(board.traceWarnings('PLANE:GND').some(x=>x.includes('Locator2 netlist snapshot')&&x.includes('does not establish physical continuity')),'GND plane evidence warning missing');
+assert(board.traceWarnings('PLANE:VCC').some(x=>x.includes('source signal label VCC')),'VCC plane evidence warning missing');
+assert(!board.isGroundLine('LINE0')&&!board.isGroundLine('LINE1'),'LINE0 or LINE1 is styled as ground');
 assert(board.isUnconnectedTrace(nullPads[0].traceId),'LINE0 endpoint not marked unconnected');
 assert(board.traceWarnings(nullPads[0].traceId).some(x=>x.includes('null-copper sentinel')),'LINE0 warning missing');
-const noCopper=Object.keys(board.qa.noCopperGeometryByLine).find(id=>id!=='LINE0'&&id!=='LINE1');
+const noCopper=Object.keys(board.qa.noCopperGeometryByLine).find(id=>id!=='LINE0'&&id!=='LINE1'&&board.canonicalTraceId(id)===id);
 assert(noCopper&&board.traceWarnings(noCopper).some(x=>x.includes('No top- or bottom-copper strokes')),'No-copper warning missing');
 assert(board.manifest.sides.TOP.groups.layer_top&&!board.manifest.sides.TOP.groups.layer_bot,'Top-side visibility invalid');
 assert(board.manifest.sides.BOT.groups.layer_bot&&!board.manifest.sides.BOT.groups.layer_top,'Bottom-side visibility invalid');
@@ -43,4 +79,4 @@ assert(appSource.includes("const isUnconnected=BOARD.isUnconnectedTrace?.(effect
 assert(appSource.includes("Source label (not a PCB net)"),'Viewer does not distinguish source labels from PCB nets');
 assert(appSource.includes("source endpoint record(s)"),'Viewer endpoint count is misleading');
 assert(appSource.includes("geometry.orientation==='vertical'"),'Shared viewer does not support vertical connector fingers');
-console.log(JSON.stringify({status:'PASS',board:board.manifest.id,pads:board.pads.length,components:board.components.length,sourceLines:board.qa.counts.lineRecords,canonicalTraceEntries:Object.keys(board.traces).length,line0Endpoints:nullPads.length,qa:board.qa.counts},null,2));
+console.log(JSON.stringify({status:'PASS',board:board.manifest.id,pads:board.pads.length,components:board.components.length,sourceLines:board.qa.counts.lineRecords,canonicalTraceEntries:Object.keys(board.traces).length,line0Endpoints:nullPads.length,planeNets:Object.fromEntries(Object.entries(plane.planes).map(([k,v])=>[k,v.lineCount+' lines, '+v.endpointCount+' endpoints'])),qa:board.qa.counts},null,2));
