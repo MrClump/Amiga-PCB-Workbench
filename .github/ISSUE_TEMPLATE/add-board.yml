@@ -47,13 +47,13 @@ body:
     id: scope
     attributes:
       label: Scope and constraints
-      description: Note any board-specific requirements or known limitations. Keep the shared viewer and repair-project interfaces board-independent.
+      description: Note any board-specific requirements or known limitations. Keep Loupe (the shared viewer) and repair-project interfaces board-independent.
       value: |
         - Add the source artwork/data using established package conventions.
         - Register the exact model and revision.
         - Verify rendered artwork and available board data against source material.
         - Preserve source provenance and document source-data gaps.
-        - Keep compatibility with shared viewer and repair-project interfaces.
+        - Keep compatibility with Loupe (the shared viewer) and repair-project interfaces.
     validations:
       required: true
   - type: checkboxes

@@ -11,7 +11,7 @@ Use this guide for working rules. [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) is
 
 ## Task-based reading map
 
-- **Viewer/UI/interaction:** inspect the relevant part of `js/app.js`, its CSS and focused regression tests. Read `ARCHITECTURE.md` when changing shared engine behaviour or the adapter contract.
+- **Viewer/UI/interaction:** inspect the relevant part of `js/app.js`, its CSS and focused regression tests. Read `ARCHITECTURE.md` when changing Loupe's behaviour or the adapter contract.
 - **Board artwork/connectivity/new board:** inspect that board's adapter and package; read its provenance, source/build scripts and data-validation tests. Preserve original source archives.
 - **A1200 P1/CN15:** read `docs/provenance/A1200_REV1D1_SOURCE.md` and the relevant P1/CN15 tests before changing connector behaviour. CN15 is PCMCIA; P1 is the trapdoor expansion connector.
 - **Storage/persistence:** inspect `js/storage.js` and read `STORAGE_ARCHITECTURE.md`.

@@ -1,6 +1,6 @@
-# Board-independent Explorer architecture
+# Board-independent architecture
 
-The shared Explorer engine is `js/app.js`. It consumes the canonical `window.PCB_BOARD` adapter contract and does not parse an individual board's source-database schema or rely on that board's SVG element IDs.
+**Loupe** is the name of the shared viewer engine, `js/app.js`. The name is used in the documentation only; no file, function or storage key is called Loupe. Loupe consumes the canonical `window.PCB_BOARD` adapter contract and does not parse an individual board's source-database schema or rely on that board's SVG element IDs.
 
 ## Loading a board package
 

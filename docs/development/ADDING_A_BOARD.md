@@ -69,7 +69,7 @@ Check that every canonical geometry reference resolves to the intended SVG eleme
 
 ## 5. Keep source structures separate from the canonical contract
 
-The six package scripts contain source-derived data; they are not themselves the shared viewer's interface. The final `adapter.js` is the boundary between that board's source representation and the canonical `window.PCB_BOARD` contract. Follow the contract in [the architecture document](../architecture/ARCHITECTURE.md), and inspect both existing adapters before choosing how to map the new source.
+The six package scripts contain source-derived data; they are not themselves Loupe's interface. The final `adapter.js` is the boundary between that board's source representation and the canonical `window.PCB_BOARD` contract. Follow the contract in [the architecture document](../architecture/ARCHITECTURE.md), and inspect both existing adapters before choosing how to map the new source.
 
 ### Package globals
 

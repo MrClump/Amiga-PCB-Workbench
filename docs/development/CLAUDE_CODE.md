@@ -12,7 +12,7 @@ How to run Claude Code sessions on this project, with ready-to-use prompts. The 
 ## Session habits
 
 - One task per session, on one branch. Start a new session for a new task.
-- Ask for a plan before code on anything that touches board data, the adapter contract or the shared engine, and approve it first.
+- Ask for a plan before code on anything that touches board data, the adapter contract or Loupe (`js/app.js`), and approve it first.
 - Keep a progress log for long work. Board implementations use a temporary log (for example `docs/A2000_IMP.MD`, used on `feature/a2000-rev6a` and removed when the board was merged) that records what is done, what is verified and what is outstanding. Remove it when the work is complete, after moving durable findings into the provenance documentation and the issue.
 - Update the log after each meaningful step, not only at the end, because a session can end at any time.
 - Commit small, coherent steps with descriptive messages, and push the branch regularly so that work is not lost.
