@@ -176,8 +176,28 @@ def resolve(pads, traces, loc_nets, loc_names, planes, ground_plane):
                                          "locator2Net": name(loc_nets[dot]) + " (" + str(loc_nets[dot]) + ")",
                                          "lineLocator2Nets": sorted(name(n) + " (" + str(n) + ")" for n in own)})
 
+    # A split line may still join a plane when Locator2's split looks like copper it could not follow
+    # through the inner layers: some component pad of the line is on the plane's net, and each pad that
+    # is not sits on a Locator2 net with the same name whose every pad belongs to this same line.
+    line_of_dot = {r["_DOT"]: effective[r["_DOT"]] for r in pads}
+    pads_by_net = collections.defaultdict(list)
+    for r in pads:
+        if r["_DOT"] in loc_nets:
+            pads_by_net[loc_nets[r["_DOT"]]].append(r["_DOT"])
+    def stray_pads(lid, net):
+        rows = [r for r in by_line[lid] if r["_DOT"] in loc_nets]
+        if not any(loc_nets[r["_DOT"]] == net and r["_NAME"] != "Via" for r in rows):
+            return None
+        stray = [r for r in rows if loc_nets[r["_DOT"]] != net]
+        if any(_norm(name(loc_nets[r["_DOT"]])) != _norm(name(net))
+               or any(line_of_dot.get(d) != lid for d in pads_by_net[loc_nets[r["_DOT"]]]) for r in stray):
+            return None
+        return [{"padId": r["_DOT"], "component": r["_NAME"], "pin": r["_PININFO"],
+                 "locator2Net": name(loc_nets[r["_DOT"]]) + " (" + str(loc_nets[r["_DOT"]]) + ")"}
+                for r in sorted(stray, key=lambda r: r["_DOT"])]
+
     # Step 2: plane membership.
-    plane_of_line, plane_of_pad, conflicts = {}, {}, []
+    plane_of_line, plane_of_pad, conflicts, strays = {}, {}, [], {}
     for pid, spec in planes.items():
         net = spec["locator2Net"]; labels = {_norm(x) for x in spec.get("labels", [])}
         if labels:
@@ -189,20 +209,26 @@ def resolve(pads, traces, loc_nets, loc_names, planes, ground_plane):
                     if loc_nets.get(dot) == net:
                         plane_of_pad[dot] = pid
                     else:
-                        conflicts.append({"plane": pid, "padId": dot, "reason": "label " + r["_SIGNAL"] + " but Locator2 net " + name(loc_nets.get(dot))})
+                        conflicts.append({"plane": pid, "padId": dot, "reason": "label " + r["_SIGNAL"] + " but Locator2 net " + name(loc_nets.get(dot)) + " (" + str(loc_nets.get(dot)) + ")"})
                     continue
                 if lid in plane_of_line or any(c.get("line") == lid and c["plane"] == pid for c in conflicts):
                     continue
                 if labels_by_line[lid] - labels:
                     conflicts.append({"plane": pid, "line": lid, "reason": "mixed source labels: " + " / ".join(sorted(labels_by_line[lid]))})
+                elif nets_by_line[lid] != {net} and stray_pads(lid, net):
+                    plane_of_line[lid] = pid; strays[lid] = stray_pads(lid, net)
                 elif nets_by_line[lid] != {net}:
-                    conflicts.append({"plane": pid, "line": lid, "reason": "Locator2 nets: " + ", ".join(sorted(name(n) for n in nets_by_line[lid]))})
+                    conflicts.append({"plane": pid, "line": lid, "reason": "Locator2 nets: " + ", ".join(name(n) + " (" + str(n) + ")" for n in sorted(nets_by_line[lid]))})
                 else:
                     plane_of_line[lid] = pid
         else:
             for lid, ns in nets_by_line.items():
-                if ns == {net} and lid not in plane_of_line:
+                if lid in plane_of_line:
+                    continue
+                if ns == {net}:
                     plane_of_line[lid] = pid
+                elif net in ns and stray_pads(lid, net):
+                    plane_of_line[lid] = pid; strays[lid] = stray_pads(lid, net)
             for r in pads:
                 if effective[r["_DOT"]] is None and loc_nets.get(r["_DOT"]) == net:
                     plane_of_pad[r["_DOT"]] = pid
@@ -224,7 +250,8 @@ def resolve(pads, traces, loc_nets, loc_names, planes, ground_plane):
         endpoints = sorted(d for d, p in plane_of_pad.items() if p == pid)
         plane_out[pid] = {"name": spec["name"], "evidence": "labels" if spec.get("labels") else "locator2",
                           "labels": spec.get("labels", []), "locator2Net": spec["locator2Net"],
-                          "lines": lines, "endpoints": endpoints}
+                          "lines": lines, "endpoints": endpoints,
+                          "strayPads": {l: strays[l] for l in lines if l in strays}}
 
     # How many Workbench nets each plane's Locator2 net is still split into.
     canon = lambda t: plane_of_line.get(t, t)
@@ -248,3 +275,126 @@ def resolve(pads, traces, loc_nets, loc_names, planes, ground_plane):
         "uniqueTargetDisagreements": unique_disagreements,
         "piecesPerPlane": pieces,
     }
+
+
+def _island_rings(d):
+    rings, cur = [], []
+    for cmd, args in re.findall(r"([MLZ])([^MLZ]*)", d):
+        nums = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", args)]
+        if cmd == "M":
+            if cur:
+                rings.append(cur)
+            cur = list(zip(nums[0::2], nums[1::2]))
+        elif cmd == "L":
+            cur += list(zip(nums[0::2], nums[1::2]))
+        elif cur:
+            rings.append(cur); cur = []
+    if cur:
+        rings.append(cur)
+    return rings
+
+
+def _inside(x, y, rings):
+    hit = False
+    for r in rings:
+        for i in range(len(r)):
+            (x1, y1), (x2, y2) = r[i], r[(i + 1) % len(r)]
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                hit = not hit
+    return hit
+
+
+def attach_orphan_copper(svg_root, traces, pads, connectivity, snapshot, transform, planes, contact_limit=1.0):
+    """Attach copper paths that no LINE lists to a plane net, where Locator2 confirms it.
+
+    The CD32 sources draw some copper (short power tracks, and the outer-layer
+    copper pour as hatch lines) without listing it in any LINE, so it belongs to
+    no net. A path joins a plane only if every sampled point of it lies inside
+    Locator2 copper of that plane's net on the same layer, and anything it
+    touches (a pad, or copper that a LINE owns) is on that same plane. The rest
+    is left unassigned and counted. No geometry is created.
+    """
+    owned = {g for t in traces.values() for f in ("topCopper", "bottomCopper") for g in t.get(f, [])}
+    line_of = {g: lid for lid, t in traces.items() for f in ("topCopper", "bottomCopper") for g in t.get(f, [])}
+    plane_of_line = {l: pid for pid, v in connectivity["planes"].items() for l in v["lines"]}
+    plane_by_net = {spec["locator2Net"]: pid for pid, spec in planes.items()}
+    canon = lambda t: plane_of_line.get(t, t)
+    eff = {r["_DOT"]: canon(connectivity["padTraceIds"].get(r["_DOT"]) or (r["_LINE"] if r["_LINE"] != NULL_LINE else "NULL_PAD:" + r["_DOT"])) for r in pads}
+    tx = lambda x, y: (transform["xScale"] * x + transform["xOffsetMm"], transform["yScale"] * y + transform["yOffsetMm"])
+
+    grids = {}
+    for layer in snapshot["layers"]:
+        if layer["name"] not in ("top", "bottom"):
+            continue
+        g = collections.defaultdict(list)
+        for isl in layer["islands"]:
+            b = isl["b"]; item = (b, _island_rings(isl["d"]), isl["n"])
+            for gx in range(int(b[0] // 5), int(b[2] // 5) + 1):
+                for gy in range(int(b[1] // 5), int(b[3] // 5) + 1):
+                    g[(gx, gy)].append(item)
+        grids[layer["name"]] = g
+
+    def nets_at(side, x, y):
+        return {n for b, rings, n in grids[side].get((int(x // 5), int(y // 5)), [])
+                if b[0] <= x <= b[2] and b[1] <= y <= b[3] and _inside(x, y, rings)}
+
+    positions = svg_pad_positions(svg_root)
+    pad_grid = collections.defaultdict(list)
+    for dot, (x, y) in positions.items():
+        if dot in eff:
+            pad_grid[(int(x // 5), int(y // 5))].append((x, y, dot))
+    paths, owned_ends = [], collections.defaultdict(set)
+
+    def walk(e, group):
+        gid = e.attrib.get("id") if e.tag.endswith("g") else None
+        if gid and gid.startswith("layer_"):
+            group = gid
+        yield e, group
+        for c in e:
+            yield from walk(c, group)
+
+    for e, group in walk(svg_root, None):
+        if group not in ("layer_top", "layer_bot") or not e.tag.endswith("path") or "draw" not in e.attrib.get("class", "").split():
+            continue
+        nums = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", e.attrib.get("d", ""))]
+        pts = list(zip(nums[0::2], nums[1::2]))
+        if not pts:
+            continue
+        pid = e.attrib.get("id")
+        if pid in owned:
+            for x, y in pts:
+                owned_ends[(group, round(x, 1), round(y, 1))].add(canon(line_of[pid]))
+        else:
+            paths.append((pid, group, pts))
+
+    attached = {pid: {"topCopper": [], "bottomCopper": []} for pid in planes}
+    left = collections.Counter(); left_nets = collections.Counter(); contact_conflicts = []
+    for pid, group, pts in paths:
+        side = "top" if group == "layer_top" else "bottom"
+        samples = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(pts, pts[1:])] or pts
+        found = [nets_at(side, *tx(x, y)) for x, y in samples]
+        nets = set().union(*found)
+        if not nets:
+            left["no Locator2 copper"] += 1; continue
+        if len(nets) > 1 or any(len(f) != 1 for f in found):
+            left["Locator2 copper of more than one net, or partly outside copper"] += 1; continue
+        net = next(iter(nets))
+        plane = plane_by_net.get(net)
+        if not plane:
+            left["Locator2 net is not a plane net"] += 1
+            left_nets[str(net) + " " + (snapshot["names"].get(str(net)) or "(unnamed)")] += 1
+            continue
+        touched = set()
+        for x, y in (pts[0], pts[-1]):
+            for gx in range(int(x // 5) - 1, int(x // 5) + 2):
+                for gy in range(int(y // 5) - 1, int(y // 5) + 2):
+                    touched |= {eff[d] for px, py, d in pad_grid.get((gx, gy), []) if math.hypot(px - x, py - y) < contact_limit}
+            touched |= owned_ends.get((group, round(x, 1), round(y, 1)), set())
+        if touched - {plane}:
+            contact_conflicts.append({"path": pid, "layer": side, "plane": plane, "touches": sorted(touched - {plane})})
+            left["touches another net"] += 1; continue
+        attached[plane]["topCopper" if side == "top" else "bottomCopper"].append(pid)
+    for v in attached.values():
+        v["topCopper"].sort(); v["bottomCopper"].sort()
+    return {"attached": attached, "orphanPaths": len(paths), "left": dict(sorted(left.items())),
+            "leftByLocator2Net": dict(left_nets.most_common()), "contactConflicts": contact_conflicts}

@@ -63,15 +63,24 @@ The builder (`scripts/build_cd32_rev3.py`, with the shared module `scripts/cd32_
 | `PLANE:VCC` | source label `VCC`, checked against Locator2 net 12 | 88 | 0 |
 | `PLANE:+AV` | source label `+AV`, checked against Locator2 net 126 | 15 | 0 |
 | `PLANE:+VID` | Locator2 net 116; Locator2 has a second, separate +VID net (489), so the label cannot be used | 11 | 0 |
-| `PLANE:AUDIO` | Locator2 net 20; Locator2 has several separate AUDIO nets | 38 | 2 |
+| `PLANE:AUDIO` | Locator2 net 20; Locator2 has several separate AUDIO nets | 40 | 2 |
 
 The owner decided on issue #56 that source labels are used where they identify the net, and Locator2 only where they do not. A LINE joins a plane by label only if no other meaningful label appears on it, and only if Locator2 puts every one of its pads on that plane's net. `LINE142`, which carries both VCC and `: A_12`, is refused by this guard and recorded in `labelConflicts`. A LINE joins a plane through Locator2 only if every one of its pads is on that net.
 
 The remaining 42 `LINE0` endpoints stay isolated. 41 are vias in nets with no component, and one is an unlabelled VCC via. One more unlabelled VCC via sits on its own `LINE50`. The labels cannot reach these two VCC vias, so they stay outside `PLANE:VCC`. They are listed in `planes["PLANE:VCC"].locator2PadsOutsideGroup`.
 
-Seven source LINEs put pads on more than one Locator2 net: `LINE142`, `LINE185`, `LINE309`, `LINE515`, `LINE803`, `LINE837` and `LINE843`. They are reported in `locator2SplitLines` and not altered. No plane contains one, so AUDIO remains in three pieces where `LINE185` and `LINE837` mix separate AUDIO nets.
+Seven source LINEs put pads on more than one Locator2 net: `LINE142`, `LINE185`, `LINE309`, `LINE515`, `LINE803`, `LINE837` and `LINE843`. They are reported in `locator2SplitLines`; the source lines themselves are not altered. A split line joins a plane only when it has component pads on the plane's Locator2 net and each pad that is not sits on a Locator2 net with the same name that holds nothing but pads of this same line: most likely copper Locator2 could not follow through the inner layers. Those pads are listed in `planes[...].strayPads` and named in the plane's warning. Two lines qualify and join `PLANE:AUDIO` (issue #89), so AUDIO is one net: `LINE837` (FB301B pin 2; one via, two pads, on AUDIO net 482) and `LINE185` (C305 pin 1 and 11 other component pads; the CN4 and CN3 pin 3 shield pins at the top edge are each alone on AUDIO nets 31 and 89). The owner's manual testing found both (checks 20 and 21). The other five lines are not on a plane net.
 
 The inner-layer copper itself is not drawn. Showing it would need Locator2's polygon geometry and is left for a separate issue. A plane net is a navigation aid: it does not establish physical continuity.
+
+### Copper that no LINE lists (issue #89)
+
+The source drawing has 6,724 copper paths on the top and bottom layers that no LINE lists, so they belong to no net and could never be selected. Most are the outer-layer copper pour, drawn as hatch lines; the rest are short tracks. The builder (`attach_orphan_copper` in `scripts/cd32_plane_nets.py`) attaches such a path to a plane net only if both hold:
+
+- every sampled point of the path lies inside Locator2 copper of that plane's net, on the same layer;
+- anything the path's ends touch (a pad, or copper that a LINE owns) is on that same plane.
+
+6,022 paths are attached: 6,020 to `PLANE:GND` (2,541 top, 3,479 bottom) and 2 to `PLANE:AUDIO` (bottom). The rest are left unassigned and counted in `QA_DATA.planeNets.orphanCopper`: 692 lie in Locator2 copper of a net that is not a plane net, and 10 touch copper or a pad of another net. The attached paths are the plane's own `topCopper`/`bottomCopper` in `traces.js`, so selecting the plane highlights them and clicking one selects the plane. No geometry is created. Two bottom expansion-connector fingers are among them, so 80 top and 82 bottom fingers now hover, against 80 and 80 that the source LINEs map.
 
 ### Locator2 second source
 
