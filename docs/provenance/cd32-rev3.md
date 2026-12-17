@@ -71,7 +71,7 @@ The remaining 42 `LINE0` endpoints stay isolated. 41 are vias in nets with no co
 
 Seven source LINEs put pads on more than one Locator2 net: `LINE142`, `LINE185`, `LINE309`, `LINE515`, `LINE803`, `LINE837` and `LINE843`. They are reported in `locator2SplitLines`; the source lines themselves are not altered. A split line joins a plane only when it has component pads on the plane's Locator2 net and each pad that is not sits on a Locator2 net with the same name that holds nothing but pads of this same line: most likely copper Locator2 could not follow through the inner layers. Those pads are listed in `planes[...].strayPads` and named in the plane's warning. Two lines qualify and join `PLANE:AUDIO` (issue #89), so AUDIO is one net: `LINE837` (FB301B pin 2; one via, two pads, on AUDIO net 482) and `LINE185` (C305 pin 1 and 11 other component pads; the CN4 and CN3 pin 3 shield pins at the top edge are each alone on AUDIO nets 31 and 89). The owner's manual testing found both (checks 20 and 21). The other five lines are not on a plane net.
 
-The inner-layer copper itself is not drawn. Showing it would need Locator2's polygon geometry and is left for a separate issue. A plane net is a navigation aid: it does not establish physical continuity.
+The inner-layer copper itself is not drawn, and will not be: it serves no diagnostic purpose and would slow screen drawing. A plane net is a navigation aid: it does not establish physical continuity.
 
 ### Copper that no LINE lists (issue #89)
 
