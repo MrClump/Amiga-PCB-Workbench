@@ -1,5 +1,5 @@
 'use strict';
-// Real-browser (Playwright: Chromium and Firefox) regression for Amiga 2000 Rev 6A.
+// Real-browser (Playwright: Chromium and Firefox) regression for Amiga 2000 Remake Rev 1.7 (internal ID a2000-rev6a).
 // Checks every connector pad on both PCB sides (in-page hover for every pad,
 // real pointer hover on a sample; see checkConnectorPads), then clipping, isolated
 // blank-LINE endpoints, the LINE1 ground convention and board-switch state.
@@ -128,15 +128,16 @@ async function runBrowser(name,engine,base){
    const hoverPad=b.pads.find(p=>p.layer==='BOT'&&p.name==='U100'&&p.traceId!=='LINE1');
    return {
     selector:Array.from(document.querySelectorAll('#boardSelect option')).map(o=>({value:o.value,label:o.textContent})),
-    title:document.title,viewBox:svg.getAttribute('viewBox'),
+    title:document.title,versionLabel:document.getElementById('boardVersion')?.textContent,viewBox:svg.getAttribute('viewBox'),
     clipD:clip?.querySelector('path')?.getAttribute('d'),expectedClip:b.manifest.viewportClip.d,
     clipped:groups.length>0&&groups.every(g=>g.getAttribute('clip-path')==='url(#pcb-viewport-clip-a2000-rev6a)'),
     offCanvasMaxBottom:Math.max(...offCanvas),isolated,
     ground:ground&&{id:ground.id,name:ground.name},normal:normal&&{id:normal.id,name:normal.name},hoverPad:hoverPad&&{id:hoverPad.id}
    };
   });
-  assert(setup.selector.some(o=>o.value==='a2000-rev6a'&&o.label==='Amiga 2000 — Rev 6A'),'A2000 Rev 6A missing from the board selector');
-  assert(setup.title.includes('Amiga 2000 Rev 6A'),'Document title does not name the board');
+  assert(setup.selector.some(o=>o.value==='a2000-rev6a'&&o.label==='Amiga 2000 Remake — Rev 1.7'),'Amiga 2000 Remake Rev 1.7 missing from the board selector');
+  assert(setup.title.includes('Amiga 2000 Remake Rev 1.7'),'Document title does not name the board');
+  assert(setup.versionLabel==='A2000 REMAKE REV 1.7','Board version label not shown: '+setup.versionLabel);
   assert(setup.clipD===setup.expectedClip&&setup.clipped,'Source-outline viewport clip was not applied to every artwork layer');
   assert(setup.offCanvasMaxBottom<0,'Off-canvas source rects are not wholly above the SVG canvas');
   assert(setup.isolated.length===2&&setup.ground&&setup.normal&&setup.hoverPad,'Could not find representative pads');
@@ -182,9 +183,11 @@ async function runBrowser(name,engine,base){
   report.on('pageerror',e=>errors.push('report: '+e.message));
   await report.goto(base+'/data-quality-a2000-rev6a.html',{waitUntil:'load'});
   await report.waitForFunction(()=>document.querySelectorAll('#report .summary-card').length===8,null,{timeout:10000});
+  const notice=await report.evaluate(()=>{const s=document.getElementById('source-and-licence');return s&&{text:s.textContent,href:s.querySelector('a')?.getAttribute('href')};});
+  assert(notice&&notice.href==='https://github.com/Floppie209/Amiga2000-remake'&&notice.text.includes('CC0-1.0')&&notice.text.includes('Rev 1.7'),'Data-quality report source and licence notice missing');
   assert(errors.length===0,name+' browser page errors: '+errors.join('; '));
   await context.close();
-  return {browser:name,status:'PASS',connectorHover:{top,bottom},isolatedEndpoints:setup.isolated.map(p=>p.id),clipApplied:true,sideRestored:'BOT',selectionRestored:true,transientStateCleared:true,dataQualityReport:'PASS'};
+  return {browser:name,status:'PASS',connectorHover:{top,bottom},isolatedEndpoints:setup.isolated.map(p=>p.id),clipApplied:true,sideRestored:'BOT',selectionRestored:true,transientStateCleared:true,dataQualityReport:'PASS',sourceNotice:'PASS'};
  }finally{await browser.close();}
 }
 (async()=>{
@@ -202,4 +205,4 @@ async function runBrowser(name,engine,base){
   }
   console.log(JSON.stringify({status:'PASS',tests:results},null,2));
  }finally{await new Promise(resolve=>server.close(resolve));}
-})().catch(error=>{console.error('A2000 Rev 6A browser test FAILED:',error.stack||error);process.exitCode=1;});
+})().catch(error=>{console.error('A2000 Remake Rev 1.7 browser test FAILED:',error.stack||error);process.exitCode=1;});

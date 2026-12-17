@@ -1,5 +1,5 @@
 'use strict';
-// Simulated (vm) package check for Amiga 2000 Rev 6A. No browser is involved.
+// Simulated (vm) package check for Amiga 2000 Remake Rev 1.7 (internal ID a2000-rev6a). No browser is involved.
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.resolve(process.argv[2]||'.'),dir=path.join(root,'data','a2000-rev6a');
 const context=vm.createContext({window:{}});
@@ -9,8 +9,18 @@ const board=context.window.PCB_BOARD,qa=board&&board.qa,counts=qa&&qa.counts;
 function assert(ok,message){if(!ok)throw new Error(message);}
 assert(board,'Adapter did not publish PCB_BOARD');
 const registry=fs.readFileSync(path.join(root,'js','board-registry.js'),'utf8');
-assert(registry.includes("{ id: 'a2000-rev6a', label: 'Amiga 2000 — Rev 6A' }"),'Registry entry missing or mislabelled');
-assert(board.manifest.id==='a2000-rev6a'&&board.manifest.name==='Amiga 2000'&&board.manifest.revision==='Rev 6A','Wrong board identity');
+assert(registry.includes("{ id: 'a2000-rev6a', label: 'Amiga 2000 Remake — Rev 1.7' }"),'Registry entry missing or mislabelled');
+assert(board.manifest.id==='a2000-rev6a'&&board.manifest.name==='Amiga 2000 Remake'&&board.manifest.revision==='Rev 1.7','Wrong board identity');
+assert(board.manifest.title==='Amiga PCB Workbench — Amiga 2000 Remake Rev 1.7'&&board.manifest.boardAriaLabel==='Amiga 2000 Remake Rev 1.7 PCB'&&board.manifest.versionLabel==='A2000 REMAKE REV 1.7','Board title, aria label or version label not updated');
+// Issue #80: the source (Floppie209/Amiga2000-remake, CC0-1.0) is credited in the README and in the in-app data-quality report.
+const UPSTREAM='https://github.com/Floppie209/Amiga2000-remake';
+const readme=fs.readFileSync(path.join(root,'README.md'),'utf8');
+const attribution=readme.split(/\r?\n/).find(l=>l.includes('PCB source data attribution'))||'';
+assert(attribution.includes(UPSTREAM)&&attribution.includes('CC0-1.0'),'README PCB source data attribution does not credit Floppie209/Amiga2000-remake (CC0-1.0)');
+const reportScript=fs.readFileSync(path.join(root,'js','data-quality-a2000-rev6a.js'),'utf8');
+assert(reportScript.includes('id="source-and-licence"')&&reportScript.includes(UPSTREAM)&&reportScript.includes('CC0-1.0'),'Data-quality report lacks the source and licence notice');
+const reportPage=fs.readFileSync(path.join(root,'data-quality-a2000-rev6a.html'),'utf8');
+assert(reportPage.includes('<h1>Amiga 2000 Remake Rev 1.7 — Data Quality Report</h1>'),'Data-quality page heading not updated');
 assert(board.manifest.viewBox.width===3350&&board.manifest.viewBox.height===3050,'Wrong source SVG dimensions');
 assert(board.manifest.viewportClip&&board.manifest.viewportClip.d===qa.outlineArtwork.clipPath&&board.manifest.viewportClip.margin===10,'Viewport clip does not match the source-outline clip recorded in QA');
 assert(board.manifest.viewportClip.d.startsWith('M1234.5 46.434 L3237.6 46.434'),'Viewport clip does not start at the source outline origin');

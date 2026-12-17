@@ -6,6 +6,6 @@
     { id: 'cd32-rev3', label: 'CD32 — Rev 3' },
     { id: 'cd32-rev4-1', label: 'CD32 — Rev 4.1' },
     { id: 'a500-rev8a', label: 'Amiga 500 — Rev 8A' },
-    { id: 'a2000-rev6a', label: 'Amiga 2000 — Rev 6A' }
+    { id: 'a2000-rev6a', label: 'Amiga 2000 Remake — Rev 1.7' }
   ]);
 })();

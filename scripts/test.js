@@ -44,7 +44,7 @@ const steps = [
   { label: 'CD32 Rev 3 package smoke test', command: process.execPath, args: ['docs/testing/cd32_rev3_package_smoke_test.js', '.'] },
   { label: 'CD32 Rev 4.1 package smoke test', command: process.execPath, args: ['docs/testing/cd32_rev4_1_package_smoke_test.js', '.'] },
   { label: 'A500 Rev 8A package smoke test', command: process.execPath, args: ['docs/testing/a500_rev8a_package_smoke_test.js', '.'] },
-  { label: 'A2000 Rev 6A package smoke test', command: process.execPath, args: ['docs/testing/a2000_rev6a_package_smoke_test.js', '.'] },
+  { label: 'A2000 Remake Rev 1.7 package smoke test', command: process.execPath, args: ['docs/testing/a2000_rev6a_package_smoke_test.js', '.'] },
   { label: 'Rendering regression', command: process.execPath, args: ['docs/testing/rendering_performance_regression_harness.js', '.', '2000'] },
   { label: 'A1200 large-net hover regression', command: process.execPath, args: ['docs/testing/a1200_large_net_hover_test.js', '.', '2000'] },
   { label: 'A1200 P1 geometry regression', command: process.execPath, args: ['docs/testing/a1200_p1_expansion_hover_test.js', '.'] },
@@ -87,7 +87,7 @@ const browserTests = [
   { id: 'a1200-p1', label: 'P1 real-browser hover regression', file: 'docs/testing/a1200_p1_expansion_hover_browser_test.js' },
   { id: 'cd32-rev3', label: 'CD32 Rev 3 real-browser interaction and board-switch regression', file: 'docs/testing/cd32_rev3_browser_test.js' },
   { id: 'cd32-rev4-1', label: 'CD32 Rev 4.1 real-browser interaction and board-switch regression', file: 'docs/testing/cd32_rev4_1_browser_test.js' },
-  { id: 'a2000', label: 'A2000 Rev 6A real-browser connector hover and board-switch regression', file: 'docs/testing/a2000_rev6a_browser_test.js' },
+  { id: 'a2000', label: 'A2000 Remake Rev 1.7 real-browser connector hover and board-switch regression', file: 'docs/testing/a2000_rev6a_browser_test.js' },
   { id: 'mirror', label: 'Mirrored bottom-side view regression, all boards', file: 'docs/testing/bottom_side_mirror_browser_test.js' }
 ];
 const browserNames = { chromium: 'Chromium', firefox: 'Firefox' };

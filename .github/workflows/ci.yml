@@ -44,13 +44,13 @@ jobs:
       - name: Run A500 Rev 8A package smoke test
         run: node docs/testing/a500_rev8a_package_smoke_test.js .
 
-      - name: Rebuild A2000 Rev 6A package from the committed archive
+      - name: Rebuild A2000 Remake Rev 1.7 (a2000-rev6a) package from the committed archive
         run: python scripts/build_a2000_rev6a.py
 
-      - name: Check the committed A2000 Rev 6A package matches the rebuild
+      - name: Check the committed A2000 Remake Rev 1.7 package matches the rebuild
         run: git diff --exit-code -- data/a2000-rev6a
 
-      - name: Run A2000 Rev 6A package smoke test
+      - name: Run A2000 Remake Rev 1.7 package smoke test
         run: node docs/testing/a2000_rev6a_package_smoke_test.js .
 
       - name: Upload generated package for publisher job

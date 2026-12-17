@@ -1,6 +1,6 @@
 # Amiga PCB Workbench
 
-An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Rev 6A**, **CD32 Rev 3** and **CD32 Rev 4.1**. The toolbar allows switching between them.
+An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Remake Rev 1.7** (listed as Amiga 2000 Rev 6A up to v0.17.01), **CD32 Rev 3** and **CD32 Rev 4.1**. The toolbar allows switching between them.
 
 ![Amiga PCB Workbench showing the Amiga 1200 Rev 1D.1 with the CCK clock net traced across the board](docs/screenshots/a1200-overview.png)
 
@@ -52,7 +52,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 ### Boards and saved views
 
-- Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 2000 Rev 6A, CD32 Rev 3 and CD32 Rev 4.1 in the toolbar.
+- Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 2000 Remake Rev 1.7, CD32 Rev 3 and CD32 Rev 4.1 in the toolbar.
 - The application remembers the last-used board. Each board retains its own zoom, position and selected side; PCB colour, opposite-side visibility and panel layout are shared.
 - Changing boards reloads the application and clears temporary selections, highlights and search state.
 - Use the versioned browser storage service for preferences and board views. Its IndexedDB schema reserves separate stores for future projects, activity logs, verified traces and attachments.
@@ -75,7 +75,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - [A1200 Rev 1D.1 provenance](docs/provenance/A1200_REV1D1_SOURCE.md) — pinned database archive, import details and board-specific data limitations.
 - [CD32 Rev 3 provenance](docs/provenance/cd32-rev3.md) — pinned source archive, connector mapping and source-data limitations.
 - [CD32 Rev 4.1 provenance](docs/provenance/cd32-rev4-1.md) — pinned source archive, out-of-bounds artwork audit, connector mapping and source-data limitations.
-- [A2000 Rev 6A provenance](docs/provenance/A2000_REV6A_SOURCE.md) — supplied source archive, SQL/SVG audit, reproducible package builder and conversion decisions.
+- [A2000 Remake Rev 1.7 provenance](docs/provenance/A2000_REV6A_SOURCE.md) — upstream identification, supplied source archive, SQL/SVG audit, reproducible package builder and conversion decisions.
 - [A500 Rev 8A provenance](docs/provenance/A500_REV8A_SOURCE.md) — supplied source archive, SQL/SVG audit, reproducible package builder and source-data limitations.
 - [Storage architecture](docs/architecture/STORAGE_ARCHITECTURE.md) — persistent preferences now and the planned project / trace-verification data model.
 - [A1200 multi-board manual acceptance checklist](docs/testing/A1200_MULTIBOARD_MANUAL_ACCEPTANCE.md) — real-browser and tablet checks required before merge.
@@ -101,11 +101,11 @@ The application header also provides direct links to this README, the changelog 
 - `data/cd32-rev3/` — CD32 Rev 3 artwork, pad/trace/component data and board adapter.
 - `data/cd32-rev4-1/` — CD32 Rev 4.1 artwork, pad/trace/component data and board adapter.
 - `data/a500-rev8a/` — Amiga 500 Rev 8A artwork, pad/trace/component data and board adapter.
-- `data/a2000-rev6a/` — Amiga 2000 Rev 6A artwork, pad/trace/component data and board adapter.
+- `data/a2000-rev6a/` — Amiga 2000 Remake Rev 1.7 artwork (the folder name is the historical board ID), pad/trace/component data and board adapter.
 - `data-quality.html`, `data-quality-a1200-rev1d1.html`, `data-quality-cd32-rev3.html`, `data-quality-cd32-rev4-1.html` and `data-quality-a2000-rev6a.html` — board-specific data-quality reports.
 - `scripts/build_a1200_rev1d1.py` — reproducible build of the pinned A1200 source archive.
 - `scripts/build_a500_rev8a.py` — reproducible build of the supplied A500 Rev 8A source archive.
-- `scripts/build_a2000_rev6a.py` — reproducible build of the supplied A2000 Rev 6A source archive.
+- `scripts/build_a2000_rev6a.py` — reproducible build of the supplied A2000 Remake Rev 1.7 source archive.
 - `docs/` — supporting project documentation and test evidence.
 
 ## Electrical data
@@ -136,6 +136,6 @@ Each release must update the consolidated README and changelog and complete the 
 
 > **AI disclosure:** The application and project documentation are 100% AI-generated. The PCB source data is the exception and is attributed to the original repositories below.
 >
-> **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 and CD32 Rev 3 / Rev 4.1 source databases)
+> **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 and CD32 Rev 3 / Rev 4.1 source databases) · [Floppie209/Amiga2000-remake](https://github.com/Floppie209/Amiga2000-remake) (Amiga 2000 Remake Rev 1.7 by Floppie209, a re-trace of the Commodore B2000 Rev 6.2, dedicated to the public domain under CC0-1.0)
 
 > **Latest published release:** [v0.17.01 — Flipping marvellous](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.17.01), published 2026-12-16, a fix release: the Bottom view now shows the board flipped, as it looks turned over on the bench, and each board reopens on its saved side. See [project status](STATUS.md) for the authoritative release and development baseline.
