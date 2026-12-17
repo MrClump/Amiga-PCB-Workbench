@@ -65,7 +65,7 @@ for(const rel of [
 ]) vm.runInContext(read(rel),context,{filename:rel});
 const BOARD=window.PCB_BOARD;
 if(!BOARD)throw new Error('board adapter did not initialise');
-// Probe the shared engine with deliberately non-A1200 side keys, runtime SVG
+// Probe Loupe (js/app.js) with deliberately non-A1200 side keys, runtime SVG
 // IDs, outline IDs and layer-group IDs. Electrical records remain the real A1200
 // dataset, but the UI metadata is changed to expose accidental board coupling.
 for(const line of Object.values(BOARD.traces)){

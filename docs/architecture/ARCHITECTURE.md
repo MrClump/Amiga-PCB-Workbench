@@ -1,6 +1,6 @@
 # Board-independent architecture
 
-**Loupe** is the name of the shared viewer engine, `js/app.js`. The name is used in the documentation only; no file, function or storage key is called Loupe. Loupe consumes the canonical `window.PCB_BOARD` adapter contract and does not parse an individual board's source-database schema or rely on that board's SVG element IDs.
+**Loupe** is the name of the shared viewer engine, `js/app.js`. The name is used only in the documentation and code comments; no file, function or storage key is called Loupe. Loupe consumes the canonical `window.PCB_BOARD` adapter contract and does not parse an individual board's source-database schema or rely on that board's SVG element IDs.
 
 ## Loading a board package
 

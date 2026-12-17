@@ -1,4 +1,4 @@
-// Load one standard PCB data package before starting the shared Explorer engine.
+// Load one standard PCB data package before starting Loupe, the shared viewer engine (js/app.js).
 // Select the package with <body data-pcb-board="board-id">. This is an offline
 // classic-script loader; it deliberately avoids fetch(), modules and a server.
 (function(){
