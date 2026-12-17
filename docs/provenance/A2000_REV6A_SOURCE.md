@@ -1,10 +1,22 @@
-# A2000 Rev 6A source provenance and audit
+# A2000 Remake Rev 1.7 (`a2000-rev6a`) source provenance and audit
 
-Tracking issue: [#29 — Add A2000 Rev 6A](https://github.com/MrClump/Amiga-PCB-Workbench/issues/29).
+Tracking issues: [#29 — Add A2000 Rev 6A](https://github.com/MrClump/Amiga-PCB-Workbench/issues/29); [#80 — board identification and relabel](https://github.com/MrClump/Amiga-PCB-Workbench/issues/80).
+
+## Board identification (Issue #80)
+
+The board is **Floppie209's "Amiga 2000 Remake", Rev 1.7**: a re-trace of the Commodore Amiga B2000 Rev 6.2 board. It is shown in the app as **Amiga 2000 Remake — Rev 1.7**. Up to v0.17.01 it was labelled **Amiga 2000 — Rev 6A**, after the dataset's `pcbrev` marker. The internal ID `a2000-rev6a`, the `data/a2000-rev6a/` folder, file names and test names are historical and are kept, because saved per-board preferences, tests and CI depend on them.
+
+- **Upstream:** [Floppie209/Amiga2000-remake](https://github.com/Floppie209/Amiga2000-remake), "A recreation of the Amiga2000 motherboard using Sprint Layout", checked at commit `25b3270bd8dbb06ab34206df5b2986971b86b263` (2021-02-26). Per its README, a stripped Commodore Rev 6.2 board was scanned at 600 dpi and traced in Sprint Layout 6.
+- **Licence:** CC0-1.0 (public-domain dedication), from the upstream root `LICENSE`. CC0 places no attribution or notice obligations on this project; the credit is given anyway, in the README attribution line and the in-app data-quality report. The artwork traces Commodore's 1988 layout; that question is tracked in [#60](https://github.com/MrClump/Amiga-PCB-Workbench/issues/60). This is not legal advice.
+- **Silkscreen evidence in our SVG:** bottom right, "Amiga 2000 Remake Rev 1 7 / Based on Amiga B2000 rev 6 2 / Reverse engineered by Floppie209 / Thks / Benny / Matthias / Dashie" with "HK 2019" (the dots in 1.7 and 6.2 are missing in the source artwork); bottom left, Commodore's original "COMMODORE 1988 · AMIGA B2000-CR · HAYNIE/FISHER · A/W 312723 REV 6". There is no EATX text anywhere.
+- **Drill match:** the 5,127 top-side pad and via click targets, scaled at 0.13333 mm per SVG unit with Y flipped, land on a drill hole for 5,125 of 5,127 in the upstream Rev 1.7 drill files (`Amiga2000rev6.2.incl.mods.1.7.zip`) and for 5,121 in Rev 1.8.5. The upstream board size, 416.95 × 346.25 mm, matches our outline's proportions.
+- **Not the B2000 EATX:** an earlier reading of this board as jasonsbeer/Amiga-2000-EATX Rev 3.1 (GPL-3.0) came from a screenshot of another copy of the app with that board imported. The EATX Rev 3.0 and Rev 3.1 layouts match only 6 of our 1,222 via positions, and about 100 of our component references do not exist in them.
+- **Still unknown:** who produced the SQL dump, and with which conversion tool.
+
 
 ## Source identity
 
-- Board selector identity intended by Issue #29: **Amiga 2000 — Rev 6A**
+- Board selector identity intended by Issue #29: **Amiga 2000 — Rev 6A** (relabelled **Amiga 2000 Remake — Rev 1.7** by Issue #80)
 - Supplied archive: `A2000_REV6A.7z`, supplied by the project owner
 - Archive size: 1,177,517 bytes
 - Archive SHA-256: `fd9c4a5e098d304a5872f7d4dddff4b3a628e8c917cf67ba758919e70cdbc30d`
@@ -14,7 +26,7 @@ Tracking issue: [#29 — Add A2000 Rev 6A](https://github.com/MrClump/Amiga-PCB-
 - SQL SHA-256: `7c6cf07fd094391778b48f543c51ea6a8ae57074ab1e4f133916d72390a74b3d`
 - Embedded SVG marker: `pcbrev="A2000_REV6A"`
 - SVG metadata dimensions: `xx="3350"`, `yy="3050"`
-- Archive origin URL / upstream commit / generating tool: **not supplied or established**. Do not invent a source repository or pin.
+- Archive origin URL / generating tool: **not supplied or established**. The board design the archive describes was identified in Issue #80 (see above); that does not establish who produced this SQL archive.
 
 The archive and SQL checksums were recomputed independently from the supplied file. The original archive is preserved unchanged at `docs/provenance/A2000_REV6A.7z`. The revision is identified from the `pcbrev` marker on the embedded SVG root, not from the filename alone.
 

@@ -1,4 +1,4 @@
-// Amiga 2000 Rev 6A source-data quality report.
+// Amiga 2000 Remake Rev 1.7 source-data quality report (internal ID a2000-rev6a).
 (function(){
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const q=QA_DATA,c=q.counts;
@@ -18,7 +18,7 @@ const missing=table(['Line','Field','Geometry ID'],q.missingGeometryReferences.m
 const labels=table(['Pad','Component','Field / signal','Value'],q.unusualSignalLabels.map(x=>row([esc(x.padId),esc(x.component),'signal',esc(x.signal)])).concat(q.controlCharactersInPadFields.map(x=>row([esc(x.padId),esc(x.component),esc(x.field),esc(JSON.stringify(x.value))]))));
 const connectors=table(['Reference','Description','TOP pads','BOT pads','Pads without LINE'],q.connectors.map(x=>row([esc(x.id),esc(x.values.join(' / ')),x.padsTop,x.padsBottom,x.padsWithoutLine])));
 const oc=q.offCanvasArtwork,oa=q.outlineArtwork;
-document.getElementById('report').innerHTML='<section class="intro">This report documents source-data coverage and conversion handling for the supplied A2000_REV6A.sql. Source-data notes are not proof of a physical fault, an open circuit or electrical continuity.</section>'+summary+
+document.getElementById('report').innerHTML='<section class="intro">This report documents source-data coverage and conversion handling for the supplied A2000_REV6A.sql. Source-data notes are not proof of a physical fault, an open circuit or electrical continuity.</section>'+'<section class="section" id="source-and-licence"><h2>Source and licence</h2><p>This board is <strong>Amiga 2000 Remake, Rev 1.7</strong>: a community re-trace of the Commodore Amiga B2000 Rev 6.2 board, reverse engineered by Floppie209 (<a href="https://github.com/Floppie209/Amiga2000-remake">github.com/Floppie209/Amiga2000-remake</a>). The upstream project is dedicated to the public domain under CC0-1.0. The original layout it traces is Commodore\'s 1988 B2000 artwork.</p><p>The revision is identified from the board\'s silkscreen and a drill-position match with the upstream Rev 1.7 files. The supplied dataset calls it A2000_REV6A, which is kept as the internal board ID. Who converted it into this database format, and with which tool, is not known.</p></section>'+summary+
 section('Source conventions and conversion decisions',conventions)+
 section('Pads without a LINE (net) record','<p>'+c.padsWithoutLine+' pad records have a blank LINE and a blank signal. Each is isolated as its own endpoint; none is assigned to a net. J102 pins 1 and 2 have TOP records only.</p>'+noLine)+
 section('Duplicate component references','<p>Both source rows are kept for each reference. Pads are distinguished by their fingerprint.</p>'+dups)+

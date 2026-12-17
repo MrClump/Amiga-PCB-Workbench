@@ -1,10 +1,11 @@
-// Amiga 2000 Rev 6A adapter; A2000 source conventions remain board-specific.
+// Amiga 2000 Remake Rev 1.7 adapter (Floppie209's re-trace of the Commodore B2000 Rev 6.2; internal ID a2000-rev6a is historical).
+// A2000 source conventions remain board-specific.
 (function(){
  const manifest={
-  id:'a2000-rev6a',name:'Amiga 2000',revision:'Rev 6A',
-  title:'Amiga PCB Workbench — Amiga 2000 Rev 6A',
+  id:'a2000-rev6a',name:'Amiga 2000 Remake',revision:'Rev 1.7',
+  title:'Amiga PCB Workbench — Amiga 2000 Remake Rev 1.7',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
-  boardAriaLabel:'Amiga 2000 Rev 6A PCB',versionLabel:'A2000 REV 6A',
+  boardAriaLabel:'Amiga 2000 Remake Rev 1.7 PCB',versionLabel:'A2000 REMAKE REV 1.7',
   viewBox:{x:0,y:0,width:3350,height:3050},viewBoxRevision:1,
   viewportClip:{d:'M1234.5 46.434 L3237.6 46.434 L3237.6 2653.234 L99.6 2653.234 L99.6 170.834 L1234.20152 170.834 L1234.20152 46.384 Z',margin:10},
   defaultSide:'TOP',defaultTheme:'green',

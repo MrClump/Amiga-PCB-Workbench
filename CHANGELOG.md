@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changes
+- The Amiga 2000 board is now labelled **Amiga 2000 Remake — Rev 1.7**, which is what it is: Floppie209's re-trace of the Commodore B2000 Rev 6.2 board ([Floppie209/Amiga2000-remake](https://github.com/Floppie209/Amiga2000-remake), CC0-1.0). It was labelled Amiga 2000 — Rev 6A, after the dataset's own marker. The board's silkscreen and a drill-position match with the upstream Rev 1.7 files identify it. Its data-quality report has a new Source and licence section, and the README credits the upstream project. The board ID `a2000-rev6a` is unchanged, so saved settings are kept. Artwork and connectivity are unchanged. ([#80](https://github.com/MrClump/Amiga-PCB-Workbench/issues/80))
+
 ### Fixes
 - CD32 Rev 3: selecting U2 pin 15 or C2B pin 2 now highlights their connection. 170 pads that the source assigns to the null line `LINE0`, but that one copper line lists as its own, now follow that line. The connection panel shows a source-assignment conflict warning for them. ([#56](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56))
 - CD32 Rev 3: the ground and power nets are now selected whole. The board's inner copper planes are not in the source, so GND, VCC, +AV, +VID and AUDIO were split into many small pieces; GND, for example, was split into 240. They are now joined as plane nets: VCC and +AV by the source's own labels, and GND, +VID and AUDIO from a committed snapshot of the Locator2 netlist, used with its owner's permission. GND is styled as ground. The inner-layer copper itself is not drawn. Source records are unchanged, and the data-quality page lists the evidence and the source lines that are left as they are. ([#56](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56))
@@ -10,6 +13,7 @@
 - CD32 Rev 3 and Rev 4.1: a source line that Locator2 splits can now join a plane net when its only pads off the plane's net sit on same-named Locator2 nets that hold nothing but pads of that line. Rev 4.1's FB301B pin 2 (`LINE445`) and Rev 3's FB301B pin 2 (`LINE837`) and C305 pin 1 (`LINE185`) now select the whole AUDIO net; the outlying pads (vias, and Rev 3's CN3/CN4 shield pins) are named in the warning and on the data-quality page. ([#89](https://github.com/MrClump/Amiga-PCB-Workbench/issues/89))
 
 ### Tests
+- The A2000 package smoke test and browser regression check the new Amiga 2000 Remake Rev 1.7 selector label, page title and version label, the README credit to Floppie209/Amiga2000-remake (CC0-1.0) and the data-quality report's Source and licence section. ([#80](https://github.com/MrClump/Amiga-PCB-Workbench/issues/80))
 - The board validator reports, for every board, pads that a LINE's pad-target arrays list while the pad's own record names a different line. A board declares its documented conventions in `PAD_LINE_INTEGRITY` at the top of its adapter: the A600 `LINE129`→`LINE1` alias and the CD32 null line `LINE0`. `npm test` prints a one-line summary per board. It reports and does not fail. ([#56](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56))
 - The CD32 Rev 3 package smoke test and browser regression cover the plane nets: U2 pin 15 with `LINE299` and C2B pin 2, C6A pin 1 on VCC, C6A pin 2 on GND, and a click on GND copper selecting the whole ground net.
 - The CD32 Rev 4.1 package smoke test and browser regression cover the same: the 25 #89 section A pads, U2 pin 15 and C6A pin 1 on VCC, C6A pin 2 and U2 pin 82 on GND, R238 pin 1 kept on `LINE65`, and a click on GND copper selecting the whole ground net.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Amiga 2000 Rev 6A package from the supplied, checksum-pinned SQL source.
+"""Build the Amiga 2000 Remake Rev 1.7 package (internal ID a2000-rev6a) from the supplied, checksum-pinned SQL source.
 
 Every source anomaly below was established by auditing A2000_REV6A.sql itself
 (see docs/provenance/A2000_REV6A_SOURCE.md). The builder stops if the source
@@ -738,22 +738,23 @@ def main():
     out = root / "data" / "a2000-rev6a"
     out.mkdir(parents=True, exist_ok=True)
     (out / "board.js").write_text(
-        "// Amiga 2000 Rev 6A SVG artwork; the source's missing closing </g></svg> tags appended (packaging only).\n"
+        "// Amiga 2000 Remake Rev 1.7 SVG artwork; the source's missing closing </g></svg> tags appended (packaging only).\n"
         "const SVG_MARKUP = " + json.dumps(svg, ensure_ascii=False) + ";\n",
         encoding="utf-8", newline="\n",
     )
-    write_js(out / "pads.js", "Amiga 2000 Rev 6A source pad and via records", "FULL_SET", pads)
-    write_js(out / "traces.js", "Amiga 2000 Rev 6A source trace geometry and isolated blank-LINE endpoints", "LINE_DATA", traces)
-    write_js(out / "components.js", "Amiga 2000 Rev 6A source component index (duplicate references preserved)", "COMPONENTS", components)
-    write_js(out / "qa.js", "Amiga 2000 Rev 6A source-data diagnostics", "QA_DATA", qa)
+    write_js(out / "pads.js", "Amiga 2000 Remake Rev 1.7 source pad and via records", "FULL_SET", pads)
+    write_js(out / "traces.js", "Amiga 2000 Remake Rev 1.7 source trace geometry and isolated blank-LINE endpoints", "LINE_DATA", traces)
+    write_js(out / "components.js", "Amiga 2000 Remake Rev 1.7 source component index (duplicate references preserved)", "COMPONENTS", components)
+    write_js(out / "qa.js", "Amiga 2000 Remake Rev 1.7 source-data diagnostics", "QA_DATA", qa)
 
-    adapter = """// Amiga 2000 Rev 6A adapter; A2000 source conventions remain board-specific.
+    adapter = """// Amiga 2000 Remake Rev 1.7 adapter (Floppie209's re-trace of the Commodore B2000 Rev 6.2; internal ID a2000-rev6a is historical).
+// A2000 source conventions remain board-specific.
 (function(){
  const manifest={
-  id:'a2000-rev6a',name:'Amiga 2000',revision:'Rev 6A',
-  title:'Amiga PCB Workbench — Amiga 2000 Rev 6A',
+  id:'a2000-rev6a',name:'Amiga 2000 Remake',revision:'Rev 1.7',
+  title:'Amiga PCB Workbench — Amiga 2000 Remake Rev 1.7',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
-  boardAriaLabel:'Amiga 2000 Rev 6A PCB',versionLabel:'A2000 REV 6A',
+  boardAriaLabel:'Amiga 2000 Remake Rev 1.7 PCB',versionLabel:'A2000 REMAKE REV 1.7',
   viewBox:{x:0,y:0,width:3350,height:3050},viewBoxRevision:1,
   viewportClip:{d:'__CLIP__',margin:__MARGIN__},
   defaultSide:'TOP',defaultTheme:'green',
