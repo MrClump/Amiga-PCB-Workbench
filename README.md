@@ -8,23 +8,9 @@
 
 An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Rev 6A**, **CD32 Rev 3** and **CD32 Rev 4.1**. The toolbar allows switching between them.
 
-## Screenshots
+![Amiga PCB Workbench showing the Amiga 1200 Rev 1D.1 with the CCK clock net traced across the board](docs/screenshots/a1200-overview.png)
 
-![Amiga 1200 Rev 1D.1 top side, fitted to the window](docs/screenshots/a1200-overview.png)
-
-*The Amiga 1200 Rev 1D.1 top side, with Fit board.*
-
-![Amiga 500 Rev 8A with the /CAS net of the RAM bank traced and its connected pads listed](docs/screenshots/a500-net-trace.png)
-
-*Tracing a net on the Amiga 500 Rev 8A. The selected pad (U16 pin 17, /CAS) pulses. The whole route is highlighted and the right-hand panel lists every connected pad.*
-
-![Amiga 500 Rev 8A search results for /cas](docs/screenshots/a500-search.png)
-
-*Searching for a pin function. Results list each matching pad by component, side and pin.*
-
-![CD32 Rev 4.1 bottom side with the black PCB colour](docs/screenshots/cd32-bottom-black.png)
-
-*The CD32 Rev 4.1 bottom side, shown flipped as on the bench, with the black PCB colour.*
+*The Amiga 1200 Rev 1D.1 with the CCK clock net traced from U4 pin 10. The right-hand panel lists every pad on the net.*
 
 ## Run
 
@@ -36,22 +22,52 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 ## Main features
 
+### Search
+
 - Search components, pin functions and PCB net identifiers.
+
+![Search results for /cas on the Amiga 500 Rev 8A](docs/screenshots/a500-search.png)
+
+### Hover and trace nets
+
 - Hover over a component pad to see its component designation and pin number in a pointer-following tooltip.
+
+![Pad tooltip on the Amiga 500 Rev 8A, with the hovered net previewed](docs/screenshots/a500-pad-tooltip.png)
+
 - Select a pad or copper track to highlight its complete connected route and list connected pads and vias.
 - Click a connected pad in the right-hand list to centre it in the viewport without changing zoom; the viewer switches PCB side when necessary.
 - The originating pad or track gently pulses so the starting point remains identifiable within a large highlighted net.
+
+![The /CAS net traced through the Amiga 500 Rev 8A RAM bank, with its connected pads listed](docs/screenshots/a500-net-trace.png)
+
+### Sides and appearance
+
 - Switch between top and bottom PCB sides.
 - Optionally show highlighted geometry from the opposite side.
 - GND reverse-side geometry uses a muted amber treatment to distinguish it from the visible side.
 - Choose green, black or white PCB presentation.
+
+![CD32 Rev 4.1 bottom side with the black PCB colour](docs/screenshots/cd32-bottom-black.png)
+
+*The CD32 Rev 4.1 bottom side, shown flipped as it looks on the bench, with the black PCB colour.*
+
+### Navigation
+
 - Zoom and pan using toolbar controls, mouse/wheel or touch gestures.
 - Rendering optimisation: wheel zoom, drag-pan and pinch updates are coalesced to one SVG viewBox write per animation frame. During viewport movement, glow filters and the origin pulse are temporarily suppressed; the normal appearance returns after 140 ms idle.
-- Open the active board's data-quality report from the application header.
+
+### Boards and saved views
+
 - Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 2000 Rev 6A, CD32 Rev 3 and CD32 Rev 4.1 in the toolbar.
 - The application remembers the last-used board. Each board retains its own zoom, position and selected side; PCB colour, opposite-side visibility and panel layout are shared.
 - Changing boards reloads the application and clears temporary selections, highlights and search state.
 - Use the versioned browser storage service for preferences and board views. Its IndexedDB schema reserves separate stores for future projects, activity logs, verified traces and attachments.
+
+### Data-quality reports
+
+- Open the active board's data-quality report from the application header.
+
+![The A1200 Rev 1D.1 data-quality report](docs/screenshots/a1200-data-quality.png)
 
 ## Documentation
 
