@@ -24,7 +24,7 @@ The generated QA report records missing line rows, missing SVG click targets, in
 
 ## Source catch-all line LINE1345 (issue #82)
 
-The LINE1345 row has every geometry field empty: no copper, flash, pad overlay or pad-target IDs. FULL_SET assigns 107 records to it, all vias, with blank or `null` signal labels. Matched by position against Locator2, 103 of them fall into 70 different Locator2 nets (GND 19, main VCC 6, and one or two on each of the rest); see the [Locator2 audit report](../audits/locator2/a1200-rev1d1.md). LINE1345 is therefore a catch-all bucket, not a net, like the CD32 LINE0 null-copper sentinel.
+The LINE1345 row has every geometry field empty: no copper, flash, pad overlay or pad-target IDs. FULL_SET assigns 107 records to it, all vias, with blank or `null` signal labels. Matched by position against Locator2, 103 of them fall into 70 different Locator2 nets (GND 19, main VCC 6, and one or two on each of the rest), as the Locator2 audit (issue #99) recorded before this handling was added. LINE1345 is therefore a catch-all bucket, not a net, like the CD32 LINE0 null-copper sentinel. The [Locator2 audit report](../audits/locator2/a1200-rev1d1.md) now lists the isolated LINE1345 vias that sit on a Locator2 net with other pads, under "Isolated Workbench endpoints on Locator2 nets".
 
 Workbench keeps `LINE1345` as each record's `sourceTraceId`, declares it in `PAD_LINE_INTEGRITY.nullCopperLines`, and never treats it as a net:
 
