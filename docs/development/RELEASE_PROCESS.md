@@ -50,21 +50,23 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 ### 3. Build the application ZIP
 1. Select the exact approved `main` commit and record its full SHA.
 2. Start from a clean checkout or source snapshot of that commit. Do not build from a PR branch ZIP, stale local copy or previous release archive.
-3. Apply the agreed package-contents policy. Exclude temporary source archives for boards not included in the released application.
-4. Preserve the application directory structure so `index.html` is at the package root.
-   On Windows, Git's `core.autocrlf` also applies to `git archive`; build with `git -c core.autocrlf=false archive ...` so the ZIP holds the committed bytes, then byte-compare the extracted files with the commit.
-5. Name the archive using the established convention: `Amiga_PCB_Workbench_vX.Y.Z.zip`.
+3. Build the ZIP from the package-contents list with `node scripts/build_release_zip.js --version=vX.Y.Z --commit=<full SHA> --out=<empty folder>`.
+   - The ZIP holds only the files listed in [`package-contents.txt`](../../package-contents.txt), the list of files the app requires ([#48](https://github.com/MrClump/Amiga-PCB-Workbench/issues/48)). Everything else, including `docs/`, `scripts/`, `.github/`, the handover documents, provenance archives and Locator2 snapshots, is left out without being listed.
+   - The script reads the list and the files from the commit, not the working tree, and runs `git -c core.autocrlf=false archive`, so the ZIP holds the committed bytes on every platform. It prints the file count, uncompressed and compressed sizes and SHA-256 for the release record.
+   - `npm run test:core` already checks that the list covers every file the app loads or links (`docs/testing/package_contents_test.js`). Change the list in an ordinary pull request, never while building a release.
+4. Preserve the application directory structure so `index.html` is at the package root. The script names the archive using the established convention, `Amiga_PCB_Workbench_vX.Y.Z.zip`.
+5. Byte-compare the extracted files with the commit.
 6. Do not substitute GitHub's automatically generated source archive for the application ZIP.
 
 **Owner:** Assistant.
 
 ### 4. Verify the ZIP
 1. Test the archive for integrity errors and extract it into a new, empty directory.
-2. Run relevant smoke and regression tests against the extracted copy, not only the source folder. To run the browser regressions in both browsers locally, pass `--browsers=chromium,firefox` (for example `node scripts/test.js --browser-only --browsers=chromium,firefox`); the runner's default is Chromium only.
+2. Run relevant smoke and regression tests against the extracted copy, not only the source folder. The tests are not in the ZIP, so run them from the source checkout and give the extracted folder as the root argument, for example `node docs/testing/a500_rev8a_package_smoke_test.js <extracted folder>`. Checks that read build scripts or provenance files, such as the A1200 P1 geometry regression, which reads `scripts/build_a1200_rev1d1.py`, test the source, not the package: run them against the checkout only. To run the browser regressions in both browsers locally, pass `--browsers=chromium,firefox` (for example `node scripts/test.js --browser-only --browsers=chromium,firefox`); the runner's default is Chromium only.
 3. Confirm `index.html`, CSS, JavaScript, assets, released board packages and their data-quality reports are present.
    - Confirm every released board's source is credited in the README's PCB source data attribution line, and that any licence or attribution file a board's source requires is in the ZIP. The Amiga 2000 Remake Rev 1.7 (`a2000-rev6a`) is CC0-1.0, so it needs no licence file; its credit is also shown in its data-quality report.
    - Confirm every released board appears in the README overview diagram, `docs/architecture/how-it-fits-together.svg`.
-4. Confirm temporary or unreleased board-source archives are not bundled.
+4. Confirm the ZIP holds exactly the files `package-contents.txt` selects at that commit (the script's file count), and that no temporary or unreleased board-source archive, test, build script or provenance file is bundled.
 5. Confirm local launch/offline behaviour to the extent supported by the available environment; record any real-browser checks that still require the user's environment.
 6. Calculate and record SHA-256, file count and compressed size.
 
