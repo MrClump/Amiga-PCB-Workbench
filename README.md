@@ -93,25 +93,40 @@ The application header also provides direct links to this README, the changelog 
 
 ## Project layout
 
-- `index.html` — application shell.
-- `css/` — interface and board styling.
-- `js/` — board registry, startup bootstrap, storage service, Loupe (the shared viewer engine, `js/app.js`) and offline board-package loader.
-- `data/a600-rev2a/` — Amiga 600 Rev 2A artwork, pad/trace/component data and board adapter.
-- `data/a1200-rev1d1/` — Amiga 1200 Rev 1D.1 artwork, pad/trace/component data and board adapter.
-- `data/cd32-rev3/` — CD32 Rev 3 artwork, pad/trace/component data and board adapter.
-- `data/cd32-rev4-1/` — CD32 Rev 4.1 artwork, pad/trace/component data and board adapter.
-- `data/a500-rev8a/` — Amiga 500 Rev 8A artwork, pad/trace/component data and board adapter.
-- `data/a2000-rev6a/` — Amiga 2000 Remake Rev 1.7 artwork (the folder name is the historical board ID), pad/trace/component data and board adapter.
-- `data-quality.html`, `data-quality-a1200-rev1d1.html`, `data-quality-cd32-rev3.html`, `data-quality-cd32-rev4-1.html` and `data-quality-a2000-rev6a.html` — board-specific data-quality reports.
-- `scripts/build_a1200_rev1d1.py` — reproducible build of the pinned A1200 source archive.
-- `scripts/build_cd32_rev3.py` — reproducible build of the pinned CD32 Rev 3 source archive, with plane nets joined from a committed Locator2 snapshot.
-- `scripts/build_cd32_rev4_1.py` — reproducible build of the pinned CD32 Rev 4.1 source archive, with plane nets joined from a committed Locator2 snapshot.
-- `scripts/cd32_plane_nets.py` — shared plane-net resolution used by both CD32 builders; it never rewrites a source record.
-- `scripts/build_a500_rev8a.py` — reproducible build of the supplied A500 Rev 8A source archive.
-- `scripts/build_a2000_rev6a.py` — reproducible build of the supplied A2000 Remake Rev 1.7 source archive.
-- The A600 Rev 2A package predates the builders and has none yet; see [#98](https://github.com/MrClump/Amiga-PCB-Workbench/issues/98).
+### Application
+
+- `index.html` — the application shell; open it in a browser to run Workbench.
+- `js/app.js` — Loupe, the shared board viewer. It draws the board and handles selection, highlighting, search and navigation the same way for every board.
+- `js/board-registry.js` — the list of supported boards and their names in the board selector.
+- `js/bootstrap.js` — sets up storage and chooses which board to open, before anything else loads.
+- `js/board-loader.js` — loads the chosen board's datapack, then starts Loupe.
+- `js/storage.js` — saves preferences and each board's view in the browser.
+- `css/explorer.css` — styling for the application and the board.
+- `assets/` — the project logo.
+
+### Board datapacks
+
+Each board has a datapack in `data/<board-id>/` with the same six files: `board.js` (artwork), `pads.js`, `traces.js`, `components.js`, `qa.js` (source-data quality notes) and `adapter.js`, the translator that turns the board's data into Loupe's shared board data structure.
+
+| Board | Datapack | Builder | Data-quality report |
+| --- | --- | --- | --- |
+| Amiga 500 Rev 8A | `data/a500-rev8a/` | `scripts/build_a500_rev8a.py` | None |
+| Amiga 600 Rev 2A | `data/a600-rev2a/` | None yet; see [#98](https://github.com/MrClump/Amiga-PCB-Workbench/issues/98) | `data-quality.html` |
+| Amiga 1200 Rev 1D.1 | `data/a1200-rev1d1/` | `scripts/build_a1200_rev1d1.py` | `data-quality-a1200-rev1d1.html` |
+| Amiga 2000 Remake Rev 1.7 | `data/a2000-rev6a/` | `scripts/build_a2000_rev6a.py` | `data-quality-a2000-rev6a.html` |
+| CD32 Rev 3 | `data/cd32-rev3/` | `scripts/build_cd32_rev3.py` | `data-quality-cd32-rev3.html` |
+| CD32 Rev 4.1 | `data/cd32-rev4-1/` | `scripts/build_cd32_rev4_1.py` | `data-quality-cd32-rev4-1.html` |
+
+- The Amiga 2000 Remake's folder keeps its historical board ID, `a2000-rev6a`.
+- Each builder rebuilds its datapack from the board's pinned or supplied source archive. Both CD32 builders also use `scripts/cd32_plane_nets.py`, which joins the boards' power and ground plane nets from the source's own labels and a committed Locator2 snapshot; it never rewrites a source record.
+- Each data-quality report page has its own script in `js/data-quality*.js` and shares `css/data-quality.css`.
+
+### Tests and project files
+
 - `scripts/test.js` — the test runner behind `npm test`, `npm run test:core` and `npm run test:browser`.
-- `docs/` — supporting project documentation and test evidence.
+- `.github/workflows/` — GitHub Actions: continuous integration for pull requests, and per-board build workflows.
+- `docs/` — architecture, development guides, source provenance, testing, history and screenshots; see [Documentation](#documentation).
+- `source_manifest.json` — a file manifest left over from the v0.14.4 package; it is no longer maintained.
 
 ## Electrical data
 
