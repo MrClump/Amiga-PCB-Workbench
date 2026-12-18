@@ -120,8 +120,10 @@ def load_snapshot(board: dict) -> dict:
 
 
 def load_package(board_id: str) -> dict:
+    # Node writes UTF-8. Decode it as such on every platform: without an explicit encoding,
+    # Windows uses its ANSI code page and turns values such as µF into ÂµF.
     out = subprocess.run(["node", "-e", NODE_LOADER, str(ROOT / "data" / board_id)],
-                         capture_output=True, text=True, check=True)
+                         capture_output=True, text=True, encoding="utf-8", check=True)
     return json.loads(out.stdout)
 
 
