@@ -124,6 +124,21 @@ def check_pad_line_integrity(board_id: str, adapter: str, pads: list, traces: di
     }
 
 
+APP_VERSION_PATTERN = re.compile(r"\bv\d+\.\d+", re.IGNORECASE)
+
+
+def check_version_label(board_id: str, adapter: str) -> None:
+    """The header pill names the board only; an app version there goes stale (#106)."""
+    for label in re.findall(r"versionLabel\s*:\s*['\"]([^'\"]*)['\"]", adapter):
+        if not label.strip():
+            raise ValueError(f"{board_id}: manifest versionLabel is empty")
+        if APP_VERSION_PATTERN.search(label):
+            raise ValueError(
+                f"{board_id}: manifest versionLabel {label!r} contains an application "
+                "version number; it should name the board and revision only"
+            )
+
+
 def validate_board(root: Path, board_id: str) -> dict[str, object]:
     folder = root / "data" / board_id
     missing_files = [name for name in PACKAGE_FILES if not (folder / name).is_file()]
@@ -200,6 +215,7 @@ def validate_board(root: Path, board_id: str) -> dict[str, object]:
     outline_match = re.search(r"outlineId\s*:\s*['\"]([^'\"]+)['\"]", adapter)
     if not root_match or not outline_match:
         raise ValueError(f"{board_id}: adapter does not declare SVG rootId and outlineId")
+    check_version_label(board_id, adapter)
     root_id, outline_id = root_match.group(1), outline_match.group(1)
     if root_id not in svg_ids:
         raise ValueError(f"{board_id}: manifest SVG root ID {root_id!r} is absent from SVG")
