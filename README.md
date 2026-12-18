@@ -104,8 +104,13 @@ The application header also provides direct links to this README, the changelog 
 - `data/a2000-rev6a/` — Amiga 2000 Remake Rev 1.7 artwork (the folder name is the historical board ID), pad/trace/component data and board adapter.
 - `data-quality.html`, `data-quality-a1200-rev1d1.html`, `data-quality-cd32-rev3.html`, `data-quality-cd32-rev4-1.html` and `data-quality-a2000-rev6a.html` — board-specific data-quality reports.
 - `scripts/build_a1200_rev1d1.py` — reproducible build of the pinned A1200 source archive.
+- `scripts/build_cd32_rev3.py` — reproducible build of the pinned CD32 Rev 3 source archive, with plane nets joined from a committed Locator2 snapshot.
+- `scripts/build_cd32_rev4_1.py` — reproducible build of the pinned CD32 Rev 4.1 source archive, with plane nets joined from a committed Locator2 snapshot.
+- `scripts/cd32_plane_nets.py` — shared plane-net resolution used by both CD32 builders; it never rewrites a source record.
 - `scripts/build_a500_rev8a.py` — reproducible build of the supplied A500 Rev 8A source archive.
 - `scripts/build_a2000_rev6a.py` — reproducible build of the supplied A2000 Remake Rev 1.7 source archive.
+- The A600 Rev 2A package predates the builders and has none yet; see [#98](https://github.com/MrClump/Amiga-PCB-Workbench/issues/98).
+- `scripts/test.js` — the test runner behind `npm test`, `npm run test:core` and `npm run test:browser`.
 - `docs/` — supporting project documentation and test evidence.
 
 ## Electrical data
