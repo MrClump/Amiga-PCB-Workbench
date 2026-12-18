@@ -50,9 +50,19 @@ The full suite returns a non-zero exit code on the first failed check. Successfu
 | `--core-only` | Run only the core suite, without browsers (`npm run test:core`). |
 | `--browser-only` | Run only the browser tests (`npm run test:browser`). |
 | `--browsers=chromium` or `--browsers=firefox` | Run the browser tests in one engine. The default is `chromium,firefox`. |
+| `--jobs=<n>` | Run up to `n` browser test scripts at once. The default is the smaller of 4 and the number of CPUs; `--jobs=1` runs them one after another. Each script's output is held until it finishes and is printed whole, in the usual order, so output never interleaves. The first failure stops the run with the same exit code as before. |
 | `--only=<ids>` / `--skip=<ids>` | Run, or leave out, browser tests by comma-separated ID: `a500`, `storage`, `a1200-p1`, `a1200-line1345`, `cd32-rev3`, `cd32-rev4-1`, `a2000`, `mirror`. |
 
 For example, `node scripts/test.js --browser-only --browsers=firefox --only=a2000` runs the A2000 Remake Rev 1.7 browser test in Firefox. Every browser test script also accepts `--browsers=` directly, for example `node docs/testing/a500_rev8a_browser_test.js . --browsers=chromium`.
+
+### Local browser testing
+
+The full browser suite takes a long time on a development machine, and continuous integration runs all of it, in both browsers, on every pull request (`.github/workflows/ci.yml`). Locally:
+
+- Run only the browser tests your change affects, in Chromium: `node scripts/test.js --browser-only --browsers=chromium --only=<ids>`. Run the whole browser suite locally only when the change touches Loupe (`js/app.js`), the board loader, storage, or several boards.
+- Use Chromium by default. Firefox and the full matrix are covered by CI.
+- Start long test runs in the background and keep working on documentation, issue notes or the manual test spreadsheet instead of waiting.
+- Pull requests and issue work records still state exactly what ran locally (browsers and test IDs) and that CI ran the full matrix. Do not reduce what CI runs.
 
 ## What the suite covers
 
