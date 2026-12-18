@@ -160,6 +160,10 @@ Confirm that:
 - switching boards preserves only that board's saved view/selection and clears transient hover/search state;
 - the existing boards still load and behave as before.
 
+### Update the README overview diagram
+
+The README's "How it fits together" section shows every supported board as its own data pack in [`docs/architecture/how-it-fits-together.svg`](../architecture/how-it-fits-together.svg). **Whenever a board is added, update that diagram in the same pull request** so it lists the new board, and update the SVG's `<title>`/`<desc>` text and the README image's alt text to match. The diagram is a hand-written, self-contained SVG: keep its fixed logo colours and white background so it renders the same on GitHub in light and dark themes. Its 680-pixel width fits six board columns; a seventh board needs narrower columns or a second row rather than columns running off the edge. Open the SVG in a browser to check the layout before committing.
+
 ## 7. Validate the package
 
 Add or adapt focused automated checks for the new board. Prefer reusable package/contract checks where possible, with board-specific source assertions kept separate. At minimum, check:

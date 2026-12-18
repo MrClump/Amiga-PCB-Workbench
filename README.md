@@ -1,18 +1,18 @@
 # Amiga PCB Workbench
 
-An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Remake Rev 1.7** (listed as Amiga 2000 Rev 6A up to v0.17.01), **CD32 Rev 3** and **CD32 Rev 4.1**. The toolbar allows switching between them.
+An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Remake Rev 1.7** (listed as Amiga 2000 Rev 6A up to v0.17.01), **CD32 Rev 3** and **CD32 Rev 4.1**.
 
 ![Amiga PCB Workbench showing the Amiga 1200 Rev 1D.1 with the CCK clock net traced across the board](docs/screenshots/a1200-overview.png)
 
 *The Amiga 1200 Rev 1D.1 with the CCK clock net traced from U4 pin 10. The right-hand panel lists every pad on the net.*
 
-## Run
+## How to run
 
 1. Extract the release archive.
 2. Open `index.html` in a modern browser.
 3. No web server, network connection or installation is required.
 
-The project is designed to run locally on desktop and touch devices. Browser behaviour can vary; pinch-to-zoom and touch panning are implemented for the PCB viewport. Board artwork and diagnostic data are bundled locally; the application does not contact a server. Browser storage is capability-detected because IndexedDB support from a file:// URL varies between browsers.
+The project is designed to run locally on desktop and touch devices. Browser behaviour can vary; mouse dragging, pinch-to-zoom and touch panning are implemented for the PCB viewport. Board artwork and diagnostic data are bundled locally; the application does not contact a server. Browser storage is capability-detected because IndexedDB support from a file:// URL varies between browsers.
 
 ## Main features
 
@@ -30,7 +30,6 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 - Select a pad or copper track to highlight its complete connected route and list connected pads and vias.
 - Click a connected pad in the right-hand list to centre it in the viewport without changing zoom; the viewer switches PCB side when necessary.
-- The originating pad or track gently pulses so the starting point remains identifiable within a large highlighted net.
 
 ![The /CAS net traced through the Amiga 500 Rev 8A RAM bank, with its connected pads listed](docs/screenshots/a500-net-trace.png)
 
@@ -38,8 +37,6 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 - Switch between top and bottom PCB sides.
 - Optionally show highlighted geometry from the opposite side.
-- GND reverse-side geometry uses a muted amber treatment to distinguish it from the visible side.
-- Choose green, black or white PCB presentation.
 
 ![CD32 Rev 4.1 bottom side with the black PCB colour](docs/screenshots/cd32-bottom-black.png)
 
@@ -47,21 +44,24 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 ### Navigation
 
-- Zoom and pan using toolbar controls, mouse/wheel or touch gestures.
-- Rendering optimisation: wheel zoom, drag-pan and pinch updates are coalesced to one SVG viewBox write per animation frame. During viewport movement, glow filters and the origin pulse are temporarily suppressed; the normal appearance returns after 140 ms idle.
+- Zoom and pan using the toolbar controls, the mouse wheel, click-and-drag with the mouse, or touch gestures.
 
 ### Boards and saved views
 
 - Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 2000 Remake Rev 1.7, CD32 Rev 3 and CD32 Rev 4.1 in the toolbar.
 - The application remembers the last-used board. Each board retains its own zoom, position and selected side; PCB colour, opposite-side visibility and panel layout are shared.
-- Changing boards reloads the application and clears temporary selections, highlights and search state.
-- Use the versioned browser storage service for preferences and board views. Its IndexedDB schema reserves separate stores for future projects, activity logs, verified traces and attachments.
 
 ### Data-quality reports
 
 - Open the active board's data-quality report from the application header.
 
 ![The A1200 Rev 1D.1 data-quality report](docs/screenshots/a1200-data-quality.png)
+
+## How it fits together
+
+![Six board data packs, each with its own translator, feed one common format that the single Loupe viewer shows in your browser; the packs are built once, ahead of time, from the original board data](docs/architecture/how-it-fits-together.svg)
+
+*Each board's original data comes in its own format. Each board's datapack is prepared in advance from that original data; most are built by a reproducible script in `scripts/`. Inside each pack, a translator (the board's adapter) turns that board's data into one common format, so a single viewer, Loupe, works the same way for every board.*
 
 ## Documentation
 
@@ -93,20 +93,40 @@ The application header also provides direct links to this README, the changelog 
 
 ## Project layout
 
-- `index.html` — application shell.
-- `css/` — interface and board styling.
-- `js/` — board registry, startup bootstrap, storage service, Loupe (the shared viewer engine, `js/app.js`) and offline board-package loader.
-- `data/a600-rev2a/` — Amiga 600 Rev 2A artwork, pad/trace/component data and board adapter.
-- `data/a1200-rev1d1/` — Amiga 1200 Rev 1D.1 artwork, pad/trace/component data and board adapter.
-- `data/cd32-rev3/` — CD32 Rev 3 artwork, pad/trace/component data and board adapter.
-- `data/cd32-rev4-1/` — CD32 Rev 4.1 artwork, pad/trace/component data and board adapter.
-- `data/a500-rev8a/` — Amiga 500 Rev 8A artwork, pad/trace/component data and board adapter.
-- `data/a2000-rev6a/` — Amiga 2000 Remake Rev 1.7 artwork (the folder name is the historical board ID), pad/trace/component data and board adapter.
-- `data-quality.html`, `data-quality-a1200-rev1d1.html`, `data-quality-cd32-rev3.html`, `data-quality-cd32-rev4-1.html` and `data-quality-a2000-rev6a.html` — board-specific data-quality reports.
-- `scripts/build_a1200_rev1d1.py` — reproducible build of the pinned A1200 source archive.
-- `scripts/build_a500_rev8a.py` — reproducible build of the supplied A500 Rev 8A source archive.
-- `scripts/build_a2000_rev6a.py` — reproducible build of the supplied A2000 Remake Rev 1.7 source archive.
-- `docs/` — supporting project documentation and test evidence.
+### Application
+
+- `index.html` — the application shell; open it in a browser to run Workbench.
+- `js/app.js` — Loupe, the shared board viewer. It draws the board and handles selection, highlighting, search and navigation the same way for every board.
+- `js/board-registry.js` — the list of supported boards and their names in the board selector.
+- `js/bootstrap.js` — sets up storage and chooses which board to open, before anything else loads.
+- `js/board-loader.js` — loads the chosen board's datapack, then starts Loupe.
+- `js/storage.js` — saves preferences and each board's view in the browser.
+- `css/explorer.css` — styling for the application and the board.
+- `assets/` — the project logo.
+
+### Board datapacks
+
+Each board has a datapack in `data/<board-id>/` with the same six files: `board.js` (artwork), `pads.js`, `traces.js`, `components.js`, `qa.js` (source-data quality notes) and `adapter.js`, the translator that turns the board's data into Loupe's shared board data structure.
+
+| Board | Datapack | Builder | Data-quality report |
+| --- | --- | --- | --- |
+| Amiga 500 Rev 8A | `data/a500-rev8a/` | `scripts/build_a500_rev8a.py` | None |
+| Amiga 600 Rev 2A | `data/a600-rev2a/` | None yet; see [#98](https://github.com/MrClump/Amiga-PCB-Workbench/issues/98) | `data-quality.html` |
+| Amiga 1200 Rev 1D.1 | `data/a1200-rev1d1/` | `scripts/build_a1200_rev1d1.py` | `data-quality-a1200-rev1d1.html` |
+| Amiga 2000 Remake Rev 1.7 | `data/a2000-rev6a/` | `scripts/build_a2000_rev6a.py` | `data-quality-a2000-rev6a.html` |
+| CD32 Rev 3 | `data/cd32-rev3/` | `scripts/build_cd32_rev3.py` | `data-quality-cd32-rev3.html` |
+| CD32 Rev 4.1 | `data/cd32-rev4-1/` | `scripts/build_cd32_rev4_1.py` | `data-quality-cd32-rev4-1.html` |
+
+- The Amiga 2000 Remake's folder keeps its historical board ID, `a2000-rev6a`.
+- Each builder rebuilds its datapack from the board's pinned or supplied source archive. Both CD32 builders also use `scripts/cd32_plane_nets.py`, which joins the boards' power and ground plane nets from the source's own labels and a committed Locator2 snapshot; it never rewrites a source record.
+- Each data-quality report page has its own script in `js/data-quality*.js` and shares `css/data-quality.css`.
+
+### Tests and project files
+
+- `scripts/test.js` — the test runner behind `npm test`, `npm run test:core` and `npm run test:browser`.
+- `.github/workflows/` — GitHub Actions: continuous integration for pull requests, and per-board build workflows.
+- `docs/` — architecture, development guides, source provenance, testing, history and screenshots; see [Documentation](#documentation).
+- `source_manifest.json` — a file manifest left over from the v0.14.4 package; it is no longer maintained.
 
 ## Electrical data
 
@@ -130,7 +150,7 @@ The rendering harness exercises the application engine with a lightweight simula
 
 The project is maintained in Git. The `main` branch is the current development line; release tags identify known-good versions. See [the Git workflow notes](docs/development/GIT_WORKFLOW.md).
 
-Each release must update the consolidated README and changelog and complete the handover-document checks in [the release procedure](docs/development/RELEASE_PROCESS.md). Supporting test reports and architecture material belong under `docs/`, not as version-specific files cluttering the project root. Board artwork and connectivity data should only change when explicitly required and verified.
+Each release must update the consolidated README and changelog and complete the handover-document checks in [the release procedure](docs/development/RELEASE_PROCESS.md). Supporting test reports and architecture material belong under `docs/`, not as version-specific files cluttering the project root. Board artwork and connectivity data should only change when explicitly required and validated.
 
 ## AI disclosure, attribution and latest release
 
