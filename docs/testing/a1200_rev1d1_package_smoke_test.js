@@ -88,6 +88,39 @@ const noCopper = Object.keys(board.qa.noCopperGeometryByLine).find(id => !board.
 assert(noCopper && board.traceWarnings(noCopper).some(text => text.includes('No top- or bottom-copper strokes')),
   'Copper-free source warning is not surfaced');
 
+// Issue #82: LINE1345 is a source catch-all, not a net. Each record is its own isolated endpoint.
+const catchAllPads = board.pads.filter(pad => pad.sourceTraceId === 'LINE1345');
+assert(catchAllPads.length === 107 && catchAllPads.every(pad => pad.name === 'Via'),
+  'Expected 107 LINE1345 via records, found ' + catchAllPads.length);
+assert(!board.pads.some(pad => pad.traceId === 'LINE1345'), 'A pad still uses LINE1345 as its trace');
+assert(new Set(catchAllPads.map(pad => pad.traceId)).size === 107 &&
+  catchAllPads.every(pad => pad.traceId === 'NULL_PAD:' + pad.id),
+  'LINE1345 records do not each have their own NULL_PAD trace');
+assert(catchAllPads.every(pad => board.isUnconnectedTrace(pad.traceId) &&
+  Object.values(board.traces[pad.traceId]).every(field => field.length === 0)),
+  'LINE1345 isolated traces are not unconnected or not empty');
+assert(!board.isUnconnectedTrace('LINE1') && !board.isUnconnectedTrace('LINE922') && !board.isUnconnectedTrace('LINE1345'),
+  'An ordinary or source line is reported as an isolated endpoint');
+assert(board.unconnectedTraceLabel('NULL_PAD:click_BOT_11869') === 'LINE1345 · isolated endpoint (source catch-all)',
+  'Unexpected isolated-endpoint label');
+const catchAllWarning = board.traceWarnings('NULL_PAD:click_BOT_11869');
+assert(catchAllWarning.length === 1 && catchAllWarning[0].includes('LINE1345 is a source catch-all record'),
+  'Catch-all warning is not surfaced for a LINE1345 via');
+assert(board.traceWarnings('NULL_PAD:click_TOP_5405').some(text => text.includes('no SVG click target')),
+  'Missing SVG target is not reported for an isolated LINE1345 via');
+const catchAllQa = board.qa.catchAllLines && board.qa.catchAllLines.LINE1345;
+assert(catchAllQa && catchAllQa.recordCount === 107 && catchAllQa.emptyLineRow &&
+  catchAllQa.sourceSignalLabelCounts['(blank)'] === 76 && catchAllQa.sourceSignalLabelCounts.null === 31,
+  'LINE1345 catch-all QA entry is missing or unexpected');
+const control = board.pads.find(pad => pad.id === 'click_BOT_12522');
+assert(control && control.traceId === 'LINE922' && control.sourceTraceId === 'LINE922' &&
+  board.pads.filter(pad => pad.traceId === 'LINE922').length === 20,
+  'Control pad C216 pin 1 (LINE922) changed');
+const integrityLine = fs.readFileSync(path.join(data, 'adapter.js'), 'utf8').split(/\r?\n/)
+  .find(line => line.startsWith('const PAD_LINE_INTEGRITY = '));
+assert(integrityLine && integrityLine.includes('"nullCopperLines":["LINE1345"]'),
+  'Adapter does not declare LINE1345 as a null-copper line');
+
 
 const a600Context = vm.createContext({ window: {}, SVG_MARKUP: '<svg/>', FULL_SET: [], COMPONENTS: [], LINE_DATA: {}, QA_DATA: {} });
 vm.runInContext(fs.readFileSync(path.join(root, 'data', 'a600-rev2a', 'adapter.js'), 'utf8'),

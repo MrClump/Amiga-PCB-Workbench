@@ -22,6 +22,14 @@ The upstream ReadMe.txt states that LINE1 always corresponds to GROUNDs, includi
 
 The generated QA report records missing line rows, missing SVG click targets, incomplete pad arrays, component-index gaps and source nets without copper strokes. It does not fabricate trace geometry or component fingerprints.
 
+## Source catch-all line LINE1345 (issue #82)
+
+The LINE1345 row has every geometry field empty: no copper, flash, pad overlay or pad-target IDs. FULL_SET assigns 107 records to it, all vias, with blank or `null` signal labels. Matched by position against Locator2, 103 of them fall into 70 different Locator2 nets (GND 19, main VCC 6, and one or two on each of the rest); see the [Locator2 audit report](../audits/locator2/a1200-rev1d1.md). LINE1345 is therefore a catch-all bucket, not a net, like the CD32 LINE0 null-copper sentinel.
+
+Workbench gives each LINE1345 record its own isolated trace, `NULL_PAD:<pad id>`, with empty geometry, and keeps `LINE1345` as the pad's `sourceTraceId`. The adapter declares LINE1345 in `PAD_LINE_INTEGRITY.nullCopperLines`. The builder stops if the LINE1345 row gains geometry or the record count or kind changes. Two of the records, `click_TOP_5405` and `click_TOP_5407`, have no SVG click target. Reattaching any of these vias to a real net would need external evidence and is not done.
+
+Three small A1200 lines without copper also have pads that Locator2 places on more than one net: LINE256 (2 pads), LINE282 (2 pads, on two separate Locator2 nets both named VIDEO) and LINE640 (3 records, no LINE row). They are listed in the Locator2 audit report and are not isolated.
+
 ## Rebuilding
 
 Run python scripts/build_a1200_rev1d1.py with py7zr==0.22.0. The script downloads the archive from the pinned source commit, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.

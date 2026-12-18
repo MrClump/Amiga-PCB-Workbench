@@ -24,6 +24,9 @@ GEOM = {
  "topSolderMask":"flash_SMT","bottomSolderMask":"flash_SMB","topPadOverlay":"CPT",
  "bottomPadOverlay":"CPB","topPadTargets":"PAD_TOP","bottomPadTargets":"PAD_BOT"
 }
+# Source catch-all lines and their expected record counts (issue #82).
+CATCH_ALL_LINES = {"LINE1345":107}
+NULL_PAD = "NULL_PAD:"
 
 def unescape(ch):
     return {"n":"\n","r":"\r","t":"\t","0":"\0","b":"\b","Z":"\x1a"}.get(ch,ch)
@@ -144,6 +147,22 @@ def main():
     missing_lines=sorted(set(pads_by_line)-set(line_data),key=line_sort)
     for ident in missing_lines: line_data[ident]={field:[] for field in GEOM}
 
+    # Issue #82: source catch-all lines. The LINE row is present but empty, and its records are
+    # vias that belong to many different nets, so each record becomes its own isolated endpoint.
+    catch_all={}
+    for ident,expected in CATCH_ALL_LINES.items():
+        rows=pads_by_line.get(ident,[])
+        if ident in missing_lines or any(line_data[ident].values()):
+            raise RuntimeError("Catch-all " + ident + " no longer has an empty LINE row")
+        if len(rows)!=expected or not all(p["_NAME"]=="Via" for p in rows):
+            raise RuntimeError("Catch-all " + ident + " no longer has exactly " + str(expected) + " via records")
+        for p in rows: line_data[NULL_PAD+p["_DOT"]]={field:[] for field in GEOM}
+        labels=collections.Counter(p["_SIGNAL"] or "(blank)" for p in rows)
+        catch_all[ident]={"lineId":ident,"recordCount":len(rows),"viaCount":len(rows),"emptyLineRow":True,
+            "sourceSignalLabelCounts":dict(sorted(labels.items())),
+            "padIds":[p["_DOT"] for p in rows],"viewerTracePrefix":NULL_PAD,
+            "note":"The LINE row has no geometry and its via records belong to many different nets, so Workbench shows each record as an isolated endpoint. No connection is inferred."}
+
     pad_refs, pad_owners = set(), {}
     for line in lines:
         for field in ("PAD_TOP","PAD_BOT"):
@@ -201,7 +220,8 @@ def main():
       "linesWithoutCopperGeometry":len(no_copper),"singlePadNetsWithoutCopperGeometry":len(single),
       "multiPadNetsWithoutCopperGeometry":len(multi),"fullSetPadsNotInPadArrays":len(omitted),
       "orphanPadArrayIds":len(orphan),"missingSvgPadIds":len(missing_svg),
-      "sharedCopperGeometryConflicts":len(shared),"duplicateGeometryIdsWithinLineFields":len(duplicate_geom)
+      "sharedCopperGeometryConflicts":len(shared),"duplicateGeometryIdsWithinLineFields":len(duplicate_geom),
+      "catchAllLines":len(catch_all),"catchAllIsolatedEndpoints":sum(x["recordCount"] for x in catch_all.values())
     }
     qa={
       "source":{"repository":"MrClump/Amiga-PCB-explorer-Custom","commit":COMMIT,
@@ -218,7 +238,8 @@ def main():
       "fullSetPadsNotInPadArraysCountByLayer":{k:omitted_layer.get(k,0) for k in ("TOP","BOT")},
       "orphanPadArrayIdsByLine":dict(sorted(orphan_by_line.items(),key=lambda x:line_sort(x[0]))),
       "missingSvgPadIdsByLine":dict(sorted(missing_svg_by_line.items(),key=lambda x:line_sort(x[0]))),
-      "sharedCopperGeometryConflicts":shared,"duplicateGeometryIdsWithinLineFields":duplicate_geom
+      "sharedCopperGeometryConflicts":shared,"duplicateGeometryIdsWithinLineFields":duplicate_geom,
+      "catchAllLines":catch_all
     }
 
     out=root/"data"/"a1200-rev1d1"; out.mkdir(parents=True,exist_ok=True)
@@ -229,6 +250,7 @@ def main():
     js(out/"qa.js","A1200 Rev 1D.1 data quality diagnostics","QA_DATA",qa)
 
     adapter = """// A1200 Rev 1D.1 adapter; source conventions stay in this board package.
+const PAD_LINE_INTEGRITY = """+json.dumps({"aliases":{},"nullCopperLines":sorted(CATCH_ALL_LINES,key=line_sort)},separators=(",",":"))+""";
 (function(){
  const manifest={
   id:'a1200-rev1d1',name:'Amiga 1200',revision:'Rev 1D.1',
@@ -249,15 +271,26 @@ def main():
   },
   themes:['green','black','white'],dataQualityPage:'data-quality-a1200-rev1d1.html',reportTarget:'A1200DataQuality'
  };
- const pads=FULL_SET.map(r=>({id:r._DOT,traceId:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
+ // Issue #82: a source catch-all line (empty LINE row, vias from many nets) is not a net.
+ // Each of its records is an isolated endpoint; the source line is kept as sourceTraceId.
+ const NULL_PAD='"""+NULL_PAD+"""',catchAll=new Set(PAD_LINE_INTEGRITY.nullCopperLines);
+ const pads=FULL_SET.map(r=>({id:r._DOT,traceId:catchAll.has(r._LINE)?NULL_PAD+r._DOT:r._LINE,sourceTraceId:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
  const components=COMPONENTS.map(c=>({id:c.ID,fingerprint:c.FINGER,type:c.COMPONENT,value:c.PART_VALUE||''}));
  const traces=LINE_DATA;
+ const isolatedPads=new Map(pads.filter(p=>p.traceId.startsWith(NULL_PAD)).map(p=>[p.traceId,p]));
+ const isUnconnectedTrace=id=>isolatedPads.has(String(id));
+ const unconnectedTraceLabel=id=>(isolatedPads.get(String(id))?.sourceTraceId||'Source catch-all')+' · isolated endpoint (source catch-all)';
  const isGroundLine=id=>id==='LINE1';
  const canonicalTraceId=id=>id;
  const relatedTraceIds=id=>[id];
  const good=s=>s&&s!=='null'&&s!=='-'&&s!=='unknown'?s:'';
  const signalName=row=>row&&isGroundLine(row.traceId)?'GROUND':good(row&&row.signalLabel)||good(row&&row.signal)||'Unlabelled net';
  function traceWarnings(id){
+  const isolated=isolatedPads.get(String(id));
+  if(isolated){
+   const source=isolated.sourceTraceId,noTarget=(QA_DATA.missingSvgPadIdsByLine[source]||[]).includes(isolated.id);
+   return ['<li><strong>'+source+' is a source catch-all record, not a net.</strong> Its LINE row has no geometry and its via records belong to many different nets, so this via is shown as an isolated endpoint. No connection is inferred.</li>'].concat(noTarget?['<li><strong>This record has no SVG click target.</strong></li>']:[]);
+  }
   const qa=QA_DATA,out=[],missing=qa.missingLineRecordsByLine[id];
   if(missing)out.push('<li><strong>No LINE geometry record exists in the source database.</strong> '+missing.length+' pad/via records are retained, but no copper route can be drawn.</li>');
   else if(qa.noCopperGeometryByLine[id])out.push('<li><strong>No top- or bottom-copper strokes are recorded.</strong> This source limitation does not establish a physical open circuit.</li>');
@@ -267,7 +300,7 @@ def main():
   if(absent.length)out.push('<li><strong>'+absent.length+' pad record(s) have no SVG click target.</strong></li>');
   return out;
  }
- window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,signalName,traceWarnings};
+ window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings};
 })();
 """
     (out/"adapter.js").write_text(adapter,encoding="utf-8")
@@ -287,10 +320,12 @@ const missing=Object.entries(QA_DATA.missingLineRecordsByLine).map(([id,items])=
 const noCopper=Object.values(QA_DATA.noCopperGeometryByLine).map(x=>rowA([escA(x.lineId),x.padCount,escA(x.components.join(', ')),escA(x.pins.join('; ')),x.missingLineRecord?'Missing LINE row':'No copper strokes']));
 const orphan=Object.entries(QA_DATA.orphanPadArrayIdsByLine).map(x=>rowA([escA(x[0]),escA(x[1].join(', '))]));
 const absent=Object.entries(QA_DATA.missingSvgPadIdsByLine).map(x=>rowA([escA(x[0]),escA(x[1].join(', '))]));
+const catchAll=Object.values(QA_DATA.catchAllLines||{}).map(x=>rowA([escA(x.lineId),x.recordCount,escA(Object.entries(x.sourceSignalLabelCounts).map(y=>y[0]+': '+y[1]).join(', ')),'Each record shown as its own isolated endpoint']));
 const supplements=QA_DATA.componentIndexSupplements.map(x=>rowA([escA(x.id),escA(x.layer),escA(x.componentType),escA(x.partValue),x.fingerprintAvailable?'Yes':'No']));
 const ground='<p>LINE1 contains '+c.groundLinePadRecords.toLocaleString()+' endpoint records. The upstream README defines LINE1 as GROUND, including video and audio grounds. Workbench normalises LINE1 to GROUND despite the per-pad signal labels.</p><p>Signal labels: '+Object.entries(QA_DATA.ground.sourceSignalLabelCounts).map(x=>escA(x[0])+': '+x[1]).join(', ')+'</p>';
 reportA.innerHTML='<section class="intro">This report records source-data limitations and Workbench handling. Missing line records and copper strokes are not proof of a physical electrical fault. Verify critical connections with suitable test equipment.</section>'+summary+
 '<section class="section"><h2>Ground handling</h2>'+ground+'</section>'+
+'<section class="section"><h2>Source catch-all lines</h2><p class="note">These source lines have an empty LINE row, and their via records belong to many different nets. Workbench does not treat them as nets: each record is shown as an isolated endpoint, and no connection is inferred.</p>'+tableA(['Line','Via records','Source signal labels','Workbench handling'],catchAll)+'</section>'+
 '<section class="section"><h2>Missing LINE records</h2><p class="note">Empty placeholders preserve endpoints without inventing geometry.</p>'+tableA(['Line','Pad records','Components / pins'],missing)+'</section>'+
 '<section class="section"><h2>Connections without copper strokes</h2><p class="note">Source exceptions, not automatic no-connect classifications.</p>'+tableA(['Line','Pads','Components','Pins','Source status'],noCopper)+'</section>'+
 '<section class="section"><h2>Pad-array omissions</h2><p>'+c.fullSetPadsNotInPadArrays.toLocaleString()+' FULL_SET records are absent from LINE PAD_TOP/PAD_BOT arrays. Workbench retains them in its endpoint index.</p>'+tableA(['Line','Orphan pad IDs'],orphan)+'</section>'+
@@ -326,9 +361,23 @@ The upstream ReadMe.txt states that LINE1 always corresponds to GROUNDs, includi
 
 The generated QA report records missing line rows, missing SVG click targets, incomplete pad arrays, component-index gaps and source nets without copper strokes. It does not fabricate trace geometry or component fingerprints.
 
+## Source catch-all line LINE1345 (issue #82)
+
+The LINE1345 row has every geometry field empty: no copper, flash, pad overlay or pad-target IDs. FULL_SET assigns 107 records to it, all vias, with blank or `null` signal labels. Matched by position against Locator2, 103 of them fall into 70 different Locator2 nets (GND 19, main VCC 6, and one or two on each of the rest); see the [Locator2 audit report](../audits/locator2/a1200-rev1d1.md). LINE1345 is therefore a catch-all bucket, not a net, like the CD32 LINE0 null-copper sentinel.
+
+Workbench gives each LINE1345 record its own isolated trace, `NULL_PAD:<pad id>`, with empty geometry, and keeps `LINE1345` as the pad's `sourceTraceId`. The adapter declares LINE1345 in `PAD_LINE_INTEGRITY.nullCopperLines`. The builder stops if the LINE1345 row gains geometry or the record count or kind changes. Two of the records, `click_TOP_5405` and `click_TOP_5407`, have no SVG click target. Reattaching any of these vias to a real net would need external evidence and is not done.
+
+Three small A1200 lines without copper also have pads that Locator2 places on more than one net: LINE256 (2 pads), LINE282 (2 pads, on two separate Locator2 nets both named VIDEO) and LINE640 (3 records, no LINE row). They are listed in the Locator2 audit report and are not isolated.
+
 ## Rebuilding
 
 Run python scripts/build_a1200_rev1d1.py with py7zr==0.22.0. The script downloads the archive from the pinned source commit, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.
+
+## P1 expansion edge connector
+
+The A1200 P1 150-pin trapdoor expansion connector is not represented by ordinary COMPONENT / FULL_SET pad records in the pinned source database. Its contacts are represented as horizontal copper paths in the SVG and are indexed through the corresponding LINE records.
+
+The verified path signature is X=1984 to X=2054, on a 10-unit Y pitch from 762.4 to 1522.4. The pinned artwork contains 140 matching paths: 67 top-copper and 73 bottom-copper paths, covering 75 distinct contact positions and 128 distinct nets. Two positions have no copper path in either side's source data. The adapter uses this signature only to enable hover preview on P1; ordinary copper paths remain click-only.
 """
     provenance_path=root/"docs"/"provenance"/"A1200_REV1D1_SOURCE.md"
     provenance_path.parent.mkdir(parents=True,exist_ok=True)
