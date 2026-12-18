@@ -1,6 +1,6 @@
 'use strict';
 // Issue #82: A1200 LINE1345 is a source catch-all, not a net. Selecting one of its isolated vias must
-// select only that via and show the catch-all note; an ordinary net (C216 pin 1, LINE922) is unchanged; and
+// select only that via and show the catch-all note; an ordinary net (U6A pin 14, LINE468) is unchanged; and
 // via #11869, one of the 19 vias that the Locator2 snapshot places on GND, selects the GROUND net.
 const http=require('node:http');
 const fs=require('node:fs');
@@ -53,10 +53,11 @@ async function testBrowser(name,type,base){
   const second=await selectPad(page,'click_BOT_11891');
   assert(second.selected===1&&second.line1345Selected.join()==='click_BOT_11891',
    name+': second LINE1345 via was merged with the first: '+JSON.stringify(second));
-  // Control: C216 pin 1 is an ordinary VCC net and is unchanged.
-  const control=await selectPad(page,'click_BOT_12522');
-  assert(control.selected>1&&control.line1345Selected.length===0&&control.info.includes('VCC')&&control.info.includes('LINE922')&&
-   !control.info.includes('catch-all'),name+': control pad C216 pin 1 changed: '+JSON.stringify({...control,info:control.info.slice(0,300)}));
+  // Control: U6A pin 14 is an ordinary signal net (D_16) and is unchanged. (C216 pin 1, the earlier
+  // control, is now part of the PLANE:VCC group from issue #81, which includes 6 LINE1345 vias.)
+  const control=await selectPad(page,'click_BOT_12113');
+  assert(control.selected>1&&control.line1345Selected.length===0&&control.info.includes('D_16')&&control.info.includes('LINE468')&&
+   !control.info.includes('catch-all'),name+': control pad U6A pin 14 changed: '+JSON.stringify({...control,info:control.info.slice(0,300)}));
   // Via #11869 is on Locator2's GND net, so it selects GROUND with the other joined vias and no isolated ones.
   await page.locator('[id="click_BOT_11869"]').evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window})));
   await page.waitForFunction(()=>document.getElementById('click_BOT_12923')?.classList.contains('net-selected'),null,{timeout:30000});

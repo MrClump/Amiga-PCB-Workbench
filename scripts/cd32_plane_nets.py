@@ -130,7 +130,10 @@ def resolve(pads, traces, loc_nets, loc_names, planes, ground_plane):
     """Work out pad trace overrides and plane groups.
 
     planes: {planeId: {"name", "locator2Net", "labels": [...]}} where an empty
-    label list means the membership comes from the Locator2 snapshot.
+    label list means the membership comes from the Locator2 snapshot. A plane
+    with labels may also set "fillUnlabelledFromLocator2": a line none of whose
+    pads has a meaningful source label then joins when Locator2 puts every one of
+    its matched pads on the plane's net (A1200 VCC, issue #81).
     Returns a dict for the adapter plus QA details.
     """
     def has_copper(lid):
@@ -197,7 +200,7 @@ def resolve(pads, traces, loc_nets, loc_names, planes, ground_plane):
                 for r in sorted(stray, key=lambda r: r["_DOT"])]
 
     # Step 2: plane membership.
-    plane_of_line, plane_of_pad, conflicts, strays = {}, {}, [], {}
+    plane_of_line, plane_of_pad, conflicts, strays, filled = {}, {}, [], {}, set()
     for pid, spec in planes.items():
         net = spec["locator2Net"]; labels = {_norm(x) for x in spec.get("labels", [])}
         if labels:
@@ -221,6 +224,10 @@ def resolve(pads, traces, loc_nets, loc_names, planes, ground_plane):
                     conflicts.append({"plane": pid, "line": lid, "reason": "Locator2 nets: " + ", ".join(name(n) + " (" + str(n) + ")" for n in sorted(nets_by_line[lid]))})
                 else:
                     plane_of_line[lid] = pid
+            if spec.get("fillUnlabelledFromLocator2"):
+                for lid, ns in nets_by_line.items():
+                    if lid not in plane_of_line and not labels_by_line[lid] and ns == {net}:
+                        plane_of_line[lid] = pid; filled.add(lid)
         else:
             for lid, ns in nets_by_line.items():
                 if lid in plane_of_line:
@@ -251,6 +258,7 @@ def resolve(pads, traces, loc_nets, loc_names, planes, ground_plane):
         plane_out[pid] = {"name": spec["name"], "evidence": "labels" if spec.get("labels") else "locator2",
                           "labels": spec.get("labels", []), "locator2Net": spec["locator2Net"],
                           "lines": lines, "endpoints": endpoints,
+                          "unlabelledLinesFromLocator2": [l for l in lines if l in filled],
                           "strayPads": {l: strays[l] for l in lines if l in strays}}
 
     # How many Workbench nets each plane's Locator2 net is still split into.

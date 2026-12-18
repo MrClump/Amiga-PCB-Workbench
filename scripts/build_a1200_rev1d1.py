@@ -38,6 +38,23 @@ LOCATOR2_SNAPSHOT = "docs/provenance/locator2/a1200-rev-1d1.geometry.json.xz"
 LOCATOR2_JSON_SHA256 = "f0e4e7079d12d4a8027272b132a8fb63dfc312cd11705070eb2a94101058f596"
 GROUND_LINE = "LINE1"
 EXPECTED_GROUND_VIAS = 19
+# Issue #81: the A1200 is a four-layer board. VCC and +12V reach many of their pads only through
+# inner-layer copper, which the AmigaPCB source does not contain, so each net is split into LINE
+# fragments. Plane groups join them for selection and highlighting (owner decisions on issue #81):
+# - main VCC from the source label VCC, checked against Locator2, plus unlabelled lines that Locator2
+#   puts wholly on VCC;
+# - the FB401A/B output side from Locator2, because it carries the same VCC label but is a separate
+#   net behind the ferrites (it is resolved first, so the VCC label cannot claim its lines);
+# - +12V from the source label +12V, checked against Locator2.
+PLANES = {
+ "PLANE:VCC_FB401":{"name":"VCC (after FB401)","locator2Net":27,"labels":[]},
+ "PLANE:VCC":{"name":"VCC","locator2Net":5,"labels":["VCC"],"fillUnlabelledFromLocator2":True},
+ "PLANE:+12V":{"name":"+12V","locator2Net":6,"labels":["+12V"]},
+}
+# Expected (member lines, of which joined from Locator2 without a label, catch-all vias joined).
+EXPECTED_PLANES = {"PLANE:VCC_FB401":(3,0,0),"PLANE:VCC":(172,1,6),"PLANE:+12V":(4,0,0)}
+# VCC-labelled lines that Locator2 puts on other small nets also named VCC; they stay out.
+EXPECTED_PLANE_CONFLICT_LINES = ["LINE127","LINE510"]
 
 def unescape(ch):
     return {"n":"\n","r":"\r","t":"\t","0":"\0","b":"\b","Z":"\x1a"}.get(ch,ch)
@@ -170,7 +187,8 @@ def main():
     if ground_name!="GND" or ground_matched*2<=sum(ground_counts.values()):
         raise RuntimeError("Locator2 ground net for " + GROUND_LINE + " is not a clear GND majority")
 
-    catch_all,ground_vias={},{}
+    plane_of_net={spec["locator2Net"]:pid for pid,spec in PLANES.items()}
+    catch_all,ground_vias,catch_all_joins={},{},{}
     for ident,expected in CATCH_ALL_LINES.items():
         rows=pads_by_line.get(ident,[])
         if ident in missing_lines or any(line_data[ident].values()):
@@ -180,21 +198,65 @@ def main():
         joined=[p for p in rows if loc_nets.get(p["_DOT"])==ground_net]
         if len(joined)!=EXPECTED_GROUND_VIAS:
             raise RuntimeError("Expected " + str(EXPECTED_GROUND_VIAS) + " " + ident + " vias on Locator2 GND, found " + str(len(joined)))
+        # Issue #81: vias that Locator2 places on a plane net's Locator2 net join that plane group.
+        on_plane=[p for p in rows if loc_nets.get(p["_DOT"]) in plane_of_net]
         for p in rows:
-            if p in joined: ground_vias[p["_DOT"]]=GROUND_LINE
+            if p in joined: ground_vias[p["_DOT"]]=catch_all_joins[p["_DOT"]]=GROUND_LINE
+            elif p in on_plane: catch_all_joins[p["_DOT"]]=plane_of_net[loc_nets[p["_DOT"]]]
             else: line_data[NULL_PAD+p["_DOT"]]={field:[] for field in GEOM}
         labels=collections.Counter(p["_SIGNAL"] or "(blank)" for p in rows)
         catch_all[ident]={"lineId":ident,"recordCount":len(rows),"viaCount":len(rows),"emptyLineRow":True,
             "sourceSignalLabelCounts":dict(sorted(labels.items())),
-            "isolatedPadIds":[p["_DOT"] for p in rows if p not in joined],"viewerTracePrefix":NULL_PAD,
+            "isolatedPadIds":[p["_DOT"] for p in rows if p not in joined and p not in on_plane],"viewerTracePrefix":NULL_PAD,
             "joinedToGround":[{"padId":p["_DOT"],"layer":p["_LAYER"],"viewerTrace":GROUND_LINE,
                 "locator2Net":ground_net,"locator2NetName":ground_name} for p in joined],
-            "note":"The LINE row has no geometry and its via records belong to many different nets. Vias that the Locator2 snapshot places on its GND net join "+GROUND_LINE+" (GROUND); every other record is shown as an isolated endpoint, and no other connection is inferred."}
+            "joinedToPlaneNets":[{"padId":p["_DOT"],"layer":p["_LAYER"],"viewerTrace":plane_of_net[loc_nets[p["_DOT"]]],
+                "locator2Net":loc_nets[p["_DOT"]],"locator2NetName":snapshot.get("names",{}).get(str(loc_nets[p["_DOT"]]),"")} for p in on_plane],
+            "note":"The LINE row has no geometry and its via records belong to many different nets. Vias that the Locator2 snapshot places on its GND net join "+GROUND_LINE+" (GROUND), and vias it places on a plane net (issue #81) join that plane group; every other record is shown as an isolated endpoint, and no other connection is inferred."}
     locator2_evidence={"snapshot":LOCATOR2_SNAPSHOT,"jsonSha256":LOCATOR2_JSON_SHA256,
         "fitPins":match["fitPins"],"fitMedianResidualMm":round(match["fitMedianResidualMm"],4),
         "matchedPads":match["matchedPads"],"maxMatchDistanceMm":round(match["maxMatchDistanceMm"],4),
         "matchLimitMm":matcher.MATCH_LIMIT_MM,"groundNet":ground_net,"groundNetName":ground_name,
         "groundLinePadsOnGroundNet":ground_matched,"groundLinePadsMatched":sum(ground_counts.values())}
+
+    # Issue #81: plane groups. Source records are not rewritten; the groups only join LINE fragments.
+    conn=matcher.resolve(pads,line_data,loc_nets,snapshot.get("names",{}),PLANES,None)
+    plane_endpoints=collections.defaultdict(list)
+    for dot,trace in catch_all_joins.items():
+        if trace in PLANES: plane_endpoints[trace].append(dot)
+    got={k:(len(v["lines"]),len(v["unlabelledLinesFromLocator2"]),len(plane_endpoints[k])) for k,v in conn["planes"].items()}
+    if got!=EXPECTED_PLANES: raise RuntimeError("Unexpected plane membership "+repr(got))
+    if conn["padTraceIds"] or any(v["endpoints"] or v["strayPads"] for v in conn["planes"].values()):
+        raise RuntimeError("Unexpected plane endpoints or Locator2-split lines in a plane")
+    if sorted(c.get("line","") for c in conn["conflicts"])!=EXPECTED_PLANE_CONFLICT_LINES:
+        raise RuntimeError("Unexpected plane conflicts "+repr(conn["conflicts"]))
+    plane_of_line={l:k for k,v in conn["planes"].items() for l in v["lines"]}
+    def viewer_trace(p):
+        dot=p["_DOT"]
+        if dot in catch_all_joins: return catch_all_joins[dot]
+        return NULL_PAD+dot if p["_LINE"] in CATCH_ALL_LINES else p["_LINE"]
+    plane_qa={}
+    for pid,spec in PLANES.items():
+        on_net=[p for p in pads if loc_nets.get(p["_DOT"])==spec["locator2Net"]]
+        pieces={plane_of_line.get(viewer_trace(p),viewer_trace(p)) for p in on_net}
+        outside=[{"padId":p["_DOT"],"component":p["_NAME"],"pin":p["_PININFO"],"line":p["_LINE"],"viewerTrace":viewer_trace(p)}
+                 for p in on_net if plane_of_line.get(viewer_trace(p),viewer_trace(p))!=pid]
+        if pieces!={pid} or outside: raise RuntimeError(pid+" Locator2 net is still split: "+repr(sorted(pieces)))
+        v=conn["planes"][pid]
+        plane_qa[pid]={"name":spec["name"],"evidence":v["evidence"],"labels":v["labels"],"locator2Net":spec["locator2Net"],
+            "locator2NetName":snapshot.get("names",{}).get(str(spec["locator2Net"]),""),
+            "lineCount":len(v["lines"]),"padRecords":sum(1 for p in pads if plane_of_line.get(viewer_trace(p))==pid or viewer_trace(p)==pid),
+            "locator2PadsMatched":len(on_net),"lines":v["lines"],"unlabelledLinesFromLocator2":v["unlabelledLinesFromLocator2"],
+            "catchAllVias":sorted(plane_endpoints[pid]),"locator2PadsOutsideGroup":outside}
+    ferrites={(p["_NAME"],p["_PININFO"].split(" ")[0]):p["_LINE"] for p in pads if p["_NAME"] in ("FB401A","FB401B")}
+    if ferrites!={("FB401A","1"):"LINE891",("FB401A","2"):"LINE558",("FB401B","1"):"LINE1119",("FB401B","2"):"LINE558"} or \
+       plane_of_line.get("LINE891")!="PLANE:VCC" or plane_of_line.get("LINE1119")!="PLANE:VCC" or plane_of_line.get("LINE558")!="PLANE:VCC_FB401":
+        raise RuntimeError("Unexpected FB401 ferrite topology "+repr(ferrites))
+    plane_nets={"note":"The A1200 is a four-layer board, but the AmigaPCB source contains only the top and bottom copper. VCC and +12V reach many pads only through inner-layer copper, so the source splits each into many LINE fragments. These groups join the fragments for selection and highlighting only; the inner-layer copper is not drawn, and a group does not establish physical continuity.",
+        "planes":plane_qa,
+        "labelConflicts":[{"plane":c["plane"],"line":c.get("line",c.get("padId","")),"reason":c["reason"],
+            "pads":[{"padId":p["_DOT"],"component":p["_NAME"],"pin":p["_PININFO"],"signal":p["_SIGNAL"]} for p in pads_by_line.get(c.get("line",""),[])]} for c in conn["conflicts"]],
+        "ferriteSplit":"FB401A and FB401B separate the two Locator2 nets named VCC. Their input pins (pin 1) are on the main VCC group (LINE891 and LINE1119); their output pins (pin 2) are on LINE558, in PLANE:VCC_FB401. Every pin of both ferrites carries the source label VCC, so the label cannot tell the two nets apart, and Locator2 membership decides the FB401 output side. For repair work they are different nets, because a ferrite can fail open."}
 
     pad_refs, pad_owners = set(), {}
     for line in lines:
@@ -255,7 +317,9 @@ def main():
       "orphanPadArrayIds":len(orphan),"missingSvgPadIds":len(missing_svg),
       "sharedCopperGeometryConflicts":len(shared),"duplicateGeometryIdsWithinLineFields":len(duplicate_geom),
       "catchAllLines":len(catch_all),"catchAllIsolatedEndpoints":sum(len(x["isolatedPadIds"]) for x in catch_all.values()),
-      "catchAllViasJoinedToGround":len(ground_vias)
+      "catchAllViasJoinedToGround":len(ground_vias),
+      "catchAllViasJoinedToPlaneNets":sum(len(v) for v in plane_endpoints.values()),
+      "planeNets":len(PLANES),"planeNetLines":len(plane_of_line)
     }
     qa={
       "source":{"repository":"MrClump/Amiga-PCB-explorer-Custom","commit":COMMIT,
@@ -273,7 +337,7 @@ def main():
       "orphanPadArrayIdsByLine":dict(sorted(orphan_by_line.items(),key=lambda x:line_sort(x[0]))),
       "missingSvgPadIdsByLine":dict(sorted(missing_svg_by_line.items(),key=lambda x:line_sort(x[0]))),
       "sharedCopperGeometryConflicts":shared,"duplicateGeometryIdsWithinLineFields":duplicate_geom,
-      "catchAllLines":catch_all,"locator2Evidence":locator2_evidence
+      "catchAllLines":catch_all,"locator2Evidence":locator2_evidence,"planeNets":plane_nets
     }
 
     out=root/"data"/"a1200-rev1d1"; out.mkdir(parents=True,exist_ok=True)
@@ -306,30 +370,51 @@ const PAD_LINE_INTEGRITY = """+json.dumps({"aliases":{},"nullCopperLines":sorted
   themes:['green','black','white'],dataQualityPage:'data-quality-a1200-rev1d1.html',reportTarget:'A1200DataQuality'
  };
  // Issue #82: a source catch-all line (empty LINE row, vias from many nets) is not a net.
- // Its vias that the Locator2 snapshot places on GND join LINE1 (generated by the builder);
- // every other record is an isolated endpoint. The source line is kept as sourceTraceId.
+ // Its vias that the Locator2 snapshot places on GND join LINE1, and (issue #81) those it places on
+ // a plane net join that plane group (generated by the builder); every other record is an isolated
+ // endpoint. The source line is kept as sourceTraceId.
  const NULL_PAD='"""+NULL_PAD+"""',catchAll=new Set(PAD_LINE_INTEGRITY.nullCopperLines);
- const GROUND_VIAS="""+json.dumps(ground_vias,separators=(",",":"))+""";
- const pads=FULL_SET.map(r=>({id:r._DOT,traceId:GROUND_VIAS[r._DOT]||(catchAll.has(r._LINE)?NULL_PAD+r._DOT:r._LINE),sourceTraceId:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
+ const CATCH_ALL_JOINS="""+json.dumps(catch_all_joins,separators=(",",":"))+""";
+ // Issue #81: inner-layer plane groups (VCC, VCC after FB401, +12V), generated by the builder from
+ // the source labels and the Locator2 snapshot. Members keep their own LINE geometry.
+ const PLANES="""+json.dumps({k:{"name":v["name"],"evidence":v["evidence"],"labels":v["labels"],"lines":v["lines"],"unlabelledLinesFromLocator2":v["unlabelledLinesFromLocator2"]} for k,v in plane_qa.items()},separators=(",",":"))+""";
+ const LABEL_CONFLICTS="""+json.dumps({c["line"]:PLANES[c["plane"]]["name"] for c in plane_nets["labelConflicts"]},separators=(",",":"))+""";
+ const PLANE_OF_LINE=new Map();
+ for(const [plane,p] of Object.entries(PLANES))for(const line of p.lines)PLANE_OF_LINE.set(line,plane);
+ const pads=FULL_SET.map(r=>({id:r._DOT,traceId:CATCH_ALL_JOINS[r._DOT]||(catchAll.has(r._LINE)?NULL_PAD+r._DOT:r._LINE),sourceTraceId:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
  const components=COMPONENTS.map(c=>({id:c.ID,fingerprint:c.FINGER,type:c.COMPONENT,value:c.PART_VALUE||''}));
- const traces=LINE_DATA;
- const joinedVias=pads.filter(p=>GROUND_VIAS[p.id]);
+ // Plane groups are virtual traces with no geometry of their own; their LINE fragments supply it.
+ const traces=Object.assign({},LINE_DATA),noGeometry=Object.fromEntries(Object.keys(LINE_DATA.LINE1).map(f=>[f,[]]));
+ for(const plane of Object.keys(PLANES))if(!traces[plane])traces[plane]=noGeometry;
+ const joinedVias=pads.filter(p=>CATCH_ALL_JOINS[p.id]);
  const isolatedPads=new Map(pads.filter(p=>p.traceId.startsWith(NULL_PAD)).map(p=>[p.traceId,p]));
  const isUnconnectedTrace=id=>isolatedPads.has(String(id));
  const unconnectedTraceLabel=id=>(isolatedPads.get(String(id))?.sourceTraceId||'Source catch-all')+' · isolated endpoint (source catch-all)';
- const isGroundLine=id=>id==='LINE1';
- const canonicalTraceId=id=>id;
- const relatedTraceIds=id=>[id];
+ const GROUND_LINE_ID='LINE1',isGroundLine=id=>id===GROUND_LINE_ID;
+ const canonicalTraceId=id=>PLANE_OF_LINE.get(id)||id;
+ const relatedTraceIds=id=>{const c=canonicalTraceId(id);return PLANES[c]?[c,...PLANES[c].lines]:[c];};
  const good=s=>s&&s!=='null'&&s!=='-'&&s!=='unknown'?s:'';
- const signalName=row=>row&&isGroundLine(row.traceId)?'GROUND':good(row&&row.signalLabel)||good(row&&row.signal)||'Unlabelled net';
+ const signalName=row=>{if(row&&isGroundLine(row.traceId))return 'GROUND';const plane=PLANES[canonicalTraceId(row&&row.traceId)];return plane?plane.name:good(row&&row.signalLabel)||good(row&&row.signal)||'Unlabelled net';};
+ function planeWarning(c){
+  const plane=PLANES[c],vias=joinedVias.filter(p=>p.traceId===c),filled=plane.unlabelledLinesFromLocator2;
+  const evidence=plane.evidence==='labels'?'the source signal label '+plane.labels.join(', ')+', checked pad by pad against a Locator2 netlist snapshot':'a Locator2 netlist snapshot, because the source label VCC is shared with the main VCC net on the other side of ferrites FB401A/B';
+  return '<li><strong>Plane net assembled from '+plane.lines.length+' source LINE fragments'+(vias.length?' and '+vias.length+' vias from the source catch-all '+vias[0].sourceTraceId:'')+'.</strong> The A1200 inner copper layers are not in the AmigaPCB source, so these fragments are joined using '+evidence+'. '+(filled.length?filled.join(', ')+' has no source label and joins because Locator2 places all its pads on this net. ':'')+(vias.length?'The catch-all vias join because Locator2 places them on this net. ':'')+(c==='PLANE:VCC_FB401'?'This is the output side of ferrites FB401A/B, kept separate from the main VCC net. ':'')+'The inner-layer copper itself is not drawn. This grouping is for navigation and does not establish physical continuity.</li>';
+ }
  function traceWarnings(id){
+  const c=canonicalTraceId(id);
+  if(PLANES[c]){
+   const members=relatedTraceIds(c),count=map=>members.reduce((n,line)=>n+(map[line]||[]).length,0);
+   const orphan=count(QA_DATA.orphanPadArrayIdsByLine),absent=count(QA_DATA.missingSvgPadIdsByLine);
+   return [planeWarning(c)].concat(orphan?['<li><strong>'+orphan+' pad overlay target(s) on this net have no matching FULL_SET pin record.</strong></li>']:[],absent?['<li><strong>'+absent+' pad record(s) on this net have no SVG click target.</strong></li>']:[]);
+  }
   const isolated=isolatedPads.get(String(id));
   if(isolated){
    const source=isolated.sourceTraceId,noTarget=(QA_DATA.missingSvgPadIdsByLine[source]||[]).includes(isolated.id);
    return ['<li><strong>'+source+' is a source catch-all record, not a net.</strong> Its LINE row has no geometry and its via records belong to many different nets, so this via is shown as an isolated endpoint. No connection is inferred.</li>'].concat(noTarget?['<li><strong>This record has no SVG click target.</strong></li>']:[]);
   }
   const qa=QA_DATA,out=[],missing=qa.missingLineRecordsByLine[id];
-  const joined=joinedVias.filter(p=>p.traceId===id);
+  if(LABEL_CONFLICTS[id])out.push('<li><strong>Not joined to the '+LABEL_CONFLICTS[id]+' plane net.</strong> This line carries the source label '+LABEL_CONFLICTS[id]+', but a Locator2 netlist snapshot places its pads on a separate net with the same name, so it is shown on its own.</li>');
+  const joined=joinedVias.filter(p=>p.traceId===id&&id===GROUND_LINE_ID);
   if(joined.length)out.push('<li><strong>'+joined.length+' via(s) on this net are recorded in the source under the catch-all '+joined[0].sourceTraceId+'.</strong> They are joined to GROUND because a Locator2 netlist snapshot places them on its GND net. This is second-source evidence, not proof of physical continuity.</li>');
   if(missing)out.push('<li><strong>No LINE geometry record exists in the source database.</strong> '+missing.length+' pad/via records are retained, but no copper route can be drawn.</li>');
   else if(qa.noCopperGeometryByLine[id])out.push('<li><strong>No top- or bottom-copper strokes are recorded.</strong> This source limitation does not establish a physical open circuit.</li>');
@@ -359,14 +444,17 @@ const missing=Object.entries(QA_DATA.missingLineRecordsByLine).map(([id,items])=
 const noCopper=Object.values(QA_DATA.noCopperGeometryByLine).map(x=>rowA([escA(x.lineId),x.padCount,escA(x.components.join(', ')),escA(x.pins.join('; ')),x.missingLineRecord?'Missing LINE row':'No copper strokes']));
 const orphan=Object.entries(QA_DATA.orphanPadArrayIdsByLine).map(x=>rowA([escA(x[0]),escA(x[1].join(', '))]));
 const absent=Object.entries(QA_DATA.missingSvgPadIdsByLine).map(x=>rowA([escA(x[0]),escA(x[1].join(', '))]));
-const catchAll=Object.values(QA_DATA.catchAllLines||{}).map(x=>rowA([escA(x.lineId),x.recordCount,escA(Object.entries(x.sourceSignalLabelCounts).map(y=>y[0]+': '+y[1]).join(', ')),escA(x.joinedToGround.length+' joined to GROUND (LINE1) on Locator2 evidence; '+x.isolatedPadIds.length+' shown as isolated endpoints')]));
-const ev=QA_DATA.locator2Evidence,joinedRows=Object.values(QA_DATA.catchAllLines||{}).flatMap(x=>x.joinedToGround.map(j=>rowA([escA(j.padId),escA(j.layer),escA(x.lineId),escA(j.viewerTrace),escA('net '+j.locator2Net+' '+j.locator2NetName)])));
+const catchAll=Object.values(QA_DATA.catchAllLines||{}).map(x=>rowA([escA(x.lineId),x.recordCount,escA(Object.entries(x.sourceSignalLabelCounts).map(y=>y[0]+': '+y[1]).join(', ')),escA(x.joinedToGround.length+' joined to GROUND (LINE1) and '+(x.joinedToPlaneNets||[]).length+' to plane nets on Locator2 evidence; '+x.isolatedPadIds.length+' shown as isolated endpoints')]));
+const ev=QA_DATA.locator2Evidence,joinedRows=Object.values(QA_DATA.catchAllLines||{}).flatMap(x=>x.joinedToGround.concat(x.joinedToPlaneNets||[]).map(j=>rowA([escA(j.padId),escA(j.layer),escA(x.lineId),escA(j.viewerTrace),escA('net '+j.locator2Net+' '+j.locator2NetName)])));
+const pn=QA_DATA.planeNets,planeRows=Object.entries(pn.planes).map(([id,x])=>'<tr id="line-'+escA(id)+'">'+['<strong>'+escA(id)+'</strong>',escA(x.name),x.evidence==='labels'?'Source label '+escA(x.labels.join(', '))+', checked against Locator2 net '+x.locator2Net+(x.unlabelledLinesFromLocator2.length?'; unlabelled '+escA(x.unlabelledLinesFromLocator2.join(', '))+' from Locator2':''):'Locator2 net '+x.locator2Net+' ('+escA(x.locator2NetName)+')',x.lineCount,x.catchAllVias.length,x.padRecords,x.locator2PadsOutsideGroup.length?escA(x.locator2PadsOutsideGroup.map(y=>y.component+' '+y.padId).join(', ')):'None'].map(y=>'<td>'+y+'</td>').join('')+'</tr>');
+const planes='<section class="section"><h2>Inner-layer plane nets</h2><p>'+escA(pn.note)+'</p>'+tableA(['Plane net','Name','Membership evidence','LINE fragments','Catch-all vias','Pad records','Locator2 pads outside the group'],planeRows)+'<p>'+escA(pn.ferriteSplit)+'</p><h3>Lines refused by the label guard</h3><p class="note">These lines carry a plane label, but Locator2 places their pads on other, separate nets with the same name, so they are not joined.</p>'+tableA(['Plane','Line','Reason','Pads'],pn.labelConflicts.map(x=>rowA([escA(x.plane),escA(x.line),escA(x.reason),escA(x.pads.map(y=>y.component+(y.pin?' '+y.pin:'')+' '+y.padId).join('; '))])))+'<h3>Member lines</h3>'+tableA(['Plane net','Lines'],Object.entries(pn.planes).map(([id,x])=>rowA([escA(id),escA(x.lines.join(', '))])))+'</section>';
 const evidence=ev?'<p>Evidence: the committed Locator2 snapshot <code>'+escA(ev.snapshot)+'</code> (JSON SHA-256 '+escA(ev.jsonSha256.slice(0,12))+'…), used with permission from its owner. Pad positions are fitted from '+ev.fitPins.toLocaleString()+' component pins (median residual '+ev.fitMedianResidualMm+' mm); '+ev.matchedPads.toLocaleString()+' pads match within '+ev.matchLimitMm+' mm, the furthest at '+ev.maxMatchDistanceMm+' mm. Locator2 net '+ev.groundNet+' ('+escA(ev.groundNetName)+') holds '+ev.groundLinePadsOnGroundNet+' of the '+ev.groundLinePadsMatched+' matched LINE1 pads.</p>':'';
 const supplements=QA_DATA.componentIndexSupplements.map(x=>rowA([escA(x.id),escA(x.layer),escA(x.componentType),escA(x.partValue),x.fingerprintAvailable?'Yes':'No']));
 const ground='<p>LINE1 contains '+c.groundLinePadRecords.toLocaleString()+' endpoint records. The upstream README defines LINE1 as GROUND, including video and audio grounds. Workbench normalises LINE1 to GROUND despite the per-pad signal labels.</p><p>Signal labels: '+Object.entries(QA_DATA.ground.sourceSignalLabelCounts).map(x=>escA(x[0])+': '+x[1]).join(', ')+'</p>';
 reportA.innerHTML='<section class="intro">This report records source-data limitations and Workbench handling. Missing line records and copper strokes are not proof of a physical electrical fault. Verify critical connections with suitable test equipment.</section>'+summary+
 '<section class="section"><h2>Ground handling</h2>'+ground+'</section>'+
-'<section class="section"><h2>Source catch-all lines</h2><p class="note">These source lines have an empty LINE row, and their via records belong to many different nets. Workbench does not treat them as nets. Vias that a Locator2 netlist snapshot places on its GND net join GROUND (LINE1); every other record is shown as an isolated endpoint, and no other connection is inferred. Locator2 is second-source evidence, not proof of physical continuity.</p>'+tableA(['Line','Via records','Source signal labels','Workbench handling'],catchAll)+'<h3>Vias joined to GROUND</h3>'+evidence+tableA(['Pad ID','Layer','Source line','Viewer trace','Locator2 net'],joinedRows)+'</section>'+
+planes+
+'<section class="section"><h2>Source catch-all lines</h2><p class="note">These source lines have an empty LINE row, and their via records belong to many different nets. Workbench does not treat them as nets. Vias that a Locator2 netlist snapshot places on its GND net join GROUND (LINE1), and vias it places on a plane net join that plane net; every other record is shown as an isolated endpoint, and no other connection is inferred. Locator2 is second-source evidence, not proof of physical continuity.</p>'+tableA(['Line','Via records','Source signal labels','Workbench handling'],catchAll)+'<h3>Vias joined to GROUND or a plane net</h3>'+evidence+tableA(['Pad ID','Layer','Source line','Viewer trace','Locator2 net'],joinedRows)+'</section>'+
 '<section class="section"><h2>Missing LINE records</h2><p class="note">Empty placeholders preserve endpoints without inventing geometry.</p>'+tableA(['Line','Pad records','Components / pins'],missing)+'</section>'+
 '<section class="section"><h2>Connections without copper strokes</h2><p class="note">Source exceptions, not automatic no-connect classifications.</p>'+tableA(['Line','Pads','Components','Pins','Source status'],noCopper)+'</section>'+
 '<section class="section"><h2>Pad-array omissions</h2><p>'+c.fullSetPadsNotInPadArrays.toLocaleString()+' FULL_SET records are absent from LINE PAD_TOP/PAD_BOT arrays. Workbench retains them in its endpoint index.</p>'+tableA(['Line','Orphan pad IDs'],orphan)+'</section>'+
@@ -409,11 +497,30 @@ The LINE1345 row has every geometry field empty: no copper, flash, pad overlay o
 Workbench keeps `LINE1345` as each record's `sourceTraceId`, declares it in `PAD_LINE_INTEGRITY.nullCopperLines`, and never treats it as a net:
 
 - **19 vias join GROUND (LINE1).** The builder reads the committed Locator2 snapshot (`docs/provenance/locator2/a1200-rev-1d1.geometry.json.xz`, used with its owner's permission) and matches pads by position with the shared matcher `scripts/cd32_plane_nets.py`. The Locator2 net that holds most of LINE1's pads (927 of 931 matched) is net 2, named GND. The 19 LINE1345 vias that match that net, including via #11869 (`click_BOT_11869`), are assigned to LINE1 for highlighting and navigation. The data-quality page lists them with the evidence, and the GROUND panel notes them. This is second-source evidence, not proof of physical continuity.
-- **The other 88 records stay isolated.** Each has its own trace, `NULL_PAD:<pad id>`, with empty geometry. Two of them, `click_TOP_5405` and `click_TOP_5407`, have no SVG click target. Locator2 places some of them on VCC, VIDEO or nets that one other LINE holds; they are not reattached.
+- **6 vias join `PLANE:VCC`** (issue #81). Locator2 places them on main VCC, net 5; see Inner-layer plane nets below.
+- **The other 82 records stay isolated.** Each has its own trace, `NULL_PAD:<pad id>`, with empty geometry. Two of them, `click_TOP_5405` and `click_TOP_5407`, have no SVG click target. Locator2 places some of them on VIDEO or on nets that one other LINE holds; they are not reattached.
 
-The builder stops if the LINE1345 row gains geometry, if the record count or kind changes, if Locator2's net for LINE1 is not a clear GND majority, or if the number of LINE1345 vias on it is no longer 19.
+The builder stops if the LINE1345 row gains geometry, if the record count or kind changes, if Locator2's net for LINE1 is not a clear GND majority, or if the number of LINE1345 vias on it is no longer 19, or on main VCC no longer 6.
 
 Three small A1200 lines without copper also have pads that Locator2 places on more than one net: LINE256 (2 pads), LINE282 (2 pads, on two separate Locator2 nets both named VIDEO) and LINE640 (3 records, no LINE row). They are listed in the Locator2 audit report and are not isolated.
+
+## Inner-layer plane nets (issue #81)
+
+The A1200 Rev 1D.1 is a four-layer board. Locator2 shows inner1 as GND and inner2 as mostly VCC, with areas for the FB401 output side of VCC, +12V and -12V. The AmigaPCB source contains only the top and bottom copper, so on `main` before this change the main VCC net was split into 173 Workbench nets, the FB401 output side into 3 and +12V into 4. Ground is not affected, because source `LINE1` already holds it.
+
+The builder joins the fragments into virtual plane groups through the adapter's `canonicalTraceId` / `relatedTraceIds` hooks, as on the CD32 boards. It uses the shared resolver `scripts/cd32_plane_nets.py` and the committed Locator2 snapshot. Source records are not rewritten: every pad keeps its source line, and each member line keeps its own geometry. The owner decided the evidence on issue #81: source labels first, checked against Locator2, with Locator2 used only where a label cannot decide.
+
+| Group | Name | Evidence | Member lines | Catch-all vias |
+|---|---|---|---:|---:|
+| `PLANE:VCC` | VCC | Source label `VCC`, checked pad by pad against Locator2 net 5. `LINE157`, a single unlabelled via, joins because Locator2 puts it on net 5. | 172 | 6 |
+| `PLANE:VCC_FB401` | VCC (after FB401) | Locator2 net 27, because its pads carry the same `VCC` label as the main net | 3 | 0 |
+| `PLANE:+12V` | +12V | Source label `+12V`, checked against Locator2 net 6 | 4 | 0 |
+
+- **The two VCC nets are kept apart.** Ferrites FB401A and FB401B separate them. Their input pins (pin 1) are on main VCC, on `LINE891` and `LINE1119`; their output pins (pin 2) are on `LINE558`, in `PLANE:VCC_FB401`. Every pin of both ferrites is labelled `VCC`, so the label alone would merge the two nets. For repair work they are different nets, because a ferrite can fail open. The FB401 group is resolved first, so the VCC label cannot claim its lines.
+- **Lines refused by the label guard.** `LINE510` (CN12 pin 1 on both sides and C591 pin 2) and `LINE127` (a single via) are labelled `VCC`, but Locator2 puts them on three other small nets also named VCC (794 and 958; 255), with no inner-layer copper. They stay out of the group and are listed on the data-quality page.
+- **Each group matches its Locator2 net exactly.** The builder stops unless every matched Locator2 pad of each net is in its group, and unless the group sizes, the unlabelled lines, the catch-all vias and the refused lines are as listed here.
+- VPP and -12V are not grouped. -12V is a single source line. VPP is split into four pieces, but has no inner-layer copper in Locator2; it is tracked with the other split signal nets in issue #101.
+- The inner-layer copper is not drawn. The groups are for selection and highlighting, and do not establish physical continuity.
 
 ## Rebuilding
 
