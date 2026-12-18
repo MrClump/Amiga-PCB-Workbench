@@ -1,6 +1,6 @@
 # Amiga PCB Workbench
 
-An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Remake Rev 1.7** (listed as Amiga 2000 Rev 6A up to v0.17.01), **CD32 Rev 3** and **CD32 Rev 4.1**. The toolbar allows switching between them.
+An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Remake Rev 1.7** (listed as Amiga 2000 Rev 6A up to v0.17.01), **CD32 Rev 3** and **CD32 Rev 4.1**.
 
 ![Amiga PCB Workbench showing the Amiga 1200 Rev 1D.1 with the CCK clock net traced across the board](docs/screenshots/a1200-overview.png)
 
