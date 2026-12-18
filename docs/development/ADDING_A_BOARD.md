@@ -53,6 +53,8 @@ Use a lowercase kebab-case board ID that is unique and stable (for example, `a12
 
 If the board source is already in a usable format, still document the package-generation or copy procedure and verify the resulting files. Avoid board-specific assumptions in generic build or loader code.
 
+The application ZIP holds only the files listed in [`package-contents.txt`](../../package-contents.txt) ([#48](https://github.com/MrClump/Amiga-PCB-Workbench/issues/48)). It includes `data/` whole, so a new board's six package files are released without a list change, and the board's `data-quality-<board-id>.html` page and `js/data-quality-*.js` script are covered by the existing `data-quality*.html` and `js/` entries. Because whole folders are included, put only runtime files in `assets/`, `css/`, `js/` and `data/`. Source archives, snapshots, builders, notes and tests go under `docs/` or `scripts/`, which are never released. `npm run test:core` fails if one of those folders holds another file type, or if the app refers to a file the list leaves out.
+
 ## 4. Implement the board adapter
 
 The adapter translates the source format into the canonical `window.PCB_BOARD` contract consumed by `js/app.js`. Read [the architecture contract](../architecture/ARCHITECTURE.md) and inspect both existing adapters before implementation.
