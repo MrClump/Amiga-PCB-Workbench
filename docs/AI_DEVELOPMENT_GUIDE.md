@@ -36,7 +36,30 @@ Use this guide for working rules. [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) is
 - Run the relevant automated tests and report exactly what passed, failed or was not run. Distinguish simulated-DOM tests, real-browser tests and manual device testing.
 - Update the changelog and technical documentation when an adopted change makes them inaccurate.
 - Open a pull request with a clear summary and test results. **Never merge without the user's explicit approval.**
+- For any change the owner can see in the app, write a manual test sheet for the owner and post it on the issue (see below).
 - When work on an issue is complete, post a work record on the issue (see below). A link to the pull request or commit is not enough.
+
+## Manual test sheet for the owner
+
+Any change the owner can see in the app needs a manual test sheet: application behaviour, board connectivity, artwork or packages, and new boards. Issue [#56](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56#issuecomment-7816487989) has an example. Write the sheet while preparing the change. Post it on the issue as a comment once the branch is ready for the owner to test, and update it if the change moves on.
+
+The sheet contains:
+
+- **Setup:** how to open the new version (the branch's working copy) and the comparison version. The comparison version is normally the latest published release, from its release ZIP or from `git archive` of its tag. Say how to find each pad: by search, on which side, and that the Bottom view is mirrored.
+- **A table of checks.** Each row says exactly what to select or do, by component, pin, side and SVG pad ID. It gives the expected result in the latest release and in the new version. Where the board has a second source, such as Locator2, it also gives the expected result there, with the net number. Leave a result column for each version, plus a Notes column.
+- **Coverage.** Include:
+  - the reported case;
+  - representative examples of each kind of change, including edge cases and anything deliberately left unchanged;
+  - controls that must be identical to the release, such as an ordinary signal and another board;
+  - the data-quality page and panel warnings, if they changed;
+  - responsiveness, if large nets changed.
+- **Reading the results:** what the counts mean, the known gaps, and a note that a pass checks navigation and highlighting, not physical continuity.
+
+Make the sheet specific enough to follow without reading the pull request. Take every expected value from the built package or the second source, not from memory. A pass in the release column means the bug was reproduced.
+
+The owner fills in the results. Never fill them in or mark a check as passed yourself. When the owner reports results, copy them onto the issue and summarise them in the work record. If the owner asks, also give them a working copy with result fields and a pass/fail count, as was done for #56.
+
+For a new board, the board issue's manual acceptance table still applies (see [Adding a board](development/ADDING_A_BOARD.md)). A change with nothing visible in the app, such as documentation, tests or CI, needs no sheet; say so in the pull request.
 
 ## Recording completed work on the issue
 
@@ -49,7 +72,7 @@ Lead with two main sections, in this order:
 
 Then cover:
 
-- **Tests:** what ran and the results, distinguishing simulated-DOM, real-browser and manual checks, and what was not run.
+- **Tests:** what ran and the results, distinguishing simulated-DOM, real-browser and manual checks, and what was not run. Include the owner's results from the manual test sheet.
 - **If it regresses:** where to look first, and any easy mistakes.
 - **Found along the way:** related or newly raised issues, linked.
 

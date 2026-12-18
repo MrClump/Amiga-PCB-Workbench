@@ -118,6 +118,8 @@ These categories are not interchangeable:
 
 A passing automated suite does not complete a board issue's manual acceptance checklist.
 
+For every change the owner can see in the app, the contributor also writes a manual test sheet for the owner, comparing the latest release with the new version. See "Manual test sheet for the owner" in the [AI development guide](../AI_DEVELOPMENT_GUIDE.md).
+
 ## Failure handling and reporting
 
 1. Run the failing command directly to reproduce it.
