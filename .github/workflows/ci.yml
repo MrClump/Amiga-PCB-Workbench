@@ -41,6 +41,9 @@ jobs:
       - name: Build A500 Rev 8A package
         run: python scripts/build_a500_rev8a.py
 
+      - name: Check the committed A500 Rev 8A package matches the rebuild
+        run: git diff --exit-code -- data/a500-rev8a docs/provenance/A500_REV8A_SOURCE.md
+
       - name: Run A500 Rev 8A package smoke test
         run: node docs/testing/a500_rev8a_package_smoke_test.js .
 
@@ -52,16 +55,6 @@ jobs:
 
       - name: Run A2000 Remake Rev 1.7 package smoke test
         run: node docs/testing/a2000_rev6a_package_smoke_test.js .
-
-      - name: Upload generated package for publisher job
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/upload-artifact@v4
-        with:
-          name: generated-a500-rev8a-package
-          path: |
-            data/a500-rev8a/**
-            docs/provenance/A500_REV8A_SOURCE.md
-          if-no-files-found: error
 
       - name: Run core suite
         run: npm test -- --core-only
@@ -96,7 +89,8 @@ jobs:
       - name: Install pinned board-build dependency
         run: python -m pip install py7zr==0.22.0
 
-      # Test the freshly generated A500 package, as the publisher job would commit it.
+      # Rebuild the A500 package as the test job does; that job fails if the rebuild differs
+      # from the committed package, so these regressions run against the committed files.
       - name: Build A500 Rev 8A package
         run: python scripts/build_a500_rev8a.py
 
@@ -108,34 +102,3 @@ jobs:
 
       - name: Run browser regressions
         run: node scripts/test.js --browser-only --browsers=${{ matrix.browser }} ${{ matrix.select }}
-
-  publish-a500-package:
-    name: Publish validated A500 package to the integration branch
-    needs: [test, browser]
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Check out integration branch
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.ref }}
-
-      - name: Download validated package
-        uses: actions/download-artifact@v4
-        with:
-          name: generated-a500-rev8a-package
-          path: .
-
-      - name: Commit generated offline data package
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/ docs/provenance/A500_REV8A_SOURCE.md
-          if git diff --cached --quiet; then
-            echo "Generated A500 package is already up to date."
-            exit 0
-          fi
-          git commit -m "data: add Amiga 500 Rev 8A board package"
-          git push origin HEAD:${{ github.event.pull_request.head.ref }}
