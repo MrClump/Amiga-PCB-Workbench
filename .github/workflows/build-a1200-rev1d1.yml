@@ -17,18 +17,18 @@ jobs:
       contents: read
     steps:
       - name: Check out workflow commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # Validate the pull request head, or the triggering commit for a manual/push run.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
 
