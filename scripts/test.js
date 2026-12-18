@@ -12,7 +12,7 @@ function listOption(name) {
   const found = argv.find(value => value.startsWith('--' + name + '='));
   return found ? found.slice(name.length + 3).split(',').map(value => value.trim()).filter(Boolean) : null;
 }
-const browsers = listOption('browsers') || ['chromium', 'firefox'];
+const browsers = listOption('browsers') || ['chromium'];
 const onlyTests = listOption('only');
 const skipTests = listOption('skip') || [];
 const jobsOption = listOption('jobs');
@@ -127,7 +127,8 @@ function reportPadLineIntegrity(stdout) {
   }
 }
 
-// Real-browser regressions. Each script takes --browsers=chromium,firefox (default: both).
+// Real-browser regressions. The runner's default is Chromium only; pass --browsers=chromium,firefox for both.
+// Each script also takes --browsers= directly (a script run on its own defaults to both).
 // CI runs them in parallel jobs with --browser-only, --browsers= and --only=/--skip= (see .github/workflows/ci.yml).
 const browserTests = [
   { id: 'a500', label: 'A500 Rev 8A real-browser board-switch regression', file: 'docs/testing/a500_rev8a_browser_test.js' },

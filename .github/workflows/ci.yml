@@ -15,7 +15,8 @@ permissions:
 # The suite is split into parallel jobs to shorten the wait for a pull request (issue #75):
 # one job builds the packages and runs the core suite, and four jobs run the real-browser
 # regressions, one per browser for the A2000 test and one per browser for all the others.
-# Together they run exactly what `npm test` runs locally.
+# Together they run what `npm test -- --browsers=chromium,firefox` runs locally
+# (a plain `npm test` runs the browser tests in Chromium only).
 
 jobs:
   test:

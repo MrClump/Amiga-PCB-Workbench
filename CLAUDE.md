@@ -32,7 +32,7 @@ From the repository root (Node 22 or later):
 
 ```sh
 npm run test:core      # syntax, simulated-DOM, package, SVG/data and documentation checks (no browsers)
-npm run test:browser   # Playwright regressions; needs Chromium and Firefox installed
+npm run test:browser   # Playwright regressions in Chromium; add -- --browsers=chromium,firefox for both
 ```
 
 Locally, run only the browser tests the change affects, in Chromium, and leave the full matrix to CI; see "Local browser testing" in [`docs/testing/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md).
