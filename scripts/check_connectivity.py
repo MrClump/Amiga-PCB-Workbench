@@ -117,8 +117,8 @@ process.stdout.write(vm.runInContext(code, ctx, {filename: dir}));
 """
 
 
-def load_view(board_id: str, mode: str) -> dict:
-    out = subprocess.run(["node", "-e", NODE_LOADER, str(ROOT / "data" / board_id), str(BEFORE_VIEW), mode],
+def load_view(board_id: str, mode: str, root: Path = ROOT) -> dict:
+    out = subprocess.run(["node", "-e", NODE_LOADER, str(root / "data" / board_id), str(BEFORE_VIEW), mode],
                          capture_output=True, text=True, encoding="utf-8", check=True)
     return json.loads(out.stdout)
 
@@ -219,11 +219,12 @@ def pick_probes(groups: dict[str, list[str]], rows: dict, svg_ids: set[str], lim
     return picks
 
 
-def check_board(board_id: str, l2boards: dict) -> dict:
-    folder = ROOT / "data" / board_id
+def check_board(board_id: str, l2boards: dict, root: Path = ROOT) -> dict:
+    """Run every check on one board package under root/data/<board_id>/."""
+    folder = root / "data" / board_id
     adapter = (folder / "adapter.js").read_text(encoding="utf-8")
-    after_data = load_view(board_id, "after")
-    before_data = load_view(board_id, "before")
+    after_data = load_view(board_id, "after", root)
+    before_data = load_view(board_id, "before", root)
     rows = {r["_DOT"]: r for r in after_data["fullSet"]}
     svg_root = ET.fromstring(after_data["svg"])
     svg_ids = {e.attrib["id"] for e in svg_root.iter() if "id" in e.attrib}
@@ -232,7 +233,7 @@ def check_board(board_id: str, l2boards: dict) -> dict:
     allowances = read_allowances(board_id, adapter)
     integrity = pad_line_findings(board_id, adapter, after_data["fullSet"], traces)
     null_lines = set(integrity["nullCopperLines"])
-    title = locator2_title(board_id)
+    title = board_title(board_id, root)
 
     findings: list[dict] = []
     probes: list[dict] = []
@@ -404,8 +405,9 @@ def check_board(board_id: str, l2boards: dict) -> dict:
             "excluded": next((reason for b, _, reason in locator2.EXCLUDED if b == board_id), None)}
 
 
-def locator2_title(board_id: str) -> str:
-    registry = (ROOT / "js" / "board-registry.js").read_text(encoding="utf-8")
+def board_title(board_id: str, root: Path = ROOT) -> str:
+    path = root / "js" / "board-registry.js"
+    registry = path.read_text(encoding="utf-8") if path.is_file() else ""
     m = re.search(r"id\s*:\s*['\"]" + re.escape(board_id) + r"['\"][^}]*?label\s*:\s*['\"]([^'\"]+)['\"]", registry)
     if m:
         return m.group(1).replace(" — ", " ")
