@@ -63,6 +63,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 2. Run relevant smoke and regression tests against the extracted copy, not only the source folder.
 3. Confirm `index.html`, CSS, JavaScript, assets, released board packages and their data-quality reports are present.
    - Confirm every released board's source is credited in the README's PCB source data attribution line, and that any licence or attribution file a board's source requires is in the ZIP. The Amiga 2000 Remake Rev 1.7 (`a2000-rev6a`) is CC0-1.0, so it needs no licence file; its credit is also shown in its data-quality report.
+   - Confirm every released board appears in the README overview diagram, `docs/architecture/how-it-fits-together.svg`.
 4. Confirm temporary or unreleased board-source archives are not bundled.
 5. Confirm local launch/offline behaviour to the extent supported by the available environment; record any real-browser checks that still require the user's environment.
 6. Calculate and record SHA-256, file count and compressed size.
