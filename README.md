@@ -99,6 +99,7 @@ The application header also provides direct links to this README, the changelog 
 
 - `index.html` — the application shell; open it in a browser to run Workbench.
 - `js/app.js` — Loupe, the shared board viewer. It draws the board and handles selection, highlighting, search and navigation the same way for every board.
+- `js/version.js` — the app version shown beside the logo: the latest release, with `+dev` for a build that has changes since then.
 - `js/board-registry.js` — the list of supported boards and their names in the board selector.
 - `js/bootstrap.js` — sets up storage and chooses which board to open, before anything else loads.
 - `js/board-loader.js` — loads the chosen board's datapack, then starts Loupe.

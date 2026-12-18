@@ -8,7 +8,7 @@
 </head>
 <body data-pcb-board="a600-rev2a">
 <header>
- <div class="header-brand"><img id="appLogo" src="assets/amiga-pcb-workbench-banner.svg" alt="Amiga PCB Workbench"></div>
+ <div class="header-brand"><img id="appLogo" src="assets/amiga-pcb-workbench-banner.svg" alt="Amiga PCB Workbench"><span class="app-version" id="appVersion"></span></div>
  <button id="toolbarToggle" class="header-toolbar-toggle" type="button" title="Collapse top toolbar" aria-label="Collapse top toolbar" aria-expanded="true" aria-controls="toolbar">⌃</button>
  <div class="header-actions"><a class="report-link" href="README.md" target="_blank">README</a><a class="report-link" href="CHANGELOG.md" target="_blank">Changelog</a><a class="report-link" id="qualityReportLink" href="data-quality.html" target="BoardDataQuality">Data quality report</a><span class="pill" id="boardVersion">PCB board</span></div>
 </header>
@@ -33,6 +33,7 @@
 <button id="panelExpand" class="panel-expand" title="Expand information panel" aria-label="Expand information panel"></button>
 </main>
 <div id="padTooltip" class="pad-tooltip" role="tooltip" aria-hidden="true" hidden></div>
+<script src="js/version.js"></script>
 <script src="js/board-registry.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/bootstrap.js"></script>

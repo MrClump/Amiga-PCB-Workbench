@@ -173,6 +173,13 @@ body.toolbar-collapsed .toolbar{display:none!important}
 .header-brand{grid-column:1;display:flex;align-items:center;width:100%;height:100%;min-width:0}
 .header-brand img{display:block;flex:0 1 auto;width:auto;height:62px;max-width:100%;object-fit:contain;object-position:left center}
 @media(max-width:700px){.header-brand img{height:42px;max-width:100%}}
+/* App version beside the logo (#116): muted for a release, amber for a development build.
+   The logo may shrink a little (min-width:0) so the version stays inside the brand column; on phone-width
+   windows, where the header is already crowded, the version is hidden and the logo keeps its size. */
+.header-brand img{min-width:0}
+.app-version{flex:none;align-self:flex-end;margin:0 0 9px 8px;font-size:11px;line-height:1;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
+.app-version.development{color:#e5bd72}
+@media(max-width:700px){.header-brand img{min-width:auto}.app-version{display:none}}
 
 /* Board selector added for multi-board operation. */
 .toolbar-board-select{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--muted);font-size:12px}

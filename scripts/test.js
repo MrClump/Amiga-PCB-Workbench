@@ -25,7 +25,7 @@ const steps = [
     command: process.execPath,
     args: ['--check', 'js/board-registry.js'],
     extra: [
-      'js/storage.js', 'js/bootstrap.js', 'js/board-loader.js', 'js/app.js',
+      'js/version.js', 'docs/testing/app_version_test.js', 'js/storage.js', 'js/bootstrap.js', 'js/board-loader.js', 'js/app.js',
       'docs/testing/board_loader_smoke_test.js',
       'docs/testing/a1200_rev1d1_package_smoke_test.js', 'js/data-quality-a1200.js', 'docs/testing/cd32_rev3_package_smoke_test.js', 'js/data-quality-cd32-rev3.js', 'docs/testing/cd32_rev3_browser_test.js',
       'docs/testing/cd32_rev4_1_package_smoke_test.js', 'js/data-quality-cd32-rev4-1.js', 'docs/testing/cd32_rev4_1_browser_test.js', 'docs/testing/a500_rev8a_package_smoke_test.js',
@@ -43,6 +43,7 @@ const steps = [
     command: python,
     args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'scripts/build_a500_rev8a.py', 'scripts/build_cd32_rev3.py', 'scripts/cd32_plane_nets.py', 'scripts/build_cd32_rev4_1.py', 'scripts/build_a2000_rev6a.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py', 'docs/testing/validate_board_packages_test.py', 'docs/testing/check_documentation_test.py', 'scripts/check_connectivity.py', 'docs/testing/check_connectivity_test.py']
   },
+  { label: 'App version (issue #116)', command: process.execPath, args: ['docs/testing/app_version_test.js', '.'] },
   { label: 'Board loader', command: process.execPath, args: ['docs/testing/board_loader_smoke_test.js'] },
   { label: 'A1200 package smoke test', command: process.execPath, args: ['docs/testing/a1200_rev1d1_package_smoke_test.js', '.'] },
   { label: 'CD32 Rev 3 package smoke test', command: process.execPath, args: ['docs/testing/cd32_rev3_package_smoke_test.js', '.'] },
