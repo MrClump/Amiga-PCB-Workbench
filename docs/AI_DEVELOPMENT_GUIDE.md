@@ -44,13 +44,14 @@ Use this guide for working rules. [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) is
 Any change the owner can see in the app needs a manual test spreadsheet: application behaviour, board connectivity, artwork or packages, and new boards. The owner completes the spreadsheet to record the results. Issue [#56](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56#issuecomment-7816487989) has an example.
 
 - **Form:** make it a Claude Sheet (a private Claude artifact), as for #56. If the session can't create one, make an `.xlsx` workbook instead and give it to the owner; don't commit it to the repository.
-- **Result columns:** give each version a result column with a Pass / Fail / Not tested dropdown, add a Notes column, and show a pass/fail count.
+- **Result columns:** give each version compared a result column with a Pass / Fail / Not tested dropdown, add a Notes column, and show a pass/fail count.
 - **Timing:** make the spreadsheet while preparing the change. Post a comment on the issue that links to it and repeats its setup and checks as a table, once the branch is ready for the owner to test. Update both if the change moves on.
 
 The spreadsheet contains:
 
 - **Setup:** how to open the new version (the branch's working copy) and the comparison version. The comparison version is normally the latest published release, from its release ZIP or from `git archive` of its tag. Say how to find each pad: by search, on which side, and that the Bottom view is mirrored.
-- **A table of checks.** Each row says exactly what to select or do, by component, pin, side and SVG pad ID. It gives the expected result in the latest release and in the new version. Where the board has a second source, such as Locator2, it also gives the expected result there, with the net number. Then come the result columns and Notes column described above.
+- **A table of checks.** Each row says exactly what to select or do, by component, pin, side and SVG pad ID. It gives the expected result in the latest release and in the new version. Then come the result columns and Notes column described above.
+- **A second source, only where it helps.** Add a Locator2 column (with its net number) only for checks about which pads belong to a net, where Locator2 has the board and can settle the answer, as for the #56 plane nets. Leave it out of other checks, and out of the spreadsheet altogether when no check needs it.
 - **Coverage.** Include:
   - the reported case;
   - representative examples of each kind of change, including edge cases and anything deliberately left unchanged;

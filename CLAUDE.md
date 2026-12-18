@@ -37,7 +37,7 @@ npm run test:browser   # Playwright regressions; needs Chromium and Firefox inst
 
 Run the tests relevant to the change and report exactly what ran, what passed, what failed and what was not run. Distinguish simulated-DOM tests, real-browser tests and manual testing. Read [`docs/testing/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md) before changing tests. Do not weaken coverage to shorten output.
 
-For any change the owner can see in the app, make a manual test spreadsheet for the owner to fill in and link it from the issue. It compares the latest release, the new version and, where available, Locator2, pad by pad. See "Manual test spreadsheet for the owner" in [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md). Never fill in the results yourself.
+For any change the owner can see in the app, make a manual test spreadsheet for the owner to fill in and link it from the issue. It compares the latest release with the new version, check by check. See "Manual test spreadsheet for the owner" in [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md). Never fill in the results yourself.
 
 ## Keeping context small
 
