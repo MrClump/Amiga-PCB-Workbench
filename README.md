@@ -30,7 +30,6 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 - Select a pad or copper track to highlight its complete connected route and list connected pads and vias.
 - Click a connected pad in the right-hand list to centre it in the viewport without changing zoom; the viewer switches PCB side when necessary.
-- The originating pad or track gently pulses so the starting point remains identifiable within a large highlighted net.
 
 ![The /CAS net traced through the Amiga 500 Rev 8A RAM bank, with its connected pads listed](docs/screenshots/a500-net-trace.png)
 
@@ -38,8 +37,6 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 - Switch between top and bottom PCB sides.
 - Optionally show highlighted geometry from the opposite side.
-- GND reverse-side geometry uses a muted amber treatment to distinguish it from the visible side.
-- Choose green, black or white PCB presentation.
 
 ![CD32 Rev 4.1 bottom side with the black PCB colour](docs/screenshots/cd32-bottom-black.png)
 
@@ -47,21 +44,25 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 ### Navigation
 
-- Zoom and pan using toolbar controls, mouse/wheel or touch gestures.
+- Zoom and pan using the toolbar controls, the mouse wheel, click-and-drag with the mouse, or touch gestures.
 - Rendering optimisation: wheel zoom, drag-pan and pinch updates are coalesced to one SVG viewBox write per animation frame. During viewport movement, glow filters and the origin pulse are temporarily suppressed; the normal appearance returns after 140 ms idle.
 
 ### Boards and saved views
 
 - Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 2000 Remake Rev 1.7, CD32 Rev 3 and CD32 Rev 4.1 in the toolbar.
 - The application remembers the last-used board. Each board retains its own zoom, position and selected side; PCB colour, opposite-side visibility and panel layout are shared.
-- Changing boards reloads the application and clears temporary selections, highlights and search state.
-- Use the versioned browser storage service for preferences and board views. Its IndexedDB schema reserves separate stores for future projects, activity logs, verified traces and attachments.
 
 ### Data-quality reports
 
 - Open the active board's data-quality report from the application header.
 
 ![The A1200 Rev 1D.1 data-quality report](docs/screenshots/a1200-data-quality.png)
+
+## How it fits together
+
+![Six board data packs, each with its own translator, feed one common format that the single Loupe viewer shows in your browser; the packs are built once, ahead of time, from the original board data](docs/architecture/how-it-fits-together.svg)
+
+*Each board's original data comes in its own style. Each board's data pack is prepared once, ahead of time, from that original data; most are built by a reproducible script in `scripts/`. Inside each pack, a translator (the board's adapter) turns that board's data into one common format, so a single viewer, Loupe, works the same way for every board.*
 
 ## Documentation
 
