@@ -69,11 +69,13 @@ def read_pad_line_integrity(board_id: str, adapter: str) -> tuple[dict[str, str]
     return aliases, set(null_lines)
 
 
-def check_pad_line_integrity(board_id: str, adapter: str, pads: list, traces: dict) -> dict[str, object]:
-    """Compare each pad's FULL_SET _LINE with the LINE records whose pad-target arrays list it.
+def pad_line_findings(board_id: str, adapter: str, pads: list, traces: dict) -> dict[str, object]:
+    """Every pad whose FULL_SET _LINE differs from a LINE record whose pad-target arrays list it.
 
-    This reports source disagreements (issue #56); it does not fail the build
-    or change any record.
+    Returns the full lists. Each entry is a dict with the listing line, the
+    field, the pad ID and the pad's FULL_SET line. Mismatches whose pad sits
+    in a declared null-copper line are kept apart as null-copper conflicts.
+    scripts/check_connectivity.py (issue #83) uses the full lists.
     """
     aliases, null_lines = read_pad_line_integrity(board_id, adapter)
 
@@ -85,8 +87,8 @@ def check_pad_line_integrity(board_id: str, adapter: str, pads: list, traces: di
         return line_id
 
     pad_lines = {row.get("_DOT"): row.get("_LINE") for row in pads if isinstance(row, dict)}
-    mismatches: list[str] = []
-    null_conflicts: list[str] = []
+    mismatches: list[dict[str, str]] = []
+    null_conflicts: list[dict[str, str]] = []
     for line_id, line in traces.items():
         if not isinstance(line, dict):
             continue
@@ -97,15 +99,28 @@ def check_pad_line_integrity(board_id: str, adapter: str, pads: list, traces: di
                 pad_line = pad_lines.get(pad_id)
                 if not isinstance(pad_line, str) or canonical(pad_line) == canonical(line_id):
                     continue
-                detail = f"{line_id}.{field}:{pad_id} (FULL_SET={pad_line})"
+                detail = {"line": line_id, "field": field, "pad": pad_id, "padLine": pad_line}
                 (null_conflicts if pad_line in null_lines else mismatches).append(detail)
+    return {"aliases": aliases, "nullCopperLines": sorted(null_lines),
+            "mismatches": mismatches, "nullConflicts": null_conflicts}
+
+
+def check_pad_line_integrity(board_id: str, adapter: str, pads: list, traces: dict) -> dict[str, object]:
+    """Compare each pad's FULL_SET _LINE with the LINE records whose pad-target arrays list it.
+
+    This reports source disagreements (issue #56); it does not fail the build
+    or change any record. scripts/check_connectivity.py decides which
+    disagreements must be declared (issue #83).
+    """
+    found = pad_line_findings(board_id, adapter, pads, traces)
+    text = lambda d: f"{d['line']}.{d['field']}:{d['pad']} (FULL_SET={d['padLine']})"
     return {
-        "aliases": aliases,
-        "nullCopperLines": sorted(null_lines),
-        "assignmentMismatches": len(mismatches),
-        "nullCopperTargetConflicts": len(null_conflicts),
-        "assignmentMismatchExamples": mismatches[:20],
-        "nullCopperConflictExamples": null_conflicts[:20],
+        "aliases": found["aliases"],
+        "nullCopperLines": found["nullCopperLines"],
+        "assignmentMismatches": len(found["mismatches"]),
+        "nullCopperTargetConflicts": len(found["nullConflicts"]),
+        "assignmentMismatchExamples": [text(d) for d in found["mismatches"][:20]],
+        "nullCopperConflictExamples": [text(d) for d in found["nullConflicts"][:20]],
     }
 
 
