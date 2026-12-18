@@ -89,7 +89,8 @@ assert(noCopper && board.traceWarnings(noCopper).some(text => text.includes('No 
   'Copper-free source warning is not surfaced');
 
 // Issue #82: LINE1345 is a source catch-all, not a net. The 19 vias that the Locator2 snapshot
-// places on GND join LINE1 (GROUND); every other record is its own isolated endpoint.
+// places on GND join LINE1 (GROUND), the 6 it places on main VCC join PLANE:VCC (issue #81), and
+// every other record is its own isolated endpoint.
 const GROUND_VIAS = ['click_BOT_11869', 'click_BOT_12923', 'click_BOT_12954', 'click_BOT_12964', 'click_BOT_12965',
   'click_BOT_12966', 'click_BOT_15074', 'click_TOP_7628', 'click_TOP_7629', 'click_TOP_7631', 'click_TOP_7743',
   'click_TOP_7961', 'click_TOP_7962', 'click_TOP_9295', 'click_TOP_9314', 'click_TOP_9316', 'click_TOP_9317',
@@ -104,15 +105,19 @@ assert(JSON.stringify(joinedPads.map(pad => pad.id).sort()) === JSON.stringify([
 assert(board.isGroundLine('LINE1') && board.signalName(joinedPads[0]) === 'GROUND', 'Joined vias are not GROUND');
 assert(board.pads.filter(pad => pad.traceId === 'LINE1').length ===
   board.pads.filter(pad => pad.sourceTraceId === 'LINE1').length + 19, 'GROUND did not gain exactly the 19 joined vias');
-const isolatedPads = catchAllPads.filter(pad => pad.traceId !== 'LINE1');
-assert(isolatedPads.length === 88 && new Set(isolatedPads.map(pad => pad.traceId)).size === 88 &&
+const VCC_VIAS = ['click_BOT_11937', 'click_BOT_11956', 'click_BOT_12164', 'click_TOP_7746', 'click_TOP_7966', 'click_TOP_9293'];
+const vccViaPads = catchAllPads.filter(pad => pad.traceId === 'PLANE:VCC');
+assert(JSON.stringify(vccViaPads.map(pad => pad.id).sort()) === JSON.stringify(VCC_VIAS),
+  'Unexpected LINE1345 vias joined to PLANE:VCC: ' + vccViaPads.map(pad => pad.id).join(', '));
+const isolatedPads = catchAllPads.filter(pad => pad.traceId !== 'LINE1' && pad.traceId !== 'PLANE:VCC');
+assert(isolatedPads.length === 82 && new Set(isolatedPads.map(pad => pad.traceId)).size === 82 &&
   isolatedPads.every(pad => pad.traceId === 'NULL_PAD:' + pad.id),
   'The other LINE1345 records do not each have their own NULL_PAD trace');
 assert(isolatedPads.every(pad => board.isUnconnectedTrace(pad.traceId) &&
   Object.values(board.traces[pad.traceId]).every(field => field.length === 0)),
   'LINE1345 isolated traces are not unconnected or not empty');
-assert(!Object.keys(board.traces).some(id => GROUND_VIAS.some(dot => id === 'NULL_PAD:' + dot)),
-  'A joined GROUND via still has an isolated trace');
+assert(!Object.keys(board.traces).some(id => GROUND_VIAS.concat(VCC_VIAS).some(dot => id === 'NULL_PAD:' + dot)),
+  'A joined GROUND or VCC via still has an isolated trace');
 assert(!board.isUnconnectedTrace('LINE1') && !board.isUnconnectedTrace('LINE922') && !board.isUnconnectedTrace('LINE1345'),
   'An ordinary or source line is reported as an isolated endpoint');
 assert(board.unconnectedTraceLabel('NULL_PAD:click_BOT_11877') === 'LINE1345 · isolated endpoint (source catch-all)',
@@ -124,12 +129,14 @@ assert(board.traceWarnings('NULL_PAD:click_TOP_5405').some(text => text.includes
   'Missing SVG target is not reported for an isolated LINE1345 via');
 assert(board.traceWarnings('LINE1').some(text => text.includes('19 via(s) on this net are recorded in the source under the catch-all LINE1345')),
   'GROUND does not note the joined LINE1345 vias');
-assert(!board.traceWarnings('LINE922').some(text => text.includes('catch-all')), 'A non-ground net mentions the catch-all');
+assert(!board.traceWarnings('LINE468').some(text => text.includes('catch-all')), 'An ordinary signal net mentions the catch-all');
 const catchAllQa = board.qa.catchAllLines && board.qa.catchAllLines.LINE1345;
 assert(catchAllQa && catchAllQa.recordCount === 107 && catchAllQa.emptyLineRow &&
   catchAllQa.sourceSignalLabelCounts['(blank)'] === 76 && catchAllQa.sourceSignalLabelCounts.null === 31 &&
-  catchAllQa.isolatedPadIds.length === 88 && catchAllQa.joinedToGround.length === 19 &&
-  catchAllQa.joinedToGround.every(x => x.locator2NetName === 'GND' && x.viewerTrace === 'LINE1'),
+  catchAllQa.isolatedPadIds.length === 82 && catchAllQa.joinedToGround.length === 19 &&
+  catchAllQa.joinedToGround.every(x => x.locator2NetName === 'GND' && x.viewerTrace === 'LINE1') &&
+  catchAllQa.joinedToPlaneNets.length === 6 &&
+  catchAllQa.joinedToPlaneNets.every(x => x.locator2Net === 5 && x.viewerTrace === 'PLANE:VCC'),
   'LINE1345 catch-all QA entry is missing or unexpected');
 const evidence = board.qa.locator2Evidence;
 assert(evidence && evidence.groundNetName === 'GND' && evidence.jsonSha256.startsWith('f0e4e707') &&
@@ -139,7 +146,53 @@ assert(evidence && evidence.groundNetName === 'GND' && evidence.jsonSha256.start
 const control = board.pads.find(pad => pad.id === 'click_BOT_12522');
 assert(control && control.traceId === 'LINE922' && control.sourceTraceId === 'LINE922' &&
   board.pads.filter(pad => pad.traceId === 'LINE922').length === 20,
-  'Control pad C216 pin 1 (LINE922) changed');
+  'Source line of C216 pin 1 (LINE922) changed');
+
+// Issue #81: inner-layer plane groups. VCC and +12V reach many pads only through inner copper that
+// the source lacks; the groups join their LINE fragments. The FB401A/B output side stays separate.
+const padById = new Map(board.pads.map(pad => [pad.id, pad]));
+const groupOf = id => board.canonicalTraceId(padById.get(id).traceId);
+const groupPads = plane => { const lines = board.relatedTraceIds(plane); return board.pads.filter(pad => lines.includes(pad.traceId)); };
+const expectedPlanes = { 'PLANE:VCC': [172, 585, 'VCC'], 'PLANE:VCC_FB401': [3, 43, 'VCC (after FB401)'], 'PLANE:+12V': [4, 53, '+12V'] };
+for (const [plane, [lines, padCount, name]] of Object.entries(expectedPlanes)) {
+  const related = board.relatedTraceIds(plane);
+  assert(related[0] === plane && related.length === lines + 1, plane + ' has ' + (related.length - 1) + ' member lines, expected ' + lines);
+  assert(related.slice(1).every(line => board.canonicalTraceId(line) === plane && board.relatedTraceIds(line).join() === related.join()),
+    plane + ' members do not resolve to the group');
+  assert(groupPads(plane).length === padCount, plane + ' has ' + groupPads(plane).length + ' pad records, expected ' + padCount);
+  assert(board.signalName({ traceId: related[1] }) === name, plane + ' is not named ' + name);
+  assert(Object.values(board.traces[plane]).every(field => field.length === 0), plane + ' has geometry of its own');
+  assert(!board.isGroundLine(plane) && !board.isUnconnectedTrace(plane), plane + ' is treated as ground or isolated');
+  assert(board.traceWarnings(plane).some(text => text.includes('Plane net assembled from ' + lines + ' source LINE fragments')),
+    plane + ' panel warning is missing');
+  const qaPlane = board.qa.planeNets.planes[plane];
+  assert(qaPlane && qaPlane.lineCount === lines && qaPlane.padRecords === padCount && qaPlane.locator2PadsOutsideGroup.length === 0,
+    plane + ' QA entry is missing or unexpected');
+}
+// The reported case: C216 pin 1 (LINE922) and U49 pin 2 (LINE544) are both main VCC.
+assert(groupOf('click_BOT_12522') === 'PLANE:VCC' && groupOf('click_TOP_7234') === 'PLANE:VCC',
+  'C216 pin 1 and U49 pin 2 are not in the same VCC group');
+assert(groupOf('click_TOP_8977') === 'PLANE:VCC' && board.qa.planeNets.planes['PLANE:VCC'].unlabelledLinesFromLocator2.join() === 'LINE157',
+  'Unlabelled LINE157 did not join PLANE:VCC on Locator2 evidence');
+assert(board.traceWarnings('PLANE:VCC').some(text => text.includes('6 vias from the source catch-all LINE1345')),
+  'PLANE:VCC does not note the joined catch-all vias');
+// FB401A/B: inputs (pin 1) on main VCC, outputs (pin 2) on the separate group.
+const ferrite = (part, pin) => board.pads.find(pad => pad.name === part && pad.pinInfo.startsWith(pin + ' '));
+assert(['FB401A', 'FB401B'].every(part => groupOf(ferrite(part, 1).id) === 'PLANE:VCC' && groupOf(ferrite(part, 2).id) === 'PLANE:VCC_FB401'),
+  'FB401A/B do not separate main VCC from the FB401 output group');
+assert(board.relatedTraceIds('PLANE:VCC_FB401').slice(1).join() === 'LINE154,LINE382,LINE558', 'Unexpected FB401 output group members');
+assert(board.relatedTraceIds('PLANE:+12V').slice(1).join() === 'LINE84,LINE552,LINE995,LINE1127', 'Unexpected +12V group members');
+// Lines labelled VCC that Locator2 puts on other same-named nets stay separate and say why.
+for (const line of ['LINE510', 'LINE127']) {
+  assert(board.canonicalTraceId(line) === line && board.traceWarnings(line).some(text => text.includes('Not joined to the VCC plane net')),
+    line + ' is joined to VCC or does not explain why not');
+}
+assert(JSON.stringify(board.qa.planeNets.labelConflicts.map(x => x.line).sort()) === '["LINE127","LINE510"]',
+  'Unexpected lines refused by the plane label guard');
+// Unchanged: GROUND, VPP (issue #101), -12V and an ordinary signal net.
+for (const line of ['LINE1', 'LINE826', 'LINE10', 'LINE902', 'LINE468']) {
+  assert(board.canonicalTraceId(line) === line && board.relatedTraceIds(line).join() === line, line + ' unexpectedly joined a group');
+}
 const integrityLine = fs.readFileSync(path.join(data, 'adapter.js'), 'utf8').split(/\r?\n/)
   .find(line => line.startsWith('const PAD_LINE_INTEGRITY = '));
 assert(integrityLine && integrityLine.includes('"nullCopperLines":["LINE1345"]'),

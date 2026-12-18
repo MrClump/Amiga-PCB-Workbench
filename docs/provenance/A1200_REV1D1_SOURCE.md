@@ -29,11 +29,30 @@ The LINE1345 row has every geometry field empty: no copper, flash, pad overlay o
 Workbench keeps `LINE1345` as each record's `sourceTraceId`, declares it in `PAD_LINE_INTEGRITY.nullCopperLines`, and never treats it as a net:
 
 - **19 vias join GROUND (LINE1).** The builder reads the committed Locator2 snapshot (`docs/provenance/locator2/a1200-rev-1d1.geometry.json.xz`, used with its owner's permission) and matches pads by position with the shared matcher `scripts/cd32_plane_nets.py`. The Locator2 net that holds most of LINE1's pads (927 of 931 matched) is net 2, named GND. The 19 LINE1345 vias that match that net, including via #11869 (`click_BOT_11869`), are assigned to LINE1 for highlighting and navigation. The data-quality page lists them with the evidence, and the GROUND panel notes them. This is second-source evidence, not proof of physical continuity.
-- **The other 88 records stay isolated.** Each has its own trace, `NULL_PAD:<pad id>`, with empty geometry. Two of them, `click_TOP_5405` and `click_TOP_5407`, have no SVG click target. Locator2 places some of them on VCC, VIDEO or nets that one other LINE holds; they are not reattached.
+- **6 vias join `PLANE:VCC`** (issue #81). Locator2 places them on main VCC, net 5; see Inner-layer plane nets below.
+- **The other 82 records stay isolated.** Each has its own trace, `NULL_PAD:<pad id>`, with empty geometry. Two of them, `click_TOP_5405` and `click_TOP_5407`, have no SVG click target. Locator2 places some of them on VIDEO or on nets that one other LINE holds; they are not reattached.
 
-The builder stops if the LINE1345 row gains geometry, if the record count or kind changes, if Locator2's net for LINE1 is not a clear GND majority, or if the number of LINE1345 vias on it is no longer 19.
+The builder stops if the LINE1345 row gains geometry, if the record count or kind changes, if Locator2's net for LINE1 is not a clear GND majority, or if the number of LINE1345 vias on it is no longer 19, or on main VCC no longer 6.
 
 Three small A1200 lines without copper also have pads that Locator2 places on more than one net: LINE256 (2 pads), LINE282 (2 pads, on two separate Locator2 nets both named VIDEO) and LINE640 (3 records, no LINE row). They are listed in the Locator2 audit report and are not isolated.
+
+## Inner-layer plane nets (issue #81)
+
+The A1200 Rev 1D.1 is a four-layer board. Locator2 shows inner1 as GND and inner2 as mostly VCC, with areas for the FB401 output side of VCC, +12V and -12V. The AmigaPCB source contains only the top and bottom copper, so on `main` before this change the main VCC net was split into 173 Workbench nets, the FB401 output side into 3 and +12V into 4. Ground is not affected, because source `LINE1` already holds it.
+
+The builder joins the fragments into virtual plane groups through the adapter's `canonicalTraceId` / `relatedTraceIds` hooks, as on the CD32 boards. It uses the shared resolver `scripts/cd32_plane_nets.py` and the committed Locator2 snapshot. Source records are not rewritten: every pad keeps its source line, and each member line keeps its own geometry. The owner decided the evidence on issue #81: source labels first, checked against Locator2, with Locator2 used only where a label cannot decide.
+
+| Group | Name | Evidence | Member lines | Catch-all vias |
+|---|---|---|---:|---:|
+| `PLANE:VCC` | VCC | Source label `VCC`, checked pad by pad against Locator2 net 5. `LINE157`, a single unlabelled via, joins because Locator2 puts it on net 5. | 172 | 6 |
+| `PLANE:VCC_FB401` | VCC (after FB401) | Locator2 net 27, because its pads carry the same `VCC` label as the main net | 3 | 0 |
+| `PLANE:+12V` | +12V | Source label `+12V`, checked against Locator2 net 6 | 4 | 0 |
+
+- **The two VCC nets are kept apart.** Ferrites FB401A and FB401B separate them. Their input pins (pin 1) are on main VCC, on `LINE891` and `LINE1119`; their output pins (pin 2) are on `LINE558`, in `PLANE:VCC_FB401`. Every pin of both ferrites is labelled `VCC`, so the label alone would merge the two nets. For repair work they are different nets, because a ferrite can fail open. The FB401 group is resolved first, so the VCC label cannot claim its lines.
+- **Lines refused by the label guard.** `LINE510` (CN12 pin 1 on both sides and C591 pin 2) and `LINE127` (a single via) are labelled `VCC`, but Locator2 puts them on three other small nets also named VCC (794 and 958; 255), with no inner-layer copper. They stay out of the group and are listed on the data-quality page.
+- **Each group matches its Locator2 net exactly.** The builder stops unless every matched Locator2 pad of each net is in its group, and unless the group sizes, the unlabelled lines, the catch-all vias and the refused lines are as listed here.
+- VPP and -12V are not grouped. -12V is a single source line. VPP is split into four pieces, but has no inner-layer copper in Locator2; it is tracked with the other split signal nets in issue #101.
+- The inner-layer copper is not drawn. The groups are for selection and highlighting, and do not establish physical continuity.
 
 ## Rebuilding
 
