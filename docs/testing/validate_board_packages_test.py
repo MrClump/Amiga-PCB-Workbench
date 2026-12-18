@@ -117,6 +117,29 @@ class BoardPackageValidatorTests(unittest.TestCase):
         result = validate_board(self.root, "test-board-r1")
         self.assertEqual(result["status"], "PASS")
 
+    def write_version_label(self, label: str):
+        (self.folder / "adapter.js").write_text(
+            f"const manifest={{versionLabel:'{label}',svg:{{rootId:'root',outlineId:'outline'}},"
+            "sides:{TOP:{groups:{side:true}}}};\n",
+            encoding="utf-8"
+        )
+
+    def test_board_only_version_label_passes(self):
+        for label in ("A600 REV 2A", "CD32 REV 4.1", "A2000 REMAKE REV 1.7"):
+            self.write_version_label(label)
+            self.assertEqual(validate_board(self.root, "test-board-r1")["status"], "PASS")
+
+    def test_version_label_with_app_version_fails(self):
+        # Issue #106: the A600 header showed "A600 REV 2A · v0.14.15".
+        self.write_version_label("A600 REV 2A · v0.14.15")
+        with self.assertRaisesRegex(ValueError, "application version number"):
+            validate_board(self.root, "test-board-r1")
+
+    def test_empty_version_label_fails(self):
+        self.write_version_label("")
+        with self.assertRaisesRegex(ValueError, "versionLabel is empty"):
+            validate_board(self.root, "test-board-r1")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
