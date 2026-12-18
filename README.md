@@ -45,7 +45,6 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 ### Navigation
 
 - Zoom and pan using the toolbar controls, the mouse wheel, click-and-drag with the mouse, or touch gestures.
-- Rendering optimisation: wheel zoom, drag-pan and pinch updates are coalesced to one SVG viewBox write per animation frame. During viewport movement, glow filters are temporarily suppressed; the normal appearance returns after 140 ms idle.
 
 ### Boards and saved views
 
