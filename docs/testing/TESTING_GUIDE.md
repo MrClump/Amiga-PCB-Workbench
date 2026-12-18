@@ -50,7 +50,7 @@ The full suite returns a non-zero exit code on the first failed check. Successfu
 | `--core-only` | Run only the core suite, without browsers (`npm run test:core`). |
 | `--browser-only` | Run only the browser tests (`npm run test:browser`). |
 | `--browsers=chromium` or `--browsers=firefox` | Run the browser tests in one engine. The default is `chromium,firefox`. |
-| `--only=<ids>` / `--skip=<ids>` | Run, or leave out, browser tests by comma-separated ID: `a500`, `storage`, `a1200-p1`, `cd32-rev3`, `cd32-rev4-1`, `a2000`, `mirror`. |
+| `--only=<ids>` / `--skip=<ids>` | Run, or leave out, browser tests by comma-separated ID: `a500`, `storage`, `a1200-p1`, `a1200-line1345`, `cd32-rev3`, `cd32-rev4-1`, `a2000`, `mirror`. |
 
 For example, `node scripts/test.js --browser-only --browsers=firefox --only=a2000` runs the A2000 Remake Rev 1.7 browser test in Firefox. Every browser test script also accepts `--browsers=` directly, for example `node docs/testing/a500_rev8a_browser_test.js . --browsers=chromium`.
 
@@ -60,7 +60,7 @@ For example, `node scripts/test.js --browser-only --browsers=firefox --only=a200
 |---|---|---|
 | JavaScript/Python syntax | Shared application, test and builder syntax | Static/runtime syntax |
 | Board-loader smoke test | Package load order, invalid board IDs and missing-file handling | Simulated DOM |
-| A1200 package smoke test | A1200 adapter, source QA, SVG and geometry expectations | Node VM |
+| A1200 package smoke test | A1200 adapter, source QA, SVG and geometry expectations, and the #82 `LINE1345` catch-all: each of its 107 vias has its own empty `NULL_PAD:` trace and is an isolated endpoint, with the catch-all QA entry and warning; the `LINE922` control is unchanged | Node VM |
 | Rendering regression | Loupe interactions and rendering performance guardrails | Simulated DOM |
 | A1200 large-net hover | CN15/large-net hover regression | Simulated DOM |
 | A1200 P1 geometry | Source geometry and contact mapping | Static data test |
@@ -74,6 +74,7 @@ For example, `node scripts/test.js --browser-only --browsers=firefox --only=a200
 | Documentation checker self-tests | Detection of broken local links, missing package files and missing testing-guide command targets | Python unit tests |
 | Storage regression | IndexedDB schema/indexes, preferences, per-board views, indexed operations and reduced-storage fallbacks | Real Chromium and Firefox |
 | P1 hover regression | Real hover behaviour on both PCB sides | Real Chromium and Firefox |
+| A1200 `LINE1345` isolated-via regression | Selecting `LINE1345` via #11869 selects only that via and shows the catch-all note; a second `LINE1345` via is not merged with it; the C216 pin 1 (`LINE922`) control is unchanged (#82) | Real Chromium and Firefox |
 | A500 Rev 8A board-switch regression | A500 package loads in Chromium and Firefox; saved side/selection restore per board; transient hover/search state clears on switching | Real Chromium and Firefox |
 | A2000 Remake Rev 1.7 (`a2000-rev6a`) package smoke test | Source checksums, the recorded SVG closing-tag correction, record counts, isolated blank-LINE endpoints, LINE1 ground convention, duplicate and truncated component records, audited source exceptions, connector coverage and the source-outline clip | Node VM |
 | Mirrored bottom-side view regression | For every registered board with a `mirrored` side: the artwork is flipped on that side only; a pad there is drawn at its mirrored position, is the topmost hit-test target and activates hover; search centring, wheel-zoom anchoring and drag-pan follow the pointer; switching sides keeps a selected pad at the same place on screen, or the view centre fixed when nothing is selected, and keeps a fitted view fitted; a reload restores the side and view. It does not judge whether silkscreen text reads correctly | Real Chromium and Firefox |

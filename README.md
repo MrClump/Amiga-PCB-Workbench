@@ -85,6 +85,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - [Testing and regression evidence](docs/testing/) — retained reports from previous releases and the v0.14.13 rendering test.
 - [Rendering performance test report](docs/testing/RENDERING_PERFORMANCE_TEST_v0.14.13.md) — changes, regression coverage and test limitations.
 - [P1 expansion-connector browser test](docs/testing/a1200_p1_expansion_hover_browser_test.js) — Playwright hover regression on Chromium and Firefox.
+- [A1200 LINE1345 browser test](docs/testing/a1200_line1345_browser_test.js) — Playwright regression for the isolated `LINE1345` vias (#82) on Chromium and Firefox.
 - [SVG/data ID verification](docs/testing/verify_svg_data_ids.py) — checks that source pad and trace references exist in the embedded SVG.
 - [Architecture notes](docs/architecture/ARCHITECTURE.md) — engine, loader and board-package contract.
 - [Issue #1 coupling audit](docs/testing/ISSUE_1_BOARD_AGNOSTIC_AUDIT.md) — confirmed residual board dependencies and verification results.
