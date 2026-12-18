@@ -100,13 +100,15 @@ The A2000 Remake Rev 1.7 builder uses the owner-supplied archive committed uncha
 
 `.github/workflows/ci.yml` runs on every pull request to `main` and every push to `main`. It splits the complete suite into five parallel jobs, which together run everything `npm test` runs:
 
-- **Package build and core suite:** builds the A500 package and runs its smoke test, rebuilds the A2000 package and checks it matches the committed one, runs the A2000 smoke test, then runs `npm test -- --core-only`. No browsers are installed in this job.
+- **Package build and core suite:** rebuilds the A500 package and checks it matches the committed one, runs the A500 smoke test, rebuilds the A2000 package and checks it matches the committed one, runs the A2000 smoke test, then runs `npm test -- --core-only`. No browsers are installed in this job.
 - **Browser tests (chromium, a2000)** and **(firefox, a2000):** the A2000 Remake Rev 1.7 browser test in one browser.
 - **Browser tests (chromium, others)** and **(firefox, others):** every other browser test in one browser.
 
-Each browser job builds the A500 package, so it tests the freshly generated package, and installs only its own browser. After all five jobs pass, a pull request from a branch in this repository publishes the generated A500 package to that branch. The generated package is not committed by the validation jobs.
+Each browser job rebuilds the A500 package, which the first job has checked matches the committed one, and installs only its own browser.
 
-The CD32 board-build workflows (`build-cd32-rev3.yml` and `build-cd32-rev4-1.yml`) check their own generated package and run `npm test -- --core-only`; the CD32 Rev 4.1 workflow also runs its own browser test in both browsers. The A500 and A1200 board-build workflows run their package smoke tests only. They do not repeat the complete browser suite, because `ci.yml` runs it.
+The A1200 and CD32 board-build workflows (`build-a1200-rev1d1.yml`, `build-cd32-rev3.yml` and `build-cd32-rev4-1.yml`) run on every pull request to `main` and can also be run by hand. Each rebuilds its board's package and fails if the rebuild differs from the committed files, then runs the board's smoke test. The CD32 workflows also run `npm test -- --core-only`, and the CD32 Rev 4.1 workflow runs its own browser test in both browsers. They do not repeat the complete browser suite, because `ci.yml` runs it.
+
+No workflow commits or pushes. A rebuild that differs from the committed package fails CI: rerun the builder locally, review the change and commit it in the pull request. The comparison is exact, so on Windows check line endings first: with `core.autocrlf` set, a checkout has CRLF line endings, while the A2000 builder always writes LF.
 
 ## Simulated, browser and manual checks
 

@@ -5,17 +5,6 @@ on:
   pull_request:
     branches:
       - main
-  push:
-    branches:
-      - feature/cd32-rev4-1-integration
-    paths:
-      - scripts/build_cd32_rev4_1.py
-      - docs/testing/cd32_rev4_1_package_smoke_test.js
-      - docs/testing/cd32_rev4_1_browser_test.js
-      - js/data-quality-cd32-rev4-1.js
-      - data-quality-cd32-rev4-1.html
-      - docs/provenance/cd32-rev4-1.md
-      - .github/workflows/build-cd32-rev4-1.yml
 
 permissions:
   contents: read
@@ -27,10 +16,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Check out integration branch
+      - name: Check out workflow commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || 'feature/cd32-rev4-1-integration' }}
+          # Validate the pull request head, or the triggering commit for a manual run.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -45,6 +35,8 @@ jobs:
         run: python -m py_compile scripts/build_cd32_rev4_1.py
       - name: Generate CD32 Rev 4.1 package
         run: python scripts/build_cd32_rev4_1.py
+      - name: Check the committed CD32 Rev 4.1 package matches the rebuild
+        run: git diff --exit-code -- data/cd32-rev4-1
       - name: Check generated JavaScript syntax
         run: |
           for file in data/cd32-rev4-1/*.js js/data-quality-cd32-rev4-1.js; do
@@ -66,43 +58,3 @@ jobs:
         run: npm test -- --core-only
       - name: Run CD32 Rev 4.1 browser regression in Chromium and Firefox
         run: node docs/testing/cd32_rev4_1_browser_test.js .
-      - name: Upload generated package for publisher job
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/cd32-rev4-1-integration'
-        uses: actions/upload-artifact@v4
-        with:
-          name: generated-cd32-rev4-1-package
-          path: |
-            data/cd32-rev4-1/
-            data-quality-cd32-rev4-1.html
-            js/data-quality-cd32-rev4-1.js
-            docs/provenance/cd32-rev4-1.md
-          if-no-files-found: error
-
-  publish-generated-data:
-    name: Publish generated package to integration branch
-    needs: validate-and-build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/cd32-rev4-1-integration'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Check out integration branch
-        uses: actions/checkout@v4
-        with:
-          ref: feature/cd32-rev4-1-integration
-      - name: Download validated package
-        uses: actions/download-artifact@v4
-        with:
-          name: generated-cd32-rev4-1-package
-          path: .
-      - name: Commit generated offline data package
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/cd32-rev4-1 data-quality-cd32-rev4-1.html js/data-quality-cd32-rev4-1.js docs/provenance/cd32-rev4-1.md
-          if git diff --cached --quiet; then
-            echo "Generated package is already up to date."
-            exit 0
-          fi
-          git commit -m "data: add CD32 Rev 4.1 board package"
-          git push origin HEAD:feature/cd32-rev4-1-integration

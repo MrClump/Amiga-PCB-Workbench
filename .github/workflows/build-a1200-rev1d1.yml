@@ -5,13 +5,6 @@ on:
   pull_request:
     branches:
       - main
-  push:
-    branches:
-      - feature/a1200-rev1d1-integration
-    paths:
-      - scripts/build_a1200_rev1d1.py
-      - docs/testing/a1200_rev1d1_package_smoke_test.js
-      - .github/workflows/build-a1200-rev1d1.yml
 
 permissions:
   contents: read
@@ -48,6 +41,14 @@ jobs:
       - name: Generate A1200 Rev 1D.1 package
         run: python scripts/build_a1200_rev1d1.py
 
+      - name: Check the committed A1200 package matches the rebuild
+        run: >-
+          git diff --exit-code --
+          data/a1200-rev1d1
+          js/data-quality-a1200.js
+          data-quality-a1200-rev1d1.html
+          docs/provenance/A1200_REV1D1_SOURCE.md
+
       - name: Check generated JavaScript syntax
         run: |
           for file in data/a1200-rev1d1/*.js js/data-quality-a1200.js; do
@@ -56,46 +57,3 @@ jobs:
 
       - name: Run A1200 package smoke test
         run: node docs/testing/a1200_rev1d1_package_smoke_test.js .
-
-      - name: Upload generated package for the publisher job
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/a1200-rev1d1-integration'
-        uses: actions/upload-artifact@v4
-        with:
-          name: generated-a1200-rev1d1-package
-          path: |
-            data/a1200-rev1d1/
-            data-quality-a1200-rev1d1.html
-            js/data-quality-a1200.js
-            docs/provenance/A1200_REV1D1_SOURCE.md
-          if-no-files-found: error
-
-  publish-generated-data:
-    name: Publish generated package to integration branch
-    needs: validate-and-build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/a1200-rev1d1-integration'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Check out triggering integration commit
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-
-      - name: Download validated package
-        uses: actions/download-artifact@v4
-        with:
-          name: generated-a1200-rev1d1-package
-          path: .
-
-      - name: Commit generated offline data package
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/a1200-rev1d1 data-quality-a1200-rev1d1.html js/data-quality-a1200.js docs/provenance/A1200_REV1D1_SOURCE.md
-          if git diff --cached --quiet; then
-            echo "Generated package is already up to date."
-            exit 0
-          fi
-          git commit -m "data: add Amiga 1200 Rev 1D.1 board package"
-          git push origin HEAD:feature/a1200-rev1d1-integration

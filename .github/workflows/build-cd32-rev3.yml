@@ -5,13 +5,6 @@ on:
   pull_request:
     branches:
       - main
-  push:
-    branches:
-      - feature/add-cd32-rev3
-    paths:
-      - scripts/build_cd32_rev3.py
-      - docs/testing/cd32_rev3_package_smoke_test.js
-      - .github/workflows/build-cd32-rev3.yml
 
 permissions:
   contents: read
@@ -48,6 +41,9 @@ jobs:
       - name: Generate CD32 Rev 3 package
         run: python scripts/build_cd32_rev3.py
 
+      - name: Check the committed CD32 Rev 3 package matches the rebuild
+        run: git diff --exit-code -- data/cd32-rev3
+
       - name: Check generated JavaScript syntax
         run: |
           for file in data/cd32-rev3/*.js js/data-quality-cd32-rev3.js; do
@@ -65,46 +61,3 @@ jobs:
 
       - name: Run shared core regression suite
         run: npm test -- --core-only
-
-      - name: Upload generated package for the publisher job
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/add-cd32-rev3'
-        uses: actions/upload-artifact@v4
-        with:
-          name: generated-cd32-rev3-package
-          path: |
-            data/cd32-rev3/
-            data-quality-cd32-rev3.html
-            js/data-quality-cd32-rev3.js
-            docs/provenance/cd32-rev3.md
-          if-no-files-found: error
-
-  publish-generated-data:
-    name: Publish generated package to integration branch
-    needs: validate-and-build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/add-cd32-rev3'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Check out triggering integration commit
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-
-      - name: Download validated package
-        uses: actions/download-artifact@v4
-        with:
-          name: generated-cd32-rev3-package
-          path: .
-
-      - name: Commit generated offline data package
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/cd32-rev3 data-quality-cd32-rev3.html js/data-quality-cd32-rev3.js docs/provenance/cd32-rev3.md
-          if git diff --cached --quiet; then
-            echo "Generated package is already up to date."
-            exit 0
-          fi
-          git commit -m "data: add CD32 Rev 3 board package"
-          git push origin HEAD:feature/add-cd32-rev3
