@@ -1,6 +1,8 @@
 # Amiga PCB Workbench — Changelog
 
-## v0.17.02 — Planes, pins and plumbing (in preparation; not yet published)
+## v0.17.02 — Planes, pins and plumbing
+
+Published 2026-12-18.
 
 ### Changes
 - The release ZIP now holds only the files the app needs: `index.html`, `README.md`, `CHANGELOG.md`, the data-quality pages, `assets/`, `css/`, `js/` and `data/`. On `main` that is 59 files, about 61 MB uncompressed, where the v0.17.01 ZIP held all 145 tracked files. Developer and AI handover documents, `docs/` (tests, reports, provenance archives and the Locator2 snapshots), `scripts/`, `.github/`, `package.json` and `source_manifest.json` are left out. The contents are set by a list of required files, `package-contents.txt`, so anything new is left out unless it is added to the list, instead of a list of exclusions that had to grow with every new file. `scripts/build_release_zip.js` builds the ZIP from that list at a given commit and prints its file count, sizes and SHA-256, and the release process uses it. The app itself is unchanged. ([#48](https://github.com/MrClump/Amiga-PCB-Workbench/issues/48))
@@ -41,6 +43,7 @@
 - [#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71) Some areas of the A1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1 boards render black instead of the board colour. A fix is in review (PR #120) and is not in this release.
 - [#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73) Wheel zoom, pinch and drag-pan drift when the board view has blank margins, for example right after Fit board.
 - [#65](https://github.com/MrClump/Amiga-PCB-Workbench/issues/65) and [#70](https://github.com/MrClump/Amiga-PCB-Workbench/issues/70) Selecting the ground net or another large net is slow.
+- [#122](https://github.com/MrClump/Amiga-PCB-Workbench/issues/122) The `README.md` and `CHANGELOG.md` inside the release ZIP link to images and documents the ZIP no longer contains. Found while verifying the release; it is listed in the release notes, and was added here after publication.
 
 ## v0.17.01 — Flipping marvellous
 

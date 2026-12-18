@@ -2,7 +2,7 @@
 
 This document describes the application snapshots available in the supplied release archives and the associated reconstructed Git history. The archive descriptions below are based on the README, CHANGELOG, source manifest and test reports packaged with each build. Where the archive contains no specific change note, the entry is deliberately limited.
 
-The latest published numbered release is **v0.17.01**, a fix release for the Bottom view and the saved board side; v0.17.00 added the Amiga 2000 Rev 6A. The current `main` branch is being prepared as **v0.17.02**; it is not yet published. The main application line uses SVG rendering. The two WebGL proof-of-concept builds are preserved separately and are not part of the adopted line.
+The latest published numbered release is **v0.17.02**, which joins split ground and power nets and adds the pin function to the pad tooltip; v0.17.00 added the Amiga 2000 Rev 6A. The main application line uses SVG rendering. The two WebGL proof-of-concept builds are preserved separately and are not part of the adopted line.
 
 ## Main development line
 
@@ -52,7 +52,7 @@ The latest published numbered release is **v0.17.01**, a fix release for the Bot
 | `v0.16.00` | Five-board Workbench release | Published 2026-12-15. Adds CD32 Rev 3, CD32 Rev 4.1 and A500 Rev 8A alongside A600 Rev 2A and A1200 Rev 1D.1; rebrands the application as Amiga PCB Workbench; includes board-specific connector hover, source provenance, reproducible package builders and data-quality validation. |
 | `v0.17.00` | A2000 Rev 6A - The first big boy! | Published 2026-12-16. Adds the Amiga 2000 Rev 6A as the sixth bundled board, with provenance, a reproducible builder, data-quality report and connector-hover regression. Known issues #63 and #64. |
 | `v0.17.01` | Flipping marvellous | Published 2026-12-16. Fix release. The Bottom view shows the board flipped side to side, as it looks turned over on the bench (#44); reopening a board shows its saved side (#66). Known issues #63, #64, #65, #70, #71 and #73. |
-| `v0.17.02` (in preparation) | Planes, pins and plumbing | Ground and power nets on the A1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1 are selected whole as plane nets (#56, #81, #89), and the A1200 `LINE1345` catch-all is no longer one net (#82). The pad tooltip shows the pin function or part value (#59); the app version is shown beside the logo (#116); the A2000 is relabelled Amiga 2000 Remake Rev 1.7 (#80); the A600 label is fixed (#106); the release ZIP holds only the files the app needs (#48). Known issues #63, #64, #65, #70, #71 and #73. Not published yet. |
+| `v0.17.02` | Planes, pins and plumbing | Published 2026-12-18. Ground and power nets on the A1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1 are selected whole as plane nets (#56, #81, #89), and the A1200 `LINE1345` catch-all is no longer one net (#82). The pad tooltip shows the pin function or part value (#59); the app version is shown beside the logo (#116); the A2000 is relabelled Amiga 2000 Remake Rev 1.7 (#80); the A600 label is fixed (#106); the release ZIP holds only the files the app needs (#48). Known issues #63, #64, #65, #70, #71, #73 and #122. |
 
 ## Experimental WebGL branch
 
@@ -68,4 +68,4 @@ No WebGL renderer was adopted into the main application.
 - v0.8 modular, v0.13 series, v0.14.0 and several later incremental builds were explicitly described in their archives as development/test builds. Tags record available snapshots, not an assertion that every one was a fully promoted public release.
 - Testing claims must be read with their accompanying report and limitations. Several historical browser tests used in-memory Chromium pages because the test environment blocked direct `file://` navigation. Do not describe those as native local-file launch tests.
 - The v0.14.13 regression harness uses a lightweight simulated DOM. It validates application interaction logic and update scheduling, not actual GPU rendering or frame rate.
-- The latest published numbered release is defined by the `v0.17.01` tag. The v0.17.02 entry above describes a release in preparation until its tag and GitHub Release are published. Current development behaviour is defined by `main`; it must not be confused with the contents of an earlier release archive.
+- The latest published numbered release is defined by the `v0.17.02` tag. Current development behaviour is defined by `main`; it must not be confused with the contents of an earlier release archive.
