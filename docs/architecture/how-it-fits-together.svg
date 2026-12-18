@@ -23,7 +23,7 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <rect x="0" y="0" width="680" height="660" rx="12" fill="#ffffff"/>
 
 <rect class="navy" x="170" y="30" width="280" height="56" rx="8"/>
-<text class="th mid navy-t" x="310" y="48">You, in your web browser</text>
+<text class="th mid navy-t" x="310" y="48">Web Browser</text>
 <text class="ts mid navy-s" x="310" y="68">Works offline, no internet needed</text>
 <line class="arr" x1="310" y1="116" x2="310" y2="88" marker-end="url(#arrow)"/>
 
