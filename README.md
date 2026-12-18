@@ -61,7 +61,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 ![Six board data packs, each with its own translator, feed one common format that the single Loupe viewer shows in your browser; the packs are built once, ahead of time, from the original board data](docs/architecture/how-it-fits-together.svg)
 
-*Each board's original data comes in its own style. Each board's data pack is prepared once, ahead of time, from that original data; most are built by a reproducible script in `scripts/`. Inside each pack, a translator (the board's adapter) turns that board's data into one common format, so a single viewer, Loupe, works the same way for every board.*
+*Each board's original data comes in its own format. Each board's datapack is prepared once, ahead of time, from that original data; most are built by a reproducible script in `scripts/`. Inside each pack, a translator (the board's adapter) turns that board's data into one common format, so a single viewer, Loupe, works the same way for every board.*
 
 ## Documentation
 
