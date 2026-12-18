@@ -135,7 +135,7 @@ The rendering harness exercises the application engine with a lightweight simula
 
 The project is maintained in Git. The `main` branch is the current development line; release tags identify known-good versions. See [the Git workflow notes](docs/development/GIT_WORKFLOW.md).
 
-Each release must update the consolidated README and changelog and complete the handover-document checks in [the release procedure](docs/development/RELEASE_PROCESS.md). Supporting test reports and architecture material belong under `docs/`, not as version-specific files cluttering the project root. Board artwork and connectivity data should only change when explicitly required and verified.
+Each release must update the consolidated README and changelog and complete the handover-document checks in [the release procedure](docs/development/RELEASE_PROCESS.md). Supporting test reports and architecture material belong under `docs/`, not as version-specific files cluttering the project root. Board artwork and connectivity data should only change when explicitly required and validated.
 
 ## AI disclosure, attribution and latest release
 
