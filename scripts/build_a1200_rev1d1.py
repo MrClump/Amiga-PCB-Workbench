@@ -32,6 +32,14 @@ GEOM = {
 # Source catch-all lines and their expected record counts (issue #82).
 CATCH_ALL_LINES = {"LINE1345":107}
 NULL_PAD = "NULL_PAD:"
+# Connectivity-check allowances (issue #83), read by scripts/check_connectivity.py. Each key is a finding
+# that check would otherwise fail or report, with the reason it is accepted.
+CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{
+ "LINE166:click_TOP_4880":"TP1 pin 10 (top). FULL_SET puts it on LINE1 (GROUND), but LINE166's pad-target list also names it. "
+  "LINE166 has no FULL_SET records, and Locator2 places the pad on its GND net, so LINE166's list is the source error. "
+  "The pad stays on LINE1.",
+ "LINE166:click_BOT_11905":"TP1 pin 10 (bottom). Same source error as the top pad: LINE166's pad-target list names a "
+  "LINE1 (GROUND) pad that Locator2 places on GND. The pad stays on LINE1."}}
 # Catch-all vias that the committed Locator2 snapshot places on its ground net join LINE1 (issue #82).
 # The snapshot is used with its owner's permission; see docs/provenance/locator2/README.md.
 LOCATOR2_SNAPSHOT = "docs/provenance/locator2/a1200-rev-1d1.geometry.json.xz"
@@ -349,6 +357,7 @@ def main():
 
     adapter = """// A1200 Rev 1D.1 adapter; source conventions stay in this board package.
 const PAD_LINE_INTEGRITY = """+json.dumps({"aliases":{},"nullCopperLines":sorted(CATCH_ALL_LINES,key=line_sort)},separators=(",",":"))+""";
+const CONNECTIVITY_ALLOWANCES = """+json.dumps(CONNECTIVITY_ALLOWANCES,separators=(",",":"),ensure_ascii=False)+""";
 (function(){
  const manifest={
   id:'a1200-rev1d1',name:'Amiga 1200',revision:'Rev 1D.1',
@@ -522,6 +531,13 @@ The builder joins the fragments into virtual plane groups through the adapter's 
 - VPP and -12V are not grouped. -12V is a single source line. VPP is split into four pieces, but has no inner-layer copper in Locator2; it is tracked with the other split signal nets in issue #101.
 - The inner-layer copper is not drawn. The groups are for selection and highlighting, and do not establish physical continuity.
 
+## Connectivity-check allowances (issue #83)
+
+`scripts/check_connectivity.py` fails a pad whose FULL_SET line differs from a LINE whose pad-target list names it, unless the board declares it. The builder declares these in the adapter's `CONNECTIVITY_ALLOWANCES` line; the report is `docs/audits/connectivity/a1200-rev1d1.md`.
+
+| Finding | Reason |
+|---|---|
+"""+"".join("| `"+k+"` | "+v+" |\n" for k,v in CONNECTIVITY_ALLOWANCES["padLineMismatches"].items())+"""
 ## Rebuilding
 
 Run python scripts/build_a1200_rev1d1.py with py7zr==0.22.0. The script downloads the archive from the pinned source commit, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.
