@@ -12,7 +12,7 @@ An offline, browser-based Amiga PCB inspection tool for component, pad and elect
 2. Open `index.html` in a modern browser.
 3. No web server, network connection or installation is required.
 
-The project is designed to run locally on desktop and touch devices. Browser behaviour can vary; pinch-to-zoom and touch panning are implemented for the PCB viewport. Board artwork and diagnostic data are bundled locally; the application does not contact a server. Browser storage is capability-detected because IndexedDB support from a file:// URL varies between browsers.
+The project is designed to run locally on desktop and touch devices. Browser behaviour can vary; mouse dragging, pinch-to-zoom and touch panning are implemented for the PCB viewport. Board artwork and diagnostic data are bundled locally; the application does not contact a server. Browser storage is capability-detected because IndexedDB support from a file:// URL varies between browsers.
 
 ## Main features
 
