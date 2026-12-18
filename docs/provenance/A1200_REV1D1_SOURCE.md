@@ -26,7 +26,12 @@ The generated QA report records missing line rows, missing SVG click targets, in
 
 The LINE1345 row has every geometry field empty: no copper, flash, pad overlay or pad-target IDs. FULL_SET assigns 107 records to it, all vias, with blank or `null` signal labels. Matched by position against Locator2, 103 of them fall into 70 different Locator2 nets (GND 19, main VCC 6, and one or two on each of the rest); see the [Locator2 audit report](../audits/locator2/a1200-rev1d1.md). LINE1345 is therefore a catch-all bucket, not a net, like the CD32 LINE0 null-copper sentinel.
 
-Workbench gives each LINE1345 record its own isolated trace, `NULL_PAD:<pad id>`, with empty geometry, and keeps `LINE1345` as the pad's `sourceTraceId`. The adapter declares LINE1345 in `PAD_LINE_INTEGRITY.nullCopperLines`. The builder stops if the LINE1345 row gains geometry or the record count or kind changes. Two of the records, `click_TOP_5405` and `click_TOP_5407`, have no SVG click target. Reattaching any of these vias to a real net would need external evidence and is not done.
+Workbench keeps `LINE1345` as each record's `sourceTraceId`, declares it in `PAD_LINE_INTEGRITY.nullCopperLines`, and never treats it as a net:
+
+- **19 vias join GROUND (LINE1).** The builder reads the committed Locator2 snapshot (`docs/provenance/locator2/a1200-rev-1d1.geometry.json.xz`, used with its owner's permission) and matches pads by position with the shared matcher `scripts/cd32_plane_nets.py`. The Locator2 net that holds most of LINE1's pads (927 of 930 matched) is net 2, named GND. The 19 LINE1345 vias that match that net, including via #11869 (`click_BOT_11869`), are assigned to LINE1 for highlighting and navigation. The data-quality page lists them with the evidence, and the GROUND panel notes them. This is second-source evidence, not proof of physical continuity.
+- **The other 88 records stay isolated.** Each has its own trace, `NULL_PAD:<pad id>`, with empty geometry. Two of them, `click_TOP_5405` and `click_TOP_5407`, have no SVG click target. Locator2 places some of them on VCC, VIDEO or nets that one other LINE holds; they are not reattached.
+
+The builder stops if the LINE1345 row gains geometry, if the record count or kind changes, if Locator2's net for LINE1 is not a clear GND majority, or if the number of LINE1345 vias on it is no longer 19.
 
 Three small A1200 lines without copper also have pads that Locator2 places on more than one net: LINE256 (2 pads), LINE282 (2 pads, on two separate Locator2 nets both named VIDEO) and LINE640 (3 records, no LINE row). They are listed in the Locator2 audit report and are not isolated.
 
