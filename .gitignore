@@ -11,3 +11,7 @@ Thumbs.db
 node_modules/
 coverage/
 *.log
+
+# Python bytecode caches
+__pycache__/
+*.py[co]
