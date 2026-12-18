@@ -167,6 +167,8 @@ body.toolbar-collapsed .toolbar{display:none!important}
  pointer-events:none;user-select:none;opacity:.75;
 }
 .pad-tooltip[hidden]{display:none}
+/* Issue #59: the pin function or component value, in the accent colour. */
+.pad-tooltip-detail{color:var(--accent);font-weight:600}
 
 
 /* Issue #9: compact local project logo in the application header. */

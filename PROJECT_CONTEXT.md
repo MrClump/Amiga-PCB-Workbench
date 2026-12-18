@@ -52,6 +52,7 @@ When adding a board:
 - `index.html`: common application shell.
 - `js/board-registry.js`, `js/bootstrap.js`, `js/board-loader.js`: board selection and sequential package loading.
 - `js/storage.js`: browser persistence service.
+- `js/pad-label.js`: the pad tooltip text, shared by every board: designation, pin and the pin function, or a capacitor's, resistor's or diode's value (with polarity for polarised parts), all from the pad's own source record (issue #59).
 - `js/version.js`: the app version shown beside the logo (`v<release>`, or `v<release>+dev` while `CHANGELOG.md` has Unreleased entries); see the release process.
 - `js/app.js`: Loupe, the shared SVG viewer and interaction engine.
 - `data/<board-id>/`: board artwork, source-derived records, QA and board-specific adapter.

@@ -24,7 +24,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 ### Hover and trace nets
 
-- Hover over a component pad to see its component designation and pin number in a pointer-following tooltip.
+- Hover over a component pad to see its component designation, pin number and pin function in a pointer-following tooltip, such as **U16 · Pin 14 · A7**. Capacitors, resistors and diodes show their value instead of the function, such as **R111 · Pin 2 · 470Ω**; diodes and electrolytic capacitors also show which pin is positive or negative, such as **D573 · Pin 1 (POS) · 1N4001**.
 
 ![Pad tooltip on the Amiga 500 Rev 8A, with the hovered net previewed](docs/screenshots/a500-pad-tooltip.png)
 
@@ -100,6 +100,7 @@ The application header also provides direct links to this README, the changelog 
 - `index.html` — the application shell; open it in a browser to run Workbench.
 - `js/app.js` — Loupe, the shared board viewer. It draws the board and handles selection, highlighting, search and navigation the same way for every board.
 - `js/version.js` — the app version shown beside the logo: the latest release, with `+dev` for a build that has changes since then.
+- `js/pad-label.js` — the text of the pad tooltip: the pin function, or the value of a capacitor, resistor or diode.
 - `js/board-registry.js` — the list of supported boards and their names in the board selector.
 - `js/bootstrap.js` — sets up storage and chooses which board to open, before anything else loads.
 - `js/board-loader.js` — loads the chosen board's datapack, then starts Loupe.

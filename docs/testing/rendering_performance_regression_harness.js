@@ -60,6 +60,7 @@ const context=vm.createContext({
 
 function read(rel){return fs.readFileSync(path.join(root,rel),'utf8');}
 for(const rel of [
+  'js/pad-label.js',
   'data/a600-rev2a/board.js','data/a600-rev2a/pads.js','data/a600-rev2a/traces.js',
   'data/a600-rev2a/components.js','data/a600-rev2a/qa.js','data/a600-rev2a/adapter.js'
 ]) vm.runInContext(read(rel),context,{filename:rel});
@@ -137,7 +138,10 @@ const tooltipElement=svgNodes.get(tooltipPad.id);
 svg.dispatch('pointermove',{target:tooltipElement,pointerType:'mouse',clientX:120,clientY:140});
 assert(tooltip.hidden===false,'component-pad hover did not show the tooltip');
 assert(ev('hoverPad')===tooltipElement&&ev('hoverElements').length>0,'tooltip handling disrupted the existing pad/net hover preview');
-assert(tooltip.textContent===`${tooltipPad.name} · Pin ${tooltipPin||'—'}`,'tooltip did not show the component designation and pin number');
+// Issue #59: the label (designation, pin, then function or passive value) comes from js/pad-label.js.
+const tooltipLabel=window.PCBPadLabel.parts(tooltipPad);
+assert(tooltipLabel.prefix.startsWith(`${tooltipPad.name} · Pin ${tooltipPin||'—'}`),'tooltip label does not start with the component designation and pin number');
+assert(tooltip.innerHTML===ev('esc')(tooltipLabel.prefix)+(tooltipLabel.detail?` · <span class="pad-tooltip-detail">${ev('esc')(tooltipLabel.detail)}</span>`:''),'tooltip did not show the pad label from js/pad-label.js: '+tooltip.innerHTML);
 assert(tooltip.style.left==='134px'&&tooltip.style.top==='154px','tooltip was not positioned next to the pointer');
 svg.dispatch('pointermove',{target:tooltipElement,pointerType:'mouse',clientX:180,clientY:190});
 assert(tooltip.style.left==='194px'&&tooltip.style.top==='204px','tooltip position did not follow movement over the same pad');
