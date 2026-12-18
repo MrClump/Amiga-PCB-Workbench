@@ -72,6 +72,8 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 
 ### 5. Prepare version and handover documentation
 1. Update `CHANGELOG.md` with the changes included in the release.
+   - Set the app version in `js/version.js` to the release, with `development: false`, in the same change that moves the Unreleased entries under the release heading. The app then shows `vX.Y.Z` beside the logo. `npm run test:core` fails if the version and the changelog disagree.
+   - After the release, the first change that adds an Unreleased entry also sets `development: true`, so builds of `main` show `vX.Y.Z+dev`. The same test enforces it.
 2. Update release/version references in `README.md` and version-history documentation as appropriate.
 3. Consider whether `README.md` should describe significant new features in the release. Where a feature is visual, consider adding or updating a screenshot in `docs/screenshots/`, placed beside the feature it shows.
 4. **Refresh all three handover documents on every release:** `AI_CONTEXT.md`, `PROJECT_CONTEXT.md` and `WORKING_BASELINE.md`. Verify the latest numbered release and publication date, release tag/source commit, current `main` head and any difference between the released application snapshot and later unreleased changes. Recheck supported boards, implemented behaviour, architecture, test commands and relevant constraints against the actual repository; do not merely change the version string.
