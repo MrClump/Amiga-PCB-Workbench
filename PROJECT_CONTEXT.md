@@ -77,7 +77,7 @@ npx playwright install chromium firefox
 npm test
 ```
 
-Use `npm run test:core` to run syntax, simulated-DOM, board-package, multi-board SVG/data and documentation checks without launching browsers. Use `npm run test:browser` for the Playwright storage and board interaction regressions. The full `npm test` command runs both categories.
+Use `npm run test:core` to run syntax, simulated-DOM, board-package, multi-board SVG/data and documentation checks without launching browsers. Use `npm run test:browser` for the Playwright storage and board interaction regressions; it runs them in Chromium only by default, and `npm run test:browser -- --browsers=chromium,firefox` runs both browsers. The full `npm test` command runs both categories. CI runs the browser tests in Chromium and Firefox on every pull request.
 
 Read [the testing guide](docs/testing/TESTING_GUIDE.md) for setup, coverage, test limitations and manual acceptance requirements. The registered-board validator discovers packages from `js/board-registry.js`; board-specific source-data omissions remain documented in each board's QA data.
 
