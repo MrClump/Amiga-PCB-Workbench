@@ -278,8 +278,9 @@ function hidePadTooltip(){
 }
 function showPadTooltip(row,ev){
  const tip=$('padTooltip');if(!tip)return;
- const pin=getPinParts(row.pinInfo);
- tip.textContent=`${row.name} · Pin ${pin.number||'—'}`;
+ // Issue #59: the pin function, or a passive part's value, comes from js/pad-label.js.
+ const label=window.PCBPadLabel?window.PCBPadLabel.parts(row):{prefix:`${row.name} · Pin ${getPinParts(row.pinInfo).number||'—'}`,detail:''};
+ tip.innerHTML=esc(label.prefix)+(label.detail?` · <span class="pad-tooltip-detail">${esc(label.detail)}</span>`:'');
  tip.hidden=false;tip.setAttribute('aria-hidden','false');
  const offset=14,rect=tip.getBoundingClientRect();
  const viewportWidth=window.innerWidth||document.documentElement?.clientWidth||0;
