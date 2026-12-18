@@ -1,6 +1,6 @@
 # Amiga PCB Workbench — Changelog
 
-## Unreleased
+## v0.17.02 — Planes, pins and plumbing (in preparation; not yet published)
 
 ### Changes
 - The release ZIP now holds only the files the app needs: `index.html`, `README.md`, `CHANGELOG.md`, the data-quality pages, `assets/`, `css/`, `js/` and `data/`. On `main` that is 59 files, about 61 MB uncompressed, where the v0.17.01 ZIP held all 145 tracked files. Developer and AI handover documents, `docs/` (tests, reports, provenance archives and the Locator2 snapshots), `scripts/`, `.github/`, `package.json` and `source_manifest.json` are left out. The contents are set by a list of required files, `package-contents.txt`, so anything new is left out unless it is added to the list, instead of a list of exclusions that had to grow with every new file. `scripts/build_release_zip.js` builds the ZIP from that list at a given commit and prints its file count, sizes and SHA-256, and the release process uses it. The app itself is unchanged. ([#48](https://github.com/MrClump/Amiga-PCB-Workbench/issues/48))
@@ -34,6 +34,13 @@
 - The board validator reports, for every board, pads that a LINE's pad-target arrays list while the pad's own record names a different line. A board declares its documented conventions in `PAD_LINE_INTEGRITY` at the top of its adapter: the A600 `LINE129`→`LINE1` alias and the CD32 null line `LINE0`. `npm test` prints a one-line summary per board. It reports and does not fail. ([#56](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56))
 - The CD32 Rev 3 package smoke test and browser regression cover the plane nets: U2 pin 15 with `LINE299` and C2B pin 2, C6A pin 1 on VCC, C6A pin 2 on GND, and a click on GND copper selecting the whole ground net.
 - The CD32 Rev 4.1 package smoke test and browser regression cover the same: the 25 #89 section A pads, U2 pin 15 and C6A pin 1 on VCC, C6A pin 2 and U2 pin 82 on GND, R238 pin 1 kept on `LINE65`, and a click on GND copper selecting the whole ground net.
+
+### Known issues
+- [#63](https://github.com/MrClump/Amiga-PCB-Workbench/issues/63) Amiga 2000 Remake Rev 1.7: the bottom-side view shows silkscreen-like artwork.
+- [#64](https://github.com/MrClump/Amiga-PCB-Workbench/issues/64) Amiga 2000 Remake Rev 1.7: uneven background margin around the board when zoomed out.
+- [#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71) Some areas of the A1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1 boards render black instead of the board colour. A fix is in review (PR #120) and is not in this release.
+- [#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73) Wheel zoom, pinch and drag-pan drift when the board view has blank margins, for example right after Fit board.
+- [#65](https://github.com/MrClump/Amiga-PCB-Workbench/issues/65) and [#70](https://github.com/MrClump/Amiga-PCB-Workbench/issues/70) Selecting the ground net or another large net is slow.
 
 ## v0.17.01 — Flipping marvellous
 

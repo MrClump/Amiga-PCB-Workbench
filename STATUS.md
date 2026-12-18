@@ -42,10 +42,30 @@ This file is the single project-level source of truth for the current numbered a
 
 The v0.17.01 tag identifies the latest release's application source snapshot. Later commits on `main` must not be assumed to match the v0.17.01 release ZIP.
 
+## Current release in preparation
+
+- **Version:** v0.17.02 (in preparation; not published).
+- **Release title:** Planes, pins and plumbing.
+- **Scope:** everything on `main` since v0.17.01, on the same six boards. The application changes are:
+  - Plane nets: ground and power nets that the sources split, because their inner copper layers are missing, are selected whole. CD32 Rev 3 ([#56](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56), PR #92), CD32 Rev 4.1 ([#89](https://github.com/MrClump/Amiga-PCB-Workbench/issues/89), PR #94) and A1200 Rev 1D.1 VCC and +12V ([#81](https://github.com/MrClump/Amiga-PCB-Workbench/issues/81), PR #111).
+  - A1200 Rev 1D.1: the `LINE1345` catch-all vias are no longer highlighted as one net ([#82](https://github.com/MrClump/Amiga-PCB-Workbench/issues/82), PR #108).
+  - The pad tooltip shows the pin function, or a passive's value ([#59](https://github.com/MrClump/Amiga-PCB-Workbench/issues/59), PR #118).
+  - The app version is shown beside the logo ([#116](https://github.com/MrClump/Amiga-PCB-Workbench/issues/116), PR #117). This release sets it to `v0.17.02`, with no `+dev`.
+  - The A2000 is labelled Amiga 2000 Remake Rev 1.7 ([#80](https://github.com/MrClump/Amiga-PCB-Workbench/issues/80), PR #96), and the A600 header label no longer shows an old app version ([#106](https://github.com/MrClump/Amiga-PCB-Workbench/issues/106), PR #115).
+  - The release ZIP holds only the files the app needs, listed in `package-contents.txt` ([#48](https://github.com/MrClump/Amiga-PCB-Workbench/issues/48), PR #119). This is the first release built with `scripts/build_release_zip.js`.
+- **Also in scope:** the Locator2 audit ([#99](https://github.com/MrClump/Amiga-PCB-Workbench/issues/99)), connectivity integrity checks ([#83](https://github.com/MrClump/Amiga-PCB-Workbench/issues/83)), CI and test-runner changes, and documentation. These don't change application behaviour.
+- **Not in scope:** PR #120, the fix for [#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71), which is still open; the owner chose to release without it.
+- **Known issues to be listed with the release:** [#63](https://github.com/MrClump/Amiga-PCB-Workbench/issues/63), [#64](https://github.com/MrClump/Amiga-PCB-Workbench/issues/64), [#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71), [#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73), [#65](https://github.com/MrClump/Amiga-PCB-Workbench/issues/65) and [#70](https://github.com/MrClump/Amiga-PCB-Workbench/issues/70), as listed in `CHANGELOG.md`.
+- **Next steps:**
+  1. Merge this preparation change, which sets `js/version.js` to v0.17.02 with `development: false`.
+  2. Build `Amiga_PCB_Workbench_v0.17.02.zip` from the resulting exact `main` commit with `scripts/build_release_zip.js`, and verify the extracted package.
+  3. Record the source commit, SHA-256, size and file count.
+  4. Obtain the owner's manual acceptance and publication approval, then tag and publish.
+
 ## Current development baseline
 
 - **Repository:** [MrClump/Amiga-PCB-Workbench](https://github.com/MrClump/Amiga-PCB-Workbench) (private).
-- **Development branch:** `main`; at the time of this close-out it matches the published v0.17.01 application apart from documentation.
+- **Development branch:** `main`; it contains the published v0.17.01 application plus the changes listed above, which are the scope of v0.17.02.
 - **Supported boards:** Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 2000 Remake Rev 1.7, CD32 Rev 3 and CD32 Rev 4.1. All six are in v0.17.00 and v0.17.01; the A2000 was added in v0.17.00, where it was labelled Amiga 2000 Rev 6A. On `main` it is relabelled Amiga 2000 Remake Rev 1.7 ([#80](https://github.com/MrClump/Amiga-PCB-Workbench/issues/80)); its internal ID stays `a2000-rev6a`. See `PROJECT_CONTEXT.md` for the authoritative technical board list and constraints.
 - **Open board-addition and maintenance work:** see the live [open issues](https://github.com/MrClump/Amiga-PCB-Workbench/issues).
 - **Open pull requests:** see the live [pull requests](https://github.com/MrClump/Amiga-PCB-Workbench/pulls).
