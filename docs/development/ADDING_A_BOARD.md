@@ -34,7 +34,7 @@ Inspect both PCB sides and all relevant source tables/files before writing conve
 - nets/line IDs and their relationships to pad records;
 - copper, flash, solder-mask, pad-array and other geometry references.
 
-Check for duplicate IDs, missing rows, orphan references, geometry IDs absent from the SVG, inconsistent layer/side labels, ambiguous component records and nets with no rendered copper. Separate genuine source omissions from conversion defects.
+Check for duplicate IDs, missing rows, orphan references, geometry IDs absent from the SVG, inconsistent layer/side labels, ambiguous component records and nets with no rendered copper. Separate genuine source omissions from conversion defects. Run the [connectivity integrity checks](#connectivity-integrity-checks) on the first package build, before any connectivity fix, so you know what the source passed straight through looks like.
 
 Record findings in a board-specific provenance note and/or generated QA report. State what was not present in the source. Never invent pads, traces, component fingerprints, electrical connections or SVG geometry to make the package appear complete. A source-data warning is not proof of a physical fault or continuity.
 
@@ -173,9 +173,44 @@ Add or adapt focused automated checks for the new board. Prefer reusable package
 - canonical pad/component/trace references resolve consistently;
 - QA diagnostics are generated and known source gaps remain visible;
 - representative pad/net selection and geometry highlighting;
-- shared loader/rendering behaviour and existing-board regressions.
+- shared loader/rendering behaviour and existing-board regressions;
+- the [connectivity integrity checks](#connectivity-integrity-checks), with the board's report committed and passing.
 
 Run the relevant commands documented in `PROJECT_CONTEXT.md`, plus the new board's build and validation commands. Confirm the applicable GitHub Actions workflows pass. Distinguish simulated-DOM tests, real-browser automation and manual checks; one does not substitute for another.
+
+## Connectivity integrity checks
+
+The investigations in issues [#56](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56), [#81](https://github.com/MrClump/Amiga-PCB-Workbench/issues/81) and [#82](https://github.com/MrClump/Amiga-PCB-Workbench/issues/82) found connectivity problems in imported AmigaPCB data that the package validator does not catch. Every new board is checked for them during implementation ([#83](https://github.com/MrClump/Amiga-PCB-Workbench/issues/83)). Run the check from the repository root:
+
+```sh
+python3 scripts/check_connectivity.py                  # all boards; writes docs/audits/connectivity/
+python3 scripts/check_connectivity.py --board <id>     # one board
+python3 scripts/check_connectivity.py --check          # what npm run test:core runs
+```
+
+Each check runs twice: **before**, with the source passed straight through (every pad on its FULL_SET `_LINE`, every LINE its own net), and **after**, through the board's adapter. If the board has a committed Locator2 snapshot (see [`docs/provenance/locator2/`](../provenance/locator2/README.md); snapshots are committed with their SHA-256 and fetch date, and never fetched at runtime), it is also compared with it. Otherwise the check runs in source-only mode and its report says so. Locator2 may hold a different revision of a board; the A2000 Remake is an example, and is not compared.
+
+| Check | What it finds | Policy |
+|---|---|---|
+| Pad assignment vs LINE pad lists | A pad whose FULL_SET `_LINE` differs from a LINE whose pad-target list names it, after `PAD_LINE_INTEGRITY.aliases`. Pads in a declared null line are counted separately (the #56 pattern). | **Fails** unless declared in `CONNECTIVITY_ALLOWANCES.padLineMismatches`. |
+| Catch-all lines | A line with no geometry (or no LINE row) and at least 5 records, all vias (the #82 pattern). | **Fails** unless declared in `PAD_LINE_INTEGRITY.nullCopperLines`. |
+| Fragmentation by source label | One power or ground label (GND, GROUND, VCC, +12V, +AV…) spread across 5 or more pieces, a pad in a null line counting as its own piece (the #56 and #81 pattern). Also: many pads with one label in a null line, and an empty `LINE1`. | Reported. |
+| Fragmentation against Locator2 | One Locator2 net split into 5 or more pieces. | Reported. |
+| Lines that mix nets | A source line whose pads Locator2 places on more than one net, compared by Locator2 net ID, because separate nets can share a name. | Reported; never altered. |
+
+The thresholds and the fail/report split are the owner's decisions on #83. A label is only a sign: several separate nets can share a label (Locator2 has more than one net named VCC on the A1200), and a capacitor's NEG/POS pin labels are not net evidence.
+
+**Fix or declare every finding.**
+
+- Fix a finding in the board's builder and adapter, using the patterns from #56, #81 and #82: a null line declared in `PAD_LINE_INTEGRITY.nullCopperLines`, with its records isolated or following the one LINE that lists them; plane nets that join LINE fragments through `canonicalTraceId`/`relatedTraceIds`; and catch-all records isolated or joined only where a second source says so. Keep each pad's source line as `sourceTraceId`, never rewrite source records, and keep the warning that highlighting doesn't prove physical continuity.
+- Or declare it as an allowance with its reason. `CONNECTIVITY_ALLOWANCES` is one line near the top of the adapter, next to `PAD_LINE_INTEGRITY`. It maps a kind (`padLineMismatches`, `fragmentation`, `mixedLines`) to finding keys and reasons. The keys are `<listing LINE>:<pad id>`, `label:<LABEL>`, `locator2:<net id>` and `mixed:<line>`, as the report shows them. Record the same reason in the board's provenance document. An allowance that matches no finding fails, so stale ones are removed.
+- Put both in the **builder**, which generates the adapter. An edit to a generated adapter is lost on the next rebuild, and CI rebuilds the packages.
+
+**A/B confirmation.** When any check differs between before and after, the report lists probe pads: 3–4 pads per finding, taken from different pieces, with the number of pad elements Loupe should highlight in each view. Then:
+
+1. Run `node scripts/connectivity_ab_report.js <board-id>` (add `--browsers=chromium,firefox` for both). It serves the working tree twice: once as committed, and once with `scripts/connectivity_before_view.js` appended to the adapter response, which is the source passed straight through. It selects each probe pad in both, screenshots the board and the panel, compares the highlighted counts with the expected ones, and writes `.build/connectivity-ab/<board-id>/index.html`. The screenshots are not committed.
+2. The owner reviews the page and checks a sample of the probe pads in the live app.
+3. The owner records Pass or Fail per finding in the board issue's manual acceptance table, with browser/device, date and evidence. The screenshot report supports the manual check; it never replaces it.
 
 ## 8. Complete manual acceptance and record evidence
 

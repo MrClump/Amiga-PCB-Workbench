@@ -531,6 +531,13 @@ The builder joins the fragments into virtual plane groups through the adapter's 
 - VPP and -12V are not grouped. -12V is a single source line. VPP is split into four pieces, but has no inner-layer copper in Locator2; it is tracked with the other split signal nets in issue #101.
 - The inner-layer copper is not drawn. The groups are for selection and highlighting, and do not establish physical continuity.
 
+## Connectivity-check allowances (issue #83)
+
+`scripts/check_connectivity.py` fails a pad whose FULL_SET line differs from a LINE whose pad-target list names it, unless the board declares it. The builder declares these in the adapter's `CONNECTIVITY_ALLOWANCES` line; the report is `docs/audits/connectivity/a1200-rev1d1.md`.
+
+| Finding | Reason |
+|---|---|
+"""+"".join("| `"+k+"` | "+v+" |\n" for k,v in CONNECTIVITY_ALLOWANCES["padLineMismatches"].items())+"""
 ## Rebuilding
 
 Run python scripts/build_a1200_rev1d1.py with py7zr==0.22.0. The script downloads the archive from the pinned source commit, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.

@@ -79,6 +79,10 @@ body:
           required: false
         - label: Relevant automated package, source-reference, loader, rendering and board-specific regression checks added/run.
           required: false
+        - label: Connectivity integrity checks run (python3 scripts/check_connectivity.py); report committed in docs/audits/connectivity/; every finding fixed in the builder/adapter or declared as a justified allowance, with the reason in the provenance document.
+          required: false
+        - label: If any check changes between before and after, the A/B screenshot report (node scripts/connectivity_ab_report.js <board-id>) has been produced for the owner's review.
+          required: false
         - label: Relevant CI workflows pass.
           required: false
         - label: Manual acceptance completed and evidence recorded below.
@@ -98,6 +102,7 @@ body:
         | Bottom-side artwork, pads and references are correct | | | |
         | Zoom/pan and physical perimeter clipping are correct | | | |
         | Representative pad/net selection, highlights and connection details are correct | | | |
+        | Connectivity A/B: each finding's probe pads, before vs after (one row per finding; N/A if the report lists no probes) | | | |
         | Board switching restores this board's saved state and clears transient state | | | |
         | Desktop and smaller/tablet layout remains usable | | | |
         | Existing supported boards remain unaffected | | | |
