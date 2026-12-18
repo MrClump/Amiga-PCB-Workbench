@@ -43,16 +43,26 @@ The full suite returns a non-zero exit code on the first failed check. Successfu
 
 ### Running part of the browser suite
 
-`node scripts/test.js` accepts options that select part of the browser suite. Continuous integration uses them to run the browser tests as parallel jobs. With no options, `npm test` and `npm run test:browser` run every browser test in both browsers.
+`node scripts/test.js` accepts options that select part of the browser suite. Continuous integration uses them to run the browser tests as parallel jobs. With no options, `npm test` and `npm run test:browser` run every browser test in Chromium only. To run them in both browsers locally, for example before a release, add `--browsers=chromium,firefox`: `npm run test:browser -- --browsers=chromium,firefox`.
 
 | Option | Effect |
 |---|---|
 | `--core-only` | Run only the core suite, without browsers (`npm run test:core`). |
 | `--browser-only` | Run only the browser tests (`npm run test:browser`). |
-| `--browsers=chromium` or `--browsers=firefox` | Run the browser tests in one engine. The default is `chromium,firefox`. |
+| `--browsers=<names>` | Run the browser tests in `chromium`, `firefox` or `chromium,firefox`. The default is `chromium`. |
+| `--jobs=<n>` | Run up to `n` browser test scripts at once. The default is the smaller of 4 and the number of CPUs; `--jobs=1` runs them one after another. Each script's output is held until it finishes and is printed whole, in the usual order, so output never interleaves. The first failure stops the run with the same exit code as before. |
 | `--only=<ids>` / `--skip=<ids>` | Run, or leave out, browser tests by comma-separated ID: `a500`, `storage`, `a1200-p1`, `a1200-line1345`, `cd32-rev3`, `cd32-rev4-1`, `a2000`, `mirror`. |
 
 For example, `node scripts/test.js --browser-only --browsers=firefox --only=a2000` runs the A2000 Remake Rev 1.7 browser test in Firefox. Every browser test script also accepts `--browsers=` directly, for example `node docs/testing/a500_rev8a_browser_test.js . --browsers=chromium`.
+
+### Local browser testing
+
+The full browser suite takes a long time on a development machine, and continuous integration runs all of it, in both browsers, on every pull request (`.github/workflows/ci.yml`). Locally:
+
+- Run only the browser tests your change affects, in Chromium: `node scripts/test.js --browser-only --browsers=chromium --only=<ids>`. Run the whole browser suite locally only when the change touches Loupe (`js/app.js`), the board loader, storage, or several boards.
+- Chromium is the runner's default. Firefox and the full matrix are covered by CI; run both locally with `--browsers=chromium,firefox` when you need to, for example before a release.
+- Start long test runs in the background and keep working on documentation, issue notes or the manual test spreadsheet instead of waiting.
+- Pull requests and issue work records still state exactly what ran locally (browsers and test IDs) and that CI ran the full matrix. Do not reduce what CI runs.
 
 ## What the suite covers
 
@@ -98,7 +108,7 @@ The A2000 Remake Rev 1.7 builder uses the owner-supplied archive committed uncha
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request to `main` and every push to `main`. It splits the complete suite into five parallel jobs, which together run everything `npm test` runs:
+`.github/workflows/ci.yml` runs on every pull request to `main` and every push to `main`. It splits the complete suite into five parallel jobs, which together run everything `npm test -- --browsers=chromium,firefox` runs:
 
 - **Package build and core suite:** rebuilds the A500 package and checks it matches the committed one, runs the A500 smoke test, rebuilds the A2000 package and checks it matches the committed one, runs the A2000 smoke test, then runs `npm test -- --core-only`. No browsers are installed in this job.
 - **Browser tests (chromium, a2000)** and **(firefox, a2000):** the A2000 Remake Rev 1.7 browser test in one browser.

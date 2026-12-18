@@ -1,6 +1,7 @@
 'use strict';
 
-const { spawnSync } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
+const os = require('node:os');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
@@ -11,9 +12,12 @@ function listOption(name) {
   const found = argv.find(value => value.startsWith('--' + name + '='));
   return found ? found.slice(name.length + 3).split(',').map(value => value.trim()).filter(Boolean) : null;
 }
-const browsers = listOption('browsers') || ['chromium', 'firefox'];
+const browsers = listOption('browsers') || ['chromium'];
 const onlyTests = listOption('only');
 const skipTests = listOption('skip') || [];
+const jobsOption = listOption('jobs');
+const cpuCount = typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length;
+const jobs = jobsOption ? Number(jobsOption[0]) : Math.max(1, Math.min(4, cpuCount));
 const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 const steps = [
   {
@@ -55,7 +59,11 @@ const steps = [
 ];
 
 function execute(label, command, args) {
-  const result = spawnSync(command, args, { cwd: root, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
+  report(label, spawnSync(command, args, { cwd: root, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }));
+}
+
+// Prints PASS, or FAIL with the command's complete output and exits, exactly as the sequential runner always has.
+function report(label, result) {
   if (result.error || result.status !== 0) {
     process.stderr.write('\nFAIL ' + label + '\n');
     if (result.stdout) process.stderr.write(result.stdout);
@@ -65,6 +73,46 @@ function execute(label, command, args) {
   }
   process.stdout.write('PASS ' + label + '\n');
   if (label === 'Registered-board SVG and data validation') reportPadLineIntegrity(result.stdout);
+}
+
+// Runs a command without blocking, buffering its output so concurrent scripts never interleave.
+function executeAsync(command, args, children) {
+  return new Promise(resolve => {
+    const child = spawn(command, args, { cwd: root });
+    children.add(child);
+    const out = [], err = [];
+    child.stdout.on('data', chunk => out.push(chunk));
+    child.stderr.on('data', chunk => err.push(chunk));
+    let error = null;
+    child.on('error', e => { error = e; });
+    child.on('close', code => {
+      children.delete(child);
+      resolve({ status: error ? null : code, error, stdout: Buffer.concat(out).toString('utf8'), stderr: Buffer.concat(err).toString('utf8') });
+    });
+  });
+}
+
+// Runs the browser test scripts, up to `jobs` at a time. Results print in the selected order, each one
+// whole once it and every test before it has finished. The first failure in that order stops the run.
+async function runConcurrently(items, limit) {
+  const results = new Array(items.length), children = new Set();
+  let next = 0, printed = 0;
+  const flush = () => {
+    while (printed < items.length && results[printed]) {
+      const result = results[printed];
+      if (result.error || result.status !== 0) for (const child of children) child.kill();
+      report(items[printed].label, result);
+      printed++;
+    }
+  };
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await executeAsync(items[index].command, items[index].args, children);
+      flush();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
 }
 
 // Pad-to-LINE integrity is reported, not enforced: it describes source disagreements (issue #56).
@@ -79,7 +127,8 @@ function reportPadLineIntegrity(stdout) {
   }
 }
 
-// Real-browser regressions. Each script takes --browsers=chromium,firefox (default: both).
+// Real-browser regressions. The runner's default is Chromium only; pass --browsers=chromium,firefox for both.
+// Each script also takes --browsers= directly (a script run on its own defaults to both).
 // CI runs them in parallel jobs with --browser-only, --browsers= and --only=/--skip= (see .github/workflows/ci.yml).
 const browserTests = [
   { id: 'a500', label: 'A500 Rev 8A real-browser board-switch regression', file: 'docs/testing/a500_rev8a_browser_test.js' },
@@ -97,12 +146,13 @@ function checkOptions() {
   const fail = message => { process.stderr.write(message + '\n'); process.exit(2); };
   if (coreOnly && browserOnly) fail('--core-only and --browser-only cannot be combined.');
   if (!browsers.length) fail('--browsers= needs at least one browser.');
+  if (!Number.isInteger(jobs) || jobs < 1) fail('--jobs= needs a whole number of 1 or more.');
   for (const name of browsers) if (!browserNames[name]) fail('Unknown browser: ' + name);
   const ids = new Set(browserTests.map(test => test.id));
   for (const id of (onlyTests || []).concat(skipTests)) if (!ids.has(id)) fail('Unknown browser test: ' + id + ' (known: ' + [...ids].join(', ') + ')');
 }
 
-function main() {
+async function main() {
   checkOptions();
   if (!browserOnly) {
     for (const step of steps) {
@@ -114,18 +164,20 @@ function main() {
     const selected = browserTests.filter(test => (!onlyTests || onlyTests.includes(test.id)) && !skipTests.includes(test.id));
     if (!selected.length) { process.stderr.write('No browser tests selected.\n'); process.exit(2); }
     const browserLabel = browsers.map(name => browserNames[name]).join(' and ');
-    for (const test of selected) {
-      execute(test.label + ' — ' + browserLabel, process.execPath, [test.file, '.', '--browsers=' + browsers.join(',')]);
-    }
+    const items = selected.map(test => ({
+      label: test.label + ' — ' + browserLabel,
+      command: process.execPath,
+      args: [test.file, '.', '--browsers=' + browsers.join(',')]
+    }));
+    if (jobs === 1) for (const item of items) execute(item.label, item.command, item.args);
+    else await runConcurrently(items, jobs);
   }
   const partial = onlyTests || skipTests.length || browsers.length < 2;
   const kind = coreOnly ? 'Core' : browserOnly ? 'Browser' : 'Full';
   process.stdout.write('\n' + kind + ' test suite' + (partial && !coreOnly ? ' (selected part)' : '') + ': PASS\n');
 }
 
-try {
-  main();
-} catch (error) {
+main().catch(error => {
   process.stderr.write((error.stack || String(error)) + '\n');
   process.exit(1);
-}
+});
