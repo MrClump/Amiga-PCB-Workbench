@@ -6,7 +6,7 @@ An offline, browser-based Amiga PCB inspection tool for component, pad and elect
 
 *The Amiga 1200 Rev 1D.1 with the CCK clock net traced from U4 pin 10. The right-hand panel lists every pad on the net.*
 
-## Run
+## How to run
 
 1. Extract the release archive.
 2. Open `index.html` in a modern browser.
