@@ -23,12 +23,12 @@ const steps = [
     extra: [
       'js/storage.js', 'js/bootstrap.js', 'js/board-loader.js', 'js/app.js',
       'docs/testing/board_loader_smoke_test.js',
-      'docs/testing/a1200_rev1d1_package_smoke_test.js', 'docs/testing/cd32_rev3_package_smoke_test.js', 'js/data-quality-cd32-rev3.js', 'docs/testing/cd32_rev3_browser_test.js',
+      'docs/testing/a1200_rev1d1_package_smoke_test.js', 'js/data-quality-a1200.js', 'docs/testing/cd32_rev3_package_smoke_test.js', 'js/data-quality-cd32-rev3.js', 'docs/testing/cd32_rev3_browser_test.js',
       'docs/testing/cd32_rev4_1_package_smoke_test.js', 'js/data-quality-cd32-rev4-1.js', 'docs/testing/cd32_rev4_1_browser_test.js', 'docs/testing/a500_rev8a_package_smoke_test.js',
       'docs/testing/rendering_performance_regression_harness.js',
       'docs/testing/a1200_large_net_hover_test.js',
       'docs/testing/a1200_p1_expansion_hover_test.js',
-      'docs/testing/a1200_p1_expansion_hover_browser_test.js',
+      'docs/testing/a1200_p1_expansion_hover_browser_test.js', 'docs/testing/a1200_line1345_browser_test.js',
       'docs/testing/storage_regression_browser_test.js', 'docs/testing/a500_rev8a_browser_test.js',
       'docs/testing/a2000_rev6a_package_smoke_test.js', 'js/data-quality-a2000-rev6a.js', 'docs/testing/a2000_rev6a_browser_test.js',
       'docs/testing/bottom_side_mirror_browser_test.js'
@@ -85,6 +85,7 @@ const browserTests = [
   { id: 'a500', label: 'A500 Rev 8A real-browser board-switch regression', file: 'docs/testing/a500_rev8a_browser_test.js' },
   { id: 'storage', label: 'Storage regression', file: 'docs/testing/storage_regression_browser_test.js' },
   { id: 'a1200-p1', label: 'P1 real-browser hover regression', file: 'docs/testing/a1200_p1_expansion_hover_browser_test.js' },
+  { id: 'a1200-line1345', label: 'A1200 LINE1345 catch-all real-browser regression', file: 'docs/testing/a1200_line1345_browser_test.js' },
   { id: 'cd32-rev3', label: 'CD32 Rev 3 real-browser interaction and board-switch regression', file: 'docs/testing/cd32_rev3_browser_test.js' },
   { id: 'cd32-rev4-1', label: 'CD32 Rev 4.1 real-browser interaction and board-switch regression', file: 'docs/testing/cd32_rev4_1_browser_test.js' },
   { id: 'a2000', label: 'A2000 Remake Rev 1.7 real-browser connector hover and board-switch regression', file: 'docs/testing/a2000_rev6a_browser_test.js' },
