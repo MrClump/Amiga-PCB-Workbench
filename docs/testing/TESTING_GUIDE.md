@@ -101,6 +101,12 @@ The full browser suite takes a long time on a development machine, and continuou
 
 The registered-board validator reads board IDs from `js/board-registry.js`. It does not hard-code the current A600/A1200 list. Board-specific QA remains board-specific: only omissions explicitly identified by a board's QA data are treated as documented exceptions.
 
+### Manual test spreadsheet walks
+
+Some issues have a script that walks the owner's manual test spreadsheet step by step, as worded, in headless Firefox and Chromium, on the latest release and the new version opened from disk. It checks each expected result and fills the spreadsheet's Automated columns. These scripts are not part of `npm test` and are not run in CI.
+
+- `docs/testing/issue_130_manual_sheet_walk.js` ([#130](https://github.com/MrClump/Amiga-PCB-Workbench/issues/130)): `node docs/testing/issue_130_manual_sheet_walk.js <v0.17.02 dir> [new version dir]`, after `git archive v0.17.02 | tar -x -C <v0.17.02 dir>`.
+
 ## Board package build
 
 The board builders need one Python package, py7zr, pinned in `requirements-build.txt`. Every builder extracts its SQL dump through `scripts/source_archive.py`, which refuses an archive that holds anything but that one regular file or whose dump is over 32 MiB. [`BUILD_DEPENDENCIES.md`](../development/BUILD_DEPENDENCIES.md) records the pinned version, the advisories it was checked against, an accepted risk and how to upgrade.
