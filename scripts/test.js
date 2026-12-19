@@ -37,7 +37,7 @@ const steps = [
       'docs/testing/a2000_rev6a_package_smoke_test.js', 'js/data-quality-a2000-rev6a.js', 'docs/testing/a2000_rev6a_browser_test.js',
       'docs/testing/bottom_side_mirror_browser_test.js', 'scripts/connectivity_before_view.js', 'scripts/connectivity_ab_report.js',
       'scripts/package_contents.js', 'scripts/build_release_zip.js', 'docs/testing/package_contents_test.js',
-      'docs/testing/source_text_escaping_test.js'
+      'docs/testing/source_text_escaping_test.js', 'docs/testing/storage_corrupt_records_test.js'
     ]
   },
   {
@@ -49,6 +49,7 @@ const steps = [
   { label: 'Pad tooltip label (issue #59)', command: process.execPath, args: ['docs/testing/pad_label_test.js', '.'] },
   { label: 'Application ZIP contents (issue #48)', command: process.execPath, args: ['docs/testing/package_contents_test.js', '.'] },
   { label: 'Source-text escaping (issue #129)', command: process.execPath, args: ['docs/testing/source_text_escaping_test.js', '.'] },
+  { label: 'Corrupt stored records (issue #130)', command: process.execPath, args: ['docs/testing/storage_corrupt_records_test.js', '.'] },
   { label: 'Board loader', command: process.execPath, args: ['docs/testing/board_loader_smoke_test.js'] },
   { label: 'A1200 package smoke test', command: process.execPath, args: ['docs/testing/a1200_rev1d1_package_smoke_test.js', '.'] },
   { label: 'CD32 Rev 3 package smoke test', command: process.execPath, args: ['docs/testing/cd32_rev3_package_smoke_test.js', '.'] },

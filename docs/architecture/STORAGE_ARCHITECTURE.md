@@ -30,6 +30,7 @@ The project-related stores include indexes for project, board, trace and timesta
 - Switching boards saves the current view and the selected board, then reloads the app. Reloading naturally clears search results, hover state and trace selections.
 - The current UI uses IndexedDB where available.
 - Where IndexedDB cannot be opened, the service falls back to localStorage, then sessionStorage, then in-memory settings. These reduced modes support only small preferences and board views; structured project data requires IndexedDB.
+- Stored records are treated as untrusted, because developer tools, an extension or another page in the same origin can write to the app's storage. Only plain objects are accepted as records: `get` and `getBoardView` return `null` for anything else, `getAll` skips anything else, and `getPreferences` also skips records without a string `key`. In the localStorage and sessionStorage fallbacks each record is parsed on its own, so a corrupt record is skipped with a console warning rather than hiding the records after it or stopping startup. Stored values are never inserted into the page as HTML, and callers validate the values they use ([#130](https://github.com/MrClump/Amiga-PCB-Workbench/issues/130)).
 - Project records, verification history and attachments are not silently written to the reduced fallback. Those features must check `PCBStorage.describe().projectStorageAvailable` and explain the limitation to the user.
 
 ## Future safeguards

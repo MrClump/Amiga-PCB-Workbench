@@ -44,7 +44,8 @@ function renderReport(){
  <section class="section"><h2>Application-side corrections</h2>${corrections}</section>
  <section class="section"><h2>Dataset totals</h2><p>${c.componentsInApplicationIndex.toLocaleString()} component-index entries; ${c.padsAndVias.toLocaleString()} pad/via records; ${c.lineRecords.toLocaleString()} line records; ${c.unpairedViaIds} one-sided via IDs; ${c.singlePadNetsWithoutCopperGeometry} single-pad nets without copper strokes.</p><p class="note">This report is generated locally from the QA data bundled with the application. It does not contact a server.</p></section>`;
  // Keep a direct line fragment visible when opened from a selected-net warning.
- const hash=decodeURIComponent(location.hash.slice(1));
+ // A malformed fragment such as #%E0 is ignored rather than throwing (issue #130).
+ let hash='';try{hash=decodeURIComponent(location.hash.slice(1));}catch{}
  if(hash){const target=document.getElementById(hash);if(target)target.scrollIntoView({block:'center'});}
 }
 renderReport();
