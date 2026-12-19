@@ -48,7 +48,7 @@ The project's working rules apply to this work exactly as to any other. In parti
 - Work on a named branch from current `main` for each sub-issue, and open a pull request using the template. Write "Addresses #N" in pull requests, never "Fixes #N". Never merge without the owner's explicit approval.
 - Update `CHANGELOG.md` for application changes, and update any documentation the change makes inaccurate.
 - Run `npm run test:core` and the browser tests the change affects, in Chromium, locally; leave the full browser matrix to CI. Report exactly what ran, passed, failed and was not run.
-- For any change the owner can see in the app or on a website, make the manual test spreadsheet described in the [AI development guide](../AI_DEVELOPMENT_GUIDE.md#manual-test-spreadsheet-for-the-owner). Never fill in its results.
+- For any change the owner can see in the app or on a website, make the manual test spreadsheet described in the [AI development guide](../AI_DEVELOPMENT_GUIDE.md#manual-test-spreadsheet-for-the-owner). Fill in only its Automated columns; never the owner's.
 - When a sub-issue's work is complete, post a work record on it, as described in the [AI development guide](../AI_DEVELOPMENT_GUIDE.md#recording-completed-work-on-the-issue).
 - Any change to the release steps goes through [`RELEASE_PROCESS.md`](RELEASE_PROCESS.md), which must be updated in the same pull request.
 - For long stages, keep a progress log as described in [`CLAUDE_CODE.md`](CLAUDE_CODE.md), so a new session can resume.
