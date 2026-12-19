@@ -109,6 +109,7 @@ For every enhancement:
 - Run the relevant automated tests and report exactly what passed, failed or was not run. Distinguish simulated-DOM tests, real-browser tests and manual device testing.
 - Update the changelog and technical documentation when an adopted change makes them inaccurate.
 - Open a pull request with a clear summary and test results. **Never merge without the user's explicit approval.**
+- Once a pull request is merged, delete its branch on GitHub and locally if it is safe to; otherwise ask. The conditions are in [Deleting branches that are no longer needed](development/GIT_WORKFLOW.md#deleting-branches-that-are-no-longer-needed).
 - For any change the owner can see in the app, make a manual test spreadsheet for the owner and link it from the issue (see below).
 - When work on an issue is complete, post a work record on the issue (see below). A link to the pull request or commit is not enough.
 
