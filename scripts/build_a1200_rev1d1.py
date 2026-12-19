@@ -439,7 +439,7 @@ const CONNECTIVITY_ALLOWANCES = """+json.dumps(CONNECTIVITY_ALLOWANCES,separator
 
     (root/"js").mkdir(exist_ok=True)
     (root/"data-quality-a1200-rev1d1.html").write_text("""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A1200 Rev 1D.1 — Data Quality</title><link rel="stylesheet" href="css/data-quality.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A1200 Rev 1D.1 — Data Quality</title><link rel="stylesheet" href="css/data-quality.css"><link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"></head>
 <body><header><div><h1>A1200 Rev 1D.1 — Data Quality Report</h1><p>Source database coverage and import diagnostics</p></div><a href="index.html">Back to PCB Explorer</a></header><main id="report">Loading report…</main><script src="data/a1200-rev1d1/qa.js"></script><script src="js/data-quality-a1200.js"></script></body></html>""",encoding="utf-8")
     report_js = """// A1200 Rev 1D.1 source-data quality report.
 const escA=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
