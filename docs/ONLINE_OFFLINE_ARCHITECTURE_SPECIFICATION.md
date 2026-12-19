@@ -35,6 +35,8 @@ Additional requirements:
 Online-only functionality must be maintained separately from the core application.
 
 - All online-only functionality must be contained in dedicated files or modules rather than embedded within the main application code.
+- Related online-only functionality should be grouped together into as few dedicated files or modules as is reasonably practical.
+- Avoid unnecessary fragmentation into numerous small files, particularly files that contain only a trivial or single-line piece of functionality.
 - The online website distribution must include the required online-only files.
 - The offline application distribution must exclude online-only files entirely.
 - The core application must not depend on online-only files being present.
