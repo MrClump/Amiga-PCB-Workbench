@@ -1,213 +1,49 @@
 # Amiga PCB Workbench – Online and Offline Implementation Roadmap
 
-**Status:** Proposed implementation plan – not yet authorised or implemented
+**Status:** Proposed instructions for AI-assisted implementation – not yet authorised or implemented
 
-**Purpose:** Set out a recommended running order for implementing the online and offline architecture. This document is intended to be used as the basis for creating a parent GitHub issue and smaller, gated sub-issues.
+**Purpose:** Direct an AI developer working on the Amiga PCB Workbench through the implementation of the online and offline architecture in a controlled, staged sequence. Use this roadmap to prepare and execute a parent GitHub issue and its smaller, gated sub-issues when explicitly instructed to do so.
 
-**Relationship to the specifications:** This roadmap is subordinate to the *General Application Specification* and the *Online and Offline Architecture Specification*. Those documents define the requirements; this roadmap proposes an order for implementing and verifying them. It does not change, replace or add to those requirements. If a conflict or ambiguity is found, resolve it against the specifications before implementation.
+**Relationship to the specifications:** This roadmap is subordinate to the *General Application Specification* and the *Online and Offline Architecture Specification*. Those documents define what the application must do. This roadmap directs the AI developer on the order in which to investigate, implement and verify those requirements. It does not change, replace or add to them.
 
-## 1. Delivery approach
+The AI developer must read and follow both specifications before starting work. If this roadmap conflicts with either specification, the specifications take precedence. If a requirement is ambiguous, contradictory or appears impractical, stop the affected work and ask the user for a decision. Do not silently resolve the issue by making an assumption or changing the requirements.
 
-The work should be managed through one parent GitHub issue, with individual sub-issues for the work packages below.
+## 1. Instructions to the AI developer
 
-- The parent issue tracks the overall implementation and links all sub-issues.
-- Each sub-issue should have a clearly defined scope, dependencies and acceptance criteria.
-- A sub-issue should not be closed until its acceptance criteria have been checked and the outcome recorded.
-- Work should not pass a stated gate while a prerequisite remains incomplete or unverified.
-- Tasks may run in parallel only where their dependencies allow it.
-- Any change to the agreed requirements or scope must be discussed and approved before implementation.
-- The specifications remain the authoritative source of requirements. The issues should describe the implementation tasks and the evidence needed to demonstrate completion.
+The AI developer is responsible for carrying out the work in a controlled manner and providing verifiable evidence of completion.
 
-## 2. Recommended running order
+The AI developer must:
 
-### Stage 0 – Review and confirm implementation prerequisites
+- Inspect the current repository, application structure, existing workflows, tests and documentation before proposing or making implementation changes.
+- Establish how the current application works rather than assuming that the repository matches an earlier description or plan.
+- Use the two specifications as the authoritative requirements.
+- Use this roadmap to determine the intended implementation sequence and dependencies.
+- Break the work into the parent GitHub issue and sub-issues described below when the user explicitly authorises issue creation.
+- Keep each sub-issue focused, independently verifiable and limited to its agreed scope.
+- Include specific acceptance criteria and relevant test requirements in each sub-issue.
+- Complete and verify prerequisite work before proceeding through a dependent stage.
+- Record implementation decisions, test results and relevant evidence in the appropriate GitHub issue or pull request.
+- Run appropriate tests and inspect the actual generated outputs. Do not claim a feature, test, deployment or acceptance criterion is complete without evidence.
+- Report failures, limitations and unresolved work accurately. Do not mark incomplete work as complete merely to advance the sequence.
+- Preserve existing working functionality and investigate regressions introduced by changes.
+- Obtain the user's approval before changing a specification, expanding agreed scope, adopting a material new dependency or making a decision reserved for the user.
+- Avoid unnecessary refactoring or unrelated changes.
 
-**Purpose:** Resolve any outstanding decisions that would otherwise cause rework or require assumptions during implementation.
+The AI developer must not:
 
-**Work:**
-- Review the outstanding decisions in the Online and Offline Architecture Specification.
-- Confirm the intended public website download-link arrangement.
-- Confirm the analytics provider and verify its data collection and privacy characteristics before selecting or implementing it.
-- Agree any required privacy notice wording.
-- Confirm the supported-browser list and the intended CI browser-testing arrangement.
-- Review the proposed build, deployment and rollback approach sufficiently to identify any unresolved design choices.
+- Treat the roadmap as permission to start implementation or create GitHub issues. Obtain the user's explicit instruction first.
+- Infer that infrastructure, DNS, hosting, workflows or services are already configured.
+- invent test results or rely solely on source-code inspection where runtime or deployment verification is required.
+- Proceed past a gate while its acceptance criteria remain unmet, unless the user explicitly approves a documented exception.
+- Close issues or the parent issue while required work or verification remains outstanding.
 
-**Gate to proceed:**
-- Decisions needed for the first implementation stages are recorded.
-- Any decision that can safely remain open is explicitly identified, with the stage at which it must be resolved.
-- No implementation assumption is treated as an agreed requirement.
+## 2. Issue management
 
-### Stage 1 – Centralised configuration and environment detection
-
-**Purpose:** Establish the authoritative configuration and safe online/offline identification mechanism before online-only functionality is separated or introduced.
-
-**Work:**
-- Identify and centralise the approved online origins and other maintainer-adjustable configuration.
-- Implement the single authoritative ONLINE/OFFLINE flag.
-- Ensure the environment is recalculated at startup.
-- Ensure only the two approved origins are classified as ONLINE and all other origins default to OFFLINE.
-- Ensure the check occurs before online-only functionality can execute or initialise.
-- Add automated tests for approved origins, unapproved origins, local file operation and uncertain environment detection.
-
-**Gate to proceed:**
-- Environment detection passes its tests.
-- The flag is authoritative and is not independently reimplemented by individual features.
-- No online-only functionality can execute before the environment check has completed.
-
-### Stage 2 – Separate online-only functionality from the core application
-
-**Purpose:** Make online-only functionality removable and ensure the core application has no dependency on it.
-
-**Work:**
-- Review existing and planned functionality and identify what is online-only.
-- Establish a clear, consistent convention for identifying online-only files and modules.
-- Move or organise online-only functionality into dedicated files or modules, grouping related functionality sensibly.
-- Remove dependencies from core application code on online-only modules.
-- Ensure online-only modules are only loaded in the approved ONLINE environment.
-- Check that removing online-only files does not require changes to core PCB inspection functionality.
-
-**Gate to proceed:**
-- Online-only functionality is clearly identifiable and isolated.
-- Core functionality does not depend on online-only files.
-- Loading and execution restrictions are verified in both environments.
-- The agreed separation conventions are documented.
-
-### Stage 3 – Build the online and offline distributions
-
-**Purpose:** Produce separate distribution outputs from the shared codebase.
-
-**Work:**
-- Implement the build or packaging process for the hosted online application and downloadable offline application.
-- Include required online-only files in the online output.
-- Exclude online-only files, modules and functionality entirely from the offline output.
-- Ensure the offline output contains all files needed to operate without internet access.
-- Add automated checks for required files, excluded files and the Cloudflare Pages 25 MiB individual-file limit where applicable.
-- Ensure a failed build or validation does not produce an output that can be mistaken for a valid release.
-
-**Gate to proceed:**
-- Both distribution outputs can be generated reproducibly from the shared source.
-- The offline package contains all required offline files and no online-only files or functionality.
-- Build and package validation passes, including the applicable file-size check.
-
-### Stage 4 – Verify offline operation and shared core behaviour
-
-**Purpose:** Prove that the offline distribution operates independently and that core functionality remains consistent.
-
-**Work:**
-- Test the offline application with internet access unavailable.
-- Verify that normal offline operation makes no external network requests.
-- Verify that the application does not attempt to load or reference online-only files.
-- Test core rendering, interaction, data loading and local storage.
-- Compare core behaviour between online and offline environments.
-- Run the relevant supported-browser tests through GitHub CI.
-
-**Gate to proceed:**
-- Offline operation and core functionality pass the agreed tests.
-- No prohibited external dependency or online-only file reference is found.
-- Any defects or regressions identified by testing are resolved or explicitly assessed before proceeding.
-
-### Stage 5 – Development website deployment
-
-**Purpose:** Publish the current development state of the application at the development address.
-
-**Work:**
-- Configure the GitHub Pages deployment for `dev.amigapcbworkbench.app`.
-- Deploy from successful updates to the `main` branch.
-- Ensure the development website uses the appropriate online distribution.
-- Clearly identify the site as development/testing and display the required warning about incomplete or experimental features.
-- Configure and verify DNS routing through Cloudflare.
-- Confirm that failure of this deployment does not affect the public website.
-
-**Gate to proceed:**
-- The development website deploys successfully from `main`.
-- The site is correctly identified as a development environment.
-- Its approved origin is recognised as ONLINE and the application operates correctly there.
-- The public website deployment remains independent.
-
-### Stage 6 – Public release deployment
-
-**Purpose:** Publish the latest successfully released version at the public website address.
-
-**Work:**
-- Configure the Cloudflare Pages deployment for `amigapcbworkbench.app`.
-- Trigger deployment from a published GitHub Release.
-- Ensure the deployment uses the exact release tag, not the current `main` branch.
-- Include the agreed link to the corresponding release or ZIP asset.
-- Configure and verify DNS routing through Cloudflare.
-- Add the deployment file-size validation.
-- Ensure unsuccessful builds or deployments leave the existing public deployment intact.
-- Implement and document rollback by redeploying a selected GitHub release tag.
-- Verify that rollback does not change `main` or the development website.
-
-**Gate to proceed:**
-- A release can be deployed from its exact tag.
-- Failed deployment does not replace the working public site.
-- The public site serves the intended release and links to the correct release download/information.
-- Rollback has been tested and documented.
-- Public and development deployment processes remain independent.
-
-### Stage 7 – Visitor analytics
-
-**Purpose:** Add the agreed aggregate visitor measurement to the public website without compromising privacy or offline operation.
-
-**Work:**
-- Implement only the analytics solution approved during the prerequisite review.
-- Confirm the implementation collects the agreed aggregate visitor information and avoids the disallowed tracking practices in the specification.
-- Keep analytics isolated as online-only functionality.
-- Ensure analytics is not included in the offline distribution.
-- Ensure analytics is not a dependency for core application operation.
-- Verify that the development website does not acquire analytics functionality unless separately agreed.
-
-**Gate to proceed:**
-- The implementation has been checked against the agreed privacy requirements.
-- Analytics operates only in the approved scope.
-- Offline distribution and core application operation are unaffected.
-
-### Stage 8 – End-to-end acceptance and documentation
-
-**Purpose:** Verify the complete solution against both specifications and ensure the arrangements can be maintained.
-
-**Work:**
-- Run the complete online and offline test suite.
-- Verify both approved online origins and representative unapproved/offline origins.
-- Verify the public release and development deployment paths.
-- Verify the offline ZIP contents and operation without internet access.
-- Verify browser compatibility through GitHub CI.
-- Verify deployment failure handling and rollback.
-- Complete the self-hosting documentation, including central configuration, approved origins, build outputs and static hosting requirements.
-- Record test evidence and any remaining limitations.
-
-**Final acceptance gate:**
-- All requirements in the two specifications have been checked against the implementation.
-- All sub-issues are complete or any exception has been explicitly agreed and documented.
-- No unresolved defect or failed acceptance test is silently treated as complete.
-- The parent issue can then be closed.
-
-## 3. Dependency overview
-
-The intended primary sequence is:
-
-1. Review and confirm prerequisites.
-2. Centralised configuration and environment detection.
-3. Separation of online-only functionality.
-4. Online and offline build outputs.
-5. Offline operation and shared-core verification.
-6. Development website deployment.
-7. Public release deployment.
-8. Visitor analytics.
-9. End-to-end acceptance and documentation.
-
-Some preparation can overlap. For example, deployment design and documentation planning can begin earlier, and the development and public deployment work may be prepared in parallel once the build outputs are stable. However, neither deployment should be considered complete until its own acceptance criteria have passed.
-
-Analytics is deliberately placed after the public deployment foundation and after the provider/privacy decision. It must not delay or become a dependency for core application delivery.
-
-## 4. Suggested GitHub issue structure
-
-Create one parent issue:
+When authorised by the user, create one parent GitHub issue:
 
 **Implement the online and offline application architecture**
 
-Then create one sub-issue for each of the following work packages:
+Create the following sub-issues and link them to the parent issue:
 
 1. Review and confirm implementation prerequisites.
 2. Implement centralised configuration and online/offline environment detection.
@@ -219,10 +55,241 @@ Then create one sub-issue for each of the following work packages:
 8. Implement approved aggregate visitor analytics.
 9. Complete end-to-end acceptance and self-hosting documentation.
 
-The parent issue should track the overall sequence, dependencies, gates and final acceptance. Each sub-issue should contain its own detailed tasks and testable acceptance criteria, derived from the specifications.
+The parent issue must summarise the overall objective, link the specifications and roadmap, list the sub-issues in the intended order, identify dependencies and state the overall completion criteria.
 
-## 5. Scope and status
+Each sub-issue must include:
+- A clearly bounded objective and scope.
+- Relevant requirements from the specifications.
+- Prerequisites and dependencies.
+- Concrete implementation tasks.
+- Testable acceptance criteria.
+- The evidence required before the issue can be closed.
 
-This roadmap is a proposed sequence for organising implementation work. It does not authorise implementation, create GitHub issues, or indicate that any of the described work has already been completed.
+Do not duplicate the full specifications into the issues. Reference the relevant requirements and translate them into implementation tasks and verifiable acceptance criteria.
 
-The two specifications remain authoritative. If implementation reveals that a requirement is ambiguous, contradictory or impractical, pause the affected work and obtain agreement before changing the specification or proceeding on an assumption.
+## 3. Implementation sequence and gates
+
+### Stage 0 – Review and confirm implementation prerequisites
+
+**Objective:** Understand the current repository and identify decisions that must be resolved before implementation.
+
+**AI developer tasks:**
+- Read both specifications and this roadmap in full.
+- Inspect the current repository, application entry points, source organisation, data assets, existing tests, GitHub Actions workflows and deployment configuration.
+- Establish the current state of the application and identify existing functionality that would be affected by the proposed architecture.
+- Review the outstanding decisions in the Online and Offline Architecture Specification.
+- Identify which decisions are required immediately and which can remain open until a later stage.
+- Present unresolved user decisions, with the available options and their practical implications, and ask the user to decide. These include the public website download-link arrangement, analytics provider and privacy characteristics, any privacy notice wording, and supported-browser/testing arrangements where not already agreed.
+- Identify technical questions that can be answered by repository inspection or testing; investigate those rather than asking the user to resolve matters that can be established technically.
+
+**Gate – Do not begin affected implementation until:**
+- The current repository state and relevant existing architecture have been inspected.
+- Decisions required for the next stage are recorded.
+- Any decision that can safely remain open is assigned to the stage where it must be resolved.
+- No unapproved assumption has been converted into a requirement.
+
+### Stage 1 – Centralised configuration and environment detection
+
+**Objective:** Establish the authoritative configuration and safe online/offline identification mechanism before separating or introducing online-only functionality.
+
+**AI developer tasks:**
+- Determine the appropriate location and structure for centralised configuration, based on the existing codebase.
+- Centralise the approved online origins and other maintainer-adjustable configuration.
+- Implement the single authoritative ONLINE/OFFLINE flag.
+- Ensure the environment is recalculated at every application startup.
+- Ensure only the two approved origins are classified as ONLINE and all other origins default to OFFLINE.
+- Ensure the environment check completes before any online-only functionality can execute or initialise.
+- Ensure online-only modules cannot be loaded unless the environment is ONLINE.
+- Add automated tests for both approved origins, unapproved origins, local file operation and uncertain environment detection.
+- Document the location and purpose of the central configuration so maintainers and self-hosters can find it.
+
+**Gate – Do not proceed until:**
+- Environment detection passes the relevant automated tests.
+- There is one authoritative environment flag and one authoritative list of approved origins.
+- No online-only functionality can execute or initialise before the environment check has completed.
+- Uncertain or unapproved environments are treated as OFFLINE.
+
+### Stage 2 – Separate online-only functionality from the core application
+
+**Objective:** Isolate online-only functionality so it can be excluded from the offline distribution and removed without affecting core PCB inspection.
+
+**AI developer tasks:**
+- Inspect existing and planned functionality and classify it according to the specifications.
+- Identify any existing code that mixes online-only behaviour with shared core functionality.
+- Establish clear and consistent conventions for identifying online-only files and modules.
+- Move or organise online-only functionality into dedicated files or modules, grouping related functionality sensibly and avoiding needless fragmentation.
+- Remove dependencies from core application code on online-only modules.
+- Ensure online-only modules are only loaded and executed in the approved ONLINE environment.
+- Verify that removing online-only files does not require changes to core PCB inspection functionality.
+- Document the conventions and any remaining dependencies.
+
+**Gate – Do not proceed until:**
+- Online-only functionality is clearly identifiable and isolated.
+- Core functionality does not depend on online-only files being present.
+- Loading and execution restrictions are verified in both environments.
+- The agreed separation conventions and dependencies are documented.
+
+### Stage 3 – Build the online and offline distributions
+
+**Objective:** Generate separate, valid distribution outputs from the shared codebase.
+
+**AI developer tasks:**
+- Design and implement the build or packaging process using the existing project conventions where practical.
+- Generate the hosted online application and downloadable offline application from the shared source.
+- Include required online-only files in the online output.
+- Exclude online-only files, modules and functionality entirely from the offline output.
+- Ensure the offline output contains every file required to operate without internet access.
+- Add automated checks for required files and excluded files.
+- Add a check that no individual file in the Cloudflare Pages deployment output exceeds 25 MiB.
+- Ensure failed builds or validation do not produce an output that can be mistaken for a valid release.
+- Document how each distribution is generated.
+
+**Gate – Do not proceed until:**
+- Both distribution outputs can be generated reproducibly from the shared source.
+- The offline package contains all required offline files and no online-only files, modules or functionality.
+- Build and package validation passes, including the applicable Cloudflare file-size check.
+- The generated outputs have been inspected, not merely assumed correct from the build configuration.
+
+### Stage 4 – Verify offline operation and shared core behaviour
+
+**Objective:** Demonstrate that the offline distribution operates independently and that core functionality remains consistent.
+
+**AI developer tasks:**
+- Test the generated offline application with internet access unavailable.
+- Verify that normal offline operation makes no external network requests.
+- Verify that the offline application does not attempt to load or reference online-only files.
+- Test core rendering, interaction, data loading and local storage.
+- Compare core behaviour between online and offline environments.
+- Run the relevant supported-browser tests through GitHub CI, in accordance with the General Application Specification.
+- Investigate and fix regressions caused by the architecture changes.
+- Record test commands, results and any limitations in the relevant issue.
+
+**Gate – Do not proceed until:**
+- Offline operation and core functionality pass the agreed tests.
+- No prohibited external dependency or online-only file reference is found.
+- Relevant browser compatibility tests pass.
+- Defects and regressions are resolved, or a specific exception has been discussed and approved by the user.
+
+### Stage 5 – Development website deployment
+
+**Objective:** Publish the current development state of the application at the development address.
+
+**AI developer tasks:**
+- Configure GitHub Pages deployment for `dev.amigapcbworkbench.app`.
+- Deploy from successful updates to the `main` branch.
+- Ensure the development website uses the appropriate online distribution.
+- Clearly identify the site as development/testing and display the required warning about incomplete or experimental features.
+- Configure and verify DNS routing through Cloudflare, following the agreed hosting arrangement.
+- Ensure failure of this deployment does not affect the public website.
+- Verify that the development site's approved origin is recognised as ONLINE.
+
+**Gate – Do not proceed until:**
+- The development website deploys successfully from `main`.
+- The site is correctly identified as a development environment.
+- The application operates correctly at the approved development origin.
+- The public website deployment remains independent.
+
+### Stage 6 – Public release deployment
+
+**Objective:** Publish the latest successfully released version at the public website address.
+
+**AI developer tasks:**
+- Configure Cloudflare Pages deployment for `amigapcbworkbench.app`.
+- Trigger deployment from a published GitHub Release.
+- Ensure deployment uses the exact release tag, not the current `main` branch.
+- Implement the download and release-information link arrangement agreed by the user.
+- Configure and verify DNS routing through Cloudflare.
+- Enforce the Cloudflare Pages 25 MiB individual-file limit in the deployment output.
+- Ensure unsuccessful builds or deployments leave the existing public deployment intact.
+- Implement and document rollback by redeploying a selected GitHub release tag.
+- Verify that rollback does not change `main` or the development website.
+- Verify that public deployment failure does not affect the development deployment.
+
+**Gate – Do not proceed until:**
+- A release can be deployed from its exact tag.
+- A failed build or deployment does not replace the working public site.
+- The public site serves the intended release and links to the correct release download/information.
+- Rollback has been tested and documented.
+- Public and development deployment processes are independent.
+
+### Stage 7 – Visitor analytics
+
+**Objective:** Add the agreed aggregate visitor measurement to the public website without compromising privacy or offline operation.
+
+**AI developer tasks:**
+- Implement only the analytics solution approved by the user.
+- Verify the provider's actual data collection and behaviour against the agreed privacy requirements; do not assume that a cookieless service necessarily meets those requirements.
+- Collect only the agreed aggregate visitor information.
+- Keep analytics isolated as online-only functionality.
+- Ensure analytics is not included in the offline distribution.
+- Ensure analytics is not a dependency for core application operation.
+- Verify that the development website does not acquire analytics functionality unless separately agreed.
+- Document the implemented analytics behaviour and any relevant privacy implications.
+
+**Gate – Do not proceed until:**
+- The implementation has been checked against the agreed privacy requirements.
+- Analytics operates only in the approved scope.
+- Offline distribution and core application operation are unaffected.
+- Any required privacy notice has been agreed and implemented.
+
+### Stage 8 – End-to-end acceptance and documentation
+
+**Objective:** Verify the complete implementation against both specifications and ensure it can be maintained and self-hosted.
+
+**AI developer tasks:**
+- Review every requirement in both specifications against the implementation.
+- Run the complete online and offline test suite.
+- Verify both approved online origins and representative unapproved/offline origins.
+- Verify the public release and development deployment paths.
+- Verify offline ZIP contents and operation without internet access.
+- Verify browser compatibility through GitHub CI.
+- Verify deployment failure handling and rollback.
+- Complete self-hosting documentation, including central configuration, approved origins, build outputs and static hosting requirements.
+- Record test evidence, outstanding limitations and any approved exceptions.
+- Provide the user with a concise final report identifying what was implemented, what was tested, the results, and any remaining work.
+
+**Final acceptance gate – Do not close the parent issue until:**
+- Every requirement in both specifications has been checked against the implementation.
+- All sub-issues are complete, or any exception has been explicitly approved by the user and documented.
+- Required tests and deployment checks have passed.
+- No unresolved defect or failed acceptance test is silently treated as complete.
+- The final implementation and verification report has been provided.
+
+## 4. Dependencies and permitted parallel work
+
+The default implementation sequence is:
+
+1. Review the repository and confirm implementation prerequisites.
+2. Implement centralised configuration and environment detection.
+3. Separate online-only functionality from the core application.
+4. Build and validate online and offline distribution outputs.
+5. Verify offline operation and shared core behaviour.
+6. Deploy the development website.
+7. Deploy the public release website.
+8. Implement approved visitor analytics.
+9. Complete end-to-end acceptance and documentation.
+
+The AI developer must check actual dependencies before starting each stage. Do not treat the sequence as a reason to delay work that is genuinely independent, but do not start dependent work prematurely.
+
+Deployment preparation and documentation planning may begin earlier. Development and public deployment work may be prepared in parallel once the distribution outputs are stable and their separate requirements can be met. Each deployment must still pass its own acceptance gate.
+
+Analytics is deliberately placed after the public deployment foundation and the provider/privacy decision. It must not delay or become a dependency for core application delivery.
+
+## 5. Change control and reporting
+
+Throughout implementation, the AI developer must:
+
+- Keep implementation aligned with the current committed versions of the two specifications and this roadmap.
+- Re-check the relevant documents if they change during the work.
+- Raise discrepancies between the repository's actual behaviour and the specifications before making consequential changes.
+- Explain the impact of proposed technical choices where they affect maintainability, offline operation, security, browser compatibility or deployment.
+- Ask the user when a decision is a product, scope, privacy or architectural choice that cannot be settled from the specifications and repository evidence.
+- Update issue status only to reflect verified progress.
+- Report blockers promptly and state exactly what is needed to resolve them.
+- Keep changes within the scope of the active sub-issue unless the user approves otherwise.
+
+## 6. Scope and status
+
+This roadmap is a set of proposed instructions for an AI developer. It does not authorise implementation or GitHub issue creation, and it does not indicate that any of the described work has already been completed.
+
+The two specifications remain authoritative. If implementation reveals that a requirement is ambiguous, contradictory or impractical, the AI developer must pause the affected work and obtain the user's agreement before changing the specification or proceeding on an assumption.
