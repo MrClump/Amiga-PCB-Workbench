@@ -15,10 +15,32 @@
 4. Run syntax checks and the relevant regression tests. Record any tests not run and why.
 5. Commit changes with descriptive messages. Do not amend shared commits or rewrite/delete release tags.
 6. Open a pull request targeting `main`, summarising scope, implementation, tests and limitations.
-7. Keep the pull request open for review. Do not merge unless the user explicitly approves.
+7. Keep the pull request open for review. Do not merge unless the user explicitly approves. Once it is merged, delete its branch if that is safe (see [Deleting branches that are no longer needed](#deleting-branches-that-are-no-longer-needed)).
    When the issue's work is complete, post a work record on the issue: a full description of the root cause (including how it was reproduced and found), then a detailed description of the resolution (including options considered), followed by tests and where to look if it regresses. A link to the pull request alone is not enough. See [the AI development guide](../AI_DEVELOPMENT_GUIDE.md#recording-completed-work-on-the-issue).
 8. Update `CHANGELOG.md` for application changes. Keep `README.md`, `PROJECT_CONTEXT.md` and supporting docs aligned with the actual implementation.
 9. Keep uncertain or experimental work separate until accepted.
+
+## Deleting branches that are no longer needed
+
+Once a pull request has been merged, delete its branch, both on GitHub and locally, as part of finishing the work. This needs no separate approval: the owner's approval of the merge covers it. Delete a branch only when it is safe, which means all of the following hold:
+
+- Its pull request is merged, and every commit on the branch is in `main`. Check with `git branch -d <branch>`, which refuses a branch that is not fully merged. Never force a deletion with `git branch -D` or by any other means.
+- No open pull request uses it as its head or its base, and no other open branch was built on top of it.
+- It is not `main`, a `release/...` branch, an `archive/...` branch, or any branch that the project's documents name. Those are kept for the record; [RECONSTRUCTION_NOTES.md](../history/RECONSTRUCTION_NOTES.md), for example, relies on the `archive/...` branches.
+- It is not checked out in another worktree or session that is still in use.
+
+If any of these is not true, or you are unsure, leave the branch and ask the owner. In particular, ask before deleting the branch of a pull request that was closed without being merged: its work exists nowhere else.
+
+Before deleting, switch to `main` and update it:
+
+```sh
+git switch main
+git pull --ff-only
+git branch -d <branch>
+git push origin --delete <branch>
+```
+
+Say in the final report which branches were deleted. Deleting a branch never deletes or moves a tag.
 
 ## Useful local commands
 
