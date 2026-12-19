@@ -10,9 +10,7 @@ These requirements apply to all development, features, board integrations, enhan
 
 - The application must use a static-file architecture and execute entirely within the user's browser.
 - HTML, CSS and JavaScript are examples of suitable technologies. Other languages, frameworks or technologies may be used where the resulting application can be delivered and operated using static files.
-- The overriding requirement is that the finished application operates entirely from static files, without backend services.
-- No server-side application or backend processing in the released application.
-- No backend database in the released application.
+- The released application must operate entirely from static files, with no server-side application, backend processing or backend database.
 - The released application must not depend on retrieving application data from external websites or services.
 - External websites, services and resources may be used during development where appropriate. However, the released application must contain everything it needs to operate without depending on those external resources.
 - All application data required for operation must either be included in the application distribution or stored locally by the browser.
@@ -21,8 +19,7 @@ These requirements apply to all development, features, board integrations, enhan
 
 ## 2. Browser compatibility
 
-- The application should be browser-agnostic and support commonly used modern browsers.
-- Avoid unnecessary browser-specific or vendor-specific dependencies.
+- The application should support commonly used modern browsers without unnecessary browser-specific or vendor-specific dependencies.
 - Browser-specific capabilities or vendor-specific functionality must not be introduced without the user's explicit prior approval.
 - If a proposed feature or implementation requires browser-specific functionality, this must be explained and approval obtained before implementation.
 - Where approved browser-specific capabilities are used, suitable alternatives or graceful fallbacks must be provided where reasonably possible.
