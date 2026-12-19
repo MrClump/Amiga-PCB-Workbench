@@ -59,6 +59,9 @@ Requirements:
 
 - A centralised environment check must take place during application startup, before any online-only functionality can execute or initialise.
 - The environment must be identified using a single central application flag, named `ONLINE` or `OFFLINE`.
+- The approved online origins must be defined together in one clearly identifiable, documented location in the source code, separate from the environment-detection logic where practical.
+- The list of approved origins must be straightforward for a maintainer or someone hosting their own copy of the open-source application to find and change.
+- Origin values must not be duplicated or hard-coded across individual features or modules; the central environment-detection mechanism must use the single authoritative list.
 - The application must be classified as ONLINE only when its exact origin matches one of the two approved addresses above.
 - All other origins must be classified as OFFLINE, including:
   - `file://`
