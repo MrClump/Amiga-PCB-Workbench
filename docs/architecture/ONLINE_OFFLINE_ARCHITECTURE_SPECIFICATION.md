@@ -1,10 +1,12 @@
 # Amiga PCB Workbench – Online and Offline Architecture Specification
 
-**Status:** Draft – proposed architecture and requirements
+**Status:** Proposed – not yet implemented (see [section 11](#11-implementation-status))
 
 **Purpose:** Define the requirements for producing and operating the hosted online application and downloadable offline application, together with their associated websites, hosting, deployment, DNS and analytics arrangements.
 
-**Relationship to the General Application Specification:** This document is subordinate to the *Amiga PCB Workbench – General Application Specification*. All requirements in that document also apply to the online and offline application environments. Nothing in this document overrides those general requirements unless explicitly agreed.
+**Relationship to the application requirements:** The [application requirements](../AI_DEVELOPMENT_GUIDE.md#application-requirements) in the AI development guide apply to every part of this document, in both the online and offline environments. This document adds to them and does not override them. If the two conflict, stop and ask the owner. The order of implementation is set out in the [implementation roadmap](../development/ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md).
+
+In this document, "module" means a script file. Online-only code follows the same classic-script rule as the rest of the application; it does not use ES modules.
 
 ## 1. Shared application codebase
 
@@ -12,10 +14,11 @@
 - Both the hosted website and offline application must be generated from this shared codebase.
 - Core application functionality must behave consistently in both environments.
 - The online and offline distributions may contain different files, but must be generated from the same underlying source code.
+- Browsers keep storage separately for each address. The public website, the development website and each offline copy therefore keep separate preferences and saved board views. This is expected behaviour, not a defect.
 
 ## 2. Feature classification and implementation scope
 
-Feature classification and GitHub issue labelling are governed by the *Amiga PCB Workbench – General Application Specification*.
+Feature classification and GitHub issue labelling are governed by [Enhancement labels](../AI_DEVELOPMENT_GUIDE.md#enhancement-labels) in the AI development guide.
 
 The labels have the following technical implications:
 
@@ -43,7 +46,22 @@ Online-only functionality must be maintained separately from the core applicatio
 - The core application must not depend on online-only files being present.
 - The shared GitHub repository remains the single source of truth. Separate online and offline source codebases must not be maintained.
 - Online and offline distributions are separate build outputs generated from the same source code.
-- The exact file organisation, naming conventions and build mechanism remain design decisions and are not prescribed at this stage.
+
+### 3.1 Building the offline distribution
+
+- The offline distribution is the existing release ZIP. `scripts/build_release_zip.js` builds it from the list of required files in `package-contents.txt` (issue #48), and the core check `docs/testing/package_contents_test.js` checks that list.
+- That list includes `assets/`, `css/`, `js/` and `data/` whole. Online-only files must therefore live in a folder the list does not include, never inside those four folders.
+- The package-contents check must be extended to fail if any online-only file would be included in the offline ZIP.
+
+### 3.2 Building the online distribution
+
+- There is one `index.html` in the repository, and it is edited directly. It contains one clearly marked, empty slot for online-only scripts, for example `<!-- online-only scripts: added by the online build -->`.
+- The repository's `index.html` is the offline application: opened from disk, it contains no online code and makes no reference to online-only files.
+- A separate online build script, alongside `scripts/build_release_zip.js`, copies the application files and the online-only folder into the online output and fills the slot in its copy of `index.html`. The slot is filled with the online loader, which checks the environment flag (section 4) and only then loads the other online-only scripts. The build never changes the repository's `index.html`.
+- The online output is generated afresh on every build and is never edited by hand, so it cannot drift from the source.
+- The public website and the development website use the same online build. The build can also write the online output to a local folder for development.
+- An automated check must confirm that the slot exists in `index.html`, that the offline output leaves it empty, and that the online output fills it.
+- The exact folder name, file naming conventions and build script details remain design decisions for the implementation.
 
 ## 4. Online/offline environment detection and execution control
 
@@ -77,6 +95,14 @@ Requirements:
 - The offline application must not access the internet to determine its operating mode.
 - Core application functionality must not depend on online-only code.
 
+### 4.1 Forcing the online state for testing
+
+`localhost` and `file://` are always OFFLINE, so online-only code cannot run in local development or in the automated tests without help. A test-only way of forcing the ONLINE state is therefore required.
+
+- The preferred approach needs no override in the application at all: the browser tests serve the built online output as if it came from an approved origin, for example by routing requests in Playwright.
+- If an override in application code proves necessary, it must be impossible to activate on either website or in the offline application, for example from a URL parameter, stored data or the browser console. It must not rely on a stored environment value, and it needs the owner's approval before it is implemented.
+- Tests must cover both the forced ONLINE state and confirmation that the same mechanism cannot turn ONLINE on outside the tests.
+
 ## 5. Identification and removal of online-only code
 
 Online-only functionality must be easy to identify and remove without affecting the core application.
@@ -107,7 +133,8 @@ Testing must confirm:
 - Online-only files are absent from the offline distribution.
 - The offline application does not attempt to load or reference online-only files.
 - The generated offline ZIP is inspected to confirm that it contains all required offline application files and no online-only files, modules or functionality.
-- The offline application makes no external network requests during normal operation. The separately approved analytics functionality is online-only, is excluded from the offline distribution and must not affect core application operation.
+- The offline application makes no external network requests during normal operation. Analytics is added by the public website's host (section 9), is never part of the offline distribution and must not affect core application operation.
+- The repository's `index.html` keeps its online-only slot empty, the offline output leaves it empty, and the online output fills it (section 3.2).
 - The central environment flag is set correctly at startup.
 - Unapproved origins are treated as offline.
 - Online-only functionality cannot execute when the environment is offline.
@@ -134,7 +161,7 @@ Requirements:
 - Provide a download link to the corresponding GitHub release.
 - Provide access to relevant release information and GitHub documentation.
 - Support rollback to a previously published release.
-- Provide aggregate visitor statistics without tracking individual visitors.
+- Provide aggregate visitor statistics without tracking individual visitors, using the analytics the host adds (section 9).
 
 The precise download-link arrangement remains undecided:
 
@@ -146,16 +173,19 @@ The precise download-link arrangement remains undecided:
 **Address:** `https://dev.amigapcbworkbench.app`  
 **Hosting:** GitHub Pages
 
-The development website represents the current state of the `main` branch.
+The development website represents the current state of the `main` branch. It is the same online build as the public website, published at a different address and updated from `main` without waiting for a release, so that changes can be tested online during development.
 
 Requirements:
 
 - Reflect the current GitHub `main` branch.
 - Deploy automatically following successful updates to `main`.
+- Publish the online build output (section 3.2), not the repository as it is.
 - Clearly identify the website as a development and testing environment.
 - Make clear that features may be incomplete, experimental or subject to change.
 - An offline ZIP download is not required.
-- Do not track individual visitors.
+- No analytics.
+
+**Current state, to be converted:** GitHub Pages is already switched on for the repository. It publishes the `main` branch as it is, from the repository root, at `dev.amigapcbworkbench.app` (the `CNAME` file). It therefore serves every tracked file, including the documentation, tests, build scripts and source archives, and shows no development notice. Implementation must convert it to publish the online build output from a GitHub Actions workflow.
 
 ## 8. Hosting, DNS and deployment
 
@@ -174,7 +204,9 @@ Cloudflare will manage DNS for both domains and direct visitors to the appropria
 | Deployment trigger | GitHub Release published | Successful update to `main` |
 | Purpose | Official stable release | Development and testing |
 | Offline ZIP download | Yes | No |
-| Analytics | Aggregate visitor statistics | Not required |
+| Analytics | Aggregate visitor statistics, added by Cloudflare | None |
+
+The owner carries out every step in the hosting and DNS accounts: creating the Cloudflare Pages project, the DNS records and custom domains, the GitHub Pages settings, the deployment secrets and the analytics setting. An AI developer writes the workflows and gives the owner step-by-step instructions, but does not sign in to these services or change their settings.
 
 ### 8.2 Automated deployment
 
@@ -187,6 +219,8 @@ GitHub Actions will coordinate the deployment processes.
 - The build and deployment process must produce the appropriate online and offline distributions from the shared codebase.
 - Deployment must only publish successfully completed build outputs.
 - Failed builds or deployments must not replace the existing working website.
+- The Cloudflare API token is stored as a GitHub Actions secret, with the narrowest permissions that allow deployment of this one Pages project.
+- Each workflow grants its `GITHUB_TOKEN` only the permissions it needs, and third-party actions are pinned to a full commit SHA.
 
 ### 8.3 Rollback
 
@@ -198,6 +232,7 @@ The public website must support restoring a previously published release.
 - Rolling back the public website must not modify the `main` branch or development website.
 - Following a rollback, the normal automatic deployment process must continue to work for subsequent releases.
 - The rollback process must be straightforward and documented.
+- Only releases that include the online build can be deployed or rolled back to. Releases made before it, including v0.17.02 and earlier, cannot. This is an accepted limitation.
 
 ### 8.4 Cloudflare Pages file-size limit
 
@@ -209,9 +244,19 @@ Cloudflare Pages has a maximum individual file size of 25 MiB.
 - The offline release ZIP will be hosted through GitHub Releases and linked from the public website.
 - The offline ZIP must not be included in the Cloudflare Pages deployment package. Its size is therefore not subject to the Cloudflare Pages individual-file limit.
 
+### 8.5 Hosting security
+
+The [security requirements](../AI_DEVELOPMENT_GUIDE.md#security) in the AI development guide apply to both websites. In addition:
+
+- Both websites are served over HTTPS only. The `.app` top-level domain is on the browsers' built-in HTTPS-only (HSTS preload) list, so browsers never connect to either site over plain HTTP.
+- The application defines a content security policy in a `<meta>` element in `index.html`, because GitHub Pages cannot set response headers. The same policy then applies on both websites and in the offline application.
+- The offline application's policy must not allow any external origin. The online build may extend it to allow Cloudflare's analytics script on the public website (section 9).
+- The policy must not break the offline application when it is opened from disk; this is tested before release.
+- Deployment secrets and workflow permissions follow section 8.2.
+
 ## 9. Visitor analytics
 
-The objective is to establish how many people visit each website without tracking individual visitors.
+The objective is to establish how many people visit the public website without tracking individual visitors. The development website has no analytics.
 
 Requirements:
 
@@ -221,34 +266,32 @@ Requirements:
 - Analytics must not require a backend database.
 - Analytics must not become a dependency for application functionality.
 - Analytics must not compromise offline operation.
-- Analytics code must comply with the online-only execution restrictions defined in this specification.
+**Chosen approach: Cloudflare Web Analytics, added by the host**
 
-**Potential solution: Cloudflare Web Analytics**
-
-Cloudflare Web Analytics is a possible solution because it is described as privacy-oriented and cookieless.
-
-However, being cookieless does not automatically mean that a service performs no visitor measurement or tracking. Its precise data collection and privacy characteristics must be checked against the project's requirements before it is selected or implemented.
-
-No analytics provider or implementation has yet been confirmed.
+- Analytics on the public website is Cloudflare Web Analytics, which Cloudflare Pages adds to the pages itself when the setting is switched on for the project. The owner switches it on in the Cloudflare settings.
+- Because Cloudflare adds it as it serves the pages, the analytics code is not in the repository and is not application code. The online-only code rules in sections 3 to 5 therefore do not apply to it, and it can never reach the offline distribution or the development website.
+- The content security policy for the public website must allow Cloudflare's analytics script (section 8.5).
+- Being cookieless does not automatically mean that a service performs no visitor measurement or tracking. What Cloudflare Web Analytics actually collects must be checked against the requirements above, and the owner must approve the result, before the setting is switched on.
+- After it is switched on, testing must confirm that the analytics script appears on the public website only, and not on the development website or in the offline distribution.
 
 ## 10. Outstanding decisions
 
 The following items remain to be agreed or confirmed:
 
 1. Whether the public website download link should point directly to the ZIP asset or to the GitHub Release page.
-2. The final analytics implementation and confirmation that it meets the project's privacy requirements.
+2. Confirmation that Cloudflare Web Analytics meets the project's privacy requirements.
 3. Whether any additional aggregate statistics are required beyond visitor numbers.
 4. The wording of any required privacy notice.
 5. The detailed GitHub Actions workflow and deployment configuration.
 6. Deployment failure and rollback testing arrangements.
-7. The precise file organisation and build mechanism for separating online-only functionality.
-8. Implementation and testing of the central online/offline environment flag.
-9. The supported-browser list and browser compatibility testing arrangements.
+7. The folder name and naming conventions for online-only files (section 3.2).
+8. The test-only mechanism for forcing the ONLINE state (section 4.1).
+9. The content of the content security policy (section 8.5).
 
 ## 11. Implementation status
 
 This document defines proposed architecture and requirements only.
 
-It does not indicate that hosting, DNS, deployment automation, analytics or any other infrastructure has already been configured or implemented.
+It does not indicate that hosting, DNS, deployment automation, analytics or any other infrastructure has already been configured or implemented. The one exception is the GitHub Pages site at `dev.amigapcbworkbench.app`, which already exists but does not yet meet section 7.2.
 
 Implementation of these arrangements remains subject to agreement and authorisation.
