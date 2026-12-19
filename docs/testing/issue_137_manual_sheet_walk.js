@@ -27,6 +27,9 @@ const ICONS = [
   { rel: 'icon', file: 'assets/favicon.svg', size: '1254x1254' },
   { rel: 'apple-touch-icon', file: 'assets/apple-touch-icon.png', size: '180x180' }
 ];
+// The console line the spreadsheet gives for checks 1-6, and what it must list on each version.
+const LINE = `[...document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]')].map(l => l.getAttribute('href'))`;
+const LISTED = { release: [], branch: ICONS.map(i => i.file) };
 const A600_STATUS = '586 components · 5,844 pads/vias · 660 trace records';
 
 // Check rows as the spreadsheet numbers them. board: the Board menu entry; report: open its Data quality report.
@@ -55,10 +58,12 @@ function iconsOf(page) {
   });
 }
 
-function judge(version, icons) {
-  if (version === 'release') return { pass: icons.length === 0, detail: icons.length ? 'has ' + icons.length + ' icon link(s)' : 'no icon links' };
-  const pass = JSON.stringify(icons) === JSON.stringify(ICONS);
-  return { pass, detail: icons.map(i => i.file + ' ' + i.size).join('; ') || 'no icon links' };
+// Pass: the console line lists what the spreadsheet expects, and (new version) every icon also loads at its size.
+function judge(version, listed, icons) {
+  const listedOk = JSON.stringify(listed) === JSON.stringify(LISTED[version]);
+  const loadedOk = version === 'release' ? icons.length === 0 : JSON.stringify(icons) === JSON.stringify(ICONS);
+  const detail = 'console line: ' + JSON.stringify(listed) + (icons.length ? ' | loaded: ' + icons.map(i => i.file + ' ' + i.size).join('; ') : '');
+  return { pass: listedOk && loadedOk, detail };
 }
 
 async function walk(browserName, version, root) {
@@ -83,7 +88,7 @@ async function walk(browserName, version, root) {
       [target] = await Promise.all([context.waitForEvent('page'), page.click('#qualityReportLink')]);
       await target.waitForLoadState('load');
     }
-    results.push({ id: check.id, what: check.what, ...judge(version, await iconsOf(target)) });
+    results.push({ id: check.id, what: check.what, ...judge(version, await target.evaluate(LINE), await iconsOf(target)) });
     if (target !== page) await target.close();
   }
 
