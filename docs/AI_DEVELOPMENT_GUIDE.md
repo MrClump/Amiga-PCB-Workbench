@@ -117,7 +117,7 @@ For every enhancement:
 Any change the owner can see in the app needs a manual test spreadsheet: application behaviour, board connectivity, artwork or packages, and new boards. The owner completes the spreadsheet to record the results. Issue [#56](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56#issuecomment-7816487989) has an example.
 
 - **Form:** make it a Claude Sheet (a private Claude artifact), as for #56. If the session can't create one, make an `.xlsx` workbook instead and give it to the owner; don't commit it to the repository.
-- **Result columns:** give each version compared a result column with a Pass / Fail / Not tested dropdown, add a Notes column, and show a pass/fail count.
+- **Result columns:** for each version compared, give the owner a result column with a Pass / Fail / Not tested dropdown, and give the assistant an Automated column with a Pass / Fail / Not automatable dropdown. Add a "Your check" column (Needed / Not needed) and a Notes column, and show pass/fail counts for the owner's columns and the automated ones separately.
 - **Timing:** make the spreadsheet while preparing the change. Post a comment on the issue that links to it and repeats its setup and checks as a table, once the branch is ready for the owner to test. Update both if the change moves on.
 
 The spreadsheet contains:
@@ -135,7 +135,19 @@ The spreadsheet contains:
 
 Make the spreadsheet specific enough to follow without reading the pull request. Take every expected value from the built package or the second source, not from memory. A pass in the release column means the bug was reproduced.
 
-The owner fills in the results. Never fill them in or mark a check as passed yourself. When the owner has completed the spreadsheet, copy the results onto the issue and summarise them in the work record.
+The spreadsheet must be right first time: a wrong or unclear check slows the owner's testing and risks letting a defect through to a release. Before posting it:
+
+- **Run every check as written.** Follow each step exactly as the spreadsheet words it (the same clicks, pasted lines and reloads, in the same order), in a real browser, on both the comparison version and the new version. Take the expected results, including the exact wording of status-line text and console messages, from what actually happened. Do this with a script that walks the steps, committed under `docs/testing/` (for example `docs/testing/issue_130_manual_sheet_walk.js`) so the results can be re-run and checked.
+- **Use the owner's browser.** The owner tests in Firefox, so run the checks in Firefox, and in Chromium for any Chromium checks. Error and console text differs between browsers; give each check the wording of the browser it names.
+- **Write steps that need no decoding.** Put any console line to paste in the row itself, say when to press F5, and say where on screen to look. Don't send the owner to another table or to "repeat check N".
+- **Make each expected result decide pass or fail.** Say what decides the result, and leave out details that depend on the order the checks were run in or on earlier steps the owner may have done differently. Mention a detail that stays the same when the owner might expect it to change.
+- **Say what was verified.** State in the spreadsheet's setup how the expected results were checked, and anything that was not run.
+
+**Who fills in what.** Where a check can be proven by that script in a headless browser, the assistant fills in the Automated columns from the script's own pass/fail result, never by judgement. The spreadsheet's setup names the script, the browser engines and versions, the date, and a control showing the script tells the versions apart: for example, the comparison version run in the new version's slot fails the checks for the fix. The owner's columns belong to the owner alone. Never write in them, and never mark a check as passed in them.
+
+Mark "Your check" as Needed only for what a headless browser cannot prove: how the app looks, the owner's own browser with its settings and extensions, touch and tablet use, anything that needs judgement, and one or two spot checks of the reported case in the owner's own browser, so the owner has seen the bug and the fix. Mark every other row Not needed. It stays in the spreadsheet to read, or to repeat if a result looks wrong.
+
+When the owner has finished the Needed checks, copy both the automated and the owner's results onto the issue and summarise them in the work record, saying which were automated.
 
 For a new board, the board issue's manual acceptance table still applies (see [Adding a board](development/ADDING_A_BOARD.md)). A change with nothing visible in the app, such as documentation, tests or CI, needs no spreadsheet; say so in the pull request.
 
