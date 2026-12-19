@@ -66,7 +66,18 @@ Requirements:
 
 The technical implications of each classification are defined in the *Amiga PCB Workbench – Online and Offline Architecture Specification*.
 
-## 6. General testing and quality
+## 6. Security
+
+Security must be considered throughout the development and maintenance of the application.
+
+- Security implications must be assessed when designing or modifying application functionality.
+- New features, architectural changes and third-party integrations must be reviewed for relevant security risks before implementation.
+- User input and locally stored data must be handled safely, including protection against injection and malicious content.
+- Third-party libraries, frameworks and other dependencies must be assessed before adoption, including consideration of their security history and ongoing maintenance.
+- Known security vulnerabilities affecting the application or its dependencies must be investigated and addressed rather than knowingly carried into releases.
+- Security must be considered for both shared application functionality and online-only functionality, including risks arising from public hosting.
+
+## 7. General testing and quality
 
 - Maintain a documented list of supported browsers.
 - Browser compatibility testing must be performed through GitHub CI rather than routinely running the full browser test suite during local development. This avoids unnecessary performance overhead on development machines.
