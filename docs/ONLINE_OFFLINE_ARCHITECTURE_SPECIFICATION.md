@@ -72,6 +72,7 @@ Requirements:
 - The application must not rely on a previously stored environment value.
 - There must be one authoritative environment flag. Individual features must not implement their own independent environment detection.
 - Online-only code must never execute, initialise or be invoked when the environment is OFFLINE.
+- Online-only modules must not be loaded unless the environment has been identified as ONLINE.
 - If the environment cannot be determined with certainty, the application must default to OFFLINE.
 - The offline application must not access the internet to determine its operating mode.
 - Core application functionality must not depend on online-only code.
