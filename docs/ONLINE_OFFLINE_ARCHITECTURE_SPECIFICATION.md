@@ -41,8 +41,6 @@ Online-only functionality must be maintained separately from the core applicatio
 - The offline application distribution must exclude online-only files entirely.
 - The downloadable offline application ZIP must not contain any online-only files, modules or functionality.
 - The core application must not depend on online-only files being present.
-- The offline application must not attempt to load or reference missing online-only files.
-- Online-only functionality must only be loaded or executed after successful online environment detection.
 - The shared GitHub repository remains the single source of truth. Separate online and offline source codebases must not be maintained.
 - Online and offline distributions are separate build outputs generated from the same source code.
 - The exact file organisation, naming conventions and build mechanism remain design decisions and are not prescribed at this stage.
@@ -77,7 +75,6 @@ Requirements:
 - If the environment cannot be determined with certainty, the application must default to OFFLINE.
 - The offline application must not access the internet to determine its operating mode.
 - Core application functionality must not depend on online-only code.
-- Dynamic loading of online-only functionality may be used where appropriate, but only after successful environment detection.
 
 ## 5. Identification and removal of online-only code
 
