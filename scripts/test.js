@@ -42,7 +42,7 @@ const steps = [
   {
     label: 'Python syntax',
     command: python,
-    args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'scripts/build_a500_rev8a.py', 'scripts/build_cd32_rev3.py', 'scripts/cd32_plane_nets.py', 'scripts/build_cd32_rev4_1.py', 'scripts/build_a2000_rev6a.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py', 'docs/testing/validate_board_packages_test.py', 'docs/testing/check_documentation_test.py', 'scripts/check_connectivity.py', 'docs/testing/check_connectivity_test.py']
+    args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'scripts/build_a500_rev8a.py', 'scripts/build_cd32_rev3.py', 'scripts/cd32_plane_nets.py', 'scripts/build_cd32_rev4_1.py', 'scripts/build_a2000_rev6a.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py', 'docs/testing/validate_board_packages_test.py', 'docs/testing/check_documentation_test.py', 'scripts/check_connectivity.py', 'docs/testing/check_connectivity_test.py', 'scripts/source_archive.py', 'docs/testing/build_dependencies_test.py']
   },
   { label: 'App version (issue #116)', command: process.execPath, args: ['docs/testing/app_version_test.js', '.'] },
   { label: 'Pad tooltip label (issue #59)', command: process.execPath, args: ['docs/testing/pad_label_test.js', '.'] },
@@ -60,6 +60,7 @@ const steps = [
   { label: 'Board validator self-tests', command: python, args: ['docs/testing/validate_board_packages_test.py'] },
   { label: 'Connectivity integrity checks (issue #83)', command: python, args: ['scripts/check_connectivity.py', '--check'] },
   { label: 'Connectivity check self-tests', command: python, args: ['docs/testing/check_connectivity_test.py'] },
+  { label: 'Build dependency pin and archive extraction (issue #128)', command: python, args: ['docs/testing/build_dependencies_test.py', '.'] },
   { label: 'Documentation checker self-tests', command: python, args: ['docs/testing/check_documentation_test.py'] },
   { label: 'Documentation consistency', command: python, args: ['docs/testing/check_documentation.py', '.'] }
 ];

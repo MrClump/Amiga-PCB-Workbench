@@ -13,6 +13,7 @@ Use this guide for working rules and for the application requirements that every
 
 - **Viewer/UI/interaction:** inspect the relevant part of `js/app.js`, its CSS and focused regression tests. Read `ARCHITECTURE.md` when changing Loupe's behaviour or the adapter contract.
 - **Board artwork/connectivity/new board:** inspect that board's adapter and package; read its provenance, source/build scripts and data-validation tests. Preserve original source archives.
+- **Board builders, source archives or their Python dependency (py7zr):** read [`BUILD_DEPENDENCIES.md`](development/BUILD_DEPENDENCIES.md). The version is pinned only in `requirements-build.txt`, and builders extract through `scripts/source_archive.py`.
 - **A1200 P1/CN15:** read `docs/provenance/A1200_REV1D1_SOURCE.md` and the relevant P1/CN15 tests before changing connector behaviour. CN15 is PCMCIA; P1 is the trapdoor expansion connector.
 - **Storage/persistence:** inspect `js/storage.js` and read `STORAGE_ARCHITECTURE.md`.
 - **Tests/CI:** read `docs/testing/TESTING_GUIDE.md`, use `npm test` for the standard suite, and inspect the specific test/workflow being changed. Read historical reports only when investigating the behaviour they cover.

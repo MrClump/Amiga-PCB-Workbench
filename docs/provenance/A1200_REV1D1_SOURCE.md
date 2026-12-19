@@ -65,7 +65,7 @@ The builder joins the fragments into virtual plane groups through the adapter's 
 
 ## Rebuilding
 
-Run python scripts/build_a1200_rev1d1.py with py7zr==0.22.0. The script downloads the archive from the pinned source commit, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.
+Install the pinned build dependency with python -m pip install -r requirements-build.txt (py7zr==1.1.4), then run python scripts/build_a1200_rev1d1.py. The script downloads the archive from the pinned source commit, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.
 
 ## P1 expansion edge connector
 

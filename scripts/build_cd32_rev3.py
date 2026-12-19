@@ -4,6 +4,7 @@ import argparse,collections,hashlib,json,re,shutil,sys,urllib.request,xml.etree.
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import cd32_plane_nets
+import source_archive
 REPO="MrClump/Amiga-PCB-explorer-Custom"
 COMMIT="aa538909b728113f8803df55653835b88385f395"
 ARCHIVE="db/CD32_REV3.7z"
@@ -75,14 +76,10 @@ def main():
  root=Path(__file__).resolve().parents[1]; work=root/".build"/"cd32-rev3"; work.mkdir(parents=True,exist_ok=True)
  if a.sql: sql=Path(a.sql).read_text(encoding="utf-8")
  else:
-  import py7zr
   arc=work/"CD32_REV3.7z"; req=urllib.request.Request(URL,headers={"User-Agent":"Amiga-PCB-Workbench-data-builder"})
   with urllib.request.urlopen(req,timeout=60) as r,arc.open("wb") as f: shutil.copyfileobj(r,f)
   if hashlib.sha256(arc.read_bytes()).hexdigest()!=SHA256: raise RuntimeError("Pinned archive checksum mismatch")
-  with py7zr.SevenZipFile(arc,"r") as z:
-   if z.getnames()!=["CD32_REV3.sql"]: raise RuntimeError("Unexpected archive contents")
-   z.extract(path=work,targets=["CD32_REV3.sql"])
-  sql=(work/"CD32_REV3.sql").read_text(encoding="utf-8")
+  sql=source_archive.extract_sql(arc,"CD32_REV3.sql",work).read_text(encoding="utf-8")
  t={n:parse(sql,n,c) for n,c in COLS.items()}
  comps,pads,lines,svgr=t["COMPONENT"],t["FULL_SET"],t["LINE"],t["DATA_SVG"]
  for name,rows,key in [("COMPONENT",comps,"ID"),("FULL_SET",pads,"_DOT"),("LINE",lines,"_LINE")]:
