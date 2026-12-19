@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { chromium, firefox } = require('playwright');
@@ -13,10 +14,26 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
+
+// "/" is a blank page for the storage-service checks; any other path serves the application's files (issue #130).
 function startServer() {
   const server = http.createServer((request, response) => {
-    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    response.end('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');
+    let pathname;
+    try { pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname); }
+    catch { response.writeHead(400).end('Bad request'); return; }
+    if (pathname === '/') {
+      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      response.end('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');
+      return;
+    }
+    const filename = path.resolve(root, pathname.replace(/^\/+/, ''));
+    if (!filename.startsWith(root + path.sep)) { response.writeHead(403).end('Forbidden'); return; }
+    fs.readFile(filename, (error, bytes) => {
+      if (error) { response.writeHead(404).end('Not found'); return; }
+      response.writeHead(200, { 'content-type': mime[path.extname(filename)] || 'application/octet-stream' });
+      response.end(bytes);
+    });
   });
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
@@ -159,6 +176,52 @@ async function fallbackChecks(browser, url, storagePath, mode, initScript) {
   }
 }
 
+// Issue #130: the real application must start, in the localStorage fallback, when stored records are corrupt.
+// Before the fix a stored null preference stopped startup with "Unable to initialise local application storage".
+async function corruptRecordAppChecks(browser, url) {
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      const prefix = 'amiga-pcb-prowler:v1:';
+      localStorage.setItem(prefix + 'preferences:broken', 'null');
+      localStorage.setItem(prefix + 'preferences:lastBoardId', JSON.stringify({ key: 'lastBoardId', value: 'a500-rev8a', schemaVersion: 1 }));
+      localStorage.setItem(prefix + 'preferences:garbled', '{not json');
+      localStorage.setItem(prefix + 'preferences:listed', '[1,2,3]');
+      localStorage.setItem(prefix + 'preferences:probe', JSON.stringify({ key: 'probe', value: 'kept', schemaVersion: 1 }));
+      localStorage.setItem(prefix + 'boardViews:a500-rev8a', 'null');
+    });
+    await page.goto(url + 'index.html', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.PCB_BOARD?.manifest?.id === 'a500-rev8a' &&
+      document.getElementById('status')?.textContent.includes('components'), null, { timeout: 30000 });
+    const settings = await page.evaluate(() => ({
+      mode: window.PCB_APP_SETTINGS.storage.mode,
+      preferences: window.PCB_APP_SETTINGS.preferences,
+      boardView: window.PCB_APP_SETTINGS.boardView,
+      status: document.getElementById('status').textContent
+    }));
+    assert(settings.mode === 'localStorage', 'Expected the localStorage fallback, received ' + settings.mode);
+    assert(settings.preferences.lastBoardId === 'a500-rev8a' && settings.preferences.probe === 'kept',
+      'Valid preferences did not survive the corrupt records: ' + JSON.stringify(settings.preferences));
+    assert(!('broken' in settings.preferences) && !('garbled' in settings.preferences) && !('listed' in settings.preferences),
+      'A corrupt record reached the preferences');
+    assert(settings.boardView === null, 'A corrupt board view was not ignored');
+
+    // The data-quality report ignores a malformed fragment (finding F4).
+    await page.goto(url + 'data-quality.html#%E0', { waitUntil: 'load' });
+    await page.waitForFunction(() => document.getElementById('report')?.textContent.includes('Dataset totals'), null, { timeout: 30000 });
+    assert(!errors.length, 'Page errors: ' + errors.join(' | '));
+    return { boardLoaded: 'a500-rev8a', validPreferencesKept: true, corruptBoardViewIgnored: true, malformedFragment: 'PASS' };
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
   const unknown = requested.filter(name => !engines[name]);
   if (unknown.length) throw new Error('Unknown browser engine(s): ' + unknown.join(', '));
@@ -185,7 +248,8 @@ async function main() {
               Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
               Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new Error('blocked'); } });
               Object.defineProperty(window, 'sessionStorage', { configurable: true, get() { throw new Error('blocked'); } });
-            })
+            }),
+          corruptRecords: await corruptRecordAppChecks(browser, url)
         });
       } finally {
         await browser.close();
