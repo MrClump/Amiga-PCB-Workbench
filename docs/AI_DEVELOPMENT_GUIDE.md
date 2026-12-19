@@ -1,6 +1,6 @@
 # AI development guide — Amiga PCB Workbench
 
-Use this guide for working rules. [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) is the concise project handover and entry point. Load detailed references progressively using the task map below; do not read every document for every task.
+Use this guide for working rules and for the application requirements that every change must meet. [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) is the concise project handover and entry point. Load detailed references progressively using the task map below; do not read every document for every task.
 
 ## Before changing anything
 
@@ -17,6 +17,77 @@ Use this guide for working rules. [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) is
 - **Storage/persistence:** inspect `js/storage.js` and read `STORAGE_ARCHITECTURE.md`.
 - **Tests/CI:** read `docs/testing/TESTING_GUIDE.md`, use `npm test` for the standard suite, and inspect the specific test/workflow being changed. Read historical reports only when investigating the behaviour they cover.
 - **Git/release operations:** read `GIT_WORKFLOW.md` and inspect live branch, PR, tag and check state.
+- **New feature or enhancement:** check its label and the offline impact first; see [Enhancement labels](#enhancement-labels) and [Offline compatibility](#offline-compatibility) below.
+- **New dependency, third-party code, or anything that handles input or saved data:** read [Security](#security) below before designing the change.
+- **Online and offline versions, hosting or deployment:** read [`ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md`](architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md) and [`ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md`](development/ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md). Both are proposals: nothing in them is implemented, and the roadmap does not authorise any work or issue creation.
+
+## Application requirements
+
+These requirements apply to every change: features, board integrations, fixes, refactoring and tooling. They sit alongside the rest of this guide and the other handover documents. If a task, or another document, conflicts with them, stop and ask the owner rather than choosing one.
+
+### Static, browser-only application
+
+- The application runs entirely in the user's browser from static files. There is no server-side application, backend processing or backend database, and hosting serves the files without processing them.
+- The released application contains everything it needs. It does not retrieve application data from external websites or services. External resources may be used during development, but the release must not depend on them.
+- All application data is either included in the distribution or stored locally by the browser.
+- Build tools and development dependencies are allowed, provided the distributed application still meets these requirements.
+
+### Opening from disk
+
+- The offline application must work when `index.html` is opened directly from disk (a `file://` address), with no local server and no network connection.
+- Today this is met by two design choices, described in [ARCHITECTURE.md](architecture/ARCHITECTURE.md):
+  - **Classic scripts.** Every script is loaded with a plain `<script src>` tag, in order, and scripts share data through globals such as `window.PCB_BOARD`. Board data is stored as `.js` files rather than `.json`. ES modules, `fetch` of local files and service workers are blocked or unreliable from disk.
+  - **SVG artwork.** Each pad and trace is a separate SVG element, which is what makes selection, hover and highlighting work.
+- Changing either needs the owner's prior approval. A proposal to change them must show how the offline application still works when opened from disk.
+
+### Offline compatibility
+
+- Offline operation is a standing rule. No feature, enhancement, architectural change or refactoring may compromise it.
+- Consider the offline requirements when designing every change. Identify any change that could affect offline operation and discuss it with the owner before implementing it.
+- Offline operation is verified as part of release testing.
+
+### Browser compatibility
+
+- Support commonly used modern browsers without unnecessary browser-specific or vendor-specific dependencies.
+- Do not introduce browser-specific capabilities without the owner's prior approval. Explain why the capability is needed before implementing it.
+- Where an approved browser-specific capability is used, provide an alternative or graceful fallback where reasonably possible.
+
+### Browser storage
+
+- All storage stays in the user's browser, using mechanisms such as IndexedDB and localStorage. User preferences, settings and data stay on the user's device. There is no remote database or cloud storage, and no function depends on uploading user data.
+- Browsers keep storage separately for each address. Each offline copy and each website keeps its own preferences and saved views; this is expected, not a defect.
+- Storage behaviour on `file://` addresses varies between browsers. Read [STORAGE_ARCHITECTURE.md](architecture/STORAGE_ARCHITECTURE.md) before changing persistence.
+
+### Enhancement labels
+
+Every enhancement issue carries one of two labels, which set its scope:
+
+- `enhancement (offline)`: the enhancement goes into both the hosted website and the downloadable offline application.
+- `enhancement (online)`: the enhancement goes into the hosted website only and is left out of the downloadable offline application entirely.
+
+For every enhancement:
+
+- Check the label before starting work. If it is missing or the scope is unclear, ask the owner; do not assume a scope or label the issue yourself.
+- The label sets the scope for implementation and testing. Any change to the agreed scope needs the owner's approval first.
+- The labels apply to new enhancement requests and to significant changes to existing functionality.
+- The technical rules for online-only code are in the [online and offline architecture specification](architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). Until that architecture is implemented there is no online-only build, so raise any `enhancement (online)` work with the owner before starting it.
+
+### Security
+
+- Assess the security implications of every change when designing it, and record the assessment in the pull request. Review new features, architectural changes and third-party integrations for security risks before implementing them.
+- Handle user input and locally stored data safely, including protection against injection and malicious content. Treat any text the application did not write itself, such as search input, saved data or imported data, as untrusted, and never insert it into the page as HTML.
+- Assess third-party libraries, frameworks and other dependencies before adopting them, including their security history and ongoing maintenance, and raise them with the owner before adoption.
+- Investigate and fix known security vulnerabilities in the application or its dependencies; never knowingly carry one into a release.
+- Security covers both shared functionality and online-only functionality, including the risks of public hosting.
+
+### Testing and quality
+
+- Test rendering, interaction, data loading and local storage. Assess browser differences and handle unsupported capabilities appropriately.
+- GitHub CI runs the full browser suite on every pull request (Chromium and Firefox today). Locally, run only the browser tests the change affects, in Chromium; see "Local browser testing" in [TESTING_GUIDE.md](testing/TESTING_GUIDE.md).
+- A feature is not complete until its browser compatibility has been assessed through CI.
+- Report exactly what ran, passed, failed and was not run, and distinguish simulated-DOM tests, real-browser tests and manual testing (see [Test context and reporting](#test-context-and-reporting)).
+- Manual desktop and tablet acceptance is performed and recorded by the owner. Never mark it as complete yourself.
+- A regression in previously working functionality is a defect and must be fixed.
 
 ## Test context and reporting
 
@@ -32,7 +103,8 @@ Use this guide for working rules. [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) is
 - Keep each change focused. Preserve existing UI behaviour, PCB artwork and connectivity data unless the request requires a change.
 - Keep board-specific source conventions in that board's adapter; avoid adding board-specific conditions to the shared engine.
 - Treat imported connectivity and QA warnings as source-data evidence, not proof of physical electrical continuity or faults.
-- Keep the application offline and compatible with its existing classic-script/SVG architecture. Do not add runtime network dependencies or replace SVG without explicit approval.
+- Meet the [application requirements](#application-requirements) above. In particular, the offline application must work when opened from disk with no network: do not add runtime network dependencies, and do not move away from classic scripts or SVG artwork without the owner's prior approval.
+- In the pull request, say whether the change affects offline operation and record its security assessment.
 - Run the relevant automated tests and report exactly what passed, failed or was not run. Distinguish simulated-DOM tests, real-browser tests and manual device testing.
 - Update the changelog and technical documentation when an adopted change makes them inaccurate.
 - Open a pull request with a clear summary and test results. **Never merge without the user's explicit approval.**

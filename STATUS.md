@@ -52,9 +52,10 @@ The v0.17.02 tag identifies the latest release's application source snapshot. La
 
 ## Current development baseline
 
-- **Repository:** [MrClump/Amiga-PCB-Workbench](https://github.com/MrClump/Amiga-PCB-Workbench) (private).
+- **Repository:** [MrClump/Amiga-PCB-Workbench](https://github.com/MrClump/Amiga-PCB-Workbench) (public).
 - **Development branch:** `main`; at the time of this close-out it matches the published v0.17.02 application apart from documentation.
 - **Supported boards:** Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 2000 Remake Rev 1.7, CD32 Rev 3 and CD32 Rev 4.1. All six are in v0.17.00, v0.17.01 and v0.17.02; the A2000 was added in v0.17.00, where it was labelled Amiga 2000 Rev 6A. On `main` it is relabelled Amiga 2000 Remake Rev 1.7 ([#80](https://github.com/MrClump/Amiga-PCB-Workbench/issues/80)); its internal ID stays `a2000-rev6a`. See `PROJECT_CONTEXT.md` for the authoritative technical board list and constraints.
+- **Planned online and offline versions:** proposed in the [online and offline architecture specification](docs/architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md) and [implementation roadmap](docs/development/ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md); not implemented or authorised. GitHub Pages already publishes `main` as it is at `dev.amigapcbworkbench.app`; the specification requires it to be converted to publish the online build.
 - **Open board-addition and maintenance work:** see the live [open issues](https://github.com/MrClump/Amiga-PCB-Workbench/issues).
 - **Open pull requests:** see the live [pull requests](https://github.com/MrClump/Amiga-PCB-Workbench/pulls).
 

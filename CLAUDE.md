@@ -7,7 +7,7 @@ This file is a short entry point. It points to the project's handover documents 
 1. [`AI_CONTEXT.md`](AI_CONTEXT.md) — the AI entry point.
 2. [`STATUS.md`](STATUS.md) — the single source of truth for the current release and project status.
 3. [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) — supported boards, architecture, constraints, data caveats and test commands.
-4. [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md) — task-based reading map and working rules. Read only the parts relevant to the task.
+4. [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md) — task-based reading map and working rules. Read its "Application requirements" section, which applies to every change; read only the other parts relevant to the task.
 
 Then inspect live state before changing anything: the current branch, `main`, open pull requests and issues. Old chat summaries and branch maps may be stale. If the documents disagree with the code or with each other, say so before proceeding.
 
@@ -18,7 +18,9 @@ Then inspect live state before changing anything: the current branch, `main`, op
 - Never rewrite shared commits or move or delete release tags.
 - Do not change PCB artwork, electrical or connectivity data, board revisions, appearance or application behaviour unless the task explicitly requires it.
 - Missing source geometry is reported, never invented. Imported connectivity and QA warnings are source evidence, not proof of physical continuity or faults.
-- Keep the app offline, classic-script based and SVG driven. Do not add runtime network dependencies.
+- Keep the app offline: it must work when `index.html` is opened from disk, with no server or network. Do not add runtime network dependencies. It does this with classic scripts and SVG artwork; moving away from either needs the user's prior approval.
+- Before starting an enhancement, check its `enhancement (offline)` or `enhancement (online)` label. If it is missing or the scope is unclear, ask.
+- Assess the security of every change and record the assessment in the pull request.
 - Keep board-specific conventions in that board's adapter, not in Loupe, the shared viewer engine (`js/app.js`).
 - Do not mark manual desktop or tablet acceptance as complete; the user performs and records it. For a release, the user's explicit confirmation in chat counts, as set out in `docs/development/RELEASE_PROCESS.md`.
 
