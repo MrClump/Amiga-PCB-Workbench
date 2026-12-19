@@ -39,6 +39,7 @@ Online-only functionality must be maintained separately from the core applicatio
 - Avoid unnecessary fragmentation into numerous small files, particularly files that contain only a trivial or single-line piece of functionality.
 - The online website distribution must include the required online-only files.
 - The offline application distribution must exclude online-only files entirely.
+- The downloadable offline application ZIP must not contain any online-only files, modules or functionality.
 - The core application must not depend on online-only files being present.
 - The offline application must not attempt to load or reference missing online-only files.
 - Online-only functionality must only be loaded or executed after successful online environment detection.
@@ -62,6 +63,7 @@ Requirements:
 - The approved online origins must be defined together in one clearly identifiable, documented location in the source code, separate from the environment-detection logic where practical.
 - The list of approved origins must be straightforward for a maintainer or someone hosting their own copy of the open-source application to find and change.
 - Origin values must not be duplicated or hard-coded across individual features or modules; the central environment-detection mechanism must use the single authoritative list.
+- Configuration values that maintainers or people hosting their own copy may need to change must be centralised in clearly identifiable locations wherever practical, rather than duplicated or scattered throughout the codebase.
 - The application must be classified as ONLINE only when its exact origin matches one of the two approved addresses above.
 - All other origins must be classified as OFFLINE, including:
   - `file://`
@@ -89,8 +91,10 @@ Online-only functionality must be easy to identify and remove without affecting 
 - Dependencies between online-only and shared functionality must be minimised and documented.
 - Shared code required by the offline application must not be incorrectly classified as online-only.
 - These conventions must be applied consistently throughout the codebase.
+- Project documentation must explain how to configure and build the application for self-hosting, including how to update the approved online origins and produce the online and offline distributions.
+- The documentation must describe the general requirements for hosting the online distribution as a static website, without requiring self-hosters to use the project's own hosting providers.
 
-The intention is to allow someone maintaining an offline copy of the application to remove website-specific functionality without having to modify the underlying PCB application.
+The intention is to allow someone maintaining an offline copy of the application to remove website-specific functionality without having to modify the underlying PCB application, and to allow others to host their own online copy without having to reverse-engineer the configuration.
 
 ## 6. Online and offline testing
 
@@ -104,6 +108,8 @@ Testing must confirm:
 - Online-only functionality is available in the hosted application.
 - Online-only files are absent from the offline distribution.
 - The offline application does not attempt to load or reference online-only files.
+- The generated offline ZIP is inspected to confirm that it contains all required offline application files and no online-only files, modules or functionality.
+- The offline application makes no external network requests during normal operation. The separately approved analytics functionality is online-only, is excluded from the offline distribution and must not affect core application operation.
 - The central environment flag is set correctly at startup.
 - Unapproved origins are treated as offline.
 - Online-only functionality cannot execute when the environment is offline.
@@ -170,7 +176,7 @@ Cloudflare will manage DNS for both domains and direct visitors to the appropria
 | Deployment trigger | GitHub Release published | Successful update to `main` |
 | Purpose | Official stable release | Development and testing |
 | Offline ZIP download | Yes | No |
-| Analytics | Aggregate visitor statistics | Separate aggregate visitor statistics |
+| Analytics | Aggregate visitor statistics | Not required |
 
 ### 8.2 Automated deployment
 
