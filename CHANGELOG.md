@@ -1,5 +1,14 @@
 # Amiga PCB Workbench — Changelog
 
+## Unreleased
+
+### Fixes
+- Security: text from the bundled board sources is now escaped wherever it is written into the page as HTML. The source-data notes in the connection panel on the Amiga 600, Amiga 1200 and both CD32 boards, and the data-quality pages for the Amiga 1200, both CD32 boards and the Amiga 2000 Remake, inserted some source values, such as plane labels, line IDs, component and pin names and Locator2 net names, without escaping them. None of the shipped data contains markup, so nothing visible changes; the fix stops a future import or rebuilt report carrying markup into the page. The escaping is done in each board's adapter, so the adapter contract and Loupe are unchanged, and the A1200 and CD32 builders generate the escaped adapters. ([#129](https://github.com/MrClump/Amiga-PCB-Workbench/issues/129))
+
+### Tests
+- A new core check, `docs/testing/source_text_escaping_test.js`, runs in a simulated DOM. It checks that every connection-panel warning on all six boards is a list item holding only bold text. It injects markup into each source field the adapters and data-quality pages use and checks that it comes out escaped and creates no element. ([#129](https://github.com/MrClump/Amiga-PCB-Workbench/issues/129))
+- The board validator now fails a board whose SVG artwork holds active or external content: `<script>`, `<foreignObject>`, `<use>`, `<style>`, `<iframe>`, `<object>` or `<embed>` elements, `on…` event or `href` attributes, or `javascript:` or `url(` references. The six shipped boards pass. Self-tests cover each case. ([#129](https://github.com/MrClump/Amiga-PCB-Workbench/issues/129))
+
 ## v0.17.02 — Planes, pins and plumbing
 
 Published 2026-12-18.

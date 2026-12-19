@@ -149,7 +149,7 @@ Both adapters normalise pad records into the same canonical pad fields and compo
 
 ### QA is deliberately board-specific
 
-Pass the board's `QA_DATA` through as `window.PCB_BOARD.qa` and interpret it in that board's adapter methods, especially `traceWarnings`. The diagnostic schema should describe the actual source limitations and audit findings for that board. Do not force A600 and A1200 QA fields into a fabricated universal schema, and do not turn missing source geometry into invented records. A future shared QA schema would need a separately designed and tested contract; it is not a requirement for adding a board now.
+Pass the board's `QA_DATA` through as `window.PCB_BOARD.qa` and interpret it in that board's adapter methods, especially `traceWarnings`. Its warnings are HTML, so escape every source or QA value joined into them, with a small `esc` helper in the adapter as the existing adapters do, and escape source values on the board's data-quality page too. `docs/testing/source_text_escaping_test.js` checks both for the registered boards; add the new board's fields to its injection list (issue #129). The diagnostic schema should describe the actual source limitations and audit findings for that board. Do not force A600 and A1200 QA fields into a fabricated universal schema, and do not turn missing source geometry into invented records. A future shared QA schema would need a separately designed and tested contract; it is not a requirement for adding a board now.
 
 ## 6. Register and load the board
 
