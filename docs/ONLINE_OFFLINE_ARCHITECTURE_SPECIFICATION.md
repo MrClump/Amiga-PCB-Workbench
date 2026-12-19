@@ -212,7 +212,6 @@ The objective is to establish how many people visit each website without trackin
 Requirements:
 
 - Collect aggregate visitor numbers.
-- Keep public and development website statistics separate.
 - Avoid cookies, individual visitor profiling and cross-site tracking.
 - Avoid collecting unnecessary personally identifiable information.
 - Analytics must not require a backend database.
