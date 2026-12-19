@@ -47,10 +47,12 @@ const CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{"LINE166:click_TOP_4880":"
  const relatedTraceIds=id=>{const c=canonicalTraceId(id);return PLANES[c]?[c,...PLANES[c].lines]:[c];};
  const good=s=>s&&s!=='null'&&s!=='-'&&s!=='unknown'?s:'';
  const signalName=row=>{if(row&&isGroundLine(row.traceId))return 'GROUND';const plane=PLANES[canonicalTraceId(row&&row.traceId)];return plane?plane.name:good(row&&row.signalLabel)||good(row&&row.signal)||'Unlabelled net';};
+ // Source-derived text is escaped before it joins the warning HTML (issue #129).
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function planeWarning(c){
   const plane=PLANES[c],vias=joinedVias.filter(p=>p.traceId===c),filled=plane.unlabelledLinesFromLocator2;
-  const evidence=plane.evidence==='labels'?'the source signal label '+plane.labels.join(', ')+', checked pad by pad against a Locator2 netlist snapshot':'a Locator2 netlist snapshot, because the source label VCC is shared with the main VCC net on the other side of ferrites FB401A/B';
-  return '<li><strong>Plane net assembled from '+plane.lines.length+' source LINE fragments'+(vias.length?' and '+vias.length+' vias from the source catch-all '+vias[0].sourceTraceId:'')+'.</strong> The A1200 inner copper layers are not in the AmigaPCB source, so these fragments are joined using '+evidence+'. '+(filled.length?filled.join(', ')+' has no source label and joins because Locator2 places all its pads on this net. ':'')+(vias.length?'The catch-all vias join because Locator2 places them on this net. ':'')+(c==='PLANE:VCC_FB401'?'This is the output side of ferrites FB401A/B, kept separate from the main VCC net. ':'')+'The inner-layer copper itself is not drawn. This grouping is for navigation and does not establish physical continuity.</li>';
+  const evidence=plane.evidence==='labels'?'the source signal label '+plane.labels.map(esc).join(', ')+', checked pad by pad against a Locator2 netlist snapshot':'a Locator2 netlist snapshot, because the source label VCC is shared with the main VCC net on the other side of ferrites FB401A/B';
+  return '<li><strong>Plane net assembled from '+plane.lines.length+' source LINE fragments'+(vias.length?' and '+vias.length+' vias from the source catch-all '+esc(vias[0].sourceTraceId):'')+'.</strong> The A1200 inner copper layers are not in the AmigaPCB source, so these fragments are joined using '+evidence+'. '+(filled.length?filled.map(esc).join(', ')+' has no source label and joins because Locator2 places all its pads on this net. ':'')+(vias.length?'The catch-all vias join because Locator2 places them on this net. ':'')+(c==='PLANE:VCC_FB401'?'This is the output side of ferrites FB401A/B, kept separate from the main VCC net. ':'')+'The inner-layer copper itself is not drawn. This grouping is for navigation and does not establish physical continuity.</li>';
  }
  function traceWarnings(id){
   const c=canonicalTraceId(id);
@@ -62,12 +64,12 @@ const CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{"LINE166:click_TOP_4880":"
   const isolated=isolatedPads.get(String(id));
   if(isolated){
    const source=isolated.sourceTraceId,noTarget=(QA_DATA.missingSvgPadIdsByLine[source]||[]).includes(isolated.id);
-   return ['<li><strong>'+source+' is a source catch-all record, not a net.</strong> Its LINE row has no geometry and its via records belong to many different nets, so this via is shown as an isolated endpoint. No connection is inferred.</li>'].concat(noTarget?['<li><strong>This record has no SVG click target.</strong></li>']:[]);
+   return ['<li><strong>'+esc(source)+' is a source catch-all record, not a net.</strong> Its LINE row has no geometry and its via records belong to many different nets, so this via is shown as an isolated endpoint. No connection is inferred.</li>'].concat(noTarget?['<li><strong>This record has no SVG click target.</strong></li>']:[]);
   }
   const qa=QA_DATA,out=[],missing=qa.missingLineRecordsByLine[id];
-  if(LABEL_CONFLICTS[id])out.push('<li><strong>Not joined to the '+LABEL_CONFLICTS[id]+' plane net.</strong> This line carries the source label '+LABEL_CONFLICTS[id]+', but a Locator2 netlist snapshot places its pads on a separate net with the same name, so it is shown on its own.</li>');
+  if(LABEL_CONFLICTS[id])out.push('<li><strong>Not joined to the '+esc(LABEL_CONFLICTS[id])+' plane net.</strong> This line carries the source label '+esc(LABEL_CONFLICTS[id])+', but a Locator2 netlist snapshot places its pads on a separate net with the same name, so it is shown on its own.</li>');
   const joined=joinedVias.filter(p=>p.traceId===id&&id===GROUND_LINE_ID);
-  if(joined.length)out.push('<li><strong>'+joined.length+' via(s) on this net are recorded in the source under the catch-all '+joined[0].sourceTraceId+'.</strong> They are joined to GROUND because a Locator2 netlist snapshot places them on its GND net. This is second-source evidence, not proof of physical continuity.</li>');
+  if(joined.length)out.push('<li><strong>'+joined.length+' via(s) on this net are recorded in the source under the catch-all '+esc(joined[0].sourceTraceId)+'.</strong> They are joined to GROUND because a Locator2 netlist snapshot places them on its GND net. This is second-source evidence, not proof of physical continuity.</li>');
   if(missing)out.push('<li><strong>No LINE geometry record exists in the source database.</strong> '+missing.length+' pad/via records are retained, but no copper route can be drawn.</li>');
   else if(qa.noCopperGeometryByLine[id])out.push('<li><strong>No top- or bottom-copper strokes are recorded.</strong> This source limitation does not establish a physical open circuit.</li>');
   const orphan=qa.orphanPadArrayIdsByLine[id]||[];

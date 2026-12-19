@@ -20,14 +20,14 @@ This is deliberately compatible with local `file://` use. It uses sequential cla
 Each `data/<board-id>/adapter.js` converts its source format to a common contract:
 
 - `manifest`: board identity and labels, viewBox, default side/theme, `geometryFields`, `selectableGeometryFields`, `layerToSide`, SVG metadata and optional QA-report metadata.
-- `svg`: SVG artwork markup.
+- `svg`: SVG artwork markup. It is inserted into the page as markup, so it must hold no active or external content; the board validator refuses `<script>`, `<foreignObject>`, `<use>`, `<style>`, `<iframe>`, `<object>` and `<embed>` elements, `on…` and `href` attributes, and `javascript:` or `url(` references (issue #129).
 - `components`: canonical records `{id, fingerprint, type, value}`.
 - `pads`: canonical records `{id, traceId, name, value, pinInfo, layer, signal, signalLabel}`.
 - `traces`: canonical trace IDs mapped to geometry groups named by `manifest.geometryFields`.
 - `qa`: board-specific diagnostic data interpreted by adapter methods.
 - `canonicalTraceId(id)` and `relatedTraceIds(id)`.
 - `isGroundLine(id)` and `signalName(padRecord)`.
-- `traceWarnings(lineId, relatedIds)`.
+- `traceWarnings(lineId, relatedIds)`: an array of `<li>` HTML strings, which may use `<strong>`. The engine inserts them as HTML, so the adapter must escape every value it takes from the source data or QA (labels, line IDs, component and pin names, net names) before joining it into a string (issue #129).
 - Optional `isUnconnectedTrace(id)`: returns `true` for a trace ID that represents an isolated source endpoint rather than a net. The engine then labels the selection as a source pad label, not a PCB net.
 - Optional `unconnectedTraceLabel(id)`: the text shown beside an isolated endpoint. If it is absent, the engine shows `LINE0 · isolated endpoint`, which is the CD32 Rev 4.1 wording. The A2000 Rev 6A adapter supplies `No LINE record · isolated endpoint` for its pads that have no source LINE.
 

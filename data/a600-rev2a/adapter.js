@@ -22,6 +22,8 @@ const PAD_LINE_INTEGRITY = {"aliases":{"LINE129":"LINE1"},"nullCopperLines":[]};
  function canonicalTraceId(id){return traceAliases[id]||id;}
  function relatedTraceIds(id){const canonical=canonicalTraceId(id);return traceCompanions[canonical]||[canonical];}
  function signalName(row){if(row&&isGroundLine(row.traceId))return 'GROUND';const good=v=>v&&v!=='null'&&v!=='-'?v:'';return good(row?.signalLabel)||good(row?.signal)||'Unlabelled net';}
+ // Source-derived text is escaped before it joins the warning HTML (issue #129).
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function traceWarnings(lineId,relatedIds){
   const qa=QA_DATA, warnings=[];
   const unpaired=relatedIds.flatMap(id=>qa.unpairedViasByLine[id]||[]);
@@ -34,7 +36,7 @@ const PAD_LINE_INTEGRITY = {"aliases":{"LINE129":"LINE1"},"nullCopperLines":[]};
   if(extra.length)warnings.push(`<li><strong>${extra.length} additional ground overlay target${extra.length===1?' has':'s have'} no matching ground pin record.</strong> They remain visible as part of the source artwork.</li>`);
   for(const conflict of (qa.sharedGeometryConflictsByLine[lineId]||[])){
    const other=conflict.lineIds.filter(x=>x!==lineId);
-   warnings.push(`<li><strong>Conflicting source mapping.</strong> One copper object is also assigned to ${other.join(', ')}. The original assignment has been preserved pending verification.</li>`);
+   warnings.push(`<li><strong>Conflicting source mapping.</strong> One copper object is also assigned to ${other.map(esc).join(', ')}. The original assignment has been preserved pending verification.</li>`);
   }
   return warnings;
  }

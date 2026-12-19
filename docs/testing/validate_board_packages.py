@@ -139,6 +139,36 @@ def check_version_label(board_id: str, adapter: str) -> None:
             )
 
 
+ACTIVE_SVG_ELEMENTS = {"script", "foreignobject", "use", "style", "iframe", "object", "embed"}
+ACTIVE_SVG_TEXT = re.compile(r"javascript\s*:|url\s*\(", re.IGNORECASE)
+
+
+def check_svg_active_content(board_id: str, svg_root: ET.Element) -> None:
+    """Board artwork is inserted as markup, so it must carry no active content (#129).
+
+    Element and attribute names are compared without namespace and case, as the
+    browser's HTML parser treats them when the SVG is inserted into the page.
+    """
+    local = lambda name: name.rsplit("}", 1)[-1].lower()
+    for element in svg_root.iter():
+        tag = local(element.tag) if isinstance(element.tag, str) else ""
+        if tag in ACTIVE_SVG_ELEMENTS:
+            raise ValueError(f"{board_id}: SVG contains active or external content <{tag}>")
+        for name, value in element.attrib.items():
+            attribute = local(name)
+            if attribute.startswith("on") or attribute == "href":
+                raise ValueError(
+                    f"{board_id}: SVG element <{tag}> has a forbidden {attribute!r} attribute"
+                )
+            if ACTIVE_SVG_TEXT.search(value):
+                raise ValueError(
+                    f"{board_id}: SVG attribute {attribute!r} on <{tag}> holds a script or URL reference"
+                )
+        for text in (element.text, element.tail):
+            if text and ACTIVE_SVG_TEXT.search(text):
+                raise ValueError(f"{board_id}: SVG text in <{tag}> holds a script or URL reference")
+
+
 def validate_board(root: Path, board_id: str) -> dict[str, object]:
     folder = root / "data" / board_id
     missing_files = [name for name in PACKAGE_FILES if not (folder / name).is_file()]
@@ -150,6 +180,7 @@ def validate_board(root: Path, board_id: str) -> dict[str, object]:
     if not isinstance(svg_markup, str):
         raise ValueError(f"{board_id}: SVG_MARKUP is not a string")
     svg_root = ET.fromstring(svg_markup)
+    check_svg_active_content(board_id, svg_root)
 
     ids = [element.attrib["id"] for element in svg_root.iter() if "id" in element.attrib]
     counts = Counter(ids)
