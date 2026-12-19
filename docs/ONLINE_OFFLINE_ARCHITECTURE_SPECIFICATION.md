@@ -151,7 +151,6 @@ Requirements:
 - Clearly identify the website as a development and testing environment.
 - Make clear that features may be incomplete, experimental or subject to change.
 - An offline ZIP download is not required.
-- Provide aggregate visitor statistics separately from the public website.
 - Do not track individual visitors.
 
 ## 8. Hosting, DNS and deployment
