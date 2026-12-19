@@ -10,9 +10,14 @@ import collections
 import hashlib
 import json
 import re
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import source_archive  # noqa: E402  (guarded source-archive extraction, issue #128)
 
 ARCHIVE_SHA256 = "fd9c4a5e098d304a5872f7d4dddff4b3a628e8c917cf67ba758919e70cdbc30d"
 SQL_SHA256 = "7c6cf07fd094391778b48f543c51ea6a8ae57074ab1e4f133916d72390a74b3d"
@@ -233,15 +238,8 @@ def load_sql(args, root):
     actual_archive_hash = sha256(archive_path)
     if actual_archive_hash != ARCHIVE_SHA256:
         raise RuntimeError("Source archive SHA-256 mismatch: " + actual_archive_hash)
-    try:
-        import py7zr
-    except ImportError as error:
-        raise RuntimeError("Install py7zr==0.22.0 to extract the source archive.") from error
-    with tempfile.TemporaryDirectory() as work, py7zr.SevenZipFile(archive_path, "r") as archive:
-        if archive.getnames() != [SQL_NAME]:
-            raise RuntimeError("Unexpected archive contents: " + repr(archive.getnames()))
-        archive.extract(path=work, targets=[SQL_NAME])
-        sql_path = Path(work) / SQL_NAME
+    with tempfile.TemporaryDirectory() as work:
+        sql_path = source_archive.extract_sql(archive_path, SQL_NAME, work)
         actual_sql_hash = sha256(sql_path)
         if actual_sql_hash != SQL_SHA256:
             raise RuntimeError("SQL SHA-256 mismatch: " + actual_sql_hash)

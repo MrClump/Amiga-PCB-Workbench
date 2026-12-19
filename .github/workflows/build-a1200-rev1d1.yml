@@ -33,7 +33,7 @@ jobs:
           node-version: "22"
 
       - name: Install pinned archive dependency
-        run: python -m pip install py7zr==0.22.0
+        run: python -m pip install -r requirements-build.txt
 
       - name: Check builder syntax
         run: python -m py_compile scripts/build_a1200_rev1d1.py

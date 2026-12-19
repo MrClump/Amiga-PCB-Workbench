@@ -13,6 +13,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cd32_plane_nets as matcher  # noqa: E402  (shared Locator2 pad matcher, read-only reuse)
+import source_archive  # noqa: E402  (guarded source-archive extraction, issue #128)
 
 COMMIT = "99438780fec17db029e924e88ed57f86008120b5"
 URL = "https://raw.githubusercontent.com/MrClump/Amiga-PCB-explorer-Custom/" + COMMIT + "/db/A1200_REV1D1.7z"
@@ -125,7 +126,6 @@ def line_sort(value):
     return (0,int(m.group(1))) if m else (1,value)
 
 def main():
-    import py7zr
     root = Path(__file__).resolve().parents[1]
     work = root / ".build" / "a1200-rev1d1"
     work.mkdir(parents=True, exist_ok=True)
@@ -135,10 +135,7 @@ def main():
         shutil.copyfileobj(response, out)
     actual = hashlib.sha256(archive_path.read_bytes()).hexdigest()
     if actual != SHA256: raise RuntimeError("Pinned source SHA-256 mismatch: " + actual)
-    with py7zr.SevenZipFile(archive_path, "r") as archive:
-        if "A1200_REV1D1.sql" not in archive.getnames(): raise RuntimeError("SQL dump missing from source archive")
-        archive.extract(path=work, targets=["A1200_REV1D1.sql"])
-    sql_bytes = (work/"A1200_REV1D1.sql").read_bytes()
+    sql_bytes = source_archive.extract_sql(archive_path, "A1200_REV1D1.sql", work).read_bytes()
     sql = sql_bytes.decode("utf-8")
     tables = {name:parse(sql,name,cols) for name,cols in COLS.items()}
     components_src, pads, lines = tables["COMPONENT"], tables["FULL_SET"], tables["LINE"]
@@ -540,7 +537,7 @@ The builder joins the fragments into virtual plane groups through the adapter's 
 """+"".join("| `"+k+"` | "+v+" |\n" for k,v in CONNECTIVITY_ALLOWANCES["padLineMismatches"].items())+"""
 ## Rebuilding
 
-Run python scripts/build_a1200_rev1d1.py with py7zr==0.22.0. The script downloads the archive from the pinned source commit, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.
+Install the pinned build dependency with python -m pip install -r requirements-build.txt (py7zr==1.1.4), then run python scripts/build_a1200_rev1d1.py. The script downloads the archive from the pinned source commit, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.
 
 ## P1 expansion edge connector
 
