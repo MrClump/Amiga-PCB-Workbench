@@ -135,6 +135,14 @@ The spreadsheet contains:
 
 Make the spreadsheet specific enough to follow without reading the pull request. Take every expected value from the built package or the second source, not from memory. A pass in the release column means the bug was reproduced.
 
+The spreadsheet must be right first time: a wrong or unclear check slows the owner's testing and risks letting a defect through to a release. Before posting it:
+
+- **Run every check as written.** Follow each step exactly as the spreadsheet words it (the same clicks, pasted lines and reloads, in the same order), in a real browser, on both the comparison version and the new version. Take the expected results, including the exact wording of status-line text and console messages, from what actually happened. A Playwright script that walks the steps is the practical way to do this.
+- **Use the owner's browser.** The owner tests in Firefox, so run the checks in Firefox, and in Chromium for any Chromium checks. Error and console text differs between browsers; give each check the wording of the browser it names.
+- **Write steps that need no decoding.** Put any console line to paste in the row itself, say when to press F5, and say where on screen to look. Don't send the owner to another table or to "repeat check N".
+- **Make each expected result decide pass or fail.** Say what decides the result, and leave out details that depend on the order the checks were run in or on earlier steps the owner may have done differently. Mention a detail that stays the same when the owner might expect it to change.
+- **Say what was verified.** State in the spreadsheet's setup how the expected results were checked, and anything that was not run.
+
 The owner fills in the results. Never fill them in or mark a check as passed yourself. When the owner has completed the spreadsheet, copy the results onto the issue and summarise them in the work record.
 
 For a new board, the board issue's manual acceptance table still applies (see [Adding a board](development/ADDING_A_BOARD.md)). A change with nothing visible in the app, such as documentation, tests or CI, needs no spreadsheet; say so in the pull request.
