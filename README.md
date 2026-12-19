@@ -106,7 +106,7 @@ The application header also provides direct links to this README, the changelog 
 - `js/board-loader.js` — loads the chosen board's datapack, then starts Loupe.
 - `js/storage.js` — saves preferences and each board's view in the browser.
 - `css/explorer.css` — styling for the application and the board.
-- `assets/` — the project logo.
+- `assets/` — the project logo and the favicon (`favicon.svg`, with PNG copies made by `scripts/build_favicons.js`).
 
 ### Board datapacks
 
