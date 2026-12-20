@@ -280,3 +280,22 @@ main{height:auto;flex:1 1 0;min-height:0}
 /* Issue #140: startup errors and storage warnings; hidden while empty. */
 .app-status{flex:0 0 auto;padding:5px 12px;font-size:12px;color:#e5bd72;background:#151c24;border-bottom:1px solid var(--line)}
 .app-status:empty{display:none}
+
+/* Issue #140 owner request: the logo fills the bar's height (inside its padding), at its own
+   proportions; the board menu is 20% wider so long board names fit; and on the stacked narrow
+   layout the logo keeps that height and is centred. The search box takes what is left. */
+.app-header .header-brand{flex:0 0 auto;width:auto;height:53px}
+.app-header .header-brand img{height:53px;width:auto;max-width:none}
+.app-header .toolbar-board-select{flex:0 1 252px;min-width:174px}
+.app-header .search-wrap{flex:1 1 120px;min-width:120px}
+/* Between the stacked layout and 1100 px the logo shrinks with the window so the controls stay on
+   one row, but never below its size before this change (191 px wide, about 32 px tall). */
+@media(max-width:1100px){.app-header .header-brand{flex-basis:auto;width:auto;height:53px}.app-header .header-brand img{height:auto;width:clamp(191px,calc(100vw - 770px),317px)}.app-header .toolbar-board-select{flex-basis:210px}}
+@media(max-width:900px){
+ .app-header .header-brand{grid-column:1 / -1;justify-self:center;width:auto;max-width:100%;height:53px}
+ .app-header .header-brand img{height:53px;width:auto;max-width:100%;object-position:center}
+ .app-header .toolbar-board-select,.app-header .search-wrap{flex:1 1 100%;min-width:0}
+}
+@media(max-width:420px){.app-header .header-brand{max-width:100%}.app-header .header-brand img{height:53px}}
+/* The menu takes its full 252 px only where the full-height logo still leaves room on one row. */
+@media(min-width:1101px) and (max-width:1160px){.app-header .toolbar-board-select{flex-basis:210px}}

@@ -46,6 +46,16 @@ async function choosePin36(page){
  return text;
 }
 
+// Checks 24–27: the logo's size and place, and whether the board menu is wide enough for its label.
+const logoFacts=page=>page.evaluate(()=>{const h=document.querySelector('header').getBoundingClientRect(),l=document.getElementById('appLogo').getBoundingClientRect(),m=document.getElementById('boardSelect').getBoundingClientRect();
+ const items=[...document.querySelectorAll('header button,header select,header input:not([type=checkbox]),#appLogo')].filter(e=>e.offsetParent!==null).map(e=>{const b=e.getBoundingClientRect();return b.top+b.height/2;});
+ return {headerH:Math.round(h.height),logoH:Math.round(l.height),logoL:Math.round(l.left),logoR:Math.round(l.right),inside:l.top>=h.top-0.5&&l.bottom<=h.bottom+0.5,ratioOk:Math.abs(l.width/l.height-9050/1513)<0.1,
+  spread:Math.round(Math.max(...items)-Math.min(...items)),logoAlone:l.bottom<=m.top};});
+// A native menu shows its label in its width less its padding and the arrow (about 24 px).
+const menuFacts=page=>page.evaluate(()=>{const sel=document.getElementById('boardSelect'),cs=getComputedStyle(sel),c=document.createElement('canvas').getContext('2d');c.font=cs.font;
+ const label=sel.options[sel.selectedIndex].text,need=Math.ceil(c.measureText(label).width+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+24),width=Math.round(sel.getBoundingClientRect().width);
+ return {label,need,width,fits:width>=need};});
+
 const checks=[
  {id:1,name:'One toolbar row',async run(page,v){
   if(v==='release'){const h=await box(page,'header'),t=await box(page,'#toolbar');return {pass:t.top>=h.bottom-1,detail:`header ends at ${Math.round(h.bottom)} px, toolbar row starts at ${Math.round(t.top)} px`};}
@@ -169,7 +179,23 @@ const checks=[
   const want='Unable to load PCB data file: data/a600-rev2a/qa.js. Check that the selected board package \'a600-rev2a\' contains the standard data files.';
   let where='';if(shown){const s=await box(page,'#status'),h=await box(page,'header');where=v==='branch'?(s.top>=h.bottom-1?'on its own line under the toolbar':'inside the toolbar'):(s.top>=h.bottom-1?'at the right of the toolbar row':'in the header');}
   return {pass:shown&&text===want,detail:`"${text}" ${where}`};}},
- {id:24,name:'Overall look',manual:true},
+ {id:24,name:'Logo fills the bar height',async run(page,v){
+  const s=await logoFacts(page);
+  if(v==='release')return {pass:s.inside&&s.ratioOk&&s.logoH>=s.headerH-12,detail:`logo ${s.logoH} px tall in the ${s.headerH} px header (proportions kept), toolbar on its own row below`};
+  return {pass:s.inside&&s.ratioOk&&s.logoH>=s.headerH-16&&s.headerH<=70,detail:`logo ${s.logoH} px tall in the ${s.headerH} px bar (proportions kept)`};}},
+ {id:25,name:'Board menu shows the longest board name',async run(page,v){
+  await switchBoard(page,'a2000-rev6a');const m=await menuFacts(page);
+  if(v==='release')return {pass:!m.fits,detail:`"${m.label}" needs about ${m.need} px; the menu is ${m.width} px, so it is cut off`};
+  return {pass:m.fits,detail:`"${m.label}" needs about ${m.need} px; the menu is ${m.width} px`};}},
+ {id:26,name:'Medium window, 1000 × 800',viewport:{width:1000,height:800},async run(page,v){
+  const s=await logoFacts(page);
+  if(v==='release')return {pass:s.inside&&s.logoH>=s.headerH-12&&s.spread>20,detail:`logo ${s.logoH} px tall in the ${s.headerH} px header; toolbar on a row of its own`};
+  return {pass:s.inside&&s.ratioOk&&s.spread<12&&s.logoH>=31&&s.logoH<53&&s.headerH<=70,detail:`one row in a ${s.headerH} px bar (control centres within ${s.spread} px); logo ${s.logoH} px tall, smaller than at full width but not below its old 32 px`};}},
+ {id:27,name:'Phone, 390 × 844',viewport:{width:390,height:844},async run(page,v){
+  const s=await logoFacts(page);const off=Math.abs((s.logoL)-(390-s.logoR));
+  if(v==='release')return {pass:s.logoH<45&&s.logoL<30,detail:`logo ${s.logoH} px tall at the left (${s.logoL} px in)`};
+  return {pass:s.logoH>=52&&s.ratioOk&&off<=2&&s.logoAlone,detail:`logo ${s.logoH} px tall (same as on a wide window), centred to within ${off} px, on a line of its own above the board menu`};}},
+ {id:28,name:'Overall look',manual:true},
 ];
 
 // Check 23 needs a copy of the version with data/a600-rev2a/qa.js missing.
