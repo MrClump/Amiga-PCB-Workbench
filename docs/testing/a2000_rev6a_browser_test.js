@@ -20,7 +20,8 @@ function startServer(){
 async function waitBoard(page,id){
  await page.waitForFunction(expected=>window.PCB_BOARD?.manifest?.id===expected,id,{timeout:60000});
  await page.waitForSelector('#pcbSvg',{timeout:60000});
- await page.waitForFunction(()=>document.getElementById('status')?.textContent.includes('components'),null,{timeout:60000});
+ // The UI refresh removed the old #status statistics line. The loaded board manifest
+ // plus the rendered PCB SVG are the readiness conditions for this browser test.
 }
 // Connector-pad coverage (issue #75). The A2000 connectors are ordinary pad
 // records: every pad goes through the same engine hover code, and the adapter
