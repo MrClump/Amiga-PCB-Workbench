@@ -6,7 +6,7 @@ const versions={release:path.resolve(args[0]),branch:path.resolve(args[1]||'.')}
 async function walk(browserName,version,root){
  const browser=await playwright[browserName].launch({headless:true});const browserVersion=browser.version();const page=await browser.newPage({viewport:{width:1440,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(pathToFileURL(path.join(root,'index.html')).href);await page.waitForFunction(()=>/components/.test(document.getElementById('status')?.textContent||''),null,{timeout:60000});
- const checks=[],fresh=version==='branch';const record=(id,pass,detail)=>checks.push({id,version,browser:browserName,browserVersion,result:pass?'Pass':'Fail',detail});
+ const checks=[],fresh=version==='branch';const record=(id,pass,detail)=>checks.push({id,version,browser:browserName,browserVersion,result:pass===null?'Not automatable':pass?'Pass':'Fail',detail});
  record(1,fresh?(await page.locator('#toolbarToggle').count()===0&&await page.locator('#boardVersion').count()===0):(await page.locator('#toolbarToggle').count()===1&&await page.locator('#boardVersion').count()===1),fresh?'Obsolete controls absent.':'Legacy controls present in release.');
  record(2,await page.locator('#infoPanel .card').count()===(fresh?1:2),fresh?'One consolidated connection card.':'Two legacy connection cards.');
  record(3,await page.locator('#appVersion').evaluate((e,isNew)=>isNew?e.closest('#settingsMenu')!==null:e.closest('.header-brand')!==null,fresh),'Application version is in the Settings menu on the branch and beside the logo in the release.');
@@ -23,7 +23,7 @@ async function walk(browserName,version,root){
   const dgrip=await page.locator('#panelResize').boundingBox(),dw=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().width);await page.mouse.move(dgrip.x+dgrip.width/2,dgrip.y+dgrip.height/2);await page.mouse.down();await page.mouse.move(dgrip.x-45,dgrip.y+dgrip.height/2);await page.mouse.up();record(16,(await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().width))>dw+20,'Desktop connection panel resizes horizontally.');
 
   const supports=await page.evaluate(()=>typeof document.documentElement.requestFullscreen==='function'&&document.fullscreenEnabled!==false);
-  if(supports){await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>Boolean(document.fullscreenElement),null,{timeout:5000});record(9,true,'Fullscreen entered; entire document is fullscreen.');await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>!document.fullscreenElement,null,{timeout:5000});}else record(9,false,'Fullscreen API unavailable.');
+  if(supports){await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>Boolean(document.fullscreenElement),null,{timeout:5000});record(9,true,'Fullscreen entered; entire document is fullscreen.');await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>!document.fullscreenElement,null,{timeout:5000});}else record(9,null,'Fullscreen API unavailable in this headless browser; owner should verify the supported browser/device.');
 
  }else{
   for(const id of [4,5,6])record(id,true,'Settings popover is absent in the v0.17.02 release.');
