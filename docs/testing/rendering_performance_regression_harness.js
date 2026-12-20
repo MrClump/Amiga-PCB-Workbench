@@ -35,7 +35,7 @@ class FakeElement {
 
 let rafNext=1, timerNext=1;
 const rafs=new Map(), timers=new Map(), windowListeners={};
-const htmlIds=['svgHost','showOppositeSide','selectedInfo','connectedPads','clearTrace','status','front','back','fit','zoomIn','zoomOut','pcbColour','panelCollapse','panelExpand','toolbar','search','searchResults','panelResize','qualityReportLink','settingsToggle','settingsMenu','fullscreenToggle','appTitle','appSubtitle','padTooltip'];
+const htmlIds=['svgHost','resetViewSettings','showOppositeSide','selectedInfo','connectedPads','clearTrace','status','front','back','fit','zoomIn','zoomOut','pcbColour','panelCollapse','panelExpand','toolbar','search','searchResults','panelResize','qualityReportLink','settingsToggle','settingsMenu','fullscreenToggle','appTitle','appSubtitle','padTooltip'];
 const nodes=new Map(htmlIds.map(id=>[id,new FakeElement(id)]));
 nodes.get('padTooltip').hidden=true;
 nodes.get('padTooltip').getBoundingClientRect=()=>({left:0,top:0,right:150,bottom:28,width:150,height:28});
