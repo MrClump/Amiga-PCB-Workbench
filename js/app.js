@@ -518,7 +518,7 @@ function init(){
  const sideEntries=Object.entries(meta.sides||{}),sideToggle=$('sideToggle');
  if(sideEntries.length>1&&sideToggle){
   const sideLabels=sideEntries.map(([key,config])=>({key,label:config.label||key}));
-  const updateSideToggle=()=>{const index=Math.max(0,sideLabels.findIndex(x=>x.key===side));const next=sideLabels[(index+1)%sideLabels.length];const arrow=sideToggle.querySelector('.side-direction');if(arrow)arrow.setAttribute('d',index===0?'M12 7V2m-3 3 3-3 3 3':'M12 2v5m-3-3 3 3 3-3');sideToggle.title='Switch to '+next.label+' side';sideToggle.setAttribute('aria-label',sideToggle.title);};
+  const updateSideToggle=()=>{const index=Math.max(0,sideLabels.findIndex(x=>x.key===side));const current=sideLabels[index];const isTop=index===0;const arrow=sideToggle.querySelector('.side-direction');if(arrow)arrow.setAttribute('d',isTop?'M12 22V2M3 11l9-9 9 9':'M12 2v20M3 13l9 9 9-9');const viewLabel=isTop?'Top view':'Bottom view';sideToggle.title=viewLabel+' (switch side)';sideToggle.setAttribute('aria-label',viewLabel+' (switch side)');};
   sideToggle.onclick=()=>{const index=sideLabels.findIndex(x=>x.key===side);setSide(sideLabels[(index+1)%sideLabels.length].key);updateSideToggle();};
   updateSideToggle();
  }else if(sideToggle)sideToggle.hidden=true;
