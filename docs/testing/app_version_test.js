@@ -2,7 +2,7 @@
 // App version check (#116). Simulated DOM; no browser.
 // - js/version.js names the latest release in CHANGELOG.md.
 // - Its development flag is on exactly while CHANGELOG.md's "Unreleased" section has entries.
-// - index.html loads js/version.js before bootstrap and has the #appVersion element beside the logo.
+// - index.html loads js/version.js before bootstrap and has the #appVersion element in the Settings menu.
 // - The script writes the label, tooltip and development class into that element.
 'use strict';
 const fs = require('fs');
@@ -76,8 +76,8 @@ function main() {
   assert.doesNotThrow(() => runVersionScript(source, false), 'js/version.js must tolerate a page without #appVersion');
 
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert(/<div class="header-brand">[^]*?id="appLogo"[^]*?<span class="app-version" id="appVersion"><\/span><\/div>/.test(html),
-    'index.html: #appVersion must follow the logo inside .header-brand');
+  assert(/<div id="settingsMenu"[^]*?<span class="app-version" id="appVersion"><\/span>/.test(html),
+    'index.html: #appVersion must appear inside the Settings menu');
   const versionAt = html.indexOf('<script src="js/version.js"></script>');
   const bootstrapAt = html.indexOf('<script src="js/bootstrap.js"></script>');
   assert(versionAt >= 0 && versionAt < bootstrapAt, 'index.html must load js/version.js before js/bootstrap.js');

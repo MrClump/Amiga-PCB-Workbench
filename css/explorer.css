@@ -225,3 +225,79 @@ main{height:auto;flex:1 1 0;min-height:0}
   .toolbar #status{display:none}
   main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(200px,1fr) minmax(180px,.9fr)}
 }
+
+
+/* Issue #140: compact unified application toolbar and consolidated connection panel. */
+.app-header{height:auto;min-height:68px;display:flex;align-items:center;gap:12px;justify-content:space-between;padding:7px 12px;background:#111820;border-bottom:1px solid var(--line);position:relative;z-index:10}
+.app-header .header-brand{flex:0 0 190px;width:190px;grid-column:auto;height:auto}
+.app-header .header-brand img{height:48px;width:100%;object-fit:contain;object-position:left center}
+.app-header .toolbar{flex:1 1 auto;min-width:0;height:auto;min-height:48px;padding:0;gap:6px;display:flex;align-items:center;flex-wrap:wrap;overflow:visible;background:transparent;border:0;position:relative;z-index:1}
+.app-header .toolbar-board-select{flex:0 1 210px;min-width:145px;font-size:12px}
+.app-header #boardSelect{width:100%;min-width:0;max-width:none}
+.app-header .search-wrap{position:relative;flex:1 1 190px;min-width:150px}
+.app-header #search{width:100%;min-width:0;min-height:40px;margin:0}
+.app-header .icon-button{width:40px;height:40px;min-width:40px;min-height:40px;padding:7px;display:inline-flex;align-items:center;justify-content:center;background:#202a35;border:1px solid #354352;border-radius:6px;color:#dce5ed;cursor:pointer;flex:0 0 auto}
+.app-header .icon-button:hover{border-color:#8ba0b3;background:#293746}
+.app-header .icon-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.app-header .side-button{width:38px;min-width:38px}
+.app-header .toolbar-colour{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:11px;white-space:nowrap}
+.app-header .toolbar-colour select{min-height:40px}
+.app-header .opposite-control{position:relative;cursor:pointer}
+.app-header .opposite-control input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.app-header .opposite-control svg{stroke:none}
+.app-header .opposite-control .layer-back{fill:#596b7a;stroke:#9eacb8;stroke-width:.8}
+.app-header .opposite-control .layer-front{fill:#cdd6de;stroke:#f4f7fa;stroke-width:.8}
+.app-header .opposite-control:has(input:checked){background:#123f70;border-color:#368de0;color:#fff;box-shadow:0 0 0 1px #368de0}
+.app-header .opposite-control:focus-within{outline:2px solid #8dc5ff;outline-offset:2px}
+.app-header #status{flex:1 1 100%;margin:0;text-align:right;font-size:10px;line-height:1.25;white-space:normal}
+.settings-wrap{position:relative;flex:0 0 auto;align-self:flex-start}
+.settings-toggle{width:42px!important;height:42px!important}
+.settings-menu{position:absolute;right:0;top:48px;width:230px;padding:6px;background:#17212b;border:1px solid #435363;border-radius:8px;box-shadow:0 12px 32px #000c;z-index:50}
+.settings-menu[hidden]{display:none}
+.settings-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 11px;color:var(--text);text-decoration:none;border-radius:5px;font-size:13px}
+.settings-link:hover,.settings-link:focus{background:#263746;outline:none}
+.settings-link span{color:#91a4b5}
+.settings-version{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:5px;padding:10px 11px 7px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.settings-version .app-version{margin:0;color:#dce5ed}
+.settings-version .app-version.development{color:#e5bd72}
+.connection-card{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+.connection-card>.body{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;padding:10px}
+.connection-divider{height:1px;flex:0 0 1px;background:#465564;margin:12px 0}
+.connected-heading{font-size:12px;font-weight:650;color:#d7e0e8;margin:0 0 6px}
+#selectedInfo{max-height:min(28vh,300px);flex:0 1 auto}
+#connectedPads{max-height:none;min-height:90px;flex:1 1 auto}
+.connection-actions{padding-top:9px;flex:0 0 auto}
+.connection-actions button{min-height:36px}
+main{height:auto;flex:1 1 0;min-height:0}
+.resize-grip{touch-action:none}
+@media(max-width:1100px){.app-header{gap:8px;padding:7px 9px}.app-header .header-brand{flex-basis:155px;width:155px}.app-header .header-brand img{height:42px}.app-header .toolbar{gap:5px}.app-header .toolbar-board-select{flex-basis:175px}.app-header .toolbar-colour span{display:none}}
+@media(max-width:760px){
+ .app-header{display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:center;gap:5px 8px;padding:6px 8px}
+ .app-header .header-brand{grid-column:1;grid-row:1;width:auto;max-width:190px}
+ .app-header .header-brand img{height:40px}
+ .settings-wrap{grid-column:2;grid-row:1;justify-self:end}
+ .app-header .toolbar{grid-column:1 / -1;grid-row:2;width:100%;gap:6px;align-items:center}
+ .app-header .toolbar-board-select{flex:1 1 100%;min-width:0}
+ .app-header .toolbar-board-select span{min-width:42px}
+ .app-header #boardSelect{flex:1 1 auto}
+ .app-header .search-wrap{flex:1 1 100%;min-width:0}
+ .app-header #search{min-height:42px}
+ .app-header .toolbar-colour{flex:1 1 120px}
+ .app-header .toolbar-colour span{display:inline}
+ .app-header .toolbar>button,.app-header .toolbar>.icon-button{min-height:42px}
+ .app-header #status{display:block;flex:1 1 100%;text-align:left;font-size:10px}
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(180px,1fr) minmax(180px,var(--panel-height,42vh))}
+ .boardarea{border-right:0;border-bottom:1px solid var(--line)}
+ .side{padding:10px 12px 8px;overflow-y:auto}
+ .resize-grip{left:0;right:0;top:0;bottom:auto;width:auto;height:7px;cursor:ns-resize}
+ .panel-collapse{left:auto;right:8px;top:7px;width:40px;height:22px;border-radius:0 0 5px 5px}
+ .panel-collapse::before{transform:translate(-50%,-50%) rotate(180deg)}
+ .panel-expand{right:8px;top:auto;bottom:0;width:48px;height:24px;border-radius:5px 5px 0 0}
+ .panel-expand::before{transform:translate(-50%,-50%) rotate(0deg)}
+ .connection-card>.body{padding-top:15px}
+ #selectedInfo{max-height:22vh}
+}
+@media(max-width:420px){.app-header .header-brand{max-width:165px}.app-header .header-brand img{height:36px}.app-header .toolbar{gap:5px}.app-header .icon-button{width:38px;height:38px;min-width:38px;min-height:38px}.app-header .toolbar-colour{flex:1 1 105px}.settings-menu{width:min(230px,calc(100vw - 16px))}}
+@media(min-width:761px){.app-header .toolbar{flex-wrap:nowrap}.app-header #status{flex-basis:100%;margin-top:-2px}}
+:fullscreen{background:#000}
+:fullscreen .app-header{padding-top:8px}

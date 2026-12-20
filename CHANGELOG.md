@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changes
+- The application interface is being refreshed under [#140](https://github.com/MrClump/Amiga-PCB-Workbench/issues/140): a compact icon-led toolbar, whole-application fullscreen, Settings menu, and consolidated connection panel. The toolbar-collapse control and duplicate board-version badge are removed; connection-panel collapse and resizing remain.
 - The app now has a favicon: a pixel-art red and white Boing Ball on blue, shown on the browser tab of the app and of each data-quality page. Browsers that show SVG favicons use `assets/favicon.svg`; others use a 32 × 32 PNG, and iPhone and iPad home-screen shortcuts use a 180 × 180 PNG. All three are local files, so the icon also appears when `index.html` is opened from disk. The SVG is the image attached to the issue, with only a `viewBox` added so that browsers scale it rather than crop it; `scripts/build_favicons.js` draws the PNGs from it. ([#137](https://github.com/MrClump/Amiga-PCB-Workbench/issues/137))
 
 ### Fixes

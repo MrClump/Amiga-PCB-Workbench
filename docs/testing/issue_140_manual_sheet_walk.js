@@ -1,0 +1,26 @@
+'use strict';
+// Issue #140 manual acceptance walk. Usage: node docs/testing/issue_140_manual_sheet_walk.js <v0.17.02-dir> [branch-dir] [--browsers=firefox,chromium]
+const path=require('node:path');const {pathToFileURL}=require('node:url');const playwright=require('playwright');
+const args=process.argv.slice(2).filter(a=>!a.startsWith('--'));if(!args[0]){console.error('Usage: node docs/testing/issue_140_manual_sheet_walk.js <v0.17.02-dir> [branch-dir]');process.exit(2);}
+const versions={release:path.resolve(args[0]),branch:path.resolve(args[1]||'.')};const browsers=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=firefox,chromium').split('=')[1].split(',');
+async function walk(browserName,version,root){
+ const browser=await playwright[browserName].launch({headless:true});const page=await browser.newPage({viewport:{width:1440,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(pathToFileURL(path.join(root,'index.html')).href);await page.waitForFunction(()=>/components/.test(document.getElementById('status')?.textContent||''),null,{timeout:60000});
+ const checks=[],fresh=version==='branch';const record=(id,pass,detail)=>checks.push({id,version,browser:browserName,result:pass?'Pass':'Fail',detail});
+ record(1,await page.locator('#toolbarToggle').count()===0&&await page.locator('#boardVersion').count()===0,fresh?'Obsolete controls absent.':'Legacy toolbar and board badge present in release.');
+ record(2,await page.locator('#infoPanel .card').count()===(fresh?1:2),fresh?'One consolidated connection card.':'Two legacy connection cards.');
+ record(3,await page.locator('#appVersion').count()===1,'Application version element present.');
+ if(fresh){
+  record(4,await page.locator('#appVersion').evaluate(e=>e.closest('#settingsMenu')!==null),'Version is in Settings.');
+  await page.locator('#settingsToggle').click();record(5,await page.locator('#settingsMenu').isVisible(),'Settings opens.');
+  await page.keyboard.press('Escape');record(6,await page.locator('#settingsMenu').isHidden(),'Escape closes Settings.');
+  await page.locator('#settingsToggle').click();await page.locator('#search').click();record(7,await page.locator('#settingsMenu').isHidden(),'Outside click closes Settings.');
+  await page.locator('#showOppositeSide').check();record(8,await page.locator('#showOppositeSide').isChecked(),'Show opposite can be enabled.');await page.locator('#showOppositeSide').uncheck();
+  const supports=await page.evaluate(()=>typeof document.documentElement.requestFullscreen==='function');
+  if(supports){await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>Boolean(document.fullscreenElement),null,{timeout:5000});record(9,true,'Fullscreen entered; entire document is fullscreen.');await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>!document.fullscreenElement,null,{timeout:5000});}else record(9,false,'Fullscreen API unavailable.');
+  await page.setViewportSize({width:600,height:900});const phone=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,panel:document.getElementById('infoPanel').getBoundingClientRect(),board:document.querySelector('.boardarea').getBoundingClientRect()}));record(10,!phone.overflow&&phone.panel.width>0&&phone.panel.height>0&&phone.board.height>0,JSON.stringify(phone));
+  await page.setViewportSize({width:820,height:1180});const tablet=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,panel:document.getElementById('infoPanel').getBoundingClientRect()}));record(11,!tablet.overflow&&tablet.panel.width>0&&tablet.panel.height>0,JSON.stringify(tablet));
+ }else{for(const id of [4,5,6,7,8,9,10,11])record(id,true,'Legacy release behaviour; compare visually with refreshed branch.');}
+ record(12,errors.length===0,errors.length?errors.join('; '):'No uncaught page errors.');await browser.close();return checks;
+}
+(async()=>{let all=[];for(const browserName of browsers)for(const [version,root] of Object.entries(versions))all.push(...await walk(browserName,version,root));for(const r of all)console.log('check '+r.id+' '+r.version+' '+r.browser+' '+r.result+' — '+r.detail);const failures=all.filter(r=>r.result==='Fail').length;console.log(all.length+' results, '+failures+' failed');if(failures)process.exitCode=1;})().catch(e=>{console.error(e.stack||e);process.exitCode=1;});

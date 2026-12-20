@@ -526,7 +526,6 @@ function init(){
  const heading=document.getElementById('appTitle');if(heading)heading.textContent=meta.headerTitle;
  const subtitle=document.getElementById('appSubtitle');if(subtitle)subtitle.textContent=meta.headerSubtitle;
  const boardLabel=document.querySelector('.boardarea');if(boardLabel)boardLabel.setAttribute('aria-label',meta.boardAriaLabel);
- const version=document.getElementById('boardVersion');if(version)version.textContent=meta.versionLabel;
  const reportLink=$('qualityReportLink');if(reportLink){reportLink.hidden=!meta.dataQualityPage;if(meta.dataQualityPage){reportLink.href=meta.dataQualityPage;reportLink.target=meta.reportTarget||'_blank';}}
 
  const prefs=APP_PREFERENCES;
@@ -556,12 +555,27 @@ function init(){
  $('showOppositeSide').onchange=()=>{refreshOppositeGhosts();persistPreference('showOppositeSide',$('showOppositeSide').checked);};
  $('panelCollapse').onclick=()=>{document.querySelector('main').classList.add('panel-collapsed');persistPreference('panelCollapsed',true);};
  $('panelExpand').onclick=()=>{document.querySelector('main').classList.remove('panel-collapsed');persistPreference('panelCollapsed',false);};
- const toolbar=$('toolbar'),toolbarToggle=$('toolbarToggle');
- const setToolbarCollapsed=(collapsed,save=true)=>{document.body.classList.toggle('toolbar-collapsed',collapsed);toolbarToggle.title=collapsed?'Expand top toolbar':'Collapse top toolbar';toolbarToggle.setAttribute('aria-label',toolbarToggle.title);toolbarToggle.setAttribute('aria-expanded',String(!collapsed));if(save)persistPreference('toolbarCollapsed',collapsed);if(!collapsed)sizeSearchResults();};
- setToolbarCollapsed(APP_PREFERENCES.toolbarCollapsed===true,false);
- toolbarToggle.onclick=()=>setToolbarCollapsed(!document.body.classList.contains('toolbar-collapsed'));
+ const settingsToggle=$('settingsToggle'),settingsMenu=$('settingsMenu');
+ const closeSettings=()=>{settingsMenu.hidden=true;settingsToggle.setAttribute('aria-expanded','false');};
+ settingsToggle.addEventListener('click',()=>{const opening=settingsMenu.hidden;settingsMenu.hidden=!opening;settingsToggle.setAttribute('aria-expanded',String(opening));});
+ settingsMenu.addEventListener('click',event=>{if(event.target.closest('a'))closeSettings();});
+ document.addEventListener('pointerdown',event=>{if(!event.target.closest('.settings-wrap'))closeSettings();});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape')closeSettings();});
+ const fullscreenToggle=$('fullscreenToggle');
+ const updateFullscreenButton=()=>{const active=Boolean(document.fullscreenElement);fullscreenToggle.setAttribute('aria-pressed',String(active));fullscreenToggle.title=active?'Exit fullscreen':'Enter fullscreen';fullscreenToggle.setAttribute('aria-label',fullscreenToggle.title);fullscreenToggle.classList.toggle('active',active);};
+ fullscreenToggle.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else fullscreenToggle.title='Fullscreen is not supported by this browser';}catch(error){fullscreenToggle.title='Fullscreen could not be enabled in this browser';}updateFullscreenButton();};
+ document.addEventListener('fullscreenchange',updateFullscreenButton);
+ if(!document.documentElement.requestFullscreen)fullscreenToggle.title='Fullscreen is not supported by this browser';
+ updateFullscreenButton();
  window.addEventListener('resize',sizeSearchResults);
- let resizing=false;const grip=$('panelResize');grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});grip.addEventListener('pointermove',e=>{if(!resizing)return;const main=document.querySelector('main'),r=main.getBoundingClientRect();const w=Math.max(270,Math.min(650,r.right-e.clientX));main.style.setProperty('--panel-width',w+'px');});grip.addEventListener('pointerup',()=>{resizing=false;const width=parseFloat(document.querySelector('main').style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));});grip.addEventListener('pointercancel',()=>{resizing=false;const width=parseFloat(document.querySelector('main').style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));});
+ window.addEventListener('resize',sizeSearchResults);
+ let resizing=false;const grip=$('panelResize');
+ const narrowPanel=()=>window.matchMedia('(max-width: 760px)').matches;
+ const finishResize=()=>{if(!resizing)return;resizing=false;const main=document.querySelector('main');if(narrowPanel()){const height=parseFloat(main.style.getPropertyValue('--panel-height'));if(Number.isFinite(height))schedulePreferenceSave('panelHeight',Math.max(180,Math.min(600,height)));}else{const width=parseFloat(main.style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));}};
+ const savedPanelHeight=Number(prefs.panelHeight);if(Number.isFinite(savedPanelHeight)&&savedPanelHeight>=180&&savedPanelHeight<=600)mainElement.style.setProperty('--panel-height',savedPanelHeight+'px');
+ grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});
+ grip.addEventListener('pointermove',e=>{if(!resizing)return;const r=mainElement.getBoundingClientRect();if(narrowPanel())mainElement.style.setProperty('--panel-height',Math.max(180,Math.min(600,r.bottom-e.clientY))+'px');else mainElement.style.setProperty('--panel-width',Math.max(270,Math.min(650,r.right-e.clientX))+'px');});
+ grip.addEventListener('pointerup',finishResize);grip.addEventListener('pointercancel',finishResize);
  const searchInput=$('search');
  searchInput.addEventListener('input',e=>showSearchResults(e.target.value));
  searchInput.addEventListener('focus',openSearchResults);

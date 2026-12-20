@@ -63,7 +63,7 @@ Detailed loading sequence, adapter contract, SVG requirements and rendering desi
 
 ## Implemented behaviour and boundaries
 
-The viewer supports pad/net selection and highlighting, pad hover preview, component/net search, connected-pad lists, top/bottom side switching (the bottom side is shown flipped side to side, as the turned-over board looks on the bench), optional opposite-side highlighting (off by default), PCB palettes, fit/zoom/pan and touch pinch zoom. Large-net hover and viewport updates are batched to reduce interaction overhead.
+The viewer supports pad/net selection and highlighting, pad hover preview, component/net search, connected-pad lists, top/bottom side switching (the bottom side is shown flipped side to side, as the turned-over board looks on the bench), optional opposite-side highlighting (off by default), PCB palettes, fit/zoom/pan, touch pinch zoom, whole-application fullscreen, and a compact Settings menu. The connection details panel combines the selected connection and connected pads, and retains collapse and resizing (including vertical resizing on narrow screens). Large-net hover and viewport updates are batched to reduce interaction overhead.
 
 Browser persistence currently covers shared preferences and per-board view state. IndexedDB also contains reserved stores for projects, project events, verified traces and attachments, but there is no corresponding UI or workflow. Fallback storage supports only preferences and board views. Do not describe project management, trace verification, attachments, cloud sync or backup as implemented.
 
