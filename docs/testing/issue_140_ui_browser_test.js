@@ -13,7 +13,7 @@ async function run(browserName){
  assert.equal(await page.locator('#boardVersion').count(),0);
  assert.equal(await page.locator('#infoPanel .card').count(),1);
  assert.equal(await page.locator('#appVersion').evaluate(e=>e.closest('#settingsMenu')!==null),true);
- assert.equal(await page.locator('#settingsMenu a').count(),4);
+ assert.equal(await page.locator('#settingsMenu a').count(),4);assert.equal(await page.locator('#resetViewSettings').count(),1);
  await page.locator('#settingsToggle').click();assert.equal(await page.locator('#settingsMenu').isVisible(),true);
  await page.locator('#search').click();assert.equal(await page.locator('#settingsMenu').isHidden(),true);
  await page.locator('#settingsToggle').click();await page.keyboard.press('Escape');assert.equal(await page.locator('#settingsMenu').isHidden(),true);
@@ -30,6 +30,10 @@ async function run(browserName){
  assert.equal(await sideArrow.getAttribute('d'),topArrow,'arrow must reverse again when Top is restored');
  const toolbarOrder=await page.evaluate(()=>{const ids=['fullscreenToggle','pcbColour','settingsToggle'];return ids.map(id=>document.getElementById(id).compareDocumentPosition(document.getElementById(ids[ids.indexOf(id)+1]||id)))});assert(toolbarOrder[0]&Node.DOCUMENT_POSITION_FOLLOWING,'colour menu must follow fullscreen');assert(toolbarOrder[1]&Node.DOCUMENT_POSITION_FOLLOWING,'Settings must follow colour menu');
  await page.locator('#pcbColour').selectOption('black');assert.equal(await page.locator('#pcbColour').inputValue(),'black');await page.locator('#pcbColour').selectOption('green');
+ page.once('dialog',dialog=>dialog.accept());await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();
+ assert.equal(await page.locator('#pcbColour').inputValue(),'green');assert.equal(await page.locator('#showOppositeSide').isChecked(),false);
+ assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),false);
+ assert.equal(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--panel-width')),'');assert.equal(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--panel-height')),'');
  await page.locator('#click_BOT_10051').click({force:true});
  await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('_CC_CD_1'),null,{timeout:10000});
  assert.notEqual((await page.locator('#connectedPads').innerText()).trim(),'No connection selected.');
