@@ -569,6 +569,18 @@ function init(){
  const settingsToggle=$('settingsToggle'),settingsMenu=$('settingsMenu');
  const closeSettings=restoreFocus=>{settingsMenu.hidden=true;settingsToggle.setAttribute('aria-expanded','false');if(restoreFocus)settingsToggle.focus();};
  settingsToggle.addEventListener('click',()=>{const opening=settingsMenu.hidden;settingsMenu.hidden=!opening;settingsToggle.setAttribute('aria-expanded',String(opening));});
+  $('resetViewSettings').addEventListener('click',async()=>{
+   if(!window.confirm('Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout.'))return;
+   closeSettings();await flushPreferenceSaves();
+   for(const key of ['panelWidth','panelHeight','panelCollapsed','pcbColour','showOppositeSide']){
+    try{await window.PCBStorage.remove('preferences',key);}catch(error){console.warn('Unable to reset view preference '+key,error);}
+   }
+   mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');
+   $('pcbColour').value=meta.defaultTheme;applyTheme(meta.defaultTheme);$('showOppositeSide').checked=false;
+   const defaultSide=meta.defaultSide;setSide(defaultSide);
+   if(sideToggle){const top=defaultSide===sideEntries[0]?.[0];const arrow=sideToggle.querySelector('.side-direction');if(arrow)arrow.setAttribute('d',top?'M12 19V5M6 11l6-6 6 6':'M12 5v14M6 13l6 6 6-6');const label=top?'Top view':'Bottom view';sideToggle.title=label+' (switch side)';sideToggle.setAttribute('aria-label',label+' (switch side)');}
+   fitBoard();clearTrace();await persistBoardViewNow();settingsToggle.focus();
+  });
  settingsMenu.addEventListener('click',event=>{if(event.target.closest('a'))closeSettings();});
  document.addEventListener('pointerdown',event=>{if(!event.target.closest('.settings-wrap'))closeSettings();});
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!settingsMenu.hidden){closeSettings(true);}});
