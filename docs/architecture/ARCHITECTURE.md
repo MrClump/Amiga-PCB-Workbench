@@ -56,7 +56,7 @@ The source audit identified these remaining dependencies and the corresponding c
 - Shared SVG styling formerly targeted the literal runtime SVG ID and A600 group IDs. The engine now applies shared classes from manifest metadata and CSS targets those classes. Click-selectable geometry fields are also declared in the manifest.
 - `index.html` formerly listed every A600 script path. The common board loader now loads the standard data-package filenames from the selected board ID.
 
-The current shell provides two side-button slots (front and back), which is sufficient for the double-sided Amiga PCBs targeted by this project. The board package chooses which side keys and labels occupy those slots.
+Since issue #140 the shell has one side control (`#sideToggle`), which steps through `manifest.sides` in the order the board package lists them and is named after the side in view (its `label`, then "view"). It is updated by `setSide()`, so it stays correct when a search result or connected-pad jump changes side. The `button` key in each side entry is no longer used by the shell.
 
 ## Offline and rendering behaviour
 

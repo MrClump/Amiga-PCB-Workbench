@@ -35,17 +35,16 @@ class FakeElement {
 
 let rafNext=1, timerNext=1;
 const rafs=new Map(), timers=new Map(), windowListeners={};
-const htmlIds=['svgHost','showOppositeSide','selectedInfo','connectedPads','clearTrace','status','front','back','fit','zoomIn','zoomOut','pcbColour','panelCollapse','panelExpand','toolbar','search','searchResults','panelResize','qualityReportLink','settingsToggle','settingsMenu','fullscreenToggle','appTitle','appSubtitle','padTooltip'];
+const htmlIds=['svgHost','showOppositeSide','selectedInfo','connectedPads','clearTrace','status','sideToggle','fit','zoomIn','zoomOut','pcbColour','panelCollapse','panelExpand','toolbar','search','searchResults','panelResize','qualityReportLink','settingsToggle','settingsMenu','fullscreenToggle','appTitle','appSubtitle','padTooltip'];
 const nodes=new Map(htmlIds.map(id=>[id,new FakeElement(id)]));
 nodes.get('padTooltip').hidden=true;
 nodes.get('padTooltip').getBoundingClientRect=()=>({left:0,top:0,right:150,bottom:28,width:150,height:28});
 const body=new FakeElement('body'), main=new FakeElement('main'), boardArea=new FakeElement('boardarea'), docRoot=new FakeElement('documentElement');
-nodes.get('front').dataset.pcbSideControl='1';nodes.get('back').dataset.pcbSideControl='1';
 const document={
   body,documentElement:docRoot,
   getElementById(id){return nodes.get(id)||svgNodes.get(id)||null;},
   querySelector(sel){ if(sel==='main')return main; if(sel==='.boardarea')return boardArea; return null; },
-  querySelectorAll(sel){return sel==='[data-pcb-side-control]'?[nodes.get('front'),nodes.get('back')]:[];},
+  querySelectorAll(){return [];},
   addEventListener(type,fn){(this.listeners ||= {})[type]=fn;}
 };
 const window={innerWidth:1200,innerHeight:900,PCB_BOARD:null,addEventListener(type,fn){(windowListeners[type] ||= []).push(fn);}};
@@ -169,7 +168,7 @@ svg.dispatch('click'); // consume the drag's expected suppressed click before th
 assert(rootBoard.classList.contains('pcb-board-outline'),'configured outline class was not applied');
 assert(ev('ELEMENT_TO_LINE.size')>1000,'manifest-declared selectable geometry fields were not indexed for clicks');
 for(const groupId of ['component_copper','solder_copper','shared_artwork'])assert(groups.get(groupId).classList.contains('pcb-side-layer'),`side-group class missing for ${groupId}`);
-assert(nodes.get('front').getAttribute('aria-label')==='Component side'&&nodes.get('back').getAttribute('aria-label')==='Solder side','icon side controls did not expose manifest labels accessibly');
+assert(nodes.get('sideToggle').getAttribute('aria-label')==='Component view (switch side)'&&nodes.get('sideToggle').dataset.side==='COMPONENT_SIDE','side control did not expose the manifest label of the side in view accessibly');
 assert(nodes.get('appSubtitle').textContent==='','header subtitle should be empty; board identity is already shown in the board/version pill');
 assert(nodes.get('showOppositeSide').checked===false,'opposite-side ghosting should be off by default');
 const pageShell=read('index.html');
@@ -193,9 +192,10 @@ ev(`traceLine(${JSON.stringify(warningProbeLine)},null,false,'lock',null)`);
 assert(nodes.get('selectedInfo').innerHTML.includes('Source-data note for this connection'),'QA warning did not render for the no-report board');
 assert(!nodes.get('selectedInfo').innerHTML.includes('View details in data quality report'),'per-net QA warning emitted a report link when no report page was configured');
 ev('clearTrace()');
-assert(nodes.get('front').onclick&&nodes.get('back').onclick,'manifest side controls were not bound');
-nodes.get('back').onclick();assert(ev('side')==='SOLDER_SIDE','nonstandard side key did not switch from its manifest-bound button');
-nodes.get('front').onclick();assert(ev('side')==='COMPONENT_SIDE','nonstandard side key did not switch back');
+assert(nodes.get('sideToggle').onclick,'side control was not bound');
+nodes.get('sideToggle').onclick();assert(ev('side')==='SOLDER_SIDE','nonstandard side key did not switch from the side control');
+assert(nodes.get('sideToggle').getAttribute('aria-label')==='Solder view (switch side)'&&nodes.get('sideToggle').dataset.side==='SOLDER_SIDE','side control did not follow the nonstandard side key');
+nodes.get('sideToggle').onclick();assert(ev('side')==='COMPONENT_SIDE','nonstandard side key did not switch back');
 // Blank-area clearing is tested against a renamed runtime SVG ID and outline ID.
 ev(`traceLine(${JSON.stringify(Object.keys(BOARD.traces)[0])},null,false,'lock',null)`);
 svg.dispatch('click');assert(ev('selectedLine')===null,'clicking the renamed SVG root did not clear selection');

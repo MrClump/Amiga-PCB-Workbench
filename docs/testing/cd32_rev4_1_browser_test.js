@@ -1,5 +1,6 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {waitForApp,showSide}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]||'.');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.md':'text/markdown; charset=utf-8'};
@@ -16,10 +17,10 @@ function startServer(){
 async function waitBoard(page,id){
  await page.waitForFunction(expected=>window.PCB_BOARD?.manifest?.id===expected, id,{timeout:30000});
  await page.waitForSelector('#pcbSvg',{timeout:30000});
- await page.waitForFunction(()=>document.getElementById('status')?.textContent.includes('components'),null,{timeout:30000});
+ await waitForApp(page,30000);
 }
 async function testExpansionConnectorHover(page,side,field,expectedCount){
- await page.locator(side==='TOP'?'#front':'#back').click();
+ await showSide(page,side);
  const targets=await page.evaluate(field=>{
   const b=window.PCB_BOARD,g=b.manifest.hoverablePadGeometry,found=[];
   for(const [net,row] of Object.entries(b.traces)){
@@ -68,7 +69,7 @@ async function testPlaneNets(page){
  const b=await page.evaluate(()=>{const b=window.PCB_BOARD,q=b.qa.planeNets.planes;
   return {line94:b.traces.LINE94.bottomCopper.concat(b.traces.LINE94.topCopper),vccLines:q['PLANE:VCC'].lines,
    gndFragment:q['PLANE:GND'].lines.map(l=>({line:l,copper:b.traces[l].topCopper[0]})).find(x=>x.copper),line65:b.traces.LINE65.topCopper.concat(b.traces.LINE65.bottomCopper)};});
- await page.locator('#front').click();
+ await showSide(page,'TOP');
  // U2 pin 15 (VCC1) selects the whole VCC group, including copper from another VCC fragment.
  await clickPad(page,'click_TOP_5586');
  let state=await selectedState(page);
@@ -79,7 +80,7 @@ async function testPlaneNets(page){
  const vccCopper=await page.evaluate(lines=>lines.map(l=>window.PCB_BOARD.traces[l].topCopper.concat(window.PCB_BOARD.traces[l].bottomCopper)[0]).filter(Boolean),b.vccLines);
  assert(vccCopper.length>1&&vccCopper.every(id=>state.selected.includes(id)),'VCC selection does not include copper from every VCC fragment');
  await page.locator('#clearTrace').click();
- await page.locator('#back').click();
+ await showSide(page,'BOT');
  // #89 section A: C18A pin 2 is LINE0 in the source but listed by LINE94, which sits on VCC.
  await clickPad(page,'click_BOT_10674');
  state=await selectedState(page);
@@ -106,13 +107,13 @@ async function testPlaneNets(page){
  assert(b.line65.every(id=>state.selected.includes(id)),'R238 pin 1 did not highlight LINE65');
  await page.locator('#clearTrace').click();
  // FB301B pin 2 (LINE445) is on Locator2's AUDIO net; its two stray vias do not keep it out (manual check 10).
- await page.locator('#front').click();
+ await showSide(page,'TOP');
  await clickPad(page,'click_TOP_5827');
  state=await selectedState(page);
  assert(state.info.includes('PLANE:AUDIO')&&state.selected.includes('click_BOT_10655'),'FB301B pin 2 is not joined to AUDIO with C305 pin 1');
  assert(state.info.includes('LINE445 is included although Locator2 puts 4 of its pads (vias)'),'FB301B pin 2 stray-via note missing');
  await page.locator('#clearTrace').click();
- await page.locator('#front').click();
+ await showSide(page,'TOP');
  // A click on one GND fragment's copper selects the whole GND group, including C6A pin 2.
  const t0=Date.now();
  await page.locator('[id="'+b.gndFragment.copper+'"]').evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window})));
@@ -172,7 +173,7 @@ async function runBrowser(name,engine,base){
    assert(clipped.outOfBounds.counts.bottom===409&&clipped.outOfBounds.bottom.length===6&&clipped.outOfBounds.bottom.every(b=>b.y>=1327.5),'Bottom-side out-of-frame silk paths are not outside the viewBox');
    assert(clipped.outOfBounds.counts.circles===27&&clipped.outOfBounds.circles.length===6&&clipped.outOfBounds.circles.every(b=>b.x+b.width<=0||b.y+b.height<=0||b.x>=2350.5||b.y>=1327.5),'Out-of-frame SVG circles are not fully outside the source viewBox');
   assert(data.selector.some(x=>x.value==='cd32-rev4-1'&&x.label==='CD32 — Rev 4.1'),'CD32 Rev 4.1 missing from board selector');
-  await page.locator('#back').click();
+  await showSide(page,'BOT');
   assert(await page.locator('#layer_bot').getAttribute('visibility')==='visible','Bottom-side group not shown');
   assert(await page.locator('#layer_top').getAttribute('visibility')==='hidden','Top-side group remained visible on bottom view');
   await page.locator('#'+data.normal.id).click();
@@ -186,7 +187,7 @@ async function runBrowser(name,engine,base){
   assert(isolatedText(nullText2,data.nullPads[1].name)&&nullText2.includes(data.nullPads[1].name),'Second LINE0 pad was merged with or toggled off by the first');
   await page.locator('#'+data.normal.id).click();
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB net:'),null,{timeout:5000});
-  await page.locator('#back').click();
+  await showSide(page,'BOT');
   await page.waitForTimeout(400);
   await page.locator('#'+data.other.id).hover();
   await page.waitForFunction(()=>document.querySelector('.net-hover,.pad-hover'),null,{timeout:5000});

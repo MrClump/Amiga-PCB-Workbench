@@ -235,8 +235,18 @@ function applySideMirror(sideKey){
  svg.classList?.toggle('pcb-side-mirrored',mirrored);
 }
 function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;const changed=side!==next;side=next;applySideMirror(next);for(const [id,on] of Object.entries(config.groups||{})){const e=svg.querySelector('#'+CSS.escape(id));if(e)e.setAttribute('visibility',on?'visible':'hidden');}
- for(const [key,sideConfig] of Object.entries(BOARD.manifest.sides)){const button=$(sideConfig.button);if(button){button.classList.toggle('active',key===next);button.setAttribute('aria-pressed',String(key===next));}}
+ updateSideToggle();
  refreshOppositeGhosts();if(changed)scheduleBoardViewSave();
+}
+// The single side control shows the side in view. It is updated here, in setSide(), so it stays
+// correct however the side changes (the control, a search result, a connected-pad jump or reset).
+// Side order and labels come from the board manifest; the first side listed is drawn with an up arrow.
+function updateSideToggle(){
+ const sideToggle=$('sideToggle');if(!sideToggle)return;
+ const keys=Object.keys(BOARD.manifest.sides||{});const index=Math.max(0,keys.indexOf(side));
+ const label=(BOARD.manifest.sides[keys[index]]?.label||keys[index]||'')+' view (switch side)';
+ const arrow=sideToggle.querySelector('.side-direction');if(arrow)arrow.setAttribute('d',index===0?'M12 19V5M6 11l6-6 6 6':'M12 5v14M6 13l6 6 6-6');
+ sideToggle.title=label;sideToggle.setAttribute('aria-label',label);sideToggle.dataset.side=keys[index]||'';
 }
 function cancelPendingHoverRender(){hoverRenderGeneration++;if(pendingHoverFrame){cancelAnimationFrame(pendingHoverFrame);pendingHoverFrame=0;}}
 function clearHover(){cancelPendingHoverRender();for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
@@ -531,9 +541,7 @@ function init(){
  // A single side-toggle follows the selected board's manifest side order.
  const sideEntries=Object.entries(meta.sides||{}),sideToggle=$('sideToggle');
  if(sideEntries.length>1&&sideToggle){
-  const sideLabels=sideEntries.map(([key,config])=>({key,label:config.label||key}));
-  const updateSideToggle=()=>{const index=Math.max(0,sideLabels.findIndex(x=>x.key===side));const current=sideLabels[index];const isTop=index===0;const arrow=sideToggle.querySelector('.side-direction');if(arrow)arrow.setAttribute('d',isTop?'M12 19V5M6 11l6-6 6 6':'M12 5v14M6 13l6 6 6-6');const viewLabel=isTop?'Top view':'Bottom view';sideToggle.title=viewLabel+' (switch side)';sideToggle.setAttribute('aria-label',viewLabel+' (switch side)');};
-  sideToggle.onclick=()=>{const index=sideLabels.findIndex(x=>x.key===side);setSide(sideLabels[(index+1)%sideLabels.length].key);updateSideToggle();};
+  sideToggle.onclick=()=>{const keys=sideEntries.map(([key])=>key);setSide(keys[(keys.indexOf(side)+1)%keys.length]);};
   updateSideToggle();
  }else if(sideToggle)sideToggle.hidden=true;
  document.title=meta.title;
@@ -561,6 +569,10 @@ function init(){
  if(Number.isFinite(savedPanelWidth)&&savedPanelWidth>=270&&savedPanelWidth<=650)mainElement.style.setProperty('--panel-width',savedPanelWidth+'px');
  if(prefs.panelCollapsed===true)mainElement.classList.add('panel-collapsed');
  loadSvg();
+ // #status is empty, and so hidden, unless there is something to report: the loaders write startup
+ // errors there, and here it says when browser storage is limited or unavailable.
+ const storageMode=APP_SETTINGS.storage?.mode;
+ const statusElement=$('status');if(statusElement)statusElement.textContent=storageMode==='indexeddb'?'':storageMode==='localStorage'?'Settings-only storage':storageMode==='sessionStorage'?'Session-only storage':'Browser storage unavailable';
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('pcbColour').onchange=e=>{applyTheme(e.target.value);persistPreference('pcbColour',e.target.value);};
  $('showOppositeSide').onchange=()=>{refreshOppositeGhosts();persistPreference('showOppositeSide',$('showOppositeSide').checked);};
@@ -578,8 +590,7 @@ function init(){
    }
    mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');
    $('pcbColour').value=meta.defaultTheme;applyTheme(meta.defaultTheme);$('showOppositeSide').checked=false;
-   const defaultSide=meta.defaultSide;setSide(defaultSide);
-   if(sideToggle){const top=defaultSide===sideEntries[0]?.[0];const arrow=sideToggle.querySelector('.side-direction');if(arrow)arrow.setAttribute('d',top?'M12 19V5M6 11l6-6 6 6':'M12 5v14M6 13l6 6 6-6');const label=top?'Top view':'Bottom view';sideToggle.title=label+' (switch side)';sideToggle.setAttribute('aria-label',label+' (switch side)');}
+   setSide(meta.defaultSide);
    fitBoard();clearTrace();await persistBoardViewNow();settingsToggle.focus();
   });
  settingsMenu.addEventListener('click',event=>{if(event.target.closest('a'))closeSettings();});

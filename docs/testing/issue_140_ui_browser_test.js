@@ -1,14 +1,19 @@
 'use strict';
 const assert=require('node:assert/strict');
+const {waitForApp,switchBoard}=require('./ui_helpers.js');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
+// Node.DOCUMENT_POSITION_FOLLOWING exists only in the browser; this is its value, for checks run in Node.
+const DOCUMENT_POSITION_FOLLOWING=4;
 async function run(browserName){
  const browser=await playwright[browserName].launch({headless:true});
+ // Close the browser on failure too, or the process never exits and the CI job hangs.
+ try{
  const page=await browser.newPage({viewport:{width:1440,height:900}});
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto(pathToFileURL(path.resolve('index.html')).href);
- await page.waitForFunction(()=>/components/.test(document.getElementById('status')?.textContent||''),null,{timeout:60000});
+ await waitForApp(page,60000);
  assert.equal(await page.locator('#toolbarToggle').count(),0);
  assert.equal(await page.locator('#boardVersion').count(),0);
  assert.equal(await page.locator('#infoPanel .card').count(),1);
@@ -28,7 +33,14 @@ async function run(browserName){
  const bottomArrow=await sideArrow.getAttribute('d');assert.match(bottomArrow,/M12 5v14/,'Bottom view arrow must point down');assert.notEqual(bottomArrow,topArrow,'arrow must reverse to indicate switching back to Top');
  await sideToggle.click();await page.waitForFunction(()=>document.getElementById('layer_top')?.getAttribute('visibility')==='visible',null,{timeout:5000});
  assert.equal(await sideArrow.getAttribute('d'),topArrow,'arrow must reverse again when Top is restored');
- const toolbarOrder=await page.evaluate(()=>{const ids=['fullscreenToggle','pcbColour','settingsToggle'];return ids.map(id=>document.getElementById(id).compareDocumentPosition(document.getElementById(ids[ids.indexOf(id)+1]||id)))});assert(toolbarOrder[0]&Node.DOCUMENT_POSITION_FOLLOWING,'colour menu must follow fullscreen');assert(toolbarOrder[1]&Node.DOCUMENT_POSITION_FOLLOWING,'Settings must follow colour menu');
+ // The control must follow side changes made elsewhere (a search result or connected-pad jump calls setSide()).
+ await page.evaluate(()=>setSide('BOT'));
+ assert.equal(await sideToggle.getAttribute('data-side'),'BOT','side control must follow a side change made outside the control');
+ assert.equal(await sideArrow.getAttribute('d'),bottomArrow,'arrow must point down after an outside change to Bottom');
+ assert.equal(await sideToggle.getAttribute('aria-label'),'Bottom view (switch side)','side control label must come from the manifest side label');
+ await page.evaluate(()=>setSide('TOP'));
+ assert.equal(await sideToggle.getAttribute('aria-label'),'Top view (switch side)');
+ const toolbarOrder=await page.evaluate(()=>{const ids=['fullscreenToggle','pcbColour','settingsToggle'];return ids.map(id=>document.getElementById(id).compareDocumentPosition(document.getElementById(ids[ids.indexOf(id)+1]||id)))});assert(toolbarOrder[0]&DOCUMENT_POSITION_FOLLOWING,'colour menu must follow fullscreen');assert(toolbarOrder[1]&DOCUMENT_POSITION_FOLLOWING,'Settings must follow colour menu');
  await page.locator('#pcbColour').selectOption('black');assert.equal(await page.locator('#pcbColour').inputValue(),'black');await page.locator('#pcbColour').selectOption('green');
  page.once('dialog',dialog=>dialog.accept());await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();
  assert.equal(await page.locator('#pcbColour').inputValue(),'green');assert.equal(await page.locator('#showOppositeSide').isChecked(),false);
@@ -45,15 +57,14 @@ async function run(browserName){
  await page.locator('#panelCollapse').click();assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),true);
  await page.locator('#panelExpand').click();assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),false);
  const desktopWidth=await desktopPanel.evaluate(e=>e.getBoundingClientRect().width),desktopGripBox=await desktopGrip.boundingBox();
- await page.mouse.move(desktopGripBox.x+desktopGripBox.width/2,desktopGripBox.y+desktopGripBox.height/2);await page.mouse.down();await page.mouse.move(desktopGripBox.x-45,desktopGripBox.y+desktopGripBox.height/2);await page.mouse.up();
+ // Grab the grip a quarter of the way down: the panel's collapse button covers its midpoint.
+ await page.mouse.move(desktopGripBox.x+desktopGripBox.width/2,desktopGripBox.y+desktopGripBox.height/4);await page.mouse.down();await page.mouse.move(desktopGripBox.x-45,desktopGripBox.y+desktopGripBox.height/4);await page.mouse.up();
  const resizedWidth=await desktopPanel.evaluate(e=>e.getBoundingClientRect().width);assert(resizedWidth>desktopWidth+20,'desktop connection panel must resize horizontally');
  const savedDesktopWidth=resizedWidth;
- await page.locator('#boardSelect').selectOption('a500-rev8a');
- await page.waitForFunction(()=>document.querySelector('#svgHost svg')&&document.getElementById('boardSelect').value==='a500-rev8a',null,{timeout:60000});
+ await switchBoard(page,'a500-rev8a');
  const switchedDesktopWidth=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().width);
  assert(Math.abs(switchedDesktopWidth-savedDesktopWidth)<3,'desktop panel width must be shared across board switches');
- await page.locator('#boardSelect').selectOption('a600-rev2a');
- await page.waitForFunction(()=>document.querySelector('#svgHost svg')&&document.getElementById('boardSelect').value==='a600-rev2a',null,{timeout:60000});
+ await switchBoard(page,'a600-rev2a');
  await page.setViewportSize({width:600,height:900});
  const phone=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,panel:document.getElementById('infoPanel').getBoundingClientRect(),board:document.querySelector('.boardarea').getBoundingClientRect(),cursor:getComputedStyle(document.getElementById('panelResize')).cursor}));
  assert.equal(phone.overflow,false);assert(phone.panel.width>0&&phone.panel.height>0);assert(phone.board.height>0);assert.equal(phone.cursor,'ns-resize');
@@ -61,16 +72,15 @@ async function run(browserName){
  await page.mouse.move(mobileGrip.x+mobileGrip.width/2,mobileGrip.y+mobileGrip.height/2);await page.mouse.down();await page.mouse.move(mobileGrip.x+mobileGrip.width/2,mobileGrip.y+mobileGrip.height/2-45);await page.mouse.up();
  const mobileResized=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().height);assert(mobileResized>mobileHeight+20,'phone connection panel must resize vertically');
  const savedMobileHeight=mobileResized;
- await page.locator('#boardSelect').selectOption('a500-rev8a');
- await page.waitForFunction(()=>document.querySelector('#svgHost svg')&&document.getElementById('boardSelect').value==='a500-rev8a',null,{timeout:60000});
+ await switchBoard(page,'a500-rev8a');
  const switchedMobileHeight=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().height);
  assert(Math.abs(switchedMobileHeight-savedMobileHeight)<3,'mobile panel height must be shared across board switches');
- await page.locator('#boardSelect').selectOption('a600-rev2a');
- await page.waitForFunction(()=>document.querySelector('#svgHost svg')&&document.getElementById('boardSelect').value==='a600-rev2a',null,{timeout:60000});
+ await switchBoard(page,'a600-rev2a');
  await page.setViewportSize({width:820,height:1180});
  const tablet=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,panel:document.getElementById('infoPanel').getBoundingClientRect()}));
  assert.equal(tablet.overflow,false);assert(tablet.panel.width>0&&tablet.panel.height>0);assert.equal(await page.locator('#panelResize').evaluate(e=>getComputedStyle(e).cursor),'ns-resize','portrait tablet panel grip must resize vertically');
  assert.equal(errors.length,0,'page errors: '+errors.join('; '));
- await browser.close();return browserName;
+ return browserName;
+ }finally{await browser.close();}
 }
 (async()=>{const names=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium').split('=')[1].split(',');for(const name of names){await run(name);console.log('PASS Issue #140 UI regression — '+name);}})().catch(error=>{console.error(error.stack||error);process.exitCode=1;});

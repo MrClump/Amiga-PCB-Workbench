@@ -4,6 +4,7 @@
 // real pointer hover on a sample; see checkConnectorPads), then clipping, isolated
 // blank-LINE endpoints, the LINE1 ground convention and board-switch state.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {waitForApp,showSide}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]||'.');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.md':'text/markdown; charset=utf-8','.png':'image/png'};
@@ -20,8 +21,7 @@ function startServer(){
 async function waitBoard(page,id){
  await page.waitForFunction(expected=>window.PCB_BOARD?.manifest?.id===expected,id,{timeout:60000});
  await page.waitForSelector('#pcbSvg',{timeout:60000});
- // The UI refresh removed the old #status statistics line. The loaded board manifest
- // plus the rendered PCB SVG are the readiness conditions for this browser test.
+ await waitForApp(page);
 }
 // Connector-pad coverage (issue #75). The A2000 connectors are ordinary pad
 // records: every pad goes through the same engine hover code, and the adapter
@@ -36,7 +36,7 @@ async function waitBoard(page,id){
 // Hovering every finger with the real pointer remains required for boards whose
 // fingers use board-specific geometry (A1200 P1 and the CD32 adapters).
 async function checkConnectorPads(page,side){
- await page.locator(side==='TOP'?'#front':'#back').click();
+ await showSide(page,side);
  await page.waitForFunction(side=>document.getElementById(side==='TOP'?'layer_CLT':'layer_CLB')?.getAttribute('visibility')==='visible',side,{timeout:5000});
  await page.mouse.move(2,2);
  const t0=Date.now();
@@ -146,7 +146,7 @@ async function runBrowser(name,engine,base){
   const top=await checkConnectorPads(page,'TOP');
   const bottom=await checkConnectorPads(page,'BOT');
 
-  await page.locator('#front').click();
+  await showSide(page,'TOP');
   for(const pad of setup.isolated){
    await page.locator('[id="'+pad.id+'"]').click({force:true});
    await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('Source label (not a PCB net)'),null,{timeout:5000});
@@ -159,7 +159,7 @@ async function runBrowser(name,engine,base){
 
   // Board switch: saved side and selection are per board; transient state is cleared.
   // The saved pad is on the bottom side: the engine restores a saved pad on its own side.
-  await page.locator('#back').click();
+  await showSide(page,'BOT');
   await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
   await page.locator('[id="'+setup.normal.id+'"]').click({force:true});
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB net:'),null,{timeout:10000});

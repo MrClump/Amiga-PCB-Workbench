@@ -198,7 +198,7 @@ async function corruptRecordAppChecks(browser, url) {
     });
     await page.goto(url + 'index.html', { waitUntil: 'load' });
     await page.waitForFunction(() => window.PCB_BOARD?.manifest?.id === 'a500-rev8a' &&
-      document.getElementById('status')?.textContent.includes('components'), null, { timeout: 30000 });
+      Boolean(document.getElementById('pcbSvg')) && document.getElementById('status')?.textContent !== 'Loading board data…', null, { timeout: 30000 });
     const settings = await page.evaluate(() => ({
       mode: window.PCB_APP_SETTINGS.storage.mode,
       preferences: window.PCB_APP_SETTINGS.preferences,

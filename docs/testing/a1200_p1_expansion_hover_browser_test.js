@@ -1,5 +1,6 @@
 'use strict';
 const http=require('node:http');
+const {waitForApp,showSide}=require('./ui_helpers.js');
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium,firefox}=require('playwright');
@@ -20,7 +21,7 @@ function startServer(){
  return new Promise(resolve=>server.listen(0,'127.0.0.1',()=>resolve(server)));
 }
 async function testSide(page,side,field){
- if(side==='BOT')await page.locator('#back').click();else await page.locator('#front').click();
+ await showSide(page,side);
  const target=await page.evaluate(field=>{
   const board=window.PCB_BOARD,geometry=board.manifest.hoverablePadGeometry;
   for(const [net,row] of Object.entries(board.traces)){

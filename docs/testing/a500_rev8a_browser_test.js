@@ -1,5 +1,6 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {waitForApp,showSide}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]||'.');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.md':'text/markdown; charset=utf-8'};
@@ -16,8 +17,7 @@ function startServer(){
 async function waitBoard(page,id){
  await page.waitForFunction(expected=>window.PCB_BOARD?.manifest?.id===expected,id,{timeout:30000});
  await page.waitForSelector('#pcbSvg',{timeout:30000});
- // The UI refresh removed the old #status statistics line. The loaded board manifest
- // plus the rendered PCB SVG are the readiness conditions for this browser test.
+ await waitForApp(page);
 }
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
@@ -39,7 +39,7 @@ async function runBrowser(name,engine,base){
   assert(source.selector.some(o=>o.value==='a500-rev8a'&&o.label==='Amiga 500 — Rev 8A'),'A500 Rev 8A selector label is incorrect');
   await page.locator('[id="'+source.id+'"]').click();
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB net:'),null,{timeout:10000});
-  await page.locator('#back').click();
+  await showSide(page,'BOT');
   await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
   assert(source.hoverId,'Could not find a bottom-side A500 pad target for hover-state testing');
   await page.locator('#'+source.hoverId).hover();
