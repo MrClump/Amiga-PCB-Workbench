@@ -23,9 +23,9 @@ async function run(browserName){
  const sideToggle=page.locator('#sideToggle'),sideArrow=sideToggle.locator('.side-direction');
  assert.equal(await sideToggle.isVisible(),true);
  assert.equal(await sideToggle.locator('svg path').count(),1,'side control must contain only a simple arrow, not a PCB/layer graphic');
- const topArrow=await sideArrow.getAttribute('d');
+ const topArrow=await sideArrow.getAttribute('d');assert.match(topArrow,/M12 22V2/,'Top view arrow must point up');
  await sideToggle.click();await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
- const bottomArrow=await sideArrow.getAttribute('d');assert.notEqual(bottomArrow,topArrow,'arrow must reverse to indicate switching back to Top');
+ const bottomArrow=await sideArrow.getAttribute('d');assert.match(bottomArrow,/M12 2v20/,'Bottom view arrow must point down');assert.notEqual(bottomArrow,topArrow,'arrow must reverse to indicate switching back to Top');
  await sideToggle.click();await page.waitForFunction(()=>document.getElementById('layer_top')?.getAttribute('visibility')==='visible',null,{timeout:5000});
  assert.equal(await sideArrow.getAttribute('d'),topArrow,'arrow must reverse again when Top is restored');
  const toolbarOrder=await page.evaluate(()=>{const ids=['fullscreenToggle','pcbColour','settingsToggle'];return ids.map(id=>document.getElementById(id).compareDocumentPosition(document.getElementById(ids[ids.indexOf(id)+1]||id)))});assert(toolbarOrder[0]&Node.DOCUMENT_POSITION_FOLLOWING,'colour menu must follow fullscreen');assert(toolbarOrder[1]&Node.DOCUMENT_POSITION_FOLLOWING,'Settings must follow colour menu');
