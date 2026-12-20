@@ -569,7 +569,8 @@ function init(){
  const settingsToggle=$('settingsToggle'),settingsMenu=$('settingsMenu');
  const closeSettings=restoreFocus=>{settingsMenu.hidden=true;settingsToggle.setAttribute('aria-expanded','false');if(restoreFocus)settingsToggle.focus();};
  settingsToggle.addEventListener('click',()=>{const opening=settingsMenu.hidden;settingsMenu.hidden=!opening;settingsToggle.setAttribute('aria-expanded',String(opening));});
-  $('resetViewSettings').addEventListener('click',async()=>{
+  const resetViewSettings=$('resetViewSettings');
+  if(resetViewSettings)resetViewSettings.addEventListener('click',async()=>{
    if(!window.confirm('Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout.'))return;
    closeSettings();await flushPreferenceSaves();
    for(const key of ['panelWidth','panelHeight','panelCollapsed','pcbColour','showOppositeSide']){
