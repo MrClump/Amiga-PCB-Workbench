@@ -22,11 +22,25 @@ async function run(browserName){
  await page.locator('#fit').click();await page.locator('#zoomIn').click();await page.locator('#zoomOut').click();
  assert.equal(await page.locator('#front').isVisible(),true);assert.equal(await page.locator('#back').isVisible(),true);
  await page.locator('#back').click();
+ await page.locator('#click_BOT_10051').click({force:true});
+ await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('_CC_CD_1'),null,{timeout:10000});
+ assert.notEqual((await page.locator('#connectedPads').innerText()).trim(),'No connection selected.');
+ await page.locator('#clearTrace').click();
+ assert.match(await page.locator('#connectedPads').innerText(),/No connection selected/);
  const supports=await page.evaluate(()=>typeof document.documentElement.requestFullscreen==='function');
  if(supports){await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>Boolean(document.fullscreenElement),null,{timeout:5000});assert.equal(await page.locator('#fullscreenToggle').getAttribute('aria-pressed'),'true');await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>!document.fullscreenElement,null,{timeout:5000});}
+ const desktopPanel=page.locator('#infoPanel'),desktopGrip=page.locator('#panelResize');
+ await page.locator('#panelCollapse').click();assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),true);
+ await page.locator('#panelExpand').click();assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),false);
+ const desktopWidth=await desktopPanel.evaluate(e=>e.getBoundingClientRect().width),desktopGripBox=await desktopGrip.boundingBox();
+ await page.mouse.move(desktopGripBox.x+desktopGripBox.width/2,desktopGripBox.y+desktopGripBox.height/2);await page.mouse.down();await page.mouse.move(desktopGripBox.x-45,desktopGripBox.y+desktopGripBox.height/2);await page.mouse.up();
+ const resizedWidth=await desktopPanel.evaluate(e=>e.getBoundingClientRect().width);assert(resizedWidth>desktopWidth+20,'desktop connection panel must resize horizontally');
  await page.setViewportSize({width:600,height:900});
  const phone=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,panel:document.getElementById('infoPanel').getBoundingClientRect(),board:document.querySelector('.boardarea').getBoundingClientRect(),cursor:getComputedStyle(document.getElementById('panelResize')).cursor}));
  assert.equal(phone.overflow,false);assert(phone.panel.width>0&&phone.panel.height>0);assert(phone.board.height>0);assert.equal(phone.cursor,'ns-resize');
+ const mobileGrip=await page.locator('#panelResize').boundingBox(),mobileHeight=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().height);
+ await page.mouse.move(mobileGrip.x+mobileGrip.width/2,mobileGrip.y+mobileGrip.height/2);await page.mouse.down();await page.mouse.move(mobileGrip.x+mobileGrip.width/2,mobileGrip.y+mobileGrip.height/2-45);await page.mouse.up();
+ const mobileResized=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().height);assert(mobileResized>mobileHeight+20,'phone connection panel must resize vertically');
  await page.setViewportSize({width:820,height:1180});
  const tablet=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,panel:document.getElementById('infoPanel').getBoundingClientRect()}));
  assert.equal(tablet.overflow,false);assert(tablet.panel.width>0&&tablet.panel.height>0);
