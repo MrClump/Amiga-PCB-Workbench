@@ -24,6 +24,9 @@ async function run(browserName){
  await page.locator('#settingsToggle').click();await page.keyboard.press('Escape');assert.equal(await page.locator('#settingsMenu').isHidden(),true);
  await page.locator('#settingsToggle').click();await page.locator('#settingsMenu a[href="CHANGELOG.md"]').click();assert.equal(await page.locator('#settingsMenu').isHidden(),true);
  await page.locator('.opposite-control').click();assert.equal(await page.locator('#showOppositeSide').isChecked(),true);await page.locator('.opposite-control').click();
+ // Owner chose icon C for Fit board (magnifier around a board), so it cannot be mistaken for Fullscreen.
+ assert.equal(await page.locator('#fit svg circle').count(),1,'Fit board icon must be the magnifier (option C)');
+ assert.notEqual(await page.locator('#fit svg').innerHTML(),await page.locator('#fullscreenToggle svg').innerHTML(),'Fit board and Fullscreen icons must differ');
  await page.locator('#fit').click();await page.locator('#zoomIn').click();await page.locator('#zoomOut').click();
  const sideToggle=page.locator('#sideToggle'),sideArrow=sideToggle.locator('.side-direction');
  assert.equal(await sideToggle.isVisible(),true);
