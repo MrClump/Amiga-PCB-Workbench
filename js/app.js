@@ -100,13 +100,27 @@ async function flushPreferenceSaves(){
 async function switchBoard(nextBoardId){
  if(!window.PCB_BOARD_REGISTRY?.some(board=>board.id===nextBoardId))return;
  if(nextBoardId===BOARD.manifest.id)return;
- if(APP_SETTINGS.storage?.mode==='memory'){const url=new URL(window.location.href);url.searchParams.set('board',nextBoardId);url.searchParams.set('boardSwitch','1');window.location.href=url.toString();return;}
  const selector=$('boardSelect');if(selector)selector.disabled=true;
  await flushPreferenceSaves();
  await persistBoardViewNow();
+ const url=new URL(window.location.href);
+ if(APP_SETTINGS.storage?.mode==='memory'){
+  // With no browser storage, carry the shared panel dimensions across this
+  // board-switch navigation. This is session continuity, not persistent storage.
+  const main=document.querySelector('main');
+  const width=parseFloat(main.style.getPropertyValue('--panel-width'));
+  const height=parseFloat(main.style.getPropertyValue('--panel-height'));
+  if(Number.isFinite(width))url.searchParams.set('panelWidth',String(Math.max(270,Math.min(650,width))));
+  if(Number.isFinite(height))url.searchParams.set('panelHeight',String(Math.max(180,Math.min(600,height))));
+  url.searchParams.set('board',nextBoardId);
+  url.searchParams.set('boardSwitch','1');
+  window.location.href=url.toString();
+  return;
+ }
  try{await window.PCBStorage.setPreference('lastBoardId',nextBoardId);}
  catch(error){console.warn('Unable to save the last-used board.',error);}
- const url=new URL(window.location.href);url.searchParams.set('boardSwitch','1');window.location.href=url.toString();
+ url.searchParams.set('boardSwitch','1');
+ window.location.href=url.toString();
 }
 
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
