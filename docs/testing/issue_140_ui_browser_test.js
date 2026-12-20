@@ -21,7 +21,10 @@ async function run(browserName){
  await page.locator('.opposite-control').click();assert.equal(await page.locator('#showOppositeSide').isChecked(),true);await page.locator('.opposite-control').click();
  await page.locator('#fit').click();await page.locator('#zoomIn').click();await page.locator('#zoomOut').click();
  assert.equal(await page.locator('#front').isVisible(),true);assert.equal(await page.locator('#back').isVisible(),true);
- await page.locator('#back').click();
+ await page.locator('#back').click();await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+ await page.locator('#front').click();await page.waitForFunction(()=>document.getElementById('layer_top')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+ await page.locator('#back').click();await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+ await page.locator('#pcbColour').selectOption('black');assert.equal(await page.locator('#pcbColour').inputValue(),'black');await page.locator('#pcbColour').selectOption('green');
  await page.locator('#click_BOT_10051').click({force:true});
  await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('_CC_CD_1'),null,{timeout:10000});
  assert.notEqual((await page.locator('#connectedPads').innerText()).trim(),'No connection selected.');
