@@ -128,7 +128,7 @@ async function runBrowser(name,engine,base){
    const hoverPad=b.pads.find(p=>p.layer==='BOT'&&p.name==='U100'&&p.traceId!=='LINE1');
    return {
     selector:Array.from(document.querySelectorAll('#boardSelect option')).map(o=>({value:o.value,label:o.textContent})),
-    title:document.title,versionLabel:document.getElementById('boardVersion')?.textContent,viewBox:svg.getAttribute('viewBox'),
+    title:document.title,versionBadgePresent:Boolean(document.getElementById('boardVersion')),viewBox:svg.getAttribute('viewBox'),
     clipD:clip?.querySelector('path')?.getAttribute('d'),expectedClip:b.manifest.viewportClip.d,
     clipped:groups.length>0&&groups.every(g=>g.getAttribute('clip-path')==='url(#pcb-viewport-clip-a2000-rev6a)'),
     offCanvasMaxBottom:Math.max(...offCanvas),isolated,
@@ -137,7 +137,7 @@ async function runBrowser(name,engine,base){
   });
   assert(setup.selector.some(o=>o.value==='a2000-rev6a'&&o.label==='Amiga 2000 Remake — Rev 1.7'),'Amiga 2000 Remake Rev 1.7 missing from the board selector');
   assert(setup.title.includes('Amiga 2000 Remake Rev 1.7'),'Document title does not name the board');
-  assert(setup.versionLabel==='A2000 REMAKE REV 1.7','Board version label not shown: '+setup.versionLabel);
+  assert(setup.versionBadgePresent===false,'Separate board-version badge should be removed from the UI');
   assert(setup.clipD===setup.expectedClip&&setup.clipped,'Source-outline viewport clip was not applied to every artwork layer');
   assert(setup.offCanvasMaxBottom<0,'Off-canvas source rects are not wholly above the SVG canvas');
   assert(setup.isolated.length===2&&setup.ground&&setup.normal&&setup.hoverPad,'Could not find representative pads');
