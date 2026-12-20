@@ -24,6 +24,7 @@ async function run(browserName){
  await page.locator('#back').click();await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
  await page.locator('#front').click();await page.waitForFunction(()=>document.getElementById('layer_top')?.getAttribute('visibility')==='visible',null,{timeout:5000});
  await page.locator('#back').click();await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+ const toolbarOrder=await page.evaluate(()=>{const ids=['fullscreenToggle','pcbColour','settingsToggle'];return ids.map(id=>document.getElementById(id).compareDocumentPosition(document.getElementById(ids[ids.indexOf(id)+1]||id)))});assert(toolbarOrder[0]&Node.DOCUMENT_POSITION_FOLLOWING,'colour menu must follow fullscreen');assert(toolbarOrder[1]&Node.DOCUMENT_POSITION_FOLLOWING,'Settings must follow colour menu');
  await page.locator('#pcbColour').selectOption('black');assert.equal(await page.locator('#pcbColour').inputValue(),'black');await page.locator('#pcbColour').selectOption('green');
  await page.locator('#click_BOT_10051').click({force:true});
  await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('_CC_CD_1'),null,{timeout:10000});

@@ -12,6 +12,7 @@ async function walk(browserName,version,root){
  record(3,await page.locator('#appVersion').evaluate((e,isNew)=>isNew?e.closest('#settingsMenu')!==null:e.closest('.header-brand')!==null,fresh),'Application version is in the Settings menu on the branch and beside the logo in the release.');
  if(fresh){
   record(4,await page.locator('#appVersion').evaluate(e=>e.closest('#settingsMenu')!==null),'Version is in Settings.');
+  const controlOrder=await page.evaluate(()=>{const a=document.getElementById('fullscreenToggle'),b=document.getElementById('pcbColour'),c=document.getElementById('settingsToggle');return a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING&&b.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING;});record(18,controlOrder,'Fullscreen, colour menu, then Settings cog in that order.');
   await page.locator('#settingsToggle').click();record(5,await page.locator('#settingsMenu').isVisible(),'Settings opens.');
   await page.keyboard.press('Escape');record(6,await page.locator('#settingsMenu').isHidden(),'Escape closes Settings.');
   await page.locator('#settingsToggle').click();await page.locator('#search').click();record(7,await page.locator('#settingsMenu').isHidden(),'Outside click closes Settings.');

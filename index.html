@@ -17,11 +17,9 @@
   <button id="zoomIn" class="icon-button" type="button" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l5 5M10.8 7.5v6.6M7.5 10.8h6.6"/></svg></button>
   <button id="zoomOut" class="icon-button" type="button" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l5 5M7.5 10.8h6.6"/></svg></button>
   <button id="sideToggle" class="icon-button side-button" type="button" title="Switch side" aria-label="Switch side"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/><path class="side-direction" d="M12 2v5m-3-3 3 3 3-3"/></svg></button>
-  <label class="toolbar-colour" for="pcbColour"><select id="pcbColour" aria-label="PCB colour"><option value="green" selected>Green</option><option value="black">Black</option><option value="white">White</option></select></label>
   <label class="icon-button opposite-control" title="Show opposite" aria-label="Show opposite"><input id="showOppositeSide" type="checkbox" aria-label="Show opposite"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="layer-back" d="M3 14l9-5 9 5-9 5-9-5z"/><path class="layer-front" d="M3 8l9-5 9 5-9 5-9-5z"/></svg></label>
   <button id="fullscreenToggle" class="icon-button" type="button" title="Enter fullscreen" aria-label="Enter fullscreen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg></button>
-  <span id="status" role="status">Loading board data…</span>
- </div>
+  <label class="toolbar-colour" for="pcbColour"><select id="pcbColour" aria-label="PCB colour"><option value="green" selected>Green</option><option value="black">Black</option><option value="white">White</option></select></label>
  <div class="settings-wrap">
   <button id="settingsToggle" class="icon-button settings-toggle" type="button" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="settingsMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="M19.4 13.5a7.8 7.8 0 0 0 0-3l2-1.5-2-3.5-2.4 1a7.8 7.8 0 0 0-2.6-1.5L14 2h-4l-.4 3a7.8 7.8 0 0 0-2.6 1.5l-2.4-1-2 3.5 2 1.5a7.8 7.8 0 0 0 0 3l-2 1.5 2 3.5 2.4-1a7.8 7.8 0 0 0 2.6 1.5L10 22h4l.4-3a7.8 7.8 0 0 0 2.6-1.5l2.4 1 2-3.5-2-1.5z"/></svg></button>
   <div id="settingsMenu" class="settings-menu" aria-label="Settings" hidden>
@@ -31,6 +29,8 @@
    <a class="settings-link" href="https://github.com/MrClump/Amiga-PCB-Workbench" target="_blank" rel="noopener noreferrer">GitHub project <span aria-hidden="true">↗</span></a>
    <div class="settings-version"><span>Application version</span><span class="app-version" id="appVersion"></span></div>
   </div>
+ </div>
+  <span id="status" role="status">Loading board data…</span>
  </div>
 </header>
 <main>
