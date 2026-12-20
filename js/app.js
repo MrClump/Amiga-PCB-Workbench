@@ -519,7 +519,7 @@ function init(){
  for(const [sideKey,sideConfig] of Object.entries(meta.sides||{})){
   const button=$(sideConfig.button);
   if(!button)throw new Error(`Missing toolbar button for PCB side '${sideKey}'.`);
-  button.hidden=false;if(sideConfig.label)button.textContent=sideConfig.label;
+  button.hidden=false;if(sideConfig.label){const label=button.querySelector('[data-side-label]');if(label)label.textContent=sideConfig.label;button.setAttribute('aria-label',sideConfig.label+' side');button.title=sideConfig.label+' side';}
   button.onclick=()=>setSide(sideKey);
  }
  document.title=meta.title;

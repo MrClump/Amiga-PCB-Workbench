@@ -298,6 +298,8 @@ main{height:auto;flex:1 1 0;min-height:0}
  #selectedInfo{max-height:22vh}
 }
 @media(max-width:420px){.app-header .header-brand{max-width:165px}.app-header .header-brand img{height:36px}.app-header .toolbar{gap:5px}.app-header .icon-button{width:38px;height:38px;min-width:38px;min-height:38px}.app-header .toolbar-colour{flex:1 1 105px}.settings-menu{width:min(230px,calc(100vw - 16px))}}
-@media(min-width:761px){.app-header .toolbar{flex-wrap:nowrap}.app-header #status{flex-basis:100%;margin-top:-2px}}
+@media(min-width:761px){.app-header .toolbar{flex-wrap:wrap}.app-header #status{flex-basis:100%;margin-top:-2px}}
 :fullscreen{background:#000}
 :fullscreen .app-header{padding-top:8px}
+
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
