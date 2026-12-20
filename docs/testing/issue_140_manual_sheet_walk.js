@@ -9,7 +9,7 @@ async function walk(browserName,version,root){
  const checks=[],fresh=version==='branch';const record=(id,pass,detail)=>checks.push({id,version,browser:browserName,result:pass?'Pass':'Fail',detail});
  record(1,fresh?(await page.locator('#toolbarToggle').count()===0&&await page.locator('#boardVersion').count()===0):(await page.locator('#toolbarToggle').count()===1&&await page.locator('#boardVersion').count()===1),fresh?'Obsolete controls absent.':'Legacy controls present in release.');
  record(2,await page.locator('#infoPanel .card').count()===(fresh?1:2),fresh?'One consolidated connection card.':'Two legacy connection cards.');
- record(3,await page.locator('#appVersion').evaluate(e=>fresh?e.closest('#settingsMenu')!==null:e.closest('.header-brand')!==null),'Application version is in the Settings menu on the branch and beside the logo in the release.');
+ record(3,await page.locator('#appVersion').evaluate((e,isNew)=>isNew?e.closest('#settingsMenu')!==null:e.closest('.header-brand')!==null,fresh),'Application version is in the Settings menu on the branch and beside the logo in the release.');
  if(fresh){
   record(4,await page.locator('#appVersion').evaluate(e=>e.closest('#settingsMenu')!==null),'Version is in Settings.');
   await page.locator('#settingsToggle').click();record(5,await page.locator('#settingsMenu').isVisible(),'Settings opens.');
