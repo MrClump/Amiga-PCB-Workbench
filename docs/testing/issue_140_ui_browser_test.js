@@ -27,7 +27,7 @@ async function run(browserName){
  assert.notEqual((await page.locator('#connectedPads').innerText()).trim(),'No connection selected.');
  await page.locator('#clearTrace').click();
  assert.match(await page.locator('#connectedPads').innerText(),/No connection selected/);
- const supports=await page.evaluate(()=>typeof document.documentElement.requestFullscreen==='function');
+ const supports=await page.evaluate(()=>typeof document.documentElement.requestFullscreen==='function'&&document.fullscreenEnabled!==false);
  if(supports){await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>Boolean(document.fullscreenElement),null,{timeout:5000});assert.equal(await page.locator('#fullscreenToggle').getAttribute('aria-pressed'),'true');await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>!document.fullscreenElement,null,{timeout:5000});}
  const desktopPanel=page.locator('#infoPanel'),desktopGrip=page.locator('#panelResize');
  await page.locator('#panelCollapse').click();assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),true);

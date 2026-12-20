@@ -22,7 +22,7 @@ async function walk(browserName,version,root){
   await page.locator('#panelCollapse').click();const collapsed=await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed'));await page.locator('#panelExpand').click();record(15,collapsed&&!(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed'))),'Connection panel collapses and expands.');
   const dgrip=await page.locator('#panelResize').boundingBox(),dw=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().width);await page.mouse.move(dgrip.x+dgrip.width/2,dgrip.y+dgrip.height/2);await page.mouse.down();await page.mouse.move(dgrip.x-45,dgrip.y+dgrip.height/2);await page.mouse.up();record(16,(await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().width))>dw+20,'Desktop connection panel resizes horizontally.');
 
-  const supports=await page.evaluate(()=>typeof document.documentElement.requestFullscreen==='function');
+  const supports=await page.evaluate(()=>typeof document.documentElement.requestFullscreen==='function'&&document.fullscreenEnabled!==false);
   if(supports){await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>Boolean(document.fullscreenElement),null,{timeout:5000});record(9,true,'Fullscreen entered; entire document is fullscreen.');await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>!document.fullscreenElement,null,{timeout:5000});}else record(9,false,'Fullscreen API unavailable.');
 
  }else{
