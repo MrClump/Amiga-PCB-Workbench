@@ -16,7 +16,8 @@ function startServer(){
 async function waitBoard(page,id){
  await page.waitForFunction(expected=>window.PCB_BOARD?.manifest?.id===expected,id,{timeout:30000});
  await page.waitForSelector('#pcbSvg',{timeout:30000});
- await page.waitForFunction(()=>document.getElementById('status')?.textContent.includes('components'),null,{timeout:30000});
+ // The UI refresh removed the old #status statistics line. The loaded board manifest
+ // plus the rendered PCB SVG are the readiness conditions for this browser test.
 }
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
