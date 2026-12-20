@@ -514,14 +514,14 @@ function init(){
  }
 
  const meta=BOARD.manifest;
- // Side controls are mapped by the board manifest; side keys are opaque to the engine.
- for(const button of document.querySelectorAll('[data-pcb-side-control]')){button.hidden=true;button.onclick=null;}
- for(const [sideKey,sideConfig] of Object.entries(meta.sides||{})){
-  const button=$(sideConfig.button);
-  if(!button)throw new Error(`Missing toolbar button for PCB side '${sideKey}'.`);
-  button.hidden=false;if(sideConfig.label){const label=button.querySelector('[data-side-label]');if(label)label.textContent=sideConfig.label;button.setAttribute('aria-label',sideConfig.label+' side');button.title=sideConfig.label+' side';}
-  button.onclick=()=>setSide(sideKey);
- }
+ // A single side-toggle follows the selected board's manifest side order.
+ const sideEntries=Object.entries(meta.sides||{}),sideToggle=$('sideToggle');
+ if(sideEntries.length>1&&sideToggle){
+  const sideLabels=sideEntries.map(([key,config])=>({key,label:config.label||key}));
+  const updateSideToggle=()=>{const index=Math.max(0,sideLabels.findIndex(x=>x.key===side));const next=sideLabels[(index+1)%sideLabels.length];const arrow=sideToggle.querySelector('.side-direction');if(arrow)arrow.setAttribute('d',index===0?'M12 7V2m-3 3 3-3 3 3':'M12 2v5m-3-3 3 3 3-3');sideToggle.title='Switch to '+next.label+' side';sideToggle.setAttribute('aria-label',sideToggle.title);};
+  sideToggle.onclick=()=>{const index=sideLabels.findIndex(x=>x.key===side);setSide(sideLabels[(index+1)%sideLabels.length].key);updateSideToggle();};
+  updateSideToggle();
+ }else if(sideToggle)sideToggle.hidden=true;
  document.title=meta.title;
  const heading=document.getElementById('appTitle');if(heading)heading.textContent=meta.headerTitle;
  const subtitle=document.getElementById('appSubtitle');if(subtitle)subtitle.textContent=meta.headerSubtitle;

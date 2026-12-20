@@ -216,7 +216,8 @@ main{height:auto;flex:1 1 0;min-height:0}
 .app-header .icon-button{width:40px;height:40px;min-width:40px;min-height:40px;padding:7px;display:inline-flex;align-items:center;justify-content:center;background:#202a35;border:1px solid #354352;border-radius:6px;color:#dce5ed;cursor:pointer;flex:0 0 auto}
 .app-header .icon-button:hover{border-color:#8ba0b3;background:#293746}
 .app-header .icon-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.app-header .side-button{width:38px;min-width:38px}
+.app-header .side-button{width:40px;min-width:40px}
+.app-header .side-button .side-direction{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .app-header .toolbar-colour{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:11px;white-space:nowrap}
 .app-header .toolbar-colour select{min-height:40px}
 .app-header .opposite-control{position:relative;cursor:pointer}
