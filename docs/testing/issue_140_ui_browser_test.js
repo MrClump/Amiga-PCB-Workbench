@@ -43,7 +43,7 @@ async function run(browserName){
  const mobileResized=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().height);assert(mobileResized>mobileHeight+20,'phone connection panel must resize vertically');
  await page.setViewportSize({width:820,height:1180});
  const tablet=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,panel:document.getElementById('infoPanel').getBoundingClientRect()}));
- assert.equal(tablet.overflow,false);assert(tablet.panel.width>0&&tablet.panel.height>0);
+ assert.equal(tablet.overflow,false);assert(tablet.panel.width>0&&tablet.panel.height>0);assert.equal(await page.locator('#panelResize').evaluate(e=>getComputedStyle(e).cursor),'ns-resize','portrait tablet panel grip must resize vertically');
  assert.equal(errors.length,0,'page errors: '+errors.join('; '));
  await browser.close();return browserName;
 }

@@ -271,7 +271,7 @@ main{height:auto;flex:1 1 0;min-height:0}
 main{height:auto;flex:1 1 0;min-height:0}
 .resize-grip{touch-action:none}
 @media(max-width:1100px){.app-header{gap:8px;padding:7px 9px}.app-header .header-brand{flex-basis:155px;width:155px}.app-header .header-brand img{height:42px}.app-header .toolbar{gap:5px}.app-header .toolbar-board-select{flex-basis:175px}.app-header .toolbar-colour span{display:none}}
-@media(max-width:760px){
+@media(max-width:900px){
  .app-header{display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:center;gap:5px 8px;padding:6px 8px}
  .app-header .header-brand{grid-column:1;grid-row:1;width:auto;max-width:190px}
  .app-header .header-brand img{height:40px}
@@ -298,7 +298,7 @@ main{height:auto;flex:1 1 0;min-height:0}
  #selectedInfo{max-height:22vh}
 }
 @media(max-width:420px){.app-header .header-brand{max-width:165px}.app-header .header-brand img{height:36px}.app-header .toolbar{gap:5px}.app-header .icon-button{width:38px;height:38px;min-width:38px;min-height:38px}.app-header .toolbar-colour{flex:1 1 105px}.settings-menu{width:min(230px,calc(100vw - 16px))}}
-@media(min-width:761px){.app-header .toolbar{flex-wrap:wrap}.app-header #status{flex-basis:100%;margin-top:-2px}}
+@media(min-width:901px){.app-header .toolbar{flex-wrap:wrap}.app-header #status{flex-basis:100%;margin-top:-2px}}
 :fullscreen{background:#000}
 :fullscreen .app-header{padding-top:8px}
 
