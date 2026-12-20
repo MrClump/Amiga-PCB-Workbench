@@ -6,7 +6,6 @@ h1{font-size:17px;margin:0}header small{color:var(--muted);font-size:11px}
 .toolbar{height:48px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px 12px;background:#151c24;border-bottom:1px solid var(--line)}
 button,select,input{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:6px 9px}
 button{cursor:pointer}button:hover{border-color:var(--accent)}button.active{border-color:var(--accent);color:var(--accent)}
-#status{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
 main{height:calc(100% - 102px);display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:0;min-height:0}
 .boardarea{background:#000;position:relative;overflow:hidden;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line)}
 #svgHost{width:100%;height:100%;background:#000;min-width:0;min-height:0}#svgHost svg{display:block;width:100%;height:100%;background:#000;touch-action:none;cursor:grab}#svgHost svg.dragging{cursor:grabbing}
@@ -39,7 +38,6 @@ main{height:calc(100% - 102px);display:grid;grid-template-columns:minmax(0,1fr) 
 #componentInfo{max-height:210px;overflow:auto;font-size:11px}
 footer{color:#8e9ba8;font-size:10px;padding:8px 11px;border-top:1px solid var(--line);background:#10161d}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr) 320px}.side{padding:8px}}
-@media(max-width:700px){header{height:auto;min-height:52px}.toolbar{height:auto}.toolbar #status{display:none}main{height:calc(100% - 120px);grid-template-columns:1fr;grid-template-rows:minmax(320px,1fr) 45vh}.boardarea{border-right:0;border-bottom:1px solid var(--line)}}
 
 
 
@@ -184,7 +182,6 @@ main{height:auto;flex:1 1 0;min-height:0}
 #search{width:min(310px,26vw);min-width:210px;flex:1 1 260px}
 .toolbar-check{min-height:40px;font-size:13px}
 .toolbar-check input[type="checkbox"]{width:18px;height:18px}
-#status{font-size:12px;white-space:normal;flex:1 1 100%;margin-left:0;text-align:right}
 .search-popover{
   position:fixed;left:8px;top:0;width:min(420px,calc(100vw - 16px));
 }
@@ -199,15 +196,14 @@ main{height:auto;flex:1 1 0;min-height:0}
   .toolbar-board-select{justify-content:space-between}
   #boardSelect{flex:1 1 auto;max-width:none}
   .toolbar>button{min-height:42px}
-  .toolbar #status{display:none}
   main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(200px,1fr) minmax(180px,.9fr)}
 }
 
 
 /* Issue #140: compact unified application toolbar and consolidated connection panel. */
 .app-header{height:auto;min-height:68px;display:flex;align-items:center;gap:12px;justify-content:space-between;padding:7px 12px;background:#111820;border-bottom:1px solid var(--line);position:relative;z-index:10}
-.app-header .header-brand{flex:0 0 190px;width:190px;grid-column:auto;height:auto}
-.app-header .header-brand img{height:48px;width:100%;object-fit:contain;object-position:left center}
+.app-header .header-brand{flex:0 0 190px;width:190px;grid-column:auto;height:48px;align-self:center;display:flex;align-items:center;justify-content:flex-start}
+.app-header .header-brand img{display:block;height:42px;width:100%;object-fit:contain;object-position:left center}
 .app-header .toolbar{flex:1 1 auto;min-width:0;height:auto;min-height:48px;padding:0;gap:6px;display:flex;align-items:center;flex-wrap:wrap;overflow:visible;background:transparent;border:0;position:relative;z-index:1}
 .app-header .toolbar-board-select{flex:0 1 210px;min-width:145px;font-size:12px}
 .app-header #boardSelect{width:100%;min-width:0;max-width:none}
@@ -227,7 +223,6 @@ main{height:auto;flex:1 1 0;min-height:0}
 .app-header .opposite-control .layer-front{fill:#cdd6de;stroke:#f4f7fa;stroke-width:.8}
 .app-header .opposite-control:has(input:checked){background:#123f70;border-color:#368de0;color:#fff;box-shadow:0 0 0 1px #368de0}
 .app-header .opposite-control:focus-within{outline:2px solid #8dc5ff;outline-offset:2px}
-.app-header #status{flex:1 1 100%;margin:0;text-align:right;font-size:10px;line-height:1.25;white-space:normal}
 .app-header .settings-wrap{position:relative;flex:0 0 auto;align-self:center}
 .settings-toggle{width:42px!important;height:42px!important}
 .settings-menu{position:absolute;right:0;top:48px;width:230px;padding:6px;background:#17212b;border:1px solid #435363;border-radius:8px;box-shadow:0 12px 32px #000c;z-index:50}
@@ -251,8 +246,8 @@ main{height:auto;flex:1 1 0;min-height:0}
 @media(max-width:1100px){.app-header{gap:8px;padding:7px 9px}.app-header .header-brand{flex-basis:155px;width:155px}.app-header .header-brand img{height:42px}.app-header .toolbar{gap:5px}.app-header .toolbar-board-select{flex-basis:175px}.app-header .toolbar-colour span{display:none}}
 @media(max-width:900px){
  .app-header{display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:center;gap:5px 8px;padding:6px 8px}
- .app-header .header-brand{grid-column:1;grid-row:1;width:auto;max-width:190px}
- .app-header .header-brand img{height:40px}
+ .app-header .header-brand{grid-column:1;grid-row:1;width:auto;height:42px;max-width:190px;align-self:center;display:flex;align-items:center}
+ .app-header .header-brand img{height:40px;display:block}
  .settings-wrap{grid-column:2;grid-row:1;justify-self:end}
  .app-header .toolbar{grid-column:1 / -1;grid-row:2;width:100%;gap:6px;align-items:center}
  .app-header .toolbar-board-select{flex:1 1 100%;min-width:0}
@@ -263,7 +258,6 @@ main{height:auto;flex:1 1 0;min-height:0}
  .app-header .toolbar-colour{flex:1 1 120px}
  .app-header .toolbar-colour span{display:inline}
  .app-header .toolbar>button,.app-header .toolbar>.icon-button{min-height:42px}
- .app-header #status{display:block;flex:1 1 100%;text-align:left;font-size:10px}
  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(180px,1fr) minmax(180px,var(--panel-height,42vh))}
  .boardarea{border-right:0;border-bottom:1px solid var(--line)}
  .side{padding:10px 12px 8px;overflow-y:auto}
@@ -276,7 +270,6 @@ main{height:auto;flex:1 1 0;min-height:0}
  #selectedInfo{max-height:22vh}
 }
 @media(max-width:420px){.app-header .header-brand{max-width:165px}.app-header .header-brand img{height:36px}.app-header .toolbar{gap:5px}.app-header .icon-button{width:38px;height:38px;min-width:38px;min-height:38px}.app-header .toolbar-colour{flex:1 1 105px}.settings-menu{width:min(230px,calc(100vw - 16px))}}
-@media(min-width:901px){.app-header .toolbar{flex-wrap:wrap}.app-header #status{flex-basis:100%;margin-top:-2px}}
 :fullscreen{background:#000}
 :fullscreen .app-header{padding-top:8px}
 
