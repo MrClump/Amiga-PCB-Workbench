@@ -44,16 +44,20 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 ### Navigation
 
-- Zoom and pan using the toolbar controls, the mouse wheel, click-and-drag with the mouse, or touch gestures.
+- Zoom and pan using the toolbar icons, the mouse wheel, click-and-drag with the mouse, or touch gestures. Use the Fullscreen control to expand the entire application.
 
 ### Boards and saved views
 
 - Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 2000 Remake Rev 1.7, CD32 Rev 3 and CD32 Rev 4.1 in the toolbar.
 - The application remembers the last-used board. Each board retains its own zoom, position and selected side; PCB colour, opposite-side visibility and panel layout are shared.
 
+### Settings
+
+- Open Settings for the README, changelog, active board's data-quality report, application version and GitHub project.
+
 ### Data-quality reports
 
-- Open the active board's data-quality report from the application header.
+- Open the active board's data-quality report from the Settings menu.
 
 ![The A1200 Rev 1D.1 data-quality report](docs/screenshots/a1200-data-quality.png)
 

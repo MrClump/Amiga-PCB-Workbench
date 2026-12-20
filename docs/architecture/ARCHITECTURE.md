@@ -69,7 +69,7 @@ A board package must keep the manifest, canonical records, geometry references a
 
 The toolbar selector is populated from `js/board-registry.js`. The last-used board is stored as a global preference, defaulting to `a600-rev2a` when no preference exists.
 
-The storage service persists each board's `viewBox` and side separately, keyed by board ID. Shared preferences store PCB colour, opposite-side visibility, panel width / collapse and toolbar collapse. Switching board saves pending settings, then reloads the page. A reload deliberately clears temporary selection, hover and search state; trace identities are not transferable between unrelated PCB revisions.
+The storage service persists each board's `viewBox` and side separately, keyed by board ID. Shared preferences store PCB colour, opposite-side visibility, panel width / height and panel collapse. The toolbar no longer has a collapse preference. Switching board saves pending settings, then reloads the page. A reload deliberately clears temporary selection, hover and search state; trace identities are not transferable between unrelated PCB revisions.
 
 ## Persistent storage boundary
 
