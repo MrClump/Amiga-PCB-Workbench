@@ -20,10 +20,14 @@ async function run(browserName){
  await page.locator('#settingsToggle').click();await page.locator('#settingsMenu a[href="CHANGELOG.md"]').click();assert.equal(await page.locator('#settingsMenu').isHidden(),true);
  await page.locator('.opposite-control').click();assert.equal(await page.locator('#showOppositeSide').isChecked(),true);await page.locator('.opposite-control').click();
  await page.locator('#fit').click();await page.locator('#zoomIn').click();await page.locator('#zoomOut').click();
- assert.equal(await page.locator('#front').isVisible(),true);assert.equal(await page.locator('#back').isVisible(),true);
- await page.locator('#back').click();await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
- await page.locator('#front').click();await page.waitForFunction(()=>document.getElementById('layer_top')?.getAttribute('visibility')==='visible',null,{timeout:5000});
- await page.locator('#back').click();await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+ const sideToggle=page.locator('#sideToggle'),sideArrow=sideToggle.locator('.side-direction');
+ assert.equal(await sideToggle.isVisible(),true);
+ assert.equal(await sideToggle.locator('svg path').count(),1,'side control must contain only a simple arrow, not a PCB/layer graphic');
+ const topArrow=await sideArrow.getAttribute('d');
+ await sideToggle.click();await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+ const bottomArrow=await sideArrow.getAttribute('d');assert.notEqual(bottomArrow,topArrow,'arrow must reverse to indicate switching back to Top');
+ await sideToggle.click();await page.waitForFunction(()=>document.getElementById('layer_top')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+ assert.equal(await sideArrow.getAttribute('d'),topArrow,'arrow must reverse again when Top is restored');
  const toolbarOrder=await page.evaluate(()=>{const ids=['fullscreenToggle','pcbColour','settingsToggle'];return ids.map(id=>document.getElementById(id).compareDocumentPosition(document.getElementById(ids[ids.indexOf(id)+1]||id)))});assert(toolbarOrder[0]&Node.DOCUMENT_POSITION_FOLLOWING,'colour menu must follow fullscreen');assert(toolbarOrder[1]&Node.DOCUMENT_POSITION_FOLLOWING,'Settings must follow colour menu');
  await page.locator('#pcbColour').selectOption('black');assert.equal(await page.locator('#pcbColour').inputValue(),'black');await page.locator('#pcbColour').selectOption('green');
  await page.locator('#click_BOT_10051').click({force:true});
