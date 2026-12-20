@@ -7,7 +7,7 @@ async function walk(browserName,version,root){
  const browser=await playwright[browserName].launch({headless:true});const page=await browser.newPage({viewport:{width:1440,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(pathToFileURL(path.join(root,'index.html')).href);await page.waitForFunction(()=>/components/.test(document.getElementById('status')?.textContent||''),null,{timeout:60000});
  const checks=[],fresh=version==='branch';const record=(id,pass,detail)=>checks.push({id,version,browser:browserName,result:pass?'Pass':'Fail',detail});
- record(1,await page.locator('#toolbarToggle').count()===0&&await page.locator('#boardVersion').count()===0,fresh?'Obsolete controls absent.':'Legacy toolbar and board badge present in release.');
+ record(1,fresh?(await page.locator('#toolbarToggle').count()===0&&await page.locator('#boardVersion').count()===0):(await page.locator('#toolbarToggle').count()===1&&await page.locator('#boardVersion').count()===1),fresh?'Obsolete controls absent.':'Legacy controls present in release.');
  record(2,await page.locator('#infoPanel .card').count()===(fresh?1:2),fresh?'One consolidated connection card.':'Two legacy connection cards.');
  record(3,await page.locator('#appVersion').count()===1,'Application version element present.');
  if(fresh){
@@ -15,7 +15,7 @@ async function walk(browserName,version,root){
   await page.locator('#settingsToggle').click();record(5,await page.locator('#settingsMenu').isVisible(),'Settings opens.');
   await page.keyboard.press('Escape');record(6,await page.locator('#settingsMenu').isHidden(),'Escape closes Settings.');
   await page.locator('#settingsToggle').click();await page.locator('#search').click();record(7,await page.locator('#settingsMenu').isHidden(),'Outside click closes Settings.');
-  await page.locator('#showOppositeSide').check();record(8,await page.locator('#showOppositeSide').isChecked(),'Show opposite can be enabled.');await page.locator('#showOppositeSide').uncheck();
+  await page.locator('.opposite-control').click();record(8,await page.locator('#showOppositeSide').isChecked(),'Show opposite can be enabled.');await page.locator('.opposite-control').click();
   const supports=await page.evaluate(()=>typeof document.documentElement.requestFullscreen==='function');
   if(supports){await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>Boolean(document.fullscreenElement),null,{timeout:5000});record(9,true,'Fullscreen entered; entire document is fullscreen.');await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>!document.fullscreenElement,null,{timeout:5000});}else record(9,false,'Fullscreen API unavailable.');
   await page.setViewportSize({width:600,height:900});const phone=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,panel:document.getElementById('infoPanel').getBoundingClientRect(),board:document.querySelector('.boardarea').getBoundingClientRect()}));record(10,!phone.overflow&&phone.panel.width>0&&phone.panel.height>0&&phone.board.height>0,JSON.stringify(phone));

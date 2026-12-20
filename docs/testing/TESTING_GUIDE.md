@@ -107,7 +107,7 @@ The registered-board validator reads board IDs from `js/board-registry.js`. It d
 Some issues have a script that walks the owner's manual test spreadsheet step by step, as worded, in headless Firefox and Chromium, on the latest release and the new version opened from disk. It checks each expected result and fills the spreadsheet's Automated columns. These scripts are not part of `npm test` and are not run in CI.
 
 - `docs/testing/issue_130_manual_sheet_walk.js` ([#130](https://github.com/MrClump/Amiga-PCB-Workbench/issues/130)): `node docs/testing/issue_130_manual_sheet_walk.js <v0.17.02 dir> [new version dir]`, after `git archive v0.17.02 | tar -x -C <v0.17.02 dir>`.
-- `docs/testing/issue_137_manual_sheet_walk.js` ([#137](https://github.com/MrClump/Amiga-PCB-Workbench/issues/137)): `node docs/testing/issue_137_manual_sheet_walk.js <v0.17.02 dir> [new version dir]`, set up the same way. A headless browser has no tab strip, so it checks that each page names the icons and that each icon file loads; whether the tab shows the icon is left to the owner.
+- `docs/testing/issue_137_manual_sheet_walk.js` ([#137](https://github.com/MrClump/Amiga-PCB-Workbench/issues/137)): `node docs/testing/issue_137_manual_sheet_walk.js <v0.17.02 dir> [new version dir]`, set up the same way. A headless browser has no tab strip, so it checks that each page names the icons and that each icon file loads; whether the tab shows the icon is left to the owner.\n- `docs/testing/issue_140_manual_sheet_walk.js` ([#140](https://github.com/MrClump/Amiga-PCB-Workbench/issues/140)): `node docs/testing/issue_140_manual_sheet_walk.js <v0.17.02 dir> [new version dir]`; it checks the UI changes in Firefox and Chromium on both versions opened from disk.
 
 ## Board package build
 

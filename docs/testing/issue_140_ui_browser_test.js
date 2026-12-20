@@ -18,7 +18,7 @@ async function run(browserName){
  await page.locator('#search').click();assert.equal(await page.locator('#settingsMenu').isHidden(),true);
  await page.locator('#settingsToggle').click();await page.keyboard.press('Escape');assert.equal(await page.locator('#settingsMenu').isHidden(),true);
  await page.locator('#settingsToggle').click();await page.locator('#settingsMenu a[href="CHANGELOG.md"]').click();assert.equal(await page.locator('#settingsMenu').isHidden(),true);
- await page.locator('#showOppositeSide').check();assert.equal(await page.locator('#showOppositeSide').isChecked(),true);await page.locator('#showOppositeSide').uncheck();
+ await page.locator('.opposite-control').click();assert.equal(await page.locator('#showOppositeSide').isChecked(),true);await page.locator('.opposite-control').click();
  await page.locator('#fit').click();await page.locator('#zoomIn').click();await page.locator('#zoomOut').click();
  assert.equal(await page.locator('#front').isVisible(),true);assert.equal(await page.locator('#back').isVisible(),true);
  await page.locator('#back').click();

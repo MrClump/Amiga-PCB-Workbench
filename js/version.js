@@ -1,4 +1,4 @@
-// Application version shown beside the logo. Classic script; intentionally no ES modules.
+// Application version shown in the Settings menu. Classic script; intentionally no ES modules.
 // release: the latest published release, as in its CHANGELOG.md heading (without the "v").
 // development: true while CHANGELOG.md's "Unreleased" section has entries, so a build of main or
 // a branch reads "v<release>+dev". The release pull request sets it to false; the first change
