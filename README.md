@@ -95,7 +95,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - [Architecture notes](docs/architecture/ARCHITECTURE.md) — engine, loader and board-package contract.
 - [Issue #1 coupling audit](docs/testing/ISSUE_1_BOARD_AGNOSTIC_AUDIT.md) — confirmed residual board dependencies and verification results.
 
-The application header also provides direct links to this README, the changelog and the data-quality report.
+The Settings menu provides links to this README, the changelog, the active board's data-quality report and the GitHub project, and shows the application version.
 
 ## Project layout
 
