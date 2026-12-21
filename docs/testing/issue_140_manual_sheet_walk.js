@@ -98,8 +98,11 @@ const checks=[
   // #93/#124 added "Keyboard shortcuts" (with a ? key) after Reset view settings; a release before it has none.
   const items=await page.locator('#settingsMenu .settings-link').evaluateAll(es=>es.map(e=>{const c=e.cloneNode(true);c.querySelectorAll('kbd').forEach(k=>k.remove());return c.textContent.replace('↗','').trim();}));
   const ver=(await page.locator('#settingsMenu #appVersion').innerText()).trim(),label=(await page.locator('#settingsMenu .settings-version span').first().innerText()).trim();
+  // The version shown must be the one js/version.js sets, so the check holds for release builds
+  // (vX.Y.Z) and development builds (vX.Y.Z+dev) alike.
+  const want_ver=await page.evaluate(()=>window.APP_VERSION&&window.APP_VERSION.label);
   const want=['Reset view settings',...(items.includes('Keyboard shortcuts')?['Keyboard shortcuts']:[]),'README','Changelog','Data quality report','GitHub project'];
-  return {pass:open&&JSON.stringify(items)===JSON.stringify(want)&&label==='Application version'&&/^v0\.17\.02\+dev$/.test(ver),detail:`items: ${items.join(', ')}; "${label}" ${ver}`};}},
+  return {pass:open&&JSON.stringify(items)===JSON.stringify(want)&&label==='Application version'&&ver===want_ver,detail:`items: ${items.join(', ')}; "${label}" ${ver} (js/version.js: ${want_ver})`};}},
  {id:6,name:'Escape closes Settings',async run(page,v){
   if(v==='release')return {pass:await count(page,'#settingsToggle')===0,detail:'No cog in the release'};
   await page.locator('#settingsToggle').click();await page.keyboard.press('Escape');
