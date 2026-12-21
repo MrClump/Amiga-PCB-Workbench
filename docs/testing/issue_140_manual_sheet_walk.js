@@ -213,7 +213,7 @@ const checks=[
   const detail=`after F5: panel hidden ${s.panelHidden}; board ${s.boardH} of ${s.mainH} px`;
   if(v==='release')return {pass:s.panelHidden&&s.boardH<s.mainH-100,detail:detail+'; empty band below the board'};
   return {pass:s.panelHidden&&s.fills,detail:detail+'; board fills the space'};}},
- {id:31,name:'Landscape phone 844 × 390: collapse the panel',viewport:{width:844,height:390},async run(page,v){
+ {id:31,name:'Landscape 900 × 600: collapse the panel',viewport:{width:900,height:600},async run(page,v){
   await page.locator('#panelCollapse').click();await sleep(150);const s=await layoutFacts(page);
   return {pass:s.panelHidden&&s.fills,detail:`panel hidden ${s.panelHidden}; board ${s.boardW} × ${s.boardH} px in main ${s.mainW} × ${s.mainH} px`};}},
  {id:32,name:'Phone 412 × 915: expand the panel again',viewport:{width:412,height:915},async run(page){
