@@ -89,16 +89,16 @@ const BOTH=['TOP','BOT'];
 const checks=[
  {id:1,name:'Amiga 2000 Remake, wide window: even band (reported case)',
   steps:'Use a browser window wider than it is tall (for example maximised on a desktop screen). Choose Amiga 2000 Remake — Rev 1.7 in the board menu, show the Top side and press Fit. Look at the strip of board colour (darker than the board) between the board edge and the black.',
-  release:'The strip is uneven: much deeper below the board than above it or at the sides (here 97 px below, 11 px above).',
-  branch:'The strip is the same width on all four sides (here 12 px), with black beyond it at the left and right.',
+  release:'The strip is uneven: much deeper below the board than above it or at the sides (97 px below and 11 px above in a 1440 × 900 window).',
+  branch:'The strip is the same width on all four sides (12 px in a 1440 × 900 window), with black beyond it.',
   yourCheck:true,
   async run(page,v){await page.setViewportSize(WIDE);await openBoard(page,'a2000-rev6a');await chooseSide(page,'TOP');await fit(page);
    const g=await geometry(page),p=await bandPaint(page,g);
    return {pass:v==='release'?g.band[3]-g.band[0]>40:even(g.band)&&p.bandColour&&p.beyondBlack,detail:`band px (top / left / right / bottom) ${fmt(g.band)}; band painted in board colour ${p.bandColour}; black beyond ${p.beyondBlack} (${p.beyondPoints} points)`};}},
  {id:2,name:'Amiga 2000 Remake, tall window: even band',
   steps:'Make the browser window taller than it is wide (for example about 1100 × 1200 pixels, or Firefox\'s Responsive Design Mode, Ctrl+Shift+M). Choose Amiga 2000 Remake — Rev 1.7, show the Top side and press Fit.',
-  release:'The strip is uneven: about 8 times deeper below the board than above it (here 84 px below, 10 px above).',
-  branch:'The strip is the same width on all four sides (here 9 px), with black above and below it.',
+  release:'The strip is uneven: about 8 times deeper below the board than above it (84 px below and 10 px above in a 1100 × 1200 window).',
+  branch:'The strip is the same width on all four sides (9 px in a 1100 × 1200 window), with black above and below it.',
   async run(page,v){await page.setViewportSize(TALL);await openBoard(page,'a2000-rev6a');await chooseSide(page,'TOP');await fit(page);
    const g=await geometry(page),p=await bandPaint(page,g);
    return {pass:v==='release'?g.band[3]-g.band[0]>40:even(g.band)&&p.bandColour&&p.beyondBlack,detail:`band px ${fmt(g.band)}; band painted in board colour ${p.bandColour}; black beyond ${p.beyondBlack}`};}},
@@ -109,10 +109,10 @@ const checks=[
   async run(page,v){await page.setViewportSize(WIDE);await openBoard(page,'a2000-rev6a');await chooseSide(page,'TOP');await fit(page);const t=(await geometry(page)).outline;
    await chooseSide(page,'BOT');await fit(page);const g=await geometry(page),b=g.outline,shift=Math.max(Math.abs(t.l-b.l),Math.abs(t.r-b.r));
    return {pass:v==='release'?shift>3:shift<=1&&even(g.band),detail:`outline moved ${shift.toFixed(1)} px between Top and Bottom; Bottom band px ${fmt(g.band)}`};}},
- ...[['a600-rev2a','Amiga 600 — Rev 2A','deeper above the board and at the right (here 42 px above and 68 px right, 19 px left and below)'],
-     ['cd32-rev3','CD32 — Rev 3','deeper above and at the right (here 58 px above, 67 px right, 22 px left, 41 px below)'],
+ ...[['a600-rev2a','Amiga 600 — Rev 2A','deeper above the board and at the right (in a 1440 × 900 window 42 px above, 68 px right, 19 px left and below)'],
+     ['cd32-rev3','CD32 — Rev 3','deeper above and at the right (in a 1440 × 900 window 58 px above, 67 px right, 22 px left, 41 px below)'],
      ['cd32-rev4-1','CD32 — Rev 4.1','deeper at the right and below than at the left'],
-     ['a1200-rev1d1','Amiga 1200 — Rev 1D.1','deeper below than at the sides (here 36 px above, 17 px at the sides, 46 px below)']].map(([id,label,was],i)=>({
+     ['a1200-rev1d1','Amiga 1200 — Rev 1D.1','deeper below than at the sides (in a 1440 × 900 window 36 px above, 17 px at the sides, 46 px below)']].map(([id,label,was],i)=>({
   id:4+i,name:label.replace(' — ',' ')+': even band, both sides, wide and tall windows',
   steps:`Choose ${label}. In a wide window, show the Top side and press Fit, then the Bottom side (mirrored) and press Fit. Then make the window tall and do the same.`,
   release:`The strip is uneven: ${was}. On the Bottom side the left and right strips swap.`,
