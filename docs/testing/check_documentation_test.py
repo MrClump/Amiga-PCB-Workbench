@@ -51,6 +51,22 @@ class DocumentationCheckerTests(unittest.TestCase):
         (self.root / "README.md").write_text("[Broken](missing.md)\n", encoding="utf-8")
         self.assertTrue(any("missing local link target" in item for item in check_links(self.root)))
 
+    def test_absolute_links_to_this_repository_are_checked(self):
+        page = "https://github.com/MrClump/Amiga-PCB-Workbench/"
+        raw = "https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/"
+        (self.root / "README.md").write_text(
+            f"[Status]({page}blob/main/STATUS.md#top) [Tests]({page}tree/main/docs/testing/) "
+            f"![Image]({raw}STATUS.md) [Issue]({page}issues/1) [Other](https://example.com/blob/main/gone.md)\n",
+            encoding="utf-8"
+        )
+        self.assertEqual(check_links(self.root), [])
+        (self.root / "README.md").write_text(
+            f"[Gone]({page}blob/main/gone.md) ![Gone]({raw}gone.png)\n", encoding="utf-8"
+        )
+        failures = check_links(self.root)
+        self.assertEqual(len(failures), 2, failures)
+        self.assertTrue(all("missing repository link target" in item for item in failures))
+
     def test_missing_registered_package_file_is_reported(self):
         (self.root / "data/fixture-board-r1/qa.js").unlink()
         self.assertTrue(any("missing registered package file qa.js" in item for item in check_boards(self.root)))

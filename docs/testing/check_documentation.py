@@ -20,6 +20,13 @@ REQUIRED_FILES = (
     "docs/development/GIT_WORKFLOW.md",
     "docs/testing/TESTING_GUIDE.md",
 )
+# Absolute links to this repository's main branch. README.md and CHANGELOG.md are in the release
+# ZIP, so they link to developer documents outside it this way (#122); the target must still exist here.
+OWN_REPOSITORY_URL = re.compile(
+    r"^https://(?:github\.com/MrClump/Amiga-PCB-Workbench/(?:blob|tree|raw)"
+    r"|raw\.githubusercontent\.com/MrClump/Amiga-PCB-Workbench)/main/([^?#]+)",
+    re.IGNORECASE,
+)
 PACKAGE_FILES = ("board.js", "pads.js", "traces.js", "components.js", "qa.js", "adapter.js")
 
 
@@ -44,6 +51,11 @@ def check_links(root: Path) -> list[str]:
         source = re.sub(r"\x60[^\x60]*\x60", "", source)
         for raw in pattern.findall(source):
             target = raw.strip().split()[0].strip("<>")
+            own = OWN_REPOSITORY_URL.match(target)
+            if own:
+                if not (root / unquote(own.group(1))).exists():
+                    failures.append(f"{markdown.relative_to(root)}: missing repository link target: {target}")
+                continue
             parsed = urlsplit(target)
             if parsed.scheme or parsed.netloc or not parsed.path:
                 continue

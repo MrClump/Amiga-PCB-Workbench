@@ -71,7 +71,7 @@ body:
           required: false
         - label: Board registered and integrated with board selection/switching.
           required: false
-        - label: README overview diagram (docs/architecture/how-it-fits-together.svg) and its alt text updated to include the board.
+        - label: README overview diagram (assets/readme/how-it-fits-together.svg) and its alt text updated to include the board.
           required: false
         - label: Board boundary/clipping, both sides and artwork outside the physical perimeter verified.
           required: false

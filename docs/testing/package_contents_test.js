@@ -6,6 +6,8 @@
 //   listed HTML pages, the file paths quoted in the listed js/ and css/ files, the six package
 //   files the board loader loads for every board in js/board-registry.js, and the data-quality
 //   pages each board adapter links);
+// - a packaged Markdown file (README.md, CHANGELOG.md) has a relative link or image whose target
+//   is not in the package, or shows an image from the web, which would not work offline (#122);
 // - assets/, css/, js/ or data/ holds a file that is not a runtime file type, because the list
 //   includes those folders whole;
 // - a development, test, build or provenance file would be packaged.
@@ -37,6 +39,33 @@ function localReference(fromDir, ref) {
   return path.posix.normalize(path.posix.join(fromDir, bare));
 }
 
+// Markdown text without its code blocks and code spans.
+function withoutCode(source) {
+  return source.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*\r?$/gm, '').replace(/`[^`\n]*`/g, '');
+}
+
+// Returns the image targets in Markdown text: ![alt](target), ![alt][label] and <img src>.
+function markdownImages(source) {
+  const text = withoutCode(source);
+  const labels = new Map([...text.matchAll(/^ {0,3}\[([^\]]+)\]:\s*<?([^\s>]+)/gm)].map(match => [match[1].toLowerCase(), match[2]]));
+  return [
+    ...[...text.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/g)].map(match => match[1]),
+    ...[...text.matchAll(/!\[([^\]]*)\](?:\[([^\]]*)\])?(?!\()/g)].map(match => labels.get((match[2] || match[1]).toLowerCase())).filter(Boolean),
+    ...[...text.matchAll(/<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']/gi)].map(match => match[1])
+  ];
+}
+
+// Returns the link and image targets in Markdown text, leaving out code blocks and code spans.
+function markdownTargets(source) {
+  const text = withoutCode(source);
+  const patterns = [
+    /\]\(\s*<?([^)\s>]+)/g,                              // [text](target), ![alt](target)
+    /^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)/gm,                // [label]: target
+    /<(?:a|img)\b[^>]*?\b(?:href|src)\s*=\s*["']([^"']+)["']/gi
+  ];
+  return patterns.flatMap(pattern => [...text.matchAll(pattern)].map(match => match[1]));
+}
+
 // Returns a list of failure messages for a repository given as a file list and a reader.
 function checkPackage(files, entries, read) {
   const failures = [];
@@ -65,6 +94,21 @@ function checkPackage(files, entries, read) {
   for (const file of included.filter(file => /^css\/.*\.css$/.test(file))) {
     const dir = path.posix.dirname(file);
     for (const match of read(file).matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) need(localReference(dir, match[1]), file, true);
+  }
+
+  // A reader of the extracted ZIP has only the packaged files, so relative links must stay inside it.
+  for (const file of included.filter(file => /\.md$/i.test(file))) {
+    const dir = path.posix.dirname(file);
+    for (const target of markdownTargets(read(file))) {
+      const linked = localReference(dir, target.replace(/%20/g, ' '));
+      if (!linked) continue;
+      const folder = linked.replace(/\/?$/, '/');
+      if (includedSet.has(linked) || included.some(name => name.startsWith(folder))) continue;
+      failures.push(`${file} links to ${target}, which is not in the package; package it, or use an absolute GitHub URL for a developer document`);
+    }
+    for (const image of markdownImages(read(file))) {
+      if (/^(?:https?:)?\/\//i.test(image)) failures.push(`${file} shows an image from the web, ${image}; package it, for example in assets/readme/, so it works offline`);
+    }
   }
 
   // The board loader loads six package files for every registered board.
@@ -119,7 +163,7 @@ assert.ok(!entryMatcher('a.b')('axb'), '. is literal');
 // --- The checker, on a small synthetic repository ---
 const synthetic = {
   'index.html': '<link href="css/a.css"><img src="assets/logo.svg"><a href="README.md">R</a><a href="https://example.com/x.js">x</a><script src="js/board-registry.js"></script><script src="js/board-loader.js"></script>',
-  'README.md': '[docs](docs/notes.md)',
+  'README.md': '[app](index.html) [styles](css/) [below](#more) [docs](https://github.com/o/r/blob/main/docs/notes.md) `[code](docs/notes.md)`\n```md\n[code](docs/notes.md)\n```\n',
   'css/a.css': '.x { background: url("../assets/bg.png"); }',
   'assets/logo.svg': '<svg/>',
   'assets/bg.png': '',
@@ -151,6 +195,14 @@ assert.match(failuresFor(goodList.filter(entry => entry !== 'data/')), /js\/boar
 assert.match(failuresFor(goodList.concat('missing/')), /entry "missing\/" matches no file/);
 assert.match(failuresFor(goodList, { 'data/b1/snapshot.json.xz': '' }), /data\/b1\/snapshot\.json\.xz: data\/ is packaged whole/);
 assert.match(failuresFor(goodList.concat('docs/')), /docs\/notes\.md: development, build or provenance file would be packaged/);
+for (const link of ['[a](docs/notes.md)', '![a](docs/notes.md "title")', '[![a](assets/logo.svg)](docs/notes.md)', '[a](docs/notes.md#part)', '[a]: docs/notes.md', '<img alt="a" src="docs/notes.md">']) {
+  assert.match(failuresFor(goodList, { 'README.md': link }), /^README\.md links to docs\/notes\.md\S*, which is not in the package/, link);
+}
+for (const image of ['![a](https://example.com/a.png)', '[![a](https://example.com/a.png)](index.html)', '![a][pic]\n\n[pic]: https://example.com/a.png', '<img src="https://example.com/a.png">']) {
+  assert.match(failuresFor(goodList, { 'README.md': image }), /^README\.md shows an image from the web, https:\/\/example\.com\/a\.png/, image);
+}
+assert.match(failuresFor(goodList, { 'README.md': '![a](assets/bg.png) `![a](https://example.com/a.png)`' }), /^$/);
+assert.match(failuresFor(goodList, { 'README.md': '[a](docs/)' }), /README\.md links to docs\/, which is not in the package/);
 assert.match(failuresFor(goodList, { 'js/app.js': "load('js/gone.js'); load('css/a.css');" }), /^$/, 'a quoted path that is not a file is ignored');
 assert.match(failuresFor(goodList, { 'index.html': synthetic['index.html'] + '<script src="js/missing.js"></script>' }), /index\.html refers to js\/missing\.js, which does not exist/);
 
@@ -160,4 +212,4 @@ if (result.failures.length) {
   console.error(result.failures.join('\n'));
   process.exit(1);
 }
-console.log(`Package contents: ${result.included.length} files packaged, ${result.required.size} runtime references covered`);
+console.log(`Package contents: ${result.included.length} files packaged, ${result.required.size} runtime references covered, packaged Markdown links resolve`);
