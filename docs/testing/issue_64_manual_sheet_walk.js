@@ -41,6 +41,8 @@ async function fit(page){await page.locator('#fit').click();await sleep(250);}
 // Geometry on screen: outline box, fit-view box, painted backdrop box and the band on each side.
 const geometry=page=>page.evaluate(()=>{
  const b=window.PCB_BOARD.manifest,svg=document.getElementById('pcbSvg'),outlineGroup=svg.querySelector('#'+CSS.escape(b.svg.outlineId));
+ // The outline's box comes from the manifest's path data: Firefox gives getBBox() of a path inside a <clipPath>, which is not rendered, as empty.
+ const pathBox=d=>{const t=d.match(/[MLHVZ]|-?\d*\.?\d+(?:e[-+]?\d+)?/gi);let c=null,x=0,y=0;const xs=[],ys=[];for(let i=0;i<t.length;){if(/^[A-Za-z]$/.test(t[i])){c=t[i++].toUpperCase();if(c==='Z')continue;}if(c==='M'||c==='L'){x=+t[i++];y=+t[i++];}else if(c==='H')x=+t[i++];else if(c==='V')y=+t[i++];else throw new Error('Unsupported outline path: '+d);xs.push(x);ys.push(y);}const l=Math.min(...xs),tp=Math.min(...ys);return {x:l,y:tp,width:Math.max(...xs)-l,height:Math.max(...ys)-tp};};
  const M=svg.querySelector('#svg_drawbox').getScreenCTM();
  const box=(x,y,w,h)=>{const p=new DOMPoint(x,y).matrixTransform(M),q=new DOMPoint(x+w,y+h).matrixTransform(M);return {l:Math.min(p.x,q.x),r:Math.max(p.x,q.x),t:Math.min(p.y,q.y),b:Math.max(p.y,q.y)};};
  const s=svg.getBoundingClientRect(),f=outlineGroup.querySelector('rect').getBoundingClientRect();
@@ -49,7 +51,7 @@ const geometry=page=>page.evaluate(()=>{
  const v=b.viewBox,fitBox=box(Number(v.x),Number(v.y),Number(v.width),Number(v.height));
  const paint={l:Math.max(s.left,f.left,c?c.l:-1e9),r:Math.min(s.right,f.right,c?c.r:1e9),t:Math.max(s.top,f.top,c?c.t:-1e9),b:Math.min(s.bottom,f.bottom,c?c.b:1e9)};
  let outline=null,band=null;
- if(b.viewportClip){const g=svg.querySelector('clipPath[id^="pcb-viewport-clip"] path').getBBox();outline=box(g.x,g.y,g.width,g.height);band=[outline.t-paint.t,outline.l-paint.l,paint.r-outline.r,paint.b-outline.b];}
+ if(b.viewportClip){const g=pathBox(b.viewportClip.d);outline=box(g.x,g.y,g.width,g.height);band=[outline.t-paint.t,outline.l-paint.l,paint.r-outline.r,paint.b-outline.b];}
  const frameColour=getComputedStyle(outlineGroup.querySelector('rect')).fill;
  return {svg:{l:s.left,r:s.right,t:s.top,b:s.bottom},frame:{l:f.left,r:f.right,t:f.top,b:f.bottom},fit:fitBox,paint,outline,band,frameColour,clipped:Boolean(c)};
 });

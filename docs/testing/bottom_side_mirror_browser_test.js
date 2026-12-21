@@ -138,11 +138,13 @@ async function checkBackdrop(page,boardId){
     const b=window.PCB_BOARD.manifest,svg=document.getElementById('pcbSvg'),outline=svg.querySelector('#'+CSS.escape(b.svg.outlineId));
     const clipId=(outline.getAttribute('clip-path')||'').match(/^url\(#(.+)\)$/)?.[1],rect=clipId&&document.getElementById(clipId)?.querySelector('rect');
     const r=rect?['x','y','width','height'].map(a=>Number(rect.getAttribute(a))):null,v=b.viewBox;
+    // The outline's box comes from the manifest's path data: Firefox gives getBBox() of a path inside a <clipPath>, which is not rendered, as empty.
+    const pathBox=d=>{const t=d.match(/[MLHVZ]|-?\d*\.?\d+(?:e[-+]?\d+)?/gi);let c=null,x=0,y=0;const xs=[],ys=[];for(let i=0;i<t.length;){if(/^[A-Za-z]$/.test(t[i])){c=t[i++].toUpperCase();if(c==='Z')continue;}if(c==='M'||c==='L'){x=+t[i++];y=+t[i++];}else if(c==='H')x=+t[i++];else if(c==='V')y=+t[i++];else throw new Error('Unsupported outline path: '+d);xs.push(x);ys.push(y);}const l=Math.min(...xs),tp=Math.min(...ys);return {x:l,y:tp,width:Math.max(...xs)-l,height:Math.max(...ys)-tp};};
     const M=svg.querySelector('#svg_drawbox').getScreenCTM(),box=(x,y,w,h)=>{const p=new DOMPoint(x,y).matrixTransform(M),q=new DOMPoint(x+w,y+h).matrixTransform(M);return {l:Math.min(p.x,q.x),r:Math.max(p.x,q.x),t:Math.min(p.y,q.y),b:Math.max(p.y,q.y)};};
     const s=svg.getBoundingClientRect(),f=outline.querySelector('rect').getBoundingClientRect(),c=r?box(...r):{l:-1e9,r:1e9,t:-1e9,b:1e9};
     const paint={l:Math.max(s.left,f.left,c.l),r:Math.min(s.right,f.right,c.r),t:Math.max(s.top,f.top,c.t),b:Math.min(s.bottom,f.bottom,c.b)};
     let band=null;
-    if(b.viewportClip){const g=svg.querySelector('clipPath[id^="pcb-viewport-clip"] path').getBBox(),o=box(g.x,g.y,g.width,g.height);band=[o.t-paint.t,o.l-paint.l,paint.r-o.r,paint.b-o.b];}
+    if(b.viewportClip){const g=pathBox(b.viewportClip.d),o=box(g.x,g.y,g.width,g.height);band=[o.t-paint.t,o.l-paint.l,paint.r-o.r,paint.b-o.b];}
     return {clipMatchesFit:Boolean(r)&&r[0]===v.x&&r[1]===v.y&&r[2]===v.width&&r[3]===v.height,band};
    });
    assert(m.clipMatchesFit,boardId+': the board-colour backdrop is not clipped to the fit viewBox');
