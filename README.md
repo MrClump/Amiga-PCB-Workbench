@@ -2,7 +2,7 @@
 
 An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Remake Rev 1.7** (listed as Amiga 2000 Rev 6A up to v0.17.01), **CD32 Rev 3** and **CD32 Rev 4.1**.
 
-![Amiga PCB Workbench showing the Amiga 1200 Rev 1D.1 with the CCK clock net traced across the board](https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/docs/screenshots/a1200-overview.png)
+![Amiga PCB Workbench showing the Amiga 1200 Rev 1D.1 with the CCK clock net traced across the board](assets/readme/a1200-overview.png)
 
 *The Amiga 1200 Rev 1D.1 with the CCK clock net traced from U4 pin 10. The right-hand panel lists every pad on the net.*
 
@@ -21,25 +21,25 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - Search components, pin functions and PCB net identifiers.
 - Press **/** to go to the search box. Use **↑** and **↓** to move through the results, and **Enter** to select the highlighted result. When there is only one result, **Enter** selects it straight away.
 
-![Search results for /cas on the Amiga 500 Rev 8A](https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/docs/screenshots/a500-search.png)
+![Search results for /cas on the Amiga 500 Rev 8A](assets/readme/a500-search.png)
 
 ### Hover and trace nets
 
 - Hover over a component pad to see its component designation, pin number and pin function in a pointer-following tooltip, such as **U16 · Pin 14 · A7**. Capacitors, resistors and diodes show their value instead of the function, such as **R111 · Pin 2 · 470Ω**; diodes and electrolytic capacitors also show which pin is positive or negative, such as **D573 · Pin 1 (POS) · 1N4001**.
 
-![Pad tooltip on the Amiga 500 Rev 8A, with the hovered net previewed](https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/docs/screenshots/a500-pad-tooltip.png)
+![Pad tooltip on the Amiga 500 Rev 8A, with the hovered net previewed](assets/readme/a500-pad-tooltip.png)
 
 - Select a pad or copper track to highlight its complete connected route and list connected pads and vias.
 - Click a connected pad in the right-hand list to centre it in the viewport without changing zoom; the viewer switches PCB side when necessary.
 
-![The /CAS net traced through the Amiga 500 Rev 8A RAM bank, with its connected pads listed](https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/docs/screenshots/a500-net-trace.png)
+![The /CAS net traced through the Amiga 500 Rev 8A RAM bank, with its connected pads listed](assets/readme/a500-net-trace.png)
 
 ### Sides and appearance
 
 - Switch between top and bottom PCB sides.
 - Optionally show highlighted geometry from the opposite side.
 
-![CD32 Rev 4.1 bottom side with the black PCB colour](https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/docs/screenshots/cd32-bottom-black.png)
+![CD32 Rev 4.1 bottom side with the black PCB colour](assets/readme/cd32-bottom-black.png)
 
 *The CD32 Rev 4.1 bottom side, shown flipped as it looks on the bench, with the black PCB colour.*
 
@@ -73,15 +73,24 @@ The board shortcuts work when the search box, the board menu and the colour menu
 
 - Open the active board's data-quality report from the Settings menu.
 
-![The A1200 Rev 1D.1 data-quality report](https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/docs/screenshots/a1200-data-quality.png)
+![The A1200 Rev 1D.1 data-quality report](assets/readme/a1200-data-quality.png)
 
 ## How it fits together
 
-![Six board data packs, each with its own translator, feed one common format that the single Loupe viewer shows in your browser; the packs are built once, ahead of time, from the original board data](https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/docs/architecture/how-it-fits-together.svg)
+![Six board data packs, each with its own translator, feed one common format that the single Loupe viewer shows in your browser; the packs are built once, ahead of time, from the original board data](assets/readme/how-it-fits-together.svg)
 
 *Each board's original data comes in its own format. Each board's datapack is prepared in advance from that original data; most are built by a reproducible script in `scripts/`. Inside each pack, a translator (the board's adapter) turns that board's data into one common format, so a single viewer, Loupe, works the same way for every board.*
 
 ## Documentation
+
+This README, the changelog and the data-quality reports are in the release ZIP and work offline.
+
+- [Changelog](CHANGELOG.md) — consolidated release history.
+- Data-quality reports — open the active board's report from the Settings menu.
+
+### Developer documents (online)
+
+These are for people working on the project. They are not in the release ZIP and nothing in the application needs them; the links open the current versions on GitHub.
 
 - [Project status](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/STATUS.md) — single source of truth for the current release and development status.
 - [Project context](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/PROJECT_CONTEXT.md) — authoritative handover describing the implemented application, supported boards, architecture, storage boundaries, tests and limitations.
@@ -98,8 +107,6 @@ The board shortcuts work when the search box, the board menu and the colour menu
 - [Storage architecture](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/architecture/STORAGE_ARCHITECTURE.md) — persistent preferences now and the planned project / trace-verification data model.
 - [A1200 multi-board manual acceptance checklist](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/testing/A1200_MULTIBOARD_MANUAL_ACCEPTANCE.md) — real-browser and tablet checks required before merge.
 - [Archive inventory](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/history/ARCHIVE_INVENTORY.csv) — SHA-256 fingerprints and provenance of historical supplied archives.
-
-- [Changelog](CHANGELOG.md) — consolidated release history.
 - [Testing and regression evidence](https://github.com/MrClump/Amiga-PCB-Workbench/tree/main/docs/testing/) — retained reports from previous releases and the v0.14.13 rendering test.
 - [Rendering performance test report](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/testing/RENDERING_PERFORMANCE_TEST_v0.14.13.md) — changes, regression coverage and test limitations.
 - [P1 expansion-connector browser test](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/testing/a1200_p1_expansion_hover_browser_test.js) — Playwright hover regression on Chromium and Firefox.
@@ -125,7 +132,7 @@ The Settings menu provides links to this README, the changelog, the active board
 - `js/board-loader.js` — loads the chosen board's datapack, then starts Loupe.
 - `js/storage.js` — saves preferences and each board's view in the browser.
 - `css/explorer.css` — styling for the application and the board.
-- `assets/` — the project logo and the favicon (`favicon.svg`, with PNG copies made by `scripts/build_favicons.js`).
+- `assets/` — the project logo, this README's pictures (`assets/readme/`) and the favicon (`favicon.svg`, with PNG copies made by `scripts/build_favicons.js`).
 
 ### Board datapacks
 
@@ -146,6 +153,8 @@ Each board has a datapack in `data/<board-id>/` with the same six files: `board.
 
 ### Tests and project files
 
+These are in the [GitHub repository](https://github.com/MrClump/Amiga-PCB-Workbench), not in the release ZIP.
+
 - `scripts/test.js` — the test runner behind `npm test`, `npm run test:core` and `npm run test:browser`.
 - `.github/workflows/` — GitHub Actions: continuous integration for pull requests, and per-board build workflows.
 - `docs/` — architecture, development guides, source provenance, testing, history and screenshots; see [Documentation](#documentation).
@@ -157,7 +166,7 @@ The displayed connectivity is derived from the bundled board dataset. Visual hig
 
 ## Re-running the rendering regression harness
 
-Node.js is required. From this folder run:
+Node.js and a checkout of the GitHub repository are required; the tests are not in the release ZIP. From the root of the checkout run:
 
 ```sh
 node docs/testing/rendering_performance_regression_harness.js . 2000

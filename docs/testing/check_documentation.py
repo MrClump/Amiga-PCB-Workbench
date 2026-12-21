@@ -21,7 +21,7 @@ REQUIRED_FILES = (
     "docs/testing/TESTING_GUIDE.md",
 )
 # Absolute links to this repository's main branch. README.md and CHANGELOG.md are in the release
-# ZIP, so they link to files outside it this way (#122); the target must still exist here.
+# ZIP, so they link to developer documents outside it this way (#122); the target must still exist here.
 OWN_REPOSITORY_URL = re.compile(
     r"^https://(?:github\.com/MrClump/Amiga-PCB-Workbench/(?:blob|tree|raw)"
     r"|raw\.githubusercontent\.com/MrClump/Amiga-PCB-Workbench)/main/([^?#]+)",
