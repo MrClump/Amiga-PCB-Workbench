@@ -6,6 +6,8 @@
 //   listed HTML pages, the file paths quoted in the listed js/ and css/ files, the six package
 //   files the board loader loads for every board in js/board-registry.js, and the data-quality
 //   pages each board adapter links);
+// - a packaged Markdown file links to a repository file by a relative path the ZIP does not hold
+//   (issue #122); use the file's GitHub address instead, which check_documentation.py checks;
 // - assets/, css/, js/ or data/ holds a file that is not a runtime file type, because the list
 //   includes those folders whole;
 // - a development, test, build or provenance file would be packaged.
@@ -37,6 +39,17 @@ function localReference(fromDir, ref) {
   return path.posix.normalize(path.posix.join(fromDir, bare));
 }
 
+// Relative link and image targets in Markdown text: inline, reference-style and HTML. Code is ignored.
+function markdownReferences(text) {
+  const prose = text.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*\r?$/gm, '').replace(/`[^`\n]*`/g, '');
+  const patterns = [
+    /\]\(\s*<?([^)\s>]+)/g,
+    /^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)/gm,
+    /<(?:a|img)\b[^>]*?\b(?:href|src)\s*=\s*["']([^"']+)["']/gi
+  ];
+  return patterns.flatMap(pattern => [...prose.matchAll(pattern)].map(match => decodeURI(match[1])));
+}
+
 // Returns a list of failure messages for a repository given as a file list and a reader.
 function checkPackage(files, entries, read) {
   const failures = [];
@@ -65,6 +78,11 @@ function checkPackage(files, entries, read) {
   for (const file of included.filter(file => /^css\/.*\.css$/.test(file))) {
     const dir = path.posix.dirname(file);
     for (const match of read(file).matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) need(localReference(dir, match[1]), file, true);
+  }
+
+  for (const file of included.filter(file => /\.md$/i.test(file))) {
+    const dir = path.posix.dirname(file);
+    for (const ref of markdownReferences(read(file))) need(localReference(dir, ref), file, true);
   }
 
   // The board loader loads six package files for every registered board.
@@ -119,7 +137,7 @@ assert.ok(!entryMatcher('a.b')('axb'), '. is literal');
 // --- The checker, on a small synthetic repository ---
 const synthetic = {
   'index.html': '<link href="css/a.css"><img src="assets/logo.svg"><a href="README.md">R</a><a href="https://example.com/x.js">x</a><script src="js/board-registry.js"></script><script src="js/board-loader.js"></script>',
-  'README.md': '[docs](docs/notes.md)',
+  'README.md': '[top](#top) [page](index.html#x) ![logo](assets/logo.svg) [docs](https://github.com/o/r/blob/main/docs/notes.md) `[code](docs/notes.md)`\n\n```md\n[code](docs/notes.md)\n```\n',
   'css/a.css': '.x { background: url("../assets/bg.png"); }',
   'assets/logo.svg': '<svg/>',
   'assets/bg.png': '',
@@ -153,6 +171,10 @@ assert.match(failuresFor(goodList, { 'data/b1/snapshot.json.xz': '' }), /data\/b
 assert.match(failuresFor(goodList.concat('docs/')), /docs\/notes\.md: development, build or provenance file would be packaged/);
 assert.match(failuresFor(goodList, { 'js/app.js': "load('js/gone.js'); load('css/a.css');" }), /^$/, 'a quoted path that is not a file is ignored');
 assert.match(failuresFor(goodList, { 'index.html': synthetic['index.html'] + '<script src="js/missing.js"></script>' }), /index\.html refers to js\/missing\.js, which does not exist/);
+for (const link of ['[docs](docs/notes.md)', '[docs](docs/notes.md#part "Title")', '![docs](<docs/notes.md>)', '[docs][n]\n\n[n]: docs/notes.md', '<img alt="" src="docs/notes.md">', '[![x](assets/logo.svg)](docs/notes.md)']) {
+  assert.match(failuresFor(goodList, { 'README.md': link }), /^README\.md refers to docs\/notes\.md, which package-contents\.txt leaves out$/, link);
+}
+assert.match(failuresFor(goodList, { 'README.md': '[gone](gone.md)' }), /README\.md refers to gone\.md, which does not exist/);
 
 // --- The real repository ---
 const result = checkPackage(trackedFiles(root), readList(root), file => fs.readFileSync(path.join(root, file), 'utf8'));
@@ -160,4 +182,4 @@ if (result.failures.length) {
   console.error(result.failures.join('\n'));
   process.exit(1);
 }
-console.log(`Package contents: ${result.included.length} files packaged, ${result.required.size} runtime references covered`);
+console.log(`Package contents: ${result.included.length} files packaged, ${result.required.size} references covered`);

@@ -11,7 +11,7 @@ The single source of truth for the current release and project status. Per-relea
   - [#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71): black areas on A1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1. A fix is in review (PR #120).
   - [#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73): wheel zoom, pinch and drag-pan drift when the view has blank margins.
   - [#65](https://github.com/MrClump/Amiga-PCB-Workbench/issues/65) and [#70](https://github.com/MrClump/Amiga-PCB-Workbench/issues/70): slow ground and large-net selection.
-  - [#122](https://github.com/MrClump/Amiga-PCB-Workbench/issues/122): the `README.md` and `CHANGELOG.md` in the ZIP link to images and documents the ZIP no longer contains. Found during release verification; listed in the release notes but not in the packaged `CHANGELOG.md`, which would have changed the source commit.
+  - [#122](https://github.com/MrClump/Amiga-PCB-Workbench/issues/122): the `README.md` and `CHANGELOG.md` in the ZIP link to images and documents the ZIP no longer contains. Found during release verification; listed in the release notes but not in the packaged `CHANGELOG.md`, which would have changed the source commit. Fixed on `main` for the next release.
 
 ## Project
 

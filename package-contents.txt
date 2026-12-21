@@ -4,7 +4,7 @@
 # listed (docs, tests, build scripts, provenance archives, CI and handover files) is left
 # out by default. scripts/build_release_zip.js builds the ZIP from this list, and
 # docs/testing/package_contents_test.js (npm run test:core) checks that it covers every
-# file the app loads or links.
+# file the app loads or links, and every relative link in the packaged Markdown files.
 #
 # One entry per line. "name/" is a whole folder, "*" matches within one path segment,
 # anything else is an exact path. Blank lines and lines starting with "#" are ignored.

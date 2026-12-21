@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Check repository-local Markdown links and project/test documentation references."""
+"""Check repository-local Markdown links, links to this repository's own files on GitHub's
+main branch, and project/test documentation references."""
 from __future__ import annotations
 
 import re
@@ -19,6 +20,13 @@ REQUIRED_FILES = (
     "docs/development/ADDING_A_BOARD.md",
     "docs/development/GIT_WORKFLOW.md",
     "docs/testing/TESTING_GUIDE.md",
+)
+# README.md and CHANGELOG.md ship in the release ZIP without docs/, so they link to repository
+# files by GitHub address (issue #122). Such a link on main must name a file in this repository.
+OWN_MAIN_URL = re.compile(
+    r"https://(?:github\.com/MrClump/Amiga-PCB-Workbench/(?:blob|tree|raw)"
+    r"|raw\.githubusercontent\.com/MrClump/Amiga-PCB-Workbench)/main/([^?#]*)",
+    re.IGNORECASE,
 )
 PACKAGE_FILES = ("board.js", "pads.js", "traces.js", "components.js", "qa.js", "adapter.js")
 
@@ -44,6 +52,11 @@ def check_links(root: Path) -> list[str]:
         source = re.sub(r"\x60[^\x60]*\x60", "", source)
         for raw in pattern.findall(source):
             target = raw.strip().split()[0].strip("<>")
+            own = OWN_MAIN_URL.match(target)
+            if own:
+                if not (root / unquote(own.group(1))).exists():
+                    failures.append(f"{markdown.relative_to(root)}: GitHub link to a missing repository file: {target}")
+                continue
             parsed = urlsplit(target)
             if parsed.scheme or parsed.netloc or not parsed.path:
                 continue
