@@ -63,6 +63,11 @@ const layoutFacts=page=>page.evaluate(()=>{const r=e=>e.getBoundingClientRect();
  return {mainW:Math.round(m.width),mainH:Math.round(m.height),boardW:Math.round(b.width),boardH:Math.round(b.height),panelH:Math.round(p.height),panelHidden:getComputedStyle(panel).display==='none',
   panelBelow:p.top>=b.bottom-1,fills:Math.abs(b.width-m.width)<=2&&Math.abs(b.height-m.height)<=2};});
 
+// Checks 33–36: where the panel sits on a short landscape screen.
+const sideFacts=page=>page.evaluate(()=>{const r=e=>e.getBoundingClientRect();const h=r(document.querySelector('header')),m=r(document.querySelector('main')),b=r(document.querySelector('.boardarea')),p=r(document.getElementById('infoPanel'));
+ return {h:innerHeight,headerH:Math.round(h.height),mainTop:Math.round(m.top),boardW:Math.round(b.width),boardH:Math.round(b.height),panelW:Math.round(p.width),panelTop:Math.round(p.top),
+  beside:p.left>=b.right-1&&Math.abs(p.top-b.top)<2,onScreen:p.bottom<=innerHeight+1&&p.right<=innerWidth+1,overflow:document.documentElement.scrollWidth>innerWidth};});
+
 const checks=[
  {id:1,name:'One toolbar row',async run(page,v){
   if(v==='release'){const h=await box(page,'header'),t=await box(page,'#toolbar');return {pass:t.top>=h.bottom-1,detail:`header ends at ${Math.round(h.bottom)} px, toolbar row starts at ${Math.round(t.top)} px`};}
@@ -221,6 +226,25 @@ const checks=[
  {id:32,name:'Phone 412 × 915: expand the panel again',viewport:{width:412,height:915},async run(page){
   const before=await layoutFacts(page);await page.locator('#panelCollapse').click();await sleep(150);await page.locator('#panelExpand').click();await sleep(150);const s=await layoutFacts(page);
   return {pass:!s.panelHidden&&s.panelBelow&&Math.abs(s.boardH-before.boardH)<=2&&Math.abs(s.panelH-before.panelH)<=2,detail:`panel back under the board; board ${s.boardH} px (was ${before.boardH}), panel ${s.panelH} px (was ${before.panelH})`};}},
+ // Checks 33–36: a phone held sideways. The new version's stacked header and two rows pushed the panel
+ // off the screen, so short landscape screens use the side-by-side layout. v0.17.02 stacks only below
+ // 700 px, so at 844 × 390 it is side by side too; at 667 × 375 it stacks and loses the panel.
+ {id:33,name:'Phone sideways, 844 × 390',viewport:{width:844,height:390},async run(page,v){
+  const s=await sideFacts(page);
+  const detail=`controls end ${s.mainTop} px down; board ${s.boardW} × ${s.boardH} px, panel ${s.panelW} px wide ${s.beside?'beside':'under'} it, fully on screen ${s.onScreen}`;
+  if(v==='release')return {pass:s.beside&&s.onScreen&&!s.overflow,detail};
+  return {pass:s.beside&&s.onScreen&&!s.overflow&&s.headerH<=110,detail:`header ${s.headerH} px; `+detail};}},
+ {id:34,name:'Small phone sideways, 667 × 375',viewport:{width:667,height:375},async run(page,v){
+  const s=await sideFacts(page);
+  if(v==='release')return {pass:!s.beside&&!s.onScreen,detail:`panel under the board, its top ${s.panelTop} px down in a ${s.h} px window, so it runs off the screen`};
+  return {pass:s.beside&&s.onScreen&&!s.overflow,detail:`header ${s.headerH} px; board ${s.boardW} × ${s.boardH} px, panel ${s.panelW} px wide ${s.beside?'beside':'under'} it, fully on screen ${s.onScreen}`};}},
+ {id:35,name:'Phone sideways: resize the panel',viewport:{width:844,height:390},async run(page){
+  const w0=(await box(page,'#infoPanel')).w;await dragGrip(page,40,0);const w1=(await box(page,'#infoPanel')).w;
+  const cursor=await page.locator('#panelResize').evaluate(e=>getComputedStyle(e).cursor);
+  return {pass:cursor==='ew-resize'&&w1<w0-20,detail:`grip cursor ${cursor}; dragging it 40 px right: panel ${Math.round(w0)} → ${Math.round(w1)} px wide`};}},
+ {id:36,name:'Phone sideways: collapse the panel',viewport:{width:844,height:390},async run(page){
+  await page.locator('#panelCollapse').click();await sleep(150);const s=await layoutFacts(page);
+  return {pass:s.panelHidden&&s.fills,detail:`panel hidden ${s.panelHidden}; board ${s.boardW} × ${s.boardH} px in main ${s.mainW} × ${s.mainH} px`};}},
 ];
 
 // Check 23 needs a copy of the version with data/a600-rev2a/qa.js missing.

@@ -607,7 +607,9 @@ function init(){
  updateFullscreenButton();
  window.addEventListener('resize',sizeSearchResults);
  let resizing=false;const grip=$('panelResize');
- const narrowPanel=()=>window.matchMedia('(max-width: 900px)').matches;
+ // Must match the stacked-layout media queries in css/explorer.css.
+ const STACKED_LAYOUT_QUERY='(max-width: 900px) and (min-height: 501px), (max-width: 900px) and (orientation: portrait), (max-width: 559px)';
+ const narrowPanel=()=>window.matchMedia(STACKED_LAYOUT_QUERY).matches;
  const finishResize=()=>{if(!resizing)return;resizing=false;const main=document.querySelector('main');if(narrowPanel()){const height=parseFloat(main.style.getPropertyValue('--panel-height'));if(Number.isFinite(height))schedulePreferenceSave('panelHeight',Math.max(180,Math.min(600,height)));}else{const width=parseFloat(main.style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));}};
  const savedPanelHeight=Number(prefs.panelHeight);if(Number.isFinite(savedPanelHeight)&&savedPanelHeight>=180&&savedPanelHeight<=600)mainElement.style.setProperty('--panel-height',savedPanelHeight+'px');
  grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});

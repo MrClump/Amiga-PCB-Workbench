@@ -191,7 +191,7 @@ main{height:auto;flex:1 1 0;min-height:0}
   #boardSelect{width:auto;max-width:none;min-width:0;flex:1 1 auto}
   #search{width:auto;min-width:210px;flex:2 1 260px}
 }
-@media(max-width:700px){
+@media(max-width:700px) and (min-height:501px),(max-width:700px) and (orientation:portrait),(max-width:559px){
   .toolbar-board-select,#search{flex:1 1 100%;width:100%;min-width:0}
   .toolbar-board-select{justify-content:space-between}
   #boardSelect{flex:1 1 auto;max-width:none}
@@ -201,6 +201,11 @@ main{height:auto;flex:1 1 0;min-height:0}
 
 
 /* Issue #140: compact unified application toolbar and consolidated connection panel. */
+/* The panel sits under the board (the stacked layout) up to 900 px wide, but not on a short landscape
+   screen such as a phone held sideways: there the stacked header and two rows do not fit, so the
+   wide-window layout, with the panel beside the board, is used down to 560 px. js/app.js matches
+   this condition (STACKED_LAYOUT_QUERY) to decide which way the panel's grip resizes it. */
+@media(max-width:900px) and (max-height:500px) and (orientation:landscape){main{grid-template-columns:minmax(0,1fr) min(var(--panel-width,320px),45vw)}}
 .app-header{height:auto;min-height:68px;display:flex;align-items:center;gap:12px;justify-content:space-between;padding:7px 12px;background:#111820;border-bottom:1px solid var(--line);position:relative;z-index:10}
 .app-header .header-brand{flex:0 0 190px;width:190px;grid-column:auto;height:48px;align-self:center;display:flex;align-items:center;justify-content:flex-start}
 .app-header .header-brand img{display:block;height:42px;width:100%;object-fit:contain;object-position:left center}
@@ -247,7 +252,7 @@ main{height:auto;flex:1 1 0;min-height:0}
 main{height:auto;flex:1 1 0;min-height:0}
 .resize-grip{touch-action:none}
 @media(max-width:1100px){.app-header{gap:8px;padding:7px 9px}.app-header .header-brand{flex-basis:155px;width:155px}.app-header .header-brand img{height:42px}.app-header .toolbar{gap:5px}.app-header .toolbar-board-select{flex-basis:175px}.app-header .toolbar-colour span{display:none}}
-@media(max-width:900px){
+@media(max-width:900px) and (min-height:501px),(max-width:900px) and (orientation:portrait),(max-width:559px){
  .app-header{display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:center;gap:5px 8px;padding:6px 8px}
  .app-header .header-brand{grid-column:1;grid-row:1;width:auto;height:42px;max-width:190px;align-self:center;display:flex;align-items:center}
  .app-header .header-brand img{height:40px;display:block}
@@ -291,7 +296,7 @@ main{height:auto;flex:1 1 0;min-height:0}
 /* Between the stacked layout and 1100 px the logo shrinks with the window so the controls stay on
    one row, but never below its size before this change (191 px wide, about 32 px tall). */
 @media(max-width:1100px){.app-header .header-brand{flex-basis:auto;width:auto;height:53px}.app-header .header-brand img{height:auto;width:clamp(191px,calc(100vw - 770px),317px)}.app-header .toolbar-board-select{flex-basis:210px}}
-@media(max-width:900px){
+@media(max-width:900px) and (min-height:501px),(max-width:900px) and (orientation:portrait),(max-width:559px){
  .app-header .header-brand{grid-column:1 / -1;justify-self:center;width:auto;max-width:100%;height:53px}
  .app-header .header-brand img{height:53px;width:auto;max-width:100%;object-position:center}
  .app-header .toolbar-board-select,.app-header .search-wrap{flex:1 1 100%;min-width:0}
@@ -307,7 +312,7 @@ main{height:auto;flex:1 1 0;min-height:0}
    The collapsed rules above were written for the side-by-side layout and only remove the panel's
    column, so the empty row kept its height and the board did not grow. Collapsing the panel here
    leaves a single row, and the board fills main. Expanding restores the two-row layout above. */
-@media(max-width:900px){
+@media(max-width:900px) and (min-height:501px),(max-width:900px) and (orientation:portrait),(max-width:559px){
  main.panel-collapsed{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
  main.panel-collapsed .boardarea{border-bottom:0}
 }

@@ -110,6 +110,22 @@ async function run(browserName){
  const phoneExpanded=await page.evaluate(()=>({board:document.querySelector('.boardarea').getBoundingClientRect().toJSON(),panel:document.getElementById('infoPanel').getBoundingClientRect().toJSON(),main:document.querySelector('main').getBoundingClientRect().toJSON()}));
  assert(phoneExpanded.panel.height>0&&phoneExpanded.panel.top>=phoneExpanded.board.bottom-1,'expanding on a phone must put the panel back under the board');
  assert(phoneExpanded.board.height<phoneExpanded.main.height-100,'expanding on a phone must give the panel its row back');
+ // A phone held sideways (844 × 390): the stacked header and two rows would push the panel off the
+ // screen, so short landscape screens use the side-by-side layout, and the grip resizes sideways.
+ await page.setViewportSize({width:844,height:390});
+ const landscape=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect().toJSON();return {overflow:document.documentElement.scrollWidth>innerWidth,header:r(document.querySelector('header')),board:r(document.querySelector('.boardarea')),panel:r(document.getElementById('infoPanel')),cursor:getComputedStyle(document.getElementById('panelResize')).cursor,h:innerHeight};});
+ assert.equal(landscape.overflow,false,'sideways phone: no sideways scrolling');
+ assert(landscape.header.height<=110,`sideways phone: header must leave room for the board (${Math.round(landscape.header.height)} px)`);
+ assert(landscape.panel.left>=landscape.board.right-1&&landscape.panel.bottom<=landscape.h+1,'sideways phone: the panel must sit beside the board, on screen');
+ assert.equal(landscape.cursor,'ew-resize','sideways phone: the panel grip must resize sideways');
+ const landscapeGrip=await page.locator('#panelResize').boundingBox();
+ await page.mouse.move(landscapeGrip.x+landscapeGrip.width/2,landscapeGrip.y+landscapeGrip.height/4);await page.mouse.down();await page.mouse.move(landscapeGrip.x+landscapeGrip.width/2+40,landscapeGrip.y+landscapeGrip.height/4,{steps:4});await page.mouse.up();
+ const landscapeWidth=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().width);
+ // The panel may already be at its cap (45% of the width), so the drag narrows it.
+ assert(landscapeWidth<landscape.panel.width-20,`sideways phone: dragging the grip right must narrow the panel (${Math.round(landscape.panel.width)} → ${Math.round(landscapeWidth)} px)`);
+ await page.locator('#panelCollapse').click();
+ await assertBoardFillsMain(page,'sideways phone 844 × 390');
+ await page.locator('#panelExpand').click();
  assert.equal(errors.length,0,'page errors: '+errors.join('; '));
  return browserName;
  }finally{await browser.close();}
