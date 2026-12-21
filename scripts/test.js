@@ -26,7 +26,7 @@ const steps = [
     args: ['--check', 'js/board-registry.js'],
     extra: [
       'js/version.js', 'docs/testing/app_version_test.js', 'js/pad-label.js', 'docs/testing/pad_label_test.js', 'js/keyboard.js', 'docs/testing/keyboard_shortcuts_test.js', 'docs/testing/keyboard_browser_test.js', 'js/storage.js', 'js/bootstrap.js', 'js/board-loader.js', 'js/app.js',
-      'docs/testing/board_loader_smoke_test.js',
+      'scripts/capture_readme_screenshots.js', 'docs/testing/board_loader_smoke_test.js',
       'docs/testing/a1200_rev1d1_package_smoke_test.js', 'js/data-quality-a1200.js', 'docs/testing/cd32_rev3_package_smoke_test.js', 'js/data-quality-cd32-rev3.js', 'docs/testing/cd32_rev3_browser_test.js',
       'docs/testing/cd32_rev4_1_package_smoke_test.js', 'js/data-quality-cd32-rev4-1.js', 'docs/testing/cd32_rev4_1_browser_test.js', 'docs/testing/a500_rev8a_package_smoke_test.js',
       'docs/testing/rendering_performance_regression_harness.js',
