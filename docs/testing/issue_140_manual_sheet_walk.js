@@ -51,9 +51,11 @@ const logoFacts=page=>page.evaluate(()=>{const h=document.querySelector('header'
  const items=[...document.querySelectorAll('header button,header select,header input:not([type=checkbox]),#appLogo')].filter(e=>e.offsetParent!==null).map(e=>{const b=e.getBoundingClientRect();return b.top+b.height/2;});
  return {headerH:Math.round(h.height),logoH:Math.round(l.height),logoL:Math.round(l.left),logoR:Math.round(l.right),inside:l.top>=h.top-0.5&&l.bottom<=h.bottom+0.5,ratioOk:Math.abs(l.width/l.height-9050/1513)<0.1,
   spread:Math.round(Math.max(...items)-Math.min(...items)),logoAlone:l.bottom<=m.top};});
-// A native menu shows its label in its width less its padding and the arrow (about 24 px).
+// A native menu needs room for its label and its arrow. Measured in headless Firefox 162 and
+// Chromium 160: a menu 36 px wider than its label's text shows the label whole; one 25 px wider
+// cuts it off in Firefox. So a label fits where the menu is at least 34 px wider than its text.
 const menuFacts=page=>page.evaluate(()=>{const sel=document.getElementById('boardSelect'),cs=getComputedStyle(sel),c=document.createElement('canvas').getContext('2d');c.font=cs.font;
- const label=sel.options[sel.selectedIndex].text,need=Math.ceil(c.measureText(label).width+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+24),width=Math.round(sel.getBoundingClientRect().width);
+ const label=sel.options[sel.selectedIndex].text,need=Math.ceil(c.measureText(label).width+34),width=Math.round(sel.getBoundingClientRect().width);
  return {label,need,width,fits:width>=need};});
 
 // Checks 29–32: where the board area and connection panel sit inside main.

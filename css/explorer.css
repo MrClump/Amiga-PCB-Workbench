@@ -299,6 +299,9 @@ main{height:auto;flex:1 1 0;min-height:0}
 @media(max-width:420px){.app-header .header-brand{max-width:100%}.app-header .header-brand img{height:53px}}
 /* The menu takes its full 252 px only where the full-height logo still leaves room on one row. */
 @media(min-width:1101px) and (max-width:1160px){.app-header .toolbar-board-select{flex-basis:210px}}
+/* On wide windows the menu is at least 252 px and grows to its longest board name where the system's
+   font is wider (Linux's default font needs about 263 px for "Amiga 2000 Remake — Rev 1.7"). */
+@media(min-width:1161px){.app-header .toolbar-board-select{flex:0 0 auto;min-width:0}.app-header #boardSelect{width:auto;min-width:252px;padding-right:20px}}
 
 /* Issue #142: at 900 px and below the connection panel is a second grid row under the board.
    The collapsed rules above were written for the side-by-side layout and only remove the panel's
