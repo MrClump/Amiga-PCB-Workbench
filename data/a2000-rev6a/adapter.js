@@ -6,7 +6,7 @@
   title:'Amiga PCB Workbench — Amiga 2000 Remake Rev 1.7',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 2000 Remake Rev 1.7 PCB',versionLabel:'A2000 REMAKE REV 1.7',
-  viewBox:{x:0,y:0,width:3350,height:3050},viewBoxRevision:1,
+  viewBox:{x:59.6,y:6.384,width:3218,height:2686.85},viewBoxRevision:2,
   viewportClip:{d:'M1234.5 46.434 L3237.6 46.434 L3237.6 2653.234 L99.6 2653.234 L99.6 170.834 L1234.20152 170.834 L1234.20152 46.384 Z',margin:10},
   defaultSide:'TOP',defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],

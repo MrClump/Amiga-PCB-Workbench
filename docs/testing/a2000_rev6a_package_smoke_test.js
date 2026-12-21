@@ -21,7 +21,16 @@ const reportScript=fs.readFileSync(path.join(root,'js','data-quality-a2000-rev6a
 assert(reportScript.includes('id="source-and-licence"')&&reportScript.includes(UPSTREAM)&&reportScript.includes('CC0-1.0'),'Data-quality report lacks the source and licence notice');
 const reportPage=fs.readFileSync(path.join(root,'data-quality-a2000-rev6a.html'),'utf8');
 assert(reportPage.includes('<h1>Amiga 2000 Remake Rev 1.7 — Data Quality Report</h1>'),'Data-quality page heading not updated');
-assert(board.manifest.viewBox.width===3350&&board.manifest.viewBox.height===3050,'Wrong source SVG dimensions');
+// Issue #64: the fit view is the source outline's bounding box plus an even 40-unit margin, inside the 3350 x 3050 source canvas.
+{
+ const vb=board.manifest.viewBox,pts=Array.from(board.manifest.viewportClip.d.matchAll(/([-\d.]+) ([-\d.]+)/g),m=>[+m[1],+m[2]]);
+ const minX=Math.min(...pts.map(p=>p[0])),maxX=Math.max(...pts.map(p=>p[0])),minY=Math.min(...pts.map(p=>p[1])),maxY=Math.max(...pts.map(p=>p[1]));
+ assert(vb.x===59.6&&vb.y===6.384&&vb.width===3218&&vb.height===2686.85,'Wrong fit viewBox');
+ assert(board.manifest.viewBoxRevision===2,'viewBox revision was not advanced for the cropped fit view');
+ const margins=[minX-vb.x,minY-vb.y,vb.x+vb.width-maxX,vb.y+vb.height-maxY];
+ assert(margins.every(m=>Math.abs(m-40)<1e-6),'Fit view margin around the outline is not an even 40 units: '+margins.join(', '));
+ assert(vb.x>=0&&vb.y>=0&&vb.x+vb.width<=3350&&vb.y+vb.height<=3050,'Fit view reaches past the source canvas');
+}
 assert(board.manifest.viewportClip&&board.manifest.viewportClip.d===qa.outlineArtwork.clipPath&&board.manifest.viewportClip.margin===10,'Viewport clip does not match the source-outline clip recorded in QA');
 assert(board.manifest.viewportClip.d.startsWith('M1234.5 46.434 L3237.6 46.434'),'Viewport clip does not start at the source outline origin');
 assert(!board.manifest.hoverablePadGeometry,'No copper-finger hover geometry should be declared: all connectors are pad records');

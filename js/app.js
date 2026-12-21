@@ -436,6 +436,25 @@ function applyBoardViewportClip(){
  // Keep the rectangular frame as the empty backdrop; clip every artwork layer.
  for(const group of groups)group.setAttribute('clip-path',`url(#${clipId})`);
 }
+// Issue #64: the board-colour backdrop (the source frame rect inside the outline group) is drawn
+// only inside the board's fit view, the manifest viewBox. Where the window's shape differs from the
+// board's, the space beyond the fit view stays black like the rest of the viewport, instead of
+// showing the remainder of the source canvas in board colour, so the band round the board is the
+// same on all four sides. The clip is in the group's own (board) coordinates, so it flips with the
+// mirrored Bottom view; every adapter's fit view is centred on its board, so it covers the same area.
+function applyBoardBackdropClip(){
+ const outlineId=BOARD.manifest.svg.outlineId;if(!outlineId)return;
+ const outline=svg.querySelector('#'+CSS.escape(outlineId));if(!outline)return;
+ const fit=readBoardViewBox(),ns=svg.namespaceURI||'http://www.w3.org/2000/svg';
+ let defs=svg.querySelector('defs');
+ if(!defs){defs=document.createElementNS(ns,'defs');svg.insertBefore(defs,svg.firstChild);}
+ const clip=document.createElementNS(ns,'clipPath'),clipId='pcb-backdrop-clip-'+BOARD.manifest.id;
+ clip.setAttribute('id',clipId);clip.setAttribute('clipPathUnits','userSpaceOnUse');
+ const rect=document.createElementNS(ns,'rect');
+ rect.setAttribute('x',String(fit.x));rect.setAttribute('y',String(fit.y));rect.setAttribute('width',String(fit.w));rect.setAttribute('height',String(fit.h));
+ clip.appendChild(rect);defs.appendChild(clip);
+ outline.setAttribute('clip-path',`url(#${clipId})`);
+}
 function loadSvg(){
  $('svgHost').innerHTML=BOARD.svg;
  svg=$('svgHost').querySelector('svg');
@@ -445,7 +464,7 @@ function loadSvg(){
  const outlineId=BOARD.manifest.svg.outlineId;if(outlineId)svg.querySelector('#'+CSS.escape(outlineId))?.classList.add('pcb-board-outline');
  const sideGroupIds=new Set(Object.values(BOARD.manifest.sides||{}).flatMap(config=>Object.keys(config.groups||{})));
  for(const groupId of sideGroupIds)svg.querySelector('#'+CSS.escape(groupId))?.classList.add('pcb-side-layer');
- applyBoardViewportClip();
+ applyBoardViewportClip();applyBoardBackdropClip();
  // The backdrop outside the board is black regardless of PCB palette.
  setSide(side);applyTheme($('pcbColour').value||BOARD.manifest.defaultTheme);
  // A click can be on a transparent pad target or on a copper track itself.

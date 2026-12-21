@@ -29,6 +29,8 @@ class FakeElement {
   getBBox(){ return {...this._bbox}; }
   getBoundingClientRect(){ return {left:0,top:0,right:1200,bottom:800,width:1200,height:800}; }
   setPointerCapture(){}
+  appendChild(child){ (this.children ||= []).push(child); child.parentElement=this; return child; }
+  insertBefore(child){ (this.children ||= []).unshift(child); child.parentElement=this; return child; }
   contains(el){ for(let n=el;n;n=n.parentElement)if(n===this)return true;return false; }
   dispatch(type,event={}){ for(const fn of this.listeners[type]||[])fn({preventDefault(){},stopPropagation(){},target:this,...event}); }
 }
@@ -45,6 +47,8 @@ const document={
   getElementById(id){return nodes.get(id)||svgNodes.get(id)||null;},
   querySelector(sel){ if(sel==='main')return main; if(sel==='.boardarea')return boardArea; return null; },
   querySelectorAll(){return [];},
+  // The engine builds clip paths (#64 backdrop clip) with createElementNS.
+  createElementNS(ns,tag){ const el=new FakeElement(); el.localName=tag; return el; },
   addEventListener(type,fn){(this.listeners ||= {})[type]=fn;}
 };
 const window={innerWidth:1200,innerHeight:900,PCB_BOARD:null,addEventListener(type,fn){(windowListeners[type] ||= []).push(fn);}};
@@ -366,6 +370,8 @@ ev('zoom(0.8)');
 assert(svg.viewBoxWrites===preZoom+1,'toolbar zoom no longer updates viewBox immediately');
 ev('fitBoard()');
 assert(svg.viewBoxWrites===preZoom+2,'fitBoard no longer updates viewBox immediately');
+// Issue #64: the outline group (the board-colour backdrop) is clipped to the fit view.
+assert(rootBoard.getAttribute('clip-path')==='url(#pcb-backdrop-clip-'+BOARD.manifest.id+')','board-colour backdrop is not clipped to the fit view');
 check.zoomActions+=2;
 
 // Motion-only rendering class must clear after the idle timer; static class/style state is restored.

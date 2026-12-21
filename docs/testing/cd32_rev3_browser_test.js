@@ -143,7 +143,7 @@ async function runBrowser(name,engine,base){
    const svg=document.getElementById('pcbSvg'),r=svg.getBoundingClientRect();
    return {viewBox:svg.getAttribute('viewBox'),targets:window.PCB_BOARD.qa.unmatchedSvgClickTargets.map(x=>{const e=document.getElementById(x.id),b=e.getBoundingClientRect();return {id:x.id,intersects:b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom};})};
   });
-  assert(clipped.viewBox==='0 0 2350.5 1380','CD32 source frame viewBox is incorrect: '+clipped.viewBox);
+  assert(clipped.viewBox==='0 80 2250 1257.8','CD32 fit viewBox (outline plus 50, issue #64) is incorrect: '+clipped.viewBox);
   const clipState=await page.evaluate(()=>{
    const svg=document.getElementById('pcbSvg'),drawbox=svg.querySelector('#svg_drawbox');
    const groups=Array.from(drawbox.children).filter(e=>e.localName==='g'&&e.id!=='pcb_board');
