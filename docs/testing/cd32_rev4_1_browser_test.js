@@ -159,7 +159,7 @@ async function runBrowser(name,engine,base){
     const bounds=id=>{const b=document.getElementById(id).getBBox();return {x:b.x,y:b.y,width:b.width,height:b.height};};
     return {viewBox:svg.getAttribute('viewBox'),targets:qa.unmatchedSvgClickTargets.filter(x=>Number(x.cx)<0||Number(x.cx)>2350.5||Number(x.cy)<0||Number(x.cy)>1327.5).map(x=>{const e=document.getElementById(x.id),b=e.getBoundingClientRect();return {id:x.id,intersects:b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom};}),outOfBounds:{counts:{top:out.paths.bySide.TOP.count,bottom:out.paths.bySide.BOT.count,circles:out.circles.count},top:out.paths.bySide.TOP.ids.map(bounds),bottom:out.paths.bySide.BOT.ids.slice(0,3).concat(out.paths.bySide.BOT.ids.slice(-3)).map(bounds),circles:out.circles.ids.slice(0,6).map(bounds)}};
   });
-  assert(clipped.viewBox==='0 0 2350.5 1327.5','CD32 source frame viewBox is incorrect: '+clipped.viewBox);
+  assert(clipped.viewBox==='0 27.5 2250 1257.8','CD32 fit viewBox (outline plus 50, issue #64) is incorrect: '+clipped.viewBox);
   const clipState=await page.evaluate(()=>{
    const svg=document.getElementById('pcbSvg'),drawbox=svg.querySelector('#svg_drawbox');
    const groups=Array.from(drawbox.children).filter(e=>e.localName==='g'&&e.id!=='pcb_board');

@@ -9,8 +9,9 @@ const appSource=fs.readFileSync(path.join(root,'js','app.js'),'utf8');
 function assert(ok,message){if(!ok)throw new Error(message);}
 assert(board,'Adapter did not publish PCB_BOARD');
 assert(board.manifest.id==='cd32-rev4-1'&&board.manifest.name==='CD32'&&board.manifest.revision==='Rev 4.1','Wrong board identity');
-assert(board.manifest.viewBox.width===2350.5&&board.manifest.viewBox.height===1327.5,'Wrong source viewBox');
-assert(board.manifest.viewBoxRevision===1,'CD32 viewBox revision was not advanced for clipping');
+// Issue #64: the fit view is the outline plus an even 50-unit margin, not the 2350.5 x 1327.5 source canvas (docs/testing/fit_view_margin_test.js checks the margin).
+assert(board.manifest.viewBox.x===0&&board.manifest.viewBox.y===27.5&&board.manifest.viewBox.width===2250&&board.manifest.viewBox.height===1257.8,'Wrong fit viewBox');
+assert(board.manifest.viewBoxRevision===2,'CD32 viewBox revision was not advanced for the cropped fit view');
 assert(board.manifest.viewportClip?.margin===10&&board.manifest.viewportClip.d==='M50 77.5 H1190 V196.1 H1263.6 V77.5 H1758.4 V157.5 H1773 V77.5 H2197.8 L2200 196.1 V1235.3 H50 Z','CD32 source-derived perimeter clip is missing');
 assert(board.manifest.hoverablePadGeometry?.orientation==='vertical','CD32 expansion connector hover geometry is missing');
 assert(board.manifest.hoverablePadGeometry.xFirst===1271.46&&board.manifest.hoverablePadGeometry.xLast===2151.46&&board.manifest.hoverablePadGeometry.y1===148.7&&board.manifest.hoverablePadGeometry.y2===78.7&&board.manifest.hoverablePadGeometry.pitch===10,'CD32 expansion connector geometry signature changed');

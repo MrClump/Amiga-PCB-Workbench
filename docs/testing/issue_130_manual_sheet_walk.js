@@ -60,7 +60,9 @@ async function walk(browserName, version, root) {
     status: document.getElementById('status')?.textContent || '',
     colour: document.getElementById('pcbColour')?.value,
     side: document.getElementById('layer_bot')?.getAttribute('visibility') === 'visible' ? 'Bottom' : 'Top',
-    viewBox: document.getElementById('pcbSvg')?.getAttribute('viewBox') || null
+    viewBox: document.getElementById('pcbSvg')?.getAttribute('viewBox') || null,
+    // The board's fit view: the whole source canvas on v0.17.02, the outline plus a margin since #64.
+    fitViewBox: (v => v ? [v.x, v.y, v.width, v.height].join(' ') : null)(window.PCB_BOARD?.manifest?.viewBox)
   }));
   const f5 = async () => { await page.reload(); await settle(); };
   const paste = async (...lines) => { for (const line of lines) { await page.evaluate(line); await page.waitForTimeout(500); } };
@@ -117,7 +119,7 @@ async function walk(browserName, version, root) {
     : { 'board loads': s.board === 'a600-rev2a', 'colour Black': s.colour === 'black', '"ignored an unreadable" warning': has(WARN_UNREADABLE), 'no "listing failed" warning': !has(WARN_LISTING) }, s);
 
   await bottomAndZoom(); await paste(S5, S4); await f5(); s = await state();
-  record(n.view, { 'A600 loaded': s.board === 'a600-rev2a', 'Top side': s.side === 'Top', 'whole board': s.viewBox === '0 0 2721.6 1686', 'colour Black': s.colour === 'black', 'no error in status': !s.status.includes('Unable') }, s);
+  record(n.view, { 'A600 loaded': s.board === 'a600-rev2a', 'Top side': s.side === 'Top', 'whole board': s.viewBox === s.fitViewBox, 'colour Black': s.colour === 'black', 'no error in status': !s.status.includes('Unable') }, s);
 
   if (browserName === 'firefox') {
     await chooseBoard('cd32-rev4-1'); const cd32 = await state();
@@ -141,7 +143,7 @@ async function walk(browserName, version, root) {
 
   await page.goto(index); await settle(); msgs = [];
   await paste(S6); await page.waitForTimeout(500); await f5(); s = await state();
-  record(n.clean, { 'A600 loaded': s.board === 'a600-rev2a', 'colour Green': s.colour === 'green', 'Top side': s.side === 'Top', 'whole board': s.viewBox === '0 0 2721.6 1686', 'status reads the counts only': s.status === A600 }, s);
+  record(n.clean, { 'A600 loaded': s.board === 'a600-rev2a', 'colour Green': s.colour === 'green', 'Top side': s.side === 'Top', 'whole board': s.viewBox === s.fitViewBox, 'status reads the counts only': s.status === A600 }, s);
 
   await browser.close();
   return results;

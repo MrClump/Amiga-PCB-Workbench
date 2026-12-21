@@ -139,12 +139,19 @@ async function runBrowser(name,engine,base){
   assert(setup.selector.some(o=>o.value==='a2000-rev6a'&&o.label==='Amiga 2000 Remake — Rev 1.7'),'Amiga 2000 Remake Rev 1.7 missing from the board selector');
   assert(setup.title.includes('Amiga 2000 Remake Rev 1.7'),'Document title does not name the board');
   assert(setup.versionBadgePresent===false,'Separate board-version badge should be removed from the UI');
+  // Issue #64: the fitted view is the outline plus an even 40-unit margin, not the 3350 x 3050 source canvas.
+  const FIT_VIEWBOX='59.6 6.384 3218 2686.85';
+  assert(setup.viewBox===FIT_VIEWBOX,'Fitted view is not the cropped outline view: '+setup.viewBox);
   assert(setup.clipD===setup.expectedClip&&setup.clipped,'Source-outline viewport clip was not applied to every artwork layer');
   assert(setup.offCanvasMaxBottom<0,'Off-canvas source rects are not wholly above the SVG canvas');
   assert(setup.isolated.length===2&&setup.ground&&setup.normal&&setup.hoverPad,'Could not find representative pads');
 
   const top=await checkConnectorPads(page,'TOP');
   const bottom=await checkConnectorPads(page,'BOT');
+  // The crop is centred on the outline, so the mirrored Bottom view fits to exactly the same box (issue #64).
+  await page.locator('#fit').click();
+  const bottomFit=await page.evaluate(()=>document.getElementById('pcbSvg').getAttribute('viewBox'));
+  assert(bottomFit===FIT_VIEWBOX,'Fitted Bottom view does not match the Top view: '+bottomFit);
 
   await showSide(page,'TOP');
   for(const pad of setup.isolated){
