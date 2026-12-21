@@ -6,6 +6,16 @@ const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
 // Node.DOCUMENT_POSITION_FOLLOWING exists only in the browser; this is its value, for checks run in Node.
 const DOCUMENT_POSITION_FOLLOWING=4;
+// With the connection panel collapsed, the board area and the PCB SVG fill the whole of main (#142).
+async function assertBoardFillsMain(page,where){
+ const s=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect().toJSON();return {main:r(document.querySelector('main')),board:r(document.querySelector('.boardarea')),svg:r(document.getElementById('pcbSvg')),panelHidden:getComputedStyle(document.getElementById('infoPanel')).display==='none'};});
+ assert.equal(s.panelHidden,true,`${where}: collapsed panel must be hidden`);
+ for(const [name,b] of [['board area',s.board],['PCB SVG',s.svg]]){
+  assert(Math.abs(b.height-s.main.height)<=2,`${where}: ${name} must fill main's height when the panel is collapsed (${Math.round(b.height)} of ${Math.round(s.main.height)} px)`);
+  assert(Math.abs(b.width-s.main.width)<=2,`${where}: ${name} must fill main's width when the panel is collapsed (${Math.round(b.width)} of ${Math.round(s.main.width)} px)`);
+ }
+ return s;
+}
 async function run(browserName){
  const browser=await playwright[browserName].launch({headless:true});
  // Close the browser on failure too, or the process never exits and the CI job hangs.
@@ -58,6 +68,7 @@ async function run(browserName){
  if(supports){await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>Boolean(document.fullscreenElement),null,{timeout:5000});assert.equal(await page.locator('#fullscreenToggle').getAttribute('aria-pressed'),'true');await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>!document.fullscreenElement,null,{timeout:5000});}else{assert.equal(await page.locator('#fullscreenToggle').isDisabled(),true,'unsupported fullscreen must be disabled gracefully');}
  const desktopPanel=page.locator('#infoPanel'),desktopGrip=page.locator('#panelResize');
  await page.locator('#panelCollapse').click();assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),true);
+ await assertBoardFillsMain(page,'desktop 1440 × 900');
  await page.locator('#panelExpand').click();assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),false);
  const desktopWidth=await desktopPanel.evaluate(e=>e.getBoundingClientRect().width),desktopGripBox=await desktopGrip.boundingBox();
  // Grab the grip a quarter of the way down: the panel's collapse button covers its midpoint.
@@ -82,6 +93,23 @@ async function run(browserName){
  await page.setViewportSize({width:820,height:1180});
  const tablet=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,panel:document.getElementById('infoPanel').getBoundingClientRect()}));
  assert.equal(tablet.overflow,false);assert(tablet.panel.width>0&&tablet.panel.height>0);assert.equal(await page.locator('#panelResize').evaluate(e=>getComputedStyle(e).cursor),'ns-resize','portrait tablet panel grip must resize vertically');
+ // Issue #142: in the stacked layout the panel is a grid row under the board. Collapsing it must
+ // remove that row, so the board fills main instead of keeping its height above an empty band.
+ const stackedBoardHeight=await page.locator('.boardarea').evaluate(e=>e.getBoundingClientRect().height);
+ await page.locator('#panelCollapse').click();
+ const tabletCollapsed=await assertBoardFillsMain(page,'portrait tablet 820 × 1180');
+ assert(tabletCollapsed.board.height>stackedBoardHeight+150,'collapsing the stacked panel must make the board taller');
+ // A saved collapsed panel applies the same layout on load.
+ await page.reload();await waitForApp(page,60000);
+ assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),true,'collapsed panel must be restored on reload');
+ await assertBoardFillsMain(page,'portrait tablet 820 × 1180 after reload');
+ // The reported case: an Android phone in portrait (1080 × 2400 at 2.625 device pixels per CSS pixel).
+ await page.setViewportSize({width:412,height:915});
+ await assertBoardFillsMain(page,'phone 412 × 915');
+ await page.locator('#panelExpand').click();
+ const phoneExpanded=await page.evaluate(()=>({board:document.querySelector('.boardarea').getBoundingClientRect().toJSON(),panel:document.getElementById('infoPanel').getBoundingClientRect().toJSON(),main:document.querySelector('main').getBoundingClientRect().toJSON()}));
+ assert(phoneExpanded.panel.height>0&&phoneExpanded.panel.top>=phoneExpanded.board.bottom-1,'expanding on a phone must put the panel back under the board');
+ assert(phoneExpanded.board.height<phoneExpanded.main.height-100,'expanding on a phone must give the panel its row back');
  assert.equal(errors.length,0,'page errors: '+errors.join('; '));
  return browserName;
  }finally{await browser.close();}

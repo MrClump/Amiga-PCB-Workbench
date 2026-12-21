@@ -299,3 +299,12 @@ main{height:auto;flex:1 1 0;min-height:0}
 @media(max-width:420px){.app-header .header-brand{max-width:100%}.app-header .header-brand img{height:53px}}
 /* The menu takes its full 252 px only where the full-height logo still leaves room on one row. */
 @media(min-width:1101px) and (max-width:1160px){.app-header .toolbar-board-select{flex-basis:210px}}
+
+/* Issue #142: at 900 px and below the connection panel is a second grid row under the board.
+   The collapsed rules above were written for the side-by-side layout and only remove the panel's
+   column, so the empty row kept its height and the board did not grow. Collapsing the panel here
+   leaves a single row, and the board fills main. Expanding restores the two-row layout above. */
+@media(max-width:900px){
+ main.panel-collapsed{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ main.panel-collapsed .boardarea{border-bottom:0}
+}

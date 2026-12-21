@@ -56,6 +56,11 @@ const menuFacts=page=>page.evaluate(()=>{const sel=document.getElementById('boar
  const label=sel.options[sel.selectedIndex].text,need=Math.ceil(c.measureText(label).width+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+24),width=Math.round(sel.getBoundingClientRect().width);
  return {label,need,width,fits:width>=need};});
 
+// Checks 29–32: where the board area and connection panel sit inside main.
+const layoutFacts=page=>page.evaluate(()=>{const r=e=>e.getBoundingClientRect();const m=r(document.querySelector('main')),b=r(document.querySelector('.boardarea')),panel=document.getElementById('infoPanel'),p=r(panel);
+ return {mainW:Math.round(m.width),mainH:Math.round(m.height),boardW:Math.round(b.width),boardH:Math.round(b.height),panelH:Math.round(p.height),panelHidden:getComputedStyle(panel).display==='none',
+  panelBelow:p.top>=b.bottom-1,fills:Math.abs(b.width-m.width)<=2&&Math.abs(b.height-m.height)<=2};});
+
 const checks=[
  {id:1,name:'One toolbar row',async run(page,v){
   if(v==='release'){const h=await box(page,'header'),t=await box(page,'#toolbar');return {pass:t.top>=h.bottom-1,detail:`header ends at ${Math.round(h.bottom)} px, toolbar row starts at ${Math.round(t.top)} px`};}
@@ -196,6 +201,24 @@ const checks=[
   if(v==='release')return {pass:s.logoH<45&&s.logoL<30,detail:`logo ${s.logoH} px tall at the left (${s.logoL} px in)`};
   return {pass:s.logoH>=52&&s.ratioOk&&off<=2&&s.logoAlone,detail:`logo ${s.logoH} px tall (same as on a wide window), centred to within ${off} px, on a line of its own above the board menu`};}},
  {id:28,name:'Overall look',manual:true},
+ // Checks 29–32 (#142): collapsing the connection panel in the stacked layout. A pass in the release
+ // column for 29 and 30 means the bug was reproduced: the board keeps its height above an empty band.
+ {id:29,name:'Phone 412 × 915: collapse the panel',viewport:{width:412,height:915},async run(page,v){
+  const before=await layoutFacts(page);await page.locator('#panelCollapse').click();await sleep(150);const after=await layoutFacts(page);
+  const detail=`board ${before.boardH} px → ${after.boardH} px of ${after.mainH} px; panel hidden ${after.panelHidden}`;
+  if(v==='release')return {pass:after.panelHidden&&Math.abs(after.boardH-before.boardH)<=2&&after.boardH<after.mainH-100,detail:detail+'; empty band below the board'};
+  return {pass:after.panelHidden&&after.fills,detail:detail+'; board fills the space'};}},
+ {id:30,name:'Phone 412 × 915: reload with the panel collapsed',viewport:{width:412,height:915},async run(page,v){
+  await page.locator('#panelCollapse').click();await sleep(300);await page.reload();await waitForApp(page,60000);const s=await layoutFacts(page);
+  const detail=`after F5: panel hidden ${s.panelHidden}; board ${s.boardH} of ${s.mainH} px`;
+  if(v==='release')return {pass:s.panelHidden&&s.boardH<s.mainH-100,detail:detail+'; empty band below the board'};
+  return {pass:s.panelHidden&&s.fills,detail:detail+'; board fills the space'};}},
+ {id:31,name:'Landscape phone 844 × 390: collapse the panel',viewport:{width:844,height:390},async run(page,v){
+  await page.locator('#panelCollapse').click();await sleep(150);const s=await layoutFacts(page);
+  return {pass:s.panelHidden&&s.fills,detail:`panel hidden ${s.panelHidden}; board ${s.boardW} × ${s.boardH} px in main ${s.mainW} × ${s.mainH} px`};}},
+ {id:32,name:'Phone 412 × 915: expand the panel again',viewport:{width:412,height:915},async run(page){
+  const before=await layoutFacts(page);await page.locator('#panelCollapse').click();await sleep(150);await page.locator('#panelExpand').click();await sleep(150);const s=await layoutFacts(page);
+  return {pass:!s.panelHidden&&s.panelBelow&&Math.abs(s.boardH-before.boardH)<=2&&Math.abs(s.panelH-before.panelH)<=2,detail:`panel back under the board; board ${s.boardH} px (was ${before.boardH}), panel ${s.panelH} px (was ${before.panelH})`};}},
 ];
 
 // Check 23 needs a copy of the version with data/a600-rev2a/qa.js missing.
