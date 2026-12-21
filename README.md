@@ -19,6 +19,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 ### Search
 
 - Search components, pin functions and PCB net identifiers.
+- Press **/** to go to the search box. Use **↑** and **↓** to move through the results, and **Enter** to select the highlighted result. When there is only one result, **Enter** selects it straight away.
 
 ![Search results for /cas on the Amiga 500 Rev 8A](docs/screenshots/a500-search.png)
 
@@ -46,6 +47,19 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 - Zoom and pan using the toolbar icons, the mouse wheel, click-and-drag with the mouse, or touch gestures. Use the Fullscreen control to expand the entire application.
 
+### Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| Space | Switch to the other side |
+| F | Fit the board to the window |
+| + / − | Zoom in / out |
+| Esc | Clear the selection (in the search box: close the results) |
+| / | Go to the search box |
+| ? | Show the keyboard shortcuts |
+
+The board shortcuts work when the search box, the board menu and the colour menu do not have the cursor, and not with Ctrl, Alt or Cmd held. After you pick a search result the cursor leaves the search box, so they work straight away. The toolbar tooltips name each key, and **Settings → Keyboard shortcuts** lists them all.
+
 ### Boards and saved views
 
 - Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 2000 Remake Rev 1.7, CD32 Rev 3 and CD32 Rev 4.1 in the toolbar.
@@ -53,7 +67,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 ### Settings
 
-- Open Settings for the README, changelog, active board's data-quality report, application version and GitHub project.
+- Open Settings for the keyboard shortcuts, the README, changelog, active board's data-quality report, application version and GitHub project.
 
 ### Data-quality reports
 
@@ -105,6 +119,7 @@ The Settings menu provides links to this README, the changelog, the active board
 - `js/app.js` — Loupe, the shared board viewer. It draws the board and handles selection, highlighting, search and navigation the same way for every board.
 - `js/version.js` — the app version shown beside the logo: the latest release, with `+dev` for a build that has changes since then.
 - `js/pad-label.js` — the text of the pad tooltip: the pin function, or the value of a capacitor, resistor or diode.
+- `js/keyboard.js` — the keyboard shortcuts and search-result keys: the one list of shortcuts, and which key does what with which control focused.
 - `js/board-registry.js` — the list of supported boards and their names in the board selector.
 - `js/bootstrap.js` — sets up storage and chooses which board to open, before anything else loads.
 - `js/board-loader.js` — loads the chosen board's datapack, then starts Loupe.

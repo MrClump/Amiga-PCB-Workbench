@@ -59,7 +59,7 @@ const context=vm.createContext({
 
 function read(rel){return fs.readFileSync(path.join(root,rel),'utf8');}
 for(const rel of [
-  'js/pad-label.js',
+  'js/pad-label.js','js/keyboard.js',
   'data/a600-rev2a/board.js','data/a600-rev2a/pads.js','data/a600-rev2a/traces.js',
   'data/a600-rev2a/components.js','data/a600-rev2a/qa.js','data/a600-rev2a/adapter.js'
 ]) vm.runInContext(read(rel),context,{filename:rel});

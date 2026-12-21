@@ -244,9 +244,10 @@ function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return
 function updateSideToggle(){
  const sideToggle=$('sideToggle');if(!sideToggle)return;
  const keys=Object.keys(BOARD.manifest.sides||{});const index=Math.max(0,keys.indexOf(side));
- const label=(BOARD.manifest.sides[keys[index]]?.label||keys[index]||'')+' view (switch side)';
+ const name=(BOARD.manifest.sides[keys[index]]?.label||keys[index]||'')+' view',label=name+' (switch side)';
+ const sideKey=window.PCBKeyboard?.shortcut('side');
  const arrow=sideToggle.querySelector('.side-direction');if(arrow)arrow.setAttribute('d',index===0?'M12 19V5M6 11l6-6 6 6':'M12 5v14M6 13l6 6 6-6');
- sideToggle.title=label;sideToggle.setAttribute('aria-label',label);sideToggle.dataset.side=keys[index]||'';
+ sideToggle.title=sideKey?`${name} (switch side: ${sideKey.keys.join(' ')})`:label;sideToggle.setAttribute('aria-label',label);sideToggle.dataset.side=keys[index]||'';
 }
 function cancelPendingHoverRender(){hoverRenderGeneration++;if(pendingHoverFrame){cancelAnimationFrame(pendingHoverFrame);pendingHoverFrame=0;}}
 function clearHover(){cancelPendingHoverRender();for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
@@ -378,20 +379,35 @@ function selectSvgTrack(id){clearHover();const line=ELEMENT_TO_LINE.get(id);
  if(selectedElementIds.has(id)||isLockedNet(line)){clearTrace();return;}
  if(line)traceLine(line,null,false,'lock',id);
 }
-function closeSearchResults(){const box=$('searchResults');if(box)box.classList.remove('is-open');}
-function openSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;box.classList.add('is-open');sizeSearchResults();}
+// Search results (issue #93). The arrow keys move a highlight through the results while the cursor
+// stays in the search box (aria-activedescendant), so Space and letters still type. Enter, like a
+// click, picks the highlighted result, or the only result; js/keyboard.js holds those rules.
+let activeSearchResult=-1;
+function searchResultButtons(){const box=$('searchResults');return box?Array.from(box.querySelectorAll('button[data-dot]')):[];}
+function setActiveSearchResult(index,buttons=searchResultButtons()){
+ const previous=buttons[activeSearchResult];if(previous){previous.classList.remove('is-active');previous.setAttribute('aria-selected','false');}
+ activeSearchResult=buttons[index]?index:-1;
+ const input=$('search'),current=buttons[activeSearchResult];
+ if(current){current.classList.add('is-active');current.setAttribute('aria-selected','true');if(input)input.setAttribute('aria-activedescendant',current.id);if(typeof current.scrollIntoView==='function')current.scrollIntoView({block:'nearest'});}
+ else if(input)input.removeAttribute('aria-activedescendant');
+}
+function closeSearchResults(){const box=$('searchResults');if(box)box.classList.remove('is-open');const input=$('search');if(input)input.setAttribute('aria-expanded','false');if(activeSearchResult>=0)setActiveSearchResult(-1);}
+function openSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;box.classList.add('is-open');const input=$('search');if(input)input.setAttribute('aria-expanded','true');sizeSearchResults();}
+// A pick by click or Enter. The cursor then leaves the search box, so the board shortcuts work at
+// once; the search text stays, and / returns to it.
+function chooseSearchResult(button){closeSearchResults();selectDot(button.dataset.dot,true);const input=$('search');if(input&&typeof input.blur==='function')input.blur();}
 function sizeSearchResults(){const box=$('searchResults'),input=$('search');if(!box||!box.childElementCount||!input)return;const anchor=input.getBoundingClientRect();const left=Math.max(8,Math.min(anchor.left,window.innerWidth-168));const width=Math.max(160,Math.min(420,window.innerWidth-left-8));box.style.left=`${left}px`;box.style.top=`${anchor.bottom+4}px`;box.style.width=`${width}px`;const top=box.getBoundingClientRect().top;const available=Math.max(80,window.innerHeight-top-12);box.style.maxHeight=`${available}px`;}
 function comparePinInfo(a,b){
  const x=String(a||'').trim(),y=String(b||'').trim();
  if(!x||!y)return x? -1:y?1:0;
  return x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'});
 }
-function showSearchResults(query){const q=query.trim().toLowerCase();const box=$('searchResults');if(!q){box.innerHTML='';closeSearchResults();box.style.maxHeight='';return}
+function showSearchResults(query){activeSearchResult=-1;const input=$('search');if(input)input.removeAttribute('aria-activedescendant');const q=query.trim().toLowerCase();const box=$('searchResults');if(!q){box.innerHTML='';closeSearchResults();box.style.maxHeight='';return}
  const found=[];for(const r of BOARD.pads){const fields=[r.name,r.value,r.pinInfo,r.signal,r.signalLabel,r.traceId].join(' ').toLowerCase();if(fields.includes(q))found.push(r);}
  found.sort((a,b)=>a.layer.localeCompare(b.layer)||a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'})||comparePinInfo(a.pinInfo,b.pinInfo));
  if(!found.length){box.innerHTML='<div class="hint">No matching pad, component or signal.</div>';openSearchResults();return}
- box.innerHTML=found.map(r=>{const p=getPinParts(r.pinInfo);const fn=p.function?` · ${p.function}`:'';return `<button class="result" data-dot="${esc(r.id)}"><strong>${esc(r.name)}</strong> · ${esc(r.layer)} · pin ${esc(p.number||'—')}<small>${esc(r.value)}${esc(fn)} · ${esc(signalName(r))}</small></button>`}).join('');
- box.querySelectorAll('button[data-dot]').forEach(b=>b.addEventListener('click',()=>{closeSearchResults();selectDot(b.dataset.dot,true);}));
+ box.innerHTML=found.map((r,i)=>{const p=getPinParts(r.pinInfo);const fn=p.function?` · ${p.function}`:'';return `<button class="result" type="button" role="option" aria-selected="false" id="searchResult-${i}" data-dot="${esc(r.id)}"><strong>${esc(r.name)}</strong> · ${esc(r.layer)} · pin ${esc(p.number||'—')}<small>${esc(r.value)}${esc(fn)} · ${esc(signalName(r))}</small></button>`}).join('');
+ box.querySelectorAll('button[data-dot]').forEach(b=>b.addEventListener('click',()=>chooseSearchResult(b)));
  openSearchResults();
 }
 function applyBoardViewportClip(){
@@ -595,7 +611,7 @@ function init(){
   });
  settingsMenu.addEventListener('click',event=>{if(event.target.closest('a'))closeSettings();});
  document.addEventListener('pointerdown',event=>{if(!event.target.closest('.settings-wrap'))closeSettings();});
- document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!settingsMenu.hidden){closeSettings(true);}});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!settingsMenu.hidden){event.preventDefault();closeSettings(true);}});
  const fullscreenToggle=$('fullscreenToggle');
  const fullscreenAvailable=typeof document.documentElement.requestFullscreen==='function'&&document.fullscreenEnabled!==false;
  let fullscreenError='';
@@ -618,16 +634,75 @@ function init(){
  const searchInput=$('search');
  searchInput.addEventListener('input',e=>showSearchResults(e.target.value));
  searchInput.addEventListener('focus',openSearchResults);
- searchInput.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeSearchResults();}});
+ searchInput.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();closeSearchResults();return;}
+  const K=window.PCBKeyboard;if(!K||e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;
+  const box=$('searchResults'),buttons=searchResultButtons();
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   if(!buttons.length)return;e.preventDefault();
+   if(!box.classList.contains('is-open'))openSearchResults();
+   setActiveSearchResult(K.nextResultIndex(activeSearchResult,buttons.length,e.key),buttons);
+  }else if(e.key==='Enter'){
+   // The "No matching…" message is not a result, and closed results cannot be picked.
+   if(!box.classList.contains('is-open'))return;
+   const index=K.enterResultIndex(activeSearchResult,buttons.length);
+   if(index>=0){e.preventDefault();chooseSearchResult(buttons[index]);}
+  }
+ });
  document.addEventListener('pointerdown',ev=>{
   const target=ev.target;
   if(target instanceof Element&&(target.closest('#search')||target.closest('#searchResults')))return;
   closeSearchResults();
  });
+ setupKeyboardShortcuts(settingsToggle,closeSettings);
  // The bootstrap loads the selected board's own saved view. Restoring that
  // board's pad is safe on both normal reopen and board switching: a board with
  // no prior selection has no pad to restore, and another board's selection is
  // never carried across.
+}
+// Keyboard shortcuts (issue #124). Each shortcut does what its toolbar button does, by pressing that
+// button, so a hidden side control (a one-sided board) or a disabled Clear selection does nothing.
+// The tooltips and the Keyboard shortcuts panel come from the one list in js/keyboard.js.
+function setupKeyboardShortcuts(settingsToggle,closeSettings){
+ const K=window.PCBKeyboard;if(!K)return;
+ for(const s of K.SHORTCUTS){const button=s.button&&$(s.button);if(!button)continue;button.setAttribute('aria-keyshortcuts',s.ariaKeys);if(s.tooltip)button.title=K.tooltip(s.tooltip,s.action);}
+ updateSideToggle();
+ const dialog=$('shortcutsDialog');let returnFocus=null;
+ const fillTable=(table,rows)=>{if(!table||typeof document.createElement!=='function')return;table.textContent='';for(const row of rows){const tr=document.createElement('tr'),keys=document.createElement('td'),label=document.createElement('td');row.keys.forEach((key,i)=>{if(i)keys.append(' ');const kbd=document.createElement('kbd');kbd.textContent=key;keys.append(kbd);});label.textContent=row.label;tr.append(keys,label);table.append(tr);}};
+ fillTable($('shortcutsBoard'),K.SHORTCUTS);fillTable($('shortcutsSearch'),K.SEARCH_KEYS);
+ const isOpen=()=>Boolean(dialog&&dialog.open);
+ const openShortcuts=from=>{
+  if(!dialog||isOpen())return;
+  returnFocus=from||document.activeElement;
+  closeSearchResults();
+  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+  const close=$('shortcutsClose');if(close)close.focus();
+ };
+ const closeShortcuts=()=>{if(!isOpen())return;if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');restoreFocus();}};
+ const restoreFocus=()=>{const target=returnFocus;returnFocus=null;if(target&&typeof target.focus==='function'&&target.isConnected!==false)target.focus();};
+ if(dialog){
+  dialog.addEventListener('close',restoreFocus);
+  // The dialog's content fills it, so a click on the dialog element itself is a click on the backdrop.
+  dialog.addEventListener('click',event=>{if(event.target===dialog)closeShortcuts();});
+ }
+ const closeButton=$('shortcutsClose');if(closeButton)closeButton.addEventListener('click',closeShortcuts);
+ const menuItem=$('openShortcuts');
+ if(menuItem)menuItem.addEventListener('click',()=>{closeSettings(false);openShortcuts(settingsToggle);});
+ const press=id=>{const button=$(id);if(button&&!button.hidden&&!button.disabled)button.click();};
+ const actions={
+  side:()=>press('sideToggle'),fit:()=>press('fit'),zoomIn:()=>press('zoomIn'),zoomOut:()=>press('zoomOut'),
+  clear:()=>press('clearTrace'),
+  search:()=>{const input=$('search');if(input){input.focus();if(typeof input.select==='function')input.select();}},
+  help:()=>openShortcuts(null)
+ };
+ document.addEventListener('keydown',event=>{
+  if(isOpen())return; // The dialog handles its own keys; Esc closes it.
+  const action=K.boardAction(event);if(!action)return;
+  // Space must not scroll the page, / must not open the browser's quick find, and the key must not
+  // also type into the search box that / focuses.
+  event.preventDefault();
+  actions[action]();
+ });
 }
 init();
 // Restore the saved pad without changing sides. The saved side wins: a pad can

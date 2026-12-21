@@ -316,3 +316,19 @@ main{height:auto;flex:1 1 0;min-height:0}
  main.panel-collapsed{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
  main.panel-collapsed .boardarea{border-bottom:0}
 }
+
+/* Keyboard navigation of the search results and the Keyboard shortcuts panel (issues #93 and #124). */
+.result.is-active{background:#263544;box-shadow:inset 3px 0 0 var(--accent)}
+.settings-link kbd,.shortcuts-table kbd{display:inline-block;min-width:1.6em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:#202a35;color:var(--text);font:600 12px/1.4 ui-monospace,Consolas,monospace;text-align:center}
+.shortcuts-dialog{padding:0;border:1px solid var(--line);border-radius:8px;background:#121820;color:var(--text);box-shadow:0 12px 32px #000c;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+.shortcuts-dialog::backdrop{background:#0009}
+.shortcuts-body{padding:14px 16px 16px}
+.shortcuts-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.shortcuts-head h2{margin:0;font-size:16px}
+.shortcuts-dialog h3{margin:12px 0 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+#shortcutsClose{width:36px;height:36px;min-width:36px;padding:7px;display:inline-flex;align-items:center;justify-content:center;background:#202a35;border:1px solid var(--line);border-radius:6px;color:#dce5ed}
+#shortcutsClose svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.shortcuts-table{width:100%;border-collapse:collapse;font-size:13px}
+.shortcuts-table td{padding:5px 0;border-bottom:1px solid #293541;vertical-align:middle}
+.shortcuts-table td:first-child{width:7em;white-space:nowrap}
+.shortcuts-note{margin:12px 0 0;color:var(--muted);font-size:12px}
