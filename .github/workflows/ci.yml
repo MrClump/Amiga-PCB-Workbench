@@ -103,3 +103,10 @@ jobs:
 
       - name: Run browser regressions
         run: node scripts/test.js --browser-only --browsers=${{ matrix.browser }} ${{ matrix.select }}
+      - name: Extract v0.17.02 comparison build for Issue #140 acceptance
+        if: matrix.part == 'a2000'
+        run: git fetch --depth=1 origin refs/tags/v0.17.02:refs/tags/v0.17.02 && mkdir -p /tmp/v0.17.02 && git archive v0.17.02 | tar -x -C /tmp/v0.17.02
+
+      - name: Walk Issue #140 manual acceptance checks
+        if: matrix.part == 'a2000'
+        run: node docs/testing/issue_140_manual_sheet_walk.js /tmp/v0.17.02 . --browsers=${{ matrix.browser }}

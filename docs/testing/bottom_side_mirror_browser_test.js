@@ -14,6 +14,7 @@
 // It does not check that silkscreen text "reads correctly": that is a visual
 // judgement for manual acceptance.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {waitForApp,showSide}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const browserArg=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium,firefox').slice('--browsers='.length).split(',').filter(Boolean);
@@ -34,7 +35,7 @@ function startServer(){
 async function waitBoard(page,id){
  await page.waitForFunction(expected=>window.PCB_BOARD?.manifest?.id===expected,id,{timeout:60000});
  await page.waitForSelector('#pcbSvg',{timeout:60000});
- await page.waitForFunction(()=>document.getElementById('status')?.textContent.includes('components'),null,{timeout:60000});
+ await waitForApp(page,60000);
 }
 const readViewBox=page=>page.evaluate(()=>document.getElementById('pcbSvg').getAttribute('viewBox').split(/\s+/).map(Number));
 // Screen centre of an element, and the centre of its unmirrored bounding box
@@ -51,15 +52,15 @@ async function checkBoard(page,boardId){
  const info=await page.evaluate(()=>{
   const m=window.PCB_BOARD.manifest,entries=Object.entries(m.sides||{});
   const mirrored=entries.find(([,c])=>c.mirrored===true),plain=entries.find(([,c])=>c.mirrored!==true);
-  const v=m.viewBox;return {mirroredKey:mirrored?.[0],mirroredButton:mirrored?.[1].button,plainKey:plain?.[0],plainButton:plain?.[1].button,axis:2*Number(v.x||0)+Number(v.w??v.width)};
+  const v=m.viewBox;return {mirroredKey:mirrored?.[0],plainKey:plain?.[0],axis:2*Number(v.x||0)+Number(v.w??v.width)};
  });
  if(!info.mirroredKey)return {board:boardId,status:'SKIP',reason:'no mirrored side'};
  assert(info.plainKey,boardId+': expected one unmirrored side');
- await page.locator('#'+info.plainButton).click();
+ await showSide(page,info.plainKey);
  await page.locator('#fit').click();
  const plainTransform=await page.evaluate(()=>document.getElementById('svg_drawbox').getAttribute('transform')||'');
  assert(!/matrix\(-1/.test(plainTransform),boardId+': unmirrored side has a mirror transform: '+plainTransform);
- await page.locator('#'+info.mirroredButton).click();
+ await showSide(page,info.mirroredKey);
  const mirrored=await page.evaluate(()=>({t:document.getElementById('svg_drawbox').getAttribute('transform')||'',cls:document.getElementById('pcbSvg').classList.contains('pcb-side-mirrored')}));
  assert(/matrix\(-1 0 0 1 /.test(mirrored.t)&&mirrored.cls,boardId+': mirrored side is not flipped: '+mirrored.t);
  // Pick a pad target on the mirrored side that sits inside the visible area,
@@ -84,10 +85,10 @@ async function checkBoard(page,boardId){
  await page.mouse.click(fitted.screen.x,fitted.screen.y);
  await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB'),null,{timeout:10000});
  const fittedView=await readViewBox(page);
- await page.locator('#'+info.plainButton).click();
+ await showSide(page,info.plainKey);
  const fittedFlipView=await readViewBox(page);
  assert(fittedFlipView.every((v,i)=>near(v,fittedView[i],0.01)),boardId+': flipping the fitted view with a pad selected moved the board: '+JSON.stringify({fittedView,fittedFlipView}));
- await page.locator('#'+info.mirroredButton).click();
+ await showSide(page,info.mirroredKey);
  await page.locator('#clearTrace').click();
  // Selecting the pad from a search result centres it on the mirrored side. The
  // centred view matches the screen's aspect ratio, so it is not letterboxed and
@@ -119,22 +120,22 @@ async function checkBoard(page,boardId){
  // (still selected from the search result, and off-centre after the drag)
  // keeps its place on screen.
  const mirroredView=await readViewBox(page);
- await page.locator('#'+info.plainButton).click();
+ await showSide(page,info.plainKey);
  const plainView=await readViewBox(page);
  const flipped=await padGeometry(page,padId);
  assert(near(flipped.screen.x,panned.screen.x)&&near(flipped.screen.y,panned.screen.y),boardId+': selected pad moved on screen when the board was flipped: '+JSON.stringify({before:panned.screen,after:flipped.screen}));
  assert(near(plainView[1],mirroredView[1],0.01)&&near(plainView[2],mirroredView[2],0.01)&&near(plainView[3],mirroredView[3],0.01),boardId+': flipping changed the zoom or vertical position: '+JSON.stringify({mirroredView,plainView}));
- await page.locator('#'+info.mirroredButton).click();
+ await showSide(page,info.mirroredKey);
  const backView=await readViewBox(page);
  assert(backView.every((v,i)=>near(v,mirroredView[i],0.01)),boardId+': switching back did not restore the view: '+JSON.stringify({mirroredView,backView}));
  const back=await padGeometry(page,padId);
  assert(near(back.screen.x,panned.screen.x)&&near(back.screen.y,panned.screen.y),boardId+': pad moved after switching sides and back');
  // With nothing selected, the centre of the view stays fixed.
  await page.locator('#clearTrace').click();
- await page.locator('#'+info.plainButton).click();
+ await showSide(page,info.plainKey);
  const unselectedView=await readViewBox(page);
  assert(near(unselectedView[0],info.axis-mirroredView[0]-mirroredView[2],0.01)&&near(unselectedView[1],mirroredView[1],0.01)&&near(unselectedView[2],mirroredView[2],0.01),boardId+': with no selection, flipping did not keep the view centre: '+JSON.stringify({mirroredView,unselectedView}));
- await page.locator('#'+info.mirroredButton).click();
+ await showSide(page,info.mirroredKey);
  const restoredView=await readViewBox(page);
  assert(restoredView.every((v,i)=>near(v,mirroredView[i],0.01)),boardId+': with no selection, switching back did not restore the view: '+JSON.stringify({mirroredView,restoredView}));
  // A reload restores the mirrored side and the same view.

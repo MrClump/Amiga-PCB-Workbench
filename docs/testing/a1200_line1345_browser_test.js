@@ -3,6 +3,7 @@
 // select only that via and show the catch-all note; an ordinary net (U6A pin 14, LINE468) is unchanged; and
 // via #11869, one of the 19 vias that the Locator2 snapshot places on GND, selects the GROUND net.
 const http=require('node:http');
+const {waitForApp,showSide}=require('./ui_helpers.js');
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium,firefox}=require('playwright');
@@ -42,7 +43,7 @@ async function testBrowser(name,type,base){
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html?board=a1200-rev1d1',{waitUntil:'load'});
   await page.waitForFunction(()=>window.PCB_BOARD?.manifest?.id==='a1200-rev1d1'&&document.getElementById('click_BOT_11869'),null,{timeout:30000});
-  await page.locator('#back').click();
+  await showSide(page,'BOT');
   const via=await selectPad(page,'click_BOT_11877');
   assert(via.selected===1&&via.line1345Selected.join()==='click_BOT_11877',
    name+': isolated LINE1345 via #11877 did not select only itself: '+JSON.stringify(via));

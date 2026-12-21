@@ -7,6 +7,7 @@
 // - CN12 pin 1 (LINE510) carries the VCC label but stays on its own, with a note explaining why;
 // - an ordinary signal net (U6A pin 14, LINE468) and GROUND are unchanged.
 const http=require('node:http');
+const {waitForApp,showSide}=require('./ui_helpers.js');
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium,firefox}=require('playwright');
@@ -72,10 +73,10 @@ async function testBrowser(name,type,base){
   // And from the bottom: C216 pin 1 selects the same group.
   await page.locator('#clearTrace').click();
   await page.waitForFunction(()=>!document.querySelector('.net-selected'),null,{timeout:10000});
-  await page.locator('#back').click();
+  await showSide(page,'BOT');
   const c216=await selectPad(page,'click_BOT_12522','click_TOP_7234');
   check('C216 pin 1',c216,'PLANE:VCC',vcc,['VCC','PLANE:VCC']);
-  await page.locator('#front').click();
+  await showSide(page,'TOP');
   // FB401A pin 2 (output) selects only the separate group behind the ferrites.
   const fb401=await selectPad(page,'click_TOP_6611','click_TOP_6604');
   check('FB401A pin 2',fb401,'PLANE:VCC_FB401',await expectedPads(page,'PLANE:VCC_FB401'),
@@ -88,7 +89,7 @@ async function testBrowser(name,type,base){
   const cn12=await selectPad(page,'click_TOP_5750');
   check('CN12 pin 1',cn12,'LINE510',await expectedPads(page,'LINE510'),['LINE510','Not joined to the VCC plane net'],['PLANE:VCC']);
   // Controls: an ordinary signal net and GROUND are unchanged.
-  await page.locator('#back').click();
+  await showSide(page,'BOT');
   const signal=await selectPad(page,'click_BOT_12113');
   check('U6A pin 14',signal,'LINE468',await expectedPads(page,'LINE468'),['D_16','LINE468'],['PLANE:','Plane net']);
   const ground=await selectPad(page,'click_BOT_11869','click_BOT_12923');

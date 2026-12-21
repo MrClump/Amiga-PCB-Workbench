@@ -22,11 +22,34 @@
       const boardId = validBoard ? candidate : defaultBoard;
       document.body.dataset.pcbBoard = boardId;
       const preferences = await storage.getPreferences();
+      const storageInfo = storage.describe();
+      // Memory-only contexts cannot retain preferences through a document
+      // navigation. Accept the panel dimensions carried by switchBoard() so
+      // the shared layout remains stable while changing boards.
+      if(storageInfo.mode === 'memory'){
+        let carriedPanelSize = false;
+        for(const [queryKey, preferenceKey, min, max] of [
+          ['panelWidth', 'panelWidth', 270, 650],
+          ['panelHeight', 'panelHeight', 180, 600]
+        ]){
+          const value = Number(params.get(queryKey));
+          if(params.has(queryKey) && Number.isFinite(value) && value >= min && value <= max){
+            preferences[preferenceKey] = value;
+            carriedPanelSize = true;
+          }
+          params.delete(queryKey);
+        }
+        if(carriedPanelSize){
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.search = params.toString();
+          window.history.replaceState(window.history.state, '', cleanUrl.toString());
+        }
+      }
       const boardView = await storage.getBoardView(boardId);
       window.PCB_APP_SETTINGS = {
         preferences,
         boardView,
-        storage: storage.describe()
+        storage: storageInfo
       };
       const script = document.createElement('script');
       script.src = 'js/board-loader.js';

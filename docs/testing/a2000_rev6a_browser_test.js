@@ -4,6 +4,7 @@
 // real pointer hover on a sample; see checkConnectorPads), then clipping, isolated
 // blank-LINE endpoints, the LINE1 ground convention and board-switch state.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {waitForApp,showSide}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]||'.');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.md':'text/markdown; charset=utf-8','.png':'image/png'};
@@ -20,7 +21,7 @@ function startServer(){
 async function waitBoard(page,id){
  await page.waitForFunction(expected=>window.PCB_BOARD?.manifest?.id===expected,id,{timeout:60000});
  await page.waitForSelector('#pcbSvg',{timeout:60000});
- await page.waitForFunction(()=>document.getElementById('status')?.textContent.includes('components'),null,{timeout:60000});
+ await waitForApp(page);
 }
 // Connector-pad coverage (issue #75). The A2000 connectors are ordinary pad
 // records: every pad goes through the same engine hover code, and the adapter
@@ -35,7 +36,7 @@ async function waitBoard(page,id){
 // Hovering every finger with the real pointer remains required for boards whose
 // fingers use board-specific geometry (A1200 P1 and the CD32 adapters).
 async function checkConnectorPads(page,side){
- await page.locator(side==='TOP'?'#front':'#back').click();
+ await showSide(page,side);
  await page.waitForFunction(side=>document.getElementById(side==='TOP'?'layer_CLT':'layer_CLB')?.getAttribute('visibility')==='visible',side,{timeout:5000});
  await page.mouse.move(2,2);
  const t0=Date.now();
@@ -128,7 +129,7 @@ async function runBrowser(name,engine,base){
    const hoverPad=b.pads.find(p=>p.layer==='BOT'&&p.name==='U100'&&p.traceId!=='LINE1');
    return {
     selector:Array.from(document.querySelectorAll('#boardSelect option')).map(o=>({value:o.value,label:o.textContent})),
-    title:document.title,versionLabel:document.getElementById('boardVersion')?.textContent,viewBox:svg.getAttribute('viewBox'),
+    title:document.title,versionBadgePresent:Boolean(document.getElementById('boardVersion')),viewBox:svg.getAttribute('viewBox'),
     clipD:clip?.querySelector('path')?.getAttribute('d'),expectedClip:b.manifest.viewportClip.d,
     clipped:groups.length>0&&groups.every(g=>g.getAttribute('clip-path')==='url(#pcb-viewport-clip-a2000-rev6a)'),
     offCanvasMaxBottom:Math.max(...offCanvas),isolated,
@@ -137,7 +138,7 @@ async function runBrowser(name,engine,base){
   });
   assert(setup.selector.some(o=>o.value==='a2000-rev6a'&&o.label==='Amiga 2000 Remake — Rev 1.7'),'Amiga 2000 Remake Rev 1.7 missing from the board selector');
   assert(setup.title.includes('Amiga 2000 Remake Rev 1.7'),'Document title does not name the board');
-  assert(setup.versionLabel==='A2000 REMAKE REV 1.7','Board version label not shown: '+setup.versionLabel);
+  assert(setup.versionBadgePresent===false,'Separate board-version badge should be removed from the UI');
   assert(setup.clipD===setup.expectedClip&&setup.clipped,'Source-outline viewport clip was not applied to every artwork layer');
   assert(setup.offCanvasMaxBottom<0,'Off-canvas source rects are not wholly above the SVG canvas');
   assert(setup.isolated.length===2&&setup.ground&&setup.normal&&setup.hoverPad,'Could not find representative pads');
@@ -145,7 +146,7 @@ async function runBrowser(name,engine,base){
   const top=await checkConnectorPads(page,'TOP');
   const bottom=await checkConnectorPads(page,'BOT');
 
-  await page.locator('#front').click();
+  await showSide(page,'TOP');
   for(const pad of setup.isolated){
    await page.locator('[id="'+pad.id+'"]').click({force:true});
    await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('Source label (not a PCB net)'),null,{timeout:5000});
@@ -158,7 +159,7 @@ async function runBrowser(name,engine,base){
 
   // Board switch: saved side and selection are per board; transient state is cleared.
   // The saved pad is on the bottom side: the engine restores a saved pad on its own side.
-  await page.locator('#back').click();
+  await showSide(page,'BOT');
   await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
   await page.locator('[id="'+setup.normal.id+'"]').click({force:true});
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB net:'),null,{timeout:10000});

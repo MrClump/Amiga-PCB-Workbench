@@ -100,13 +100,27 @@ async function flushPreferenceSaves(){
 async function switchBoard(nextBoardId){
  if(!window.PCB_BOARD_REGISTRY?.some(board=>board.id===nextBoardId))return;
  if(nextBoardId===BOARD.manifest.id)return;
- if(APP_SETTINGS.storage?.mode==='memory'){const url=new URL(window.location.href);url.searchParams.set('board',nextBoardId);url.searchParams.set('boardSwitch','1');window.location.href=url.toString();return;}
  const selector=$('boardSelect');if(selector)selector.disabled=true;
  await flushPreferenceSaves();
  await persistBoardViewNow();
+ const url=new URL(window.location.href);
+ if(APP_SETTINGS.storage?.mode==='memory'){
+  // With no browser storage, carry the shared panel dimensions across this
+  // board-switch navigation. This is session continuity, not persistent storage.
+  const main=document.querySelector('main');
+  const width=parseFloat(main.style.getPropertyValue('--panel-width'));
+  const height=parseFloat(main.style.getPropertyValue('--panel-height'));
+  if(Number.isFinite(width))url.searchParams.set('panelWidth',String(Math.max(270,Math.min(650,width))));
+  if(Number.isFinite(height))url.searchParams.set('panelHeight',String(Math.max(180,Math.min(600,height))));
+  url.searchParams.set('board',nextBoardId);
+  url.searchParams.set('boardSwitch','1');
+  window.location.href=url.toString();
+  return;
+ }
  try{await window.PCBStorage.setPreference('lastBoardId',nextBoardId);}
  catch(error){console.warn('Unable to save the last-used board.',error);}
- const url=new URL(window.location.href);url.searchParams.set('boardSwitch','1');window.location.href=url.toString();
+ url.searchParams.set('boardSwitch','1');
+ window.location.href=url.toString();
 }
 
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
@@ -221,8 +235,18 @@ function applySideMirror(sideKey){
  svg.classList?.toggle('pcb-side-mirrored',mirrored);
 }
 function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;const changed=side!==next;side=next;applySideMirror(next);for(const [id,on] of Object.entries(config.groups||{})){const e=svg.querySelector('#'+CSS.escape(id));if(e)e.setAttribute('visibility',on?'visible':'hidden');}
- for(const [key,sideConfig] of Object.entries(BOARD.manifest.sides)){const button=$(sideConfig.button);if(button){button.classList.toggle('active',key===next);button.setAttribute('aria-pressed',String(key===next));}}
+ updateSideToggle();
  refreshOppositeGhosts();if(changed)scheduleBoardViewSave();
+}
+// The single side control shows the side in view. It is updated here, in setSide(), so it stays
+// correct however the side changes (the control, a search result, a connected-pad jump or reset).
+// Side order and labels come from the board manifest; the first side listed is drawn with an up arrow.
+function updateSideToggle(){
+ const sideToggle=$('sideToggle');if(!sideToggle)return;
+ const keys=Object.keys(BOARD.manifest.sides||{});const index=Math.max(0,keys.indexOf(side));
+ const label=(BOARD.manifest.sides[keys[index]]?.label||keys[index]||'')+' view (switch side)';
+ const arrow=sideToggle.querySelector('.side-direction');if(arrow)arrow.setAttribute('d',index===0?'M12 19V5M6 11l6-6 6 6':'M12 5v14M6 13l6 6 6-6');
+ sideToggle.title=label;sideToggle.setAttribute('aria-label',label);sideToggle.dataset.side=keys[index]||'';
 }
 function cancelPendingHoverRender(){hoverRenderGeneration++;if(pendingHoverFrame){cancelAnimationFrame(pendingHoverFrame);pendingHoverFrame=0;}}
 function clearHover(){cancelPendingHoverRender();for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
@@ -514,19 +538,16 @@ function init(){
  }
 
  const meta=BOARD.manifest;
- // Side controls are mapped by the board manifest; side keys are opaque to the engine.
- for(const button of document.querySelectorAll('[data-pcb-side-control]')){button.hidden=true;button.onclick=null;}
- for(const [sideKey,sideConfig] of Object.entries(meta.sides||{})){
-  const button=$(sideConfig.button);
-  if(!button)throw new Error(`Missing toolbar button for PCB side '${sideKey}'.`);
-  button.hidden=false;if(sideConfig.label)button.textContent=sideConfig.label;
-  button.onclick=()=>setSide(sideKey);
- }
+ // A single side-toggle follows the selected board's manifest side order.
+ const sideEntries=Object.entries(meta.sides||{}),sideToggle=$('sideToggle');
+ if(sideEntries.length>1&&sideToggle){
+  sideToggle.onclick=()=>{const keys=sideEntries.map(([key])=>key);setSide(keys[(keys.indexOf(side)+1)%keys.length]);};
+  updateSideToggle();
+ }else if(sideToggle)sideToggle.hidden=true;
  document.title=meta.title;
  const heading=document.getElementById('appTitle');if(heading)heading.textContent=meta.headerTitle;
  const subtitle=document.getElementById('appSubtitle');if(subtitle)subtitle.textContent=meta.headerSubtitle;
  const boardLabel=document.querySelector('.boardarea');if(boardLabel)boardLabel.setAttribute('aria-label',meta.boardAriaLabel);
- const version=document.getElementById('boardVersion');if(version)version.textContent=meta.versionLabel;
  const reportLink=$('qualityReportLink');if(reportLink){reportLink.hidden=!meta.dataQualityPage;if(meta.dataQualityPage){reportLink.href=meta.dataQualityPage;reportLink.target=meta.reportTarget||'_blank';}}
 
  const prefs=APP_PREFERENCES;
@@ -548,20 +569,52 @@ function init(){
  if(Number.isFinite(savedPanelWidth)&&savedPanelWidth>=270&&savedPanelWidth<=650)mainElement.style.setProperty('--panel-width',savedPanelWidth+'px');
  if(prefs.panelCollapsed===true)mainElement.classList.add('panel-collapsed');
  loadSvg();
- const storageMode=APP_SETTINGS.storage?.mode;const storageNote=storageMode==='indexeddb'?'':storageMode==='localStorage'?' · Settings-only storage':storageMode==='sessionStorage'?' · Session-only storage':' · Browser storage unavailable';
- const traceRecordCount=BOARD.qa?.counts?.lineRecords??Object.keys(BOARD.traces).length;
- $('status').textContent=`${BOARD.components.length.toLocaleString()} components · ${BOARD.pads.length.toLocaleString()} pads/vias · ${traceRecordCount.toLocaleString()} trace records${storageNote}`;
+ // #status is empty, and so hidden, unless there is something to report: the loaders write startup
+ // errors there, and here it says when browser storage is limited or unavailable.
+ const storageMode=APP_SETTINGS.storage?.mode;
+ const statusElement=$('status');if(statusElement)statusElement.textContent=storageMode==='indexeddb'?'':storageMode==='localStorage'?'Settings-only storage':storageMode==='sessionStorage'?'Session-only storage':'Browser storage unavailable';
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('pcbColour').onchange=e=>{applyTheme(e.target.value);persistPreference('pcbColour',e.target.value);};
  $('showOppositeSide').onchange=()=>{refreshOppositeGhosts();persistPreference('showOppositeSide',$('showOppositeSide').checked);};
  $('panelCollapse').onclick=()=>{document.querySelector('main').classList.add('panel-collapsed');persistPreference('panelCollapsed',true);};
  $('panelExpand').onclick=()=>{document.querySelector('main').classList.remove('panel-collapsed');persistPreference('panelCollapsed',false);};
- const toolbar=$('toolbar'),toolbarToggle=$('toolbarToggle');
- const setToolbarCollapsed=(collapsed,save=true)=>{document.body.classList.toggle('toolbar-collapsed',collapsed);toolbarToggle.title=collapsed?'Expand top toolbar':'Collapse top toolbar';toolbarToggle.setAttribute('aria-label',toolbarToggle.title);toolbarToggle.setAttribute('aria-expanded',String(!collapsed));if(save)persistPreference('toolbarCollapsed',collapsed);if(!collapsed)sizeSearchResults();};
- setToolbarCollapsed(APP_PREFERENCES.toolbarCollapsed===true,false);
- toolbarToggle.onclick=()=>setToolbarCollapsed(!document.body.classList.contains('toolbar-collapsed'));
+ const settingsToggle=$('settingsToggle'),settingsMenu=$('settingsMenu');
+ const closeSettings=restoreFocus=>{settingsMenu.hidden=true;settingsToggle.setAttribute('aria-expanded','false');if(restoreFocus)settingsToggle.focus();};
+ settingsToggle.addEventListener('click',()=>{const opening=settingsMenu.hidden;settingsMenu.hidden=!opening;settingsToggle.setAttribute('aria-expanded',String(opening));});
+  const resetViewSettings=$('resetViewSettings');
+  if(resetViewSettings)resetViewSettings.addEventListener('click',async()=>{
+   if(!window.confirm('Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout.'))return;
+   closeSettings();await flushPreferenceSaves();
+   for(const key of ['panelWidth','panelHeight','panelCollapsed','pcbColour','showOppositeSide']){
+    try{await window.PCBStorage.remove('preferences',key);}catch(error){console.warn('Unable to reset view preference '+key,error);}
+   }
+   mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');
+   $('pcbColour').value=meta.defaultTheme;applyTheme(meta.defaultTheme);$('showOppositeSide').checked=false;
+   setSide(meta.defaultSide);
+   fitBoard();clearTrace();await persistBoardViewNow();settingsToggle.focus();
+  });
+ settingsMenu.addEventListener('click',event=>{if(event.target.closest('a'))closeSettings();});
+ document.addEventListener('pointerdown',event=>{if(!event.target.closest('.settings-wrap'))closeSettings();});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!settingsMenu.hidden){closeSettings(true);}});
+ const fullscreenToggle=$('fullscreenToggle');
+ const fullscreenAvailable=typeof document.documentElement.requestFullscreen==='function'&&document.fullscreenEnabled!==false;
+ let fullscreenError='';
+ const updateFullscreenButton=()=>{const active=Boolean(document.fullscreenElement);fullscreenToggle.setAttribute('aria-pressed',String(active));fullscreenToggle.title=active?'Exit fullscreen':fullscreenError||'Enter fullscreen';fullscreenToggle.setAttribute('aria-label',fullscreenToggle.title);fullscreenToggle.classList.toggle('active',active);};
+ fullscreenToggle.disabled=!fullscreenAvailable;
+ fullscreenToggle.onclick=async()=>{if(!fullscreenAvailable)return;fullscreenError='';try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(error){fullscreenError='Fullscreen could not be enabled in this browser';}updateFullscreenButton();};
+ document.addEventListener('fullscreenchange',updateFullscreenButton);
+ if(!fullscreenAvailable)fullscreenError='Fullscreen is not supported by this browser';
+ updateFullscreenButton();
  window.addEventListener('resize',sizeSearchResults);
- let resizing=false;const grip=$('panelResize');grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});grip.addEventListener('pointermove',e=>{if(!resizing)return;const main=document.querySelector('main'),r=main.getBoundingClientRect();const w=Math.max(270,Math.min(650,r.right-e.clientX));main.style.setProperty('--panel-width',w+'px');});grip.addEventListener('pointerup',()=>{resizing=false;const width=parseFloat(document.querySelector('main').style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));});grip.addEventListener('pointercancel',()=>{resizing=false;const width=parseFloat(document.querySelector('main').style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));});
+ let resizing=false;const grip=$('panelResize');
+ // Must match the stacked-layout media queries in css/explorer.css.
+ const STACKED_LAYOUT_QUERY='(max-width: 900px) and (min-height: 501px), (max-width: 900px) and (orientation: portrait), (max-width: 559px)';
+ const narrowPanel=()=>window.matchMedia(STACKED_LAYOUT_QUERY).matches;
+ const finishResize=()=>{if(!resizing)return;resizing=false;const main=document.querySelector('main');if(narrowPanel()){const height=parseFloat(main.style.getPropertyValue('--panel-height'));if(Number.isFinite(height))schedulePreferenceSave('panelHeight',Math.max(180,Math.min(600,height)));}else{const width=parseFloat(main.style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));}};
+ const savedPanelHeight=Number(prefs.panelHeight);if(Number.isFinite(savedPanelHeight)&&savedPanelHeight>=180&&savedPanelHeight<=600)mainElement.style.setProperty('--panel-height',savedPanelHeight+'px');
+ grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});
+ grip.addEventListener('pointermove',e=>{if(!resizing)return;const r=mainElement.getBoundingClientRect();if(narrowPanel())mainElement.style.setProperty('--panel-height',Math.max(180,Math.min(600,r.bottom-e.clientY))+'px');else mainElement.style.setProperty('--panel-width',Math.max(270,Math.min(650,r.right-e.clientX))+'px');});
+ grip.addEventListener('pointerup',finishResize);grip.addEventListener('pointercancel',finishResize);
  const searchInput=$('search');
  searchInput.addEventListener('input',e=>showSearchResults(e.target.value));
  searchInput.addEventListener('focus',openSearchResults);

@@ -6,7 +6,6 @@ h1{font-size:17px;margin:0}header small{color:var(--muted);font-size:11px}
 .toolbar{height:48px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px 12px;background:#151c24;border-bottom:1px solid var(--line)}
 button,select,input{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:6px 9px}
 button{cursor:pointer}button:hover{border-color:var(--accent)}button.active{border-color:var(--accent);color:var(--accent)}
-#status{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
 main{height:calc(100% - 102px);display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:0;min-height:0}
 .boardarea{background:#000;position:relative;overflow:hidden;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line)}
 #svgHost{width:100%;height:100%;background:#000;min-width:0;min-height:0}#svgHost svg{display:block;width:100%;height:100%;background:#000;touch-action:none;cursor:grab}#svgHost svg.dragging{cursor:grabbing}
@@ -39,7 +38,6 @@ main{height:calc(100% - 102px);display:grid;grid-template-columns:minmax(0,1fr) 
 #componentInfo{max-height:210px;overflow:auto;font-size:11px}
 footer{color:#8e9ba8;font-size:10px;padding:8px 11px;border-top:1px solid var(--line);background:#10161d}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr) 320px}.side{padding:8px}}
-@media(max-width:700px){header{height:auto;min-height:52px}.toolbar{height:auto}.toolbar #status{display:none}main{height:calc(100% - 120px);grid-template-columns:1fr;grid-template-rows:minmax(320px,1fr) 45vh}.boardarea{border-right:0;border-bottom:1px solid var(--line)}}
 
 
 
@@ -99,32 +97,9 @@ main.panel-collapsed .panel-expand{display:block}
 .pcb-board-svg .pads_click.pad-hover{fill:var(--highlight-accent)!important;fill-opacity:.28!important;stroke:var(--highlight)!important;stroke-opacity:1!important;stroke-width:2!important}
 
 
-/* v0.13.8: toolbar toggle uses a tab-style control matching the right panel.
-   Search results grow naturally to the bottom of the viewport before scrolling. */
-:root{--main-chrome-height:120px}
-header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);position:relative}
-header>div:first-child{grid-column:1;min-width:0}
-.header-actions{grid-column:3;justify-self:end;display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
-.header-toolbar-toggle{grid-column:2;grid-row:1;position:relative;display:flex;align-items:center;justify-content:center;width:48px;height:18px;padding:0;font-size:0;line-height:0;border-radius:5px 5px 0 0;background:#263544;border:1px solid var(--line);border-bottom:0;justify-self:center;align-self:end}
-.header-toolbar-toggle::before,
-.panel-collapse::before,
-.panel-expand::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:6px;background:var(--text);clip-path:polygon(50% 0,0 100%,100% 100%)}
-.header-toolbar-toggle::before{transform:translate(-50%,-50%) rotate(0deg)}
-body.toolbar-collapsed .header-toolbar-toggle::before{transform:translate(-50%,-50%) rotate(180deg)}
+.panel-collapse::before,.panel-expand::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:6px;background:var(--text);clip-path:polygon(50% 0,0 100%,100% 100%)}
 .panel-collapse::before{transform:translate(-50%,-50%) rotate(90deg)}
 .panel-expand::before{transform:translate(-50%,-50%) rotate(-90deg)}
-main{height:calc(100% - var(--main-chrome-height))}
-body.toolbar-collapsed{--main-chrome-height:72px}
-body.toolbar-collapsed .toolbar{display:none!important}
-@media(max-width:700px){
- :root{--main-chrome-height:120px}
- header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
- .header-actions{gap:4px}
- .header-actions .pill{font-size:9px}
- .header-toolbar-toggle{width:48px;height:18px}
- body.toolbar-collapsed{--main-chrome-height:52px}
-}
-
 
 /* v0.14.2: optional, non-interactive ghosting of selected geometry on the hidden PCB side. */
 .toolbar-check{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--muted);font-size:12px;cursor:pointer;margin:0 2px}
@@ -207,7 +182,6 @@ main{height:auto;flex:1 1 0;min-height:0}
 #search{width:min(310px,26vw);min-width:210px;flex:1 1 260px}
 .toolbar-check{min-height:40px;font-size:13px}
 .toolbar-check input[type="checkbox"]{width:18px;height:18px}
-#status{font-size:12px;white-space:normal;flex:1 1 100%;margin-left:0;text-align:right}
 .search-popover{
   position:fixed;left:8px;top:0;width:min(420px,calc(100vw - 16px));
 }
@@ -217,11 +191,128 @@ main{height:auto;flex:1 1 0;min-height:0}
   #boardSelect{width:auto;max-width:none;min-width:0;flex:1 1 auto}
   #search{width:auto;min-width:210px;flex:2 1 260px}
 }
-@media(max-width:700px){
+@media(max-width:700px) and (min-height:501px),(max-width:700px) and (orientation:portrait),(max-width:559px){
   .toolbar-board-select,#search{flex:1 1 100%;width:100%;min-width:0}
   .toolbar-board-select{justify-content:space-between}
   #boardSelect{flex:1 1 auto;max-width:none}
   .toolbar>button{min-height:42px}
-  .toolbar #status{display:none}
   main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(200px,1fr) minmax(180px,.9fr)}
+}
+
+
+/* Issue #140: compact unified application toolbar and consolidated connection panel. */
+/* The panel sits under the board (the stacked layout) up to 900 px wide, but not on a short landscape
+   screen such as a phone held sideways: there the stacked header and two rows do not fit, so the
+   wide-window layout, with the panel beside the board, is used down to 560 px. js/app.js matches
+   this condition (STACKED_LAYOUT_QUERY) to decide which way the panel's grip resizes it. */
+@media(max-width:900px) and (max-height:500px) and (orientation:landscape){main{grid-template-columns:minmax(0,1fr) min(var(--panel-width,320px),45vw)}}
+.app-header{height:auto;min-height:68px;display:flex;align-items:center;gap:12px;justify-content:space-between;padding:7px 12px;background:#111820;border-bottom:1px solid var(--line);position:relative;z-index:10}
+.app-header .header-brand{flex:0 0 190px;width:190px;grid-column:auto;height:48px;align-self:center;display:flex;align-items:center;justify-content:flex-start}
+.app-header .header-brand img{display:block;height:42px;width:100%;object-fit:contain;object-position:left center}
+.app-header .toolbar{flex:1 1 auto;min-width:0;height:auto;min-height:48px;padding:0;gap:6px;display:flex;align-items:center;flex-wrap:wrap;overflow:visible;background:transparent;border:0;position:relative;z-index:1}
+.app-header .toolbar-board-select{flex:0 1 210px;min-width:145px;font-size:12px}
+.app-header #boardSelect{width:100%;min-width:0;max-width:none}
+.app-header .search-wrap{position:relative;flex:1 1 190px;min-width:150px}
+.app-header #search{width:100%;min-width:0;min-height:40px;margin:0}
+.app-header .icon-button{width:40px;height:40px;min-width:40px;min-height:40px;padding:7px;display:inline-flex;align-items:center;justify-content:center;background:#202a35;border:1px solid #354352;border-radius:6px;color:#dce5ed;cursor:pointer;flex:0 0 auto}
+.app-header .icon-button:hover{border-color:#8ba0b3;background:#293746}
+.app-header .icon-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.app-header .side-button{width:40px;min-width:40px}
+.app-header .side-button svg{width:21px;height:21px}
+.app-header .side-button .side-direction{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.app-header .toolbar-colour{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:11px;white-space:nowrap}
+.app-header .toolbar-colour select{min-height:40px}
+.app-header .opposite-control{position:relative;cursor:pointer}
+.app-header .opposite-control input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.app-header .opposite-control svg{stroke:none}
+.app-header .opposite-control .layer-back{fill:#596b7a;stroke:#9eacb8;stroke-width:.8}
+.app-header .opposite-control .layer-front{fill:#cdd6de;stroke:#f4f7fa;stroke-width:.8}
+.app-header .opposite-control:has(input:checked){background:#123f70;border-color:#368de0;color:#fff;box-shadow:0 0 0 1px #368de0}
+.app-header .opposite-control:focus-within{outline:2px solid #8dc5ff;outline-offset:2px}
+.app-header .settings-wrap{position:relative;flex:0 0 auto;align-self:center}
+.settings-toggle{width:42px!important;height:42px!important}
+.settings-menu{position:absolute;right:0;top:48px;width:230px;padding:6px;background:#17212b;border:1px solid #435363;border-radius:8px;box-shadow:0 12px 32px #000c;z-index:50}
+.settings-menu[hidden]{display:none}
+.settings-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 11px;color:var(--text);text-decoration:none;border-radius:5px;font-size:13px}
+.settings-link:hover,.settings-link:focus{background:#263746;outline:none}
+.settings-action{width:100%;border:0;background:transparent;text-align:left;font:inherit;cursor:pointer}
+.settings-divider{height:1px;margin:5px 4px;background:var(--line)}
+.settings-link span{color:#91a4b5}
+.settings-version{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:5px;padding:10px 11px 7px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.settings-version .app-version{margin:0;color:#dce5ed}
+.settings-version .app-version.development{color:#e5bd72}
+.connection-card{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+.connection-card>.body{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;padding:10px}
+.connection-divider{height:1px;flex:0 0 1px;background:#465564;margin:12px 0}
+.connected-heading{font-size:12px;font-weight:650;color:#d7e0e8;margin:0 0 6px}
+#selectedInfo{max-height:min(28vh,300px);flex:0 1 auto}
+#connectedPads{max-height:none;min-height:90px;flex:1 1 auto}
+.connection-actions{padding-top:9px;flex:0 0 auto}
+.connection-actions button{min-height:36px}
+main{height:auto;flex:1 1 0;min-height:0}
+.resize-grip{touch-action:none}
+@media(max-width:1100px){.app-header{gap:8px;padding:7px 9px}.app-header .header-brand{flex-basis:155px;width:155px}.app-header .header-brand img{height:42px}.app-header .toolbar{gap:5px}.app-header .toolbar-board-select{flex-basis:175px}.app-header .toolbar-colour span{display:none}}
+@media(max-width:900px) and (min-height:501px),(max-width:900px) and (orientation:portrait),(max-width:559px){
+ .app-header{display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:center;gap:5px 8px;padding:6px 8px}
+ .app-header .header-brand{grid-column:1;grid-row:1;width:auto;height:42px;max-width:190px;align-self:center;display:flex;align-items:center}
+ .app-header .header-brand img{height:40px;display:block}
+ .settings-wrap{grid-column:2;grid-row:1;justify-self:end}
+ .app-header .toolbar{grid-column:1 / -1;grid-row:2;width:100%;gap:6px;align-items:center}
+ .app-header .toolbar-board-select{flex:1 1 100%;min-width:0}
+ .app-header .toolbar-board-select span{min-width:42px}
+ .app-header #boardSelect{flex:1 1 auto}
+ .app-header .search-wrap{flex:1 1 100%;min-width:0}
+ .app-header #search{min-height:42px}
+ .app-header .toolbar-colour{flex:1 1 120px}
+ .app-header .toolbar-colour span{display:inline}
+ .app-header .toolbar>button,.app-header .toolbar>.icon-button{min-height:42px}
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(180px,1fr) minmax(180px,var(--panel-height,42vh))}
+ .boardarea{border-right:0;border-bottom:1px solid var(--line)}
+ .side{padding:10px 12px 8px;overflow-y:auto}
+ .resize-grip{left:0;right:0;top:0;bottom:auto;width:auto;height:7px;cursor:ns-resize}
+ .panel-collapse{left:auto;right:8px;top:7px;width:40px;height:22px;border-radius:0 0 5px 5px}
+ .panel-collapse::before{transform:translate(-50%,-50%) rotate(180deg)}
+ .panel-expand{right:8px;top:auto;bottom:0;width:48px;height:24px;border-radius:5px 5px 0 0}
+ .panel-expand::before{transform:translate(-50%,-50%) rotate(0deg)}
+ .connection-card>.body{padding-top:15px}
+ #selectedInfo{max-height:22vh}
+}
+@media(max-width:420px){.app-header .header-brand{max-width:165px}.app-header .header-brand img{height:36px}.app-header .toolbar{gap:5px}.app-header .icon-button{width:38px;height:38px;min-width:38px;min-height:38px}.app-header .toolbar-colour{flex:1 1 105px}.settings-menu{width:min(230px,calc(100vw - 16px))}}
+:fullscreen{background:#000}
+:fullscreen .app-header{padding-top:8px}
+
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+/* Issue #140: startup errors and storage warnings; hidden while empty. */
+.app-status{flex:0 0 auto;padding:5px 12px;font-size:12px;color:#e5bd72;background:#151c24;border-bottom:1px solid var(--line)}
+.app-status:empty{display:none}
+
+/* Issue #140 owner request: the logo fills the bar's height (inside its padding), at its own
+   proportions; the board menu is 20% wider so long board names fit; and on the stacked narrow
+   layout the logo keeps that height and is centred. The search box takes what is left. */
+.app-header .header-brand{flex:0 0 auto;width:auto;height:53px}
+.app-header .header-brand img{height:53px;width:auto;max-width:none}
+.app-header .toolbar-board-select{flex:0 1 252px;min-width:174px}
+.app-header .search-wrap{flex:1 1 120px;min-width:120px}
+/* Between the stacked layout and 1100 px the logo shrinks with the window so the controls stay on
+   one row, but never below its size before this change (191 px wide, about 32 px tall). */
+@media(max-width:1100px){.app-header .header-brand{flex-basis:auto;width:auto;height:53px}.app-header .header-brand img{height:auto;width:clamp(191px,calc(100vw - 770px),317px)}.app-header .toolbar-board-select{flex-basis:210px}}
+@media(max-width:900px) and (min-height:501px),(max-width:900px) and (orientation:portrait),(max-width:559px){
+ .app-header .header-brand{grid-column:1 / -1;justify-self:center;width:auto;max-width:100%;height:53px}
+ .app-header .header-brand img{height:53px;width:auto;max-width:100%;object-position:center}
+ .app-header .toolbar-board-select,.app-header .search-wrap{flex:1 1 100%;min-width:0}
+}
+@media(max-width:420px){.app-header .header-brand{max-width:100%}.app-header .header-brand img{height:53px}}
+/* The menu takes its full 252 px only where the full-height logo still leaves room on one row. */
+@media(min-width:1101px) and (max-width:1160px){.app-header .toolbar-board-select{flex-basis:210px}}
+/* On wide windows the menu is at least 252 px and grows to its longest board name where the system's
+   font is wider (Linux's default font needs about 263 px for "Amiga 2000 Remake — Rev 1.7"). */
+@media(min-width:1161px){.app-header .toolbar-board-select{flex:0 0 auto;min-width:0}.app-header #boardSelect{width:auto;min-width:252px;padding-right:20px}}
+
+/* Issue #142: at 900 px and below the connection panel is a second grid row under the board.
+   The collapsed rules above were written for the side-by-side layout and only remove the panel's
+   column, so the empty row kept its height and the board did not grow. Collapsing the panel here
+   leaves a single row, and the board fills main. Expanding restores the two-row layout above. */
+@media(max-width:900px) and (min-height:501px),(max-width:900px) and (orientation:portrait),(max-width:559px){
+ main.panel-collapsed{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ main.panel-collapsed .boardarea{border-bottom:0}
 }
