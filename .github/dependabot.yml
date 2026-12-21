@@ -1,0 +1,40 @@
+# Dependabot version updates (#132). Dependabot alerts and security updates are
+# repository settings; this file adds weekly version-update pull requests.
+#
+# Every dependency here is an exact pin, on purpose:
+# - py7zr (requirements-build.txt): CI rebuilds every board and requires
+#   byte-identical output, and scripts/source_archive.py refuses any other
+#   version. A bump also needs docs/development/BUILD_DEPENDENCIES.md and
+#   docs/testing/build_dependencies_test.py updated in the same pull request.
+# - Playwright (package.json, package-lock.json): the browser test runner.
+# - GitHub Actions: pinned to full commit SHAs with the release tag in a comment.
+# None of these is in the release ZIP. Merge a Dependabot pull request only
+# after CI passes.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      npm:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      pip:
+        patterns:
+          - "*"

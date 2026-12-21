@@ -8,7 +8,7 @@ The app itself has no dependencies: it runs from static files. The **board build
 - Every workflow that runs a builder installs it with `python -m pip install -r requirements-build.txt`: `ci.yml`, `build-a1200-rev1d1.yml`, `build-cd32-rev3.yml` and `build-cd32-rev4-1.yml`.
 - Locally, run the same command before running a builder. The [testing guide](../testing/TESTING_GUIDE.md#board-package-build) has the rebuild steps for each board.
 - The pin is exact because CI rebuilds every board and requires byte-identical output.
-- Because the version is declared in a requirements file, GitHub's dependency graph and Dependabot alerts can see it once they are enabled ([#132](https://github.com/MrClump/Amiga-PCB-Workbench/issues/132)).
+- Because the version is declared in a requirements file, GitHub's dependency graph and Dependabot alerts see it ([#132](https://github.com/MrClump/Amiga-PCB-Workbench/issues/132)). `.github/dependabot.yml` also has Dependabot open a weekly pull request when a newer py7zr is released. Merge it only after CI's board rebuilds pass, and update this page and `docs/testing/build_dependencies_test.py` in the same pull request.
 
 ## How extraction is guarded
 
