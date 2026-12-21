@@ -11,6 +11,10 @@
 //   keeps its place on screen, and with nothing selected the view centre stays
 //   fixed;
 // - a reload restores the mirrored side and the same view.
+// Issue #63, for every registered board and each side: nothing inside a side
+// group the viewer has hidden is drawn, even where the source gives elements
+// their own visibility="visible" (the A2000 Remake's top silk), while the side
+// in view stays drawn and opposite-side ghosts on the hidden side stay visible.
 // It does not check that silkscreen text "reads correctly": that is a visual
 // judgement for manual acceptance.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
@@ -48,6 +52,76 @@ const padGeometry=(page,id)=>page.evaluate(id=>{
  const sr=svg.getBoundingClientRect();
  return {svgCentre:{x:sr.x+sr.width/2,y:sr.y+sr.height/2},screen:{x:pt.x,y:pt.y},view:{x:view.x,y:view.y},board:{x:b.x+b.width/2,y:b.y+b.height/2},hitId:hit?.id||null};
 },id);
+// Issue #63. Counts, for the side in view, the drawn descendants of hidden and
+// shown side groups. An opposite-side ghost is meant to be drawn on the hidden
+// side, so it is counted apart.
+const sideVisibility=page=>page.evaluate(()=>{
+ const out={hiddenDrawn:0,hiddenGhosts:0,shownDrawn:0,examples:[],topSilkDrawn:null,hiddenGroups:[]};
+ for(const group of document.querySelectorAll('#pcbSvg .pcb-side-layer')){
+  const hidden=group.getAttribute('visibility')==='hidden';
+  if(hidden)out.hiddenGroups.push(group.id);
+  for(const el of group.querySelectorAll('*')){
+   if(getComputedStyle(el).visibility!=='visible')continue;
+   if(!hidden)out.shownDrawn++;
+   else if(el.classList.contains('opposite-side-ghost'))out.hiddenGhosts++;
+   else{out.hiddenDrawn++;if(out.examples.length<3)out.examples.push(group.id+' > '+el.tagName+'.'+el.getAttribute('class')+'#'+el.id);}
+  }
+ }
+ const top=document.getElementById('layer_top');
+ if(top)out.topSilkDrawn=Array.from(top.querySelectorAll('.silk')).filter(el=>getComputedStyle(el).visibility==='visible').length;
+ return out;
+});
+async function checkHiddenSides(page,boardId){
+ const keys=await page.evaluate(()=>Object.keys(window.PCB_BOARD.manifest.sides||{}));
+ assert(keys.length===2,boardId+': expected two sides, got '+keys.join(','));
+ const counts={};
+ for(const key of keys){
+  await showSide(page,key);
+  const v=await sideVisibility(page);
+  assert(v.hiddenGroups.length>0,boardId+': side '+key+' hides no side group');
+  assert(v.hiddenDrawn===0,boardId+': side '+key+' still draws '+v.hiddenDrawn+' element(s) inside a hidden side group, e.g. '+v.examples.join('; '));
+  assert(v.shownDrawn>0,boardId+': side '+key+' draws nothing in its own side group');
+  counts[key]={shown:v.shownDrawn,topSilk:v.topSilkDrawn};
+ }
+ if(boardId==='a2000-rev6a'){
+  // The A2000 source's 6,755 top silk elements carry visibility="visible".
+  assert(counts.TOP?.topSilk===6755,boardId+': expected 6,755 top silk elements drawn in the Top view, got '+counts.TOP?.topSilk);
+  assert(counts.BOT?.topSilk===0,boardId+': top silk drawn in the Bottom view: '+counts.BOT?.topSilk);
+ }
+ // With "Show opposite" on, a net selected on one side shows its geometry on
+ // the other side as ghosts, inside the hidden group, and they are drawn.
+ const [first,second]=keys;
+ await showSide(page,first);
+ await page.locator('#fit').click();
+ const candidates=await page.evaluate(side=>{const b=window.PCB_BOARD;return b.pads.filter(p=>(b.manifest.layerToSide[p.layer]||b.manifest.defaultSide)===side&&p.name&&p.name!=='Via'&&document.getElementById(p.id)).filter((p,i)=>i%97===0).slice(0,12).map(p=>({id:p.id,name:p.name}));},first);
+ const opposite=page.locator('#showOppositeSide');
+ if(!await opposite.isChecked())await page.locator('label.opposite-control').click();
+ assert(await opposite.isChecked(),boardId+': could not turn on Show opposite');
+ let ghost=null;
+ try{
+  for(const pad of candidates){
+   await showSide(page,first);
+   await page.locator('#search').fill(pad.name);
+   const result=page.locator('#searchResults button[data-dot="'+pad.id+'"]');
+   if(!await result.count())continue;
+   await result.first().click();
+   await showSide(page,second);
+   const v=await sideVisibility(page);
+   if(v.hiddenGhosts===0)continue;
+   const ghosts=await page.evaluate(()=>{const all=Array.from(document.querySelectorAll('#pcbSvg .opposite-side-ghost'));return {total:all.length,drawn:all.filter(el=>getComputedStyle(el).visibility==='visible').length};});
+   assert(v.hiddenDrawn===0,boardId+': with Show opposite on, '+v.hiddenDrawn+' non-ghost element(s) drawn inside a hidden side group, e.g. '+v.examples.join('; '));
+   assert(ghosts.drawn===ghosts.total,boardId+': only '+ghosts.drawn+' of '+ghosts.total+' opposite-side ghosts are drawn');
+   ghost={pad:pad.id,ghosts:ghosts.total};
+   break;
+  }
+ }finally{
+  if(await opposite.isChecked())await page.locator('label.opposite-control').click();
+  await page.locator('#search').fill('');
+  if(await page.locator('#clearTrace').isEnabled())await page.locator('#clearTrace').click();
+ }
+ assert(ghost,boardId+': no selected net from side '+first+' showed opposite-side ghosts on side '+second);
+ return {sides:counts,ghost};
+}
 async function checkBoard(page,boardId){
  const info=await page.evaluate(()=>{
   const m=window.PCB_BOARD.manifest,entries=Object.entries(m.sides||{});
@@ -161,7 +235,8 @@ async function runBrowser(name,engine,base){
    const current=await page.evaluate(()=>window.PCB_BOARD?.manifest?.id);
    if(current!==id)await page.locator('#boardSelect').selectOption(id);
    await waitBoard(page,id);
-   results.push(await checkBoard(page,id));
+   const hiddenSides=await checkHiddenSides(page,id);
+   results.push({...await checkBoard(page,id),hiddenSides});
   }
   assert(results.filter(r=>r.status==='PASS').length>0,'No board has a mirrored side');
   assert(errors.length===0,name+' browser page errors: '+errors.join('; '));

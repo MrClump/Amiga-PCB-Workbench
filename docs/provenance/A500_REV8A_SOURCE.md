@@ -42,6 +42,7 @@ All component IDs, FULL_SET pad IDs and LINE IDs are unique. All 5,875 pad recor
 - The source contains exactly one malformed attribute: `stroke-width="1""` on SVG element `57c81de27993bcab4e37a4f7e8e160ce`. The deterministic build may remove the single surplus quote in generated output. The original SQL/archive must remain unchanged.
 - The `pcb_board` group contains a full-canvas `rect` with class `frame`. The source does not provide a separately identified closed physical board-perimeter path or a dedicated board-outline class. Do not treat the full-canvas frame rectangle as the physical PCB perimeter. No `viewportClip` polygon is approved from source inspection alone; board framing and off-perimeter artwork require visual/manual acceptance before a clip is introduced.
 - The side groups present are `layer_top`, `layer_bot`, `layer_all`, `layer_XRT`, `layer_XRB`, `layer_CPT`, `layer_CPB`, `layer_CLT` and `layer_CLB`.
+- All 64 elements of `layer_CPT` (32 `rect.pads` top edge-connector targets such as `click_TOP_CONNT05`, and their 32 `circle.pads_click` targets) carry an inline `style="visibility: visible; pointer-events: visible;"` in the source. Before [#63](https://github.com/MrClump/Amiga-PCB-Workbench/issues/63) this kept them drawn in the Bottom view, exactly over the bottom fingers; the viewer now hides everything inside a hidden side group. The source artwork is unchanged.
 
 ### Pads and SVG targets
 

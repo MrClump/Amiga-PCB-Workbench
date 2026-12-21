@@ -121,7 +121,7 @@ Recorded when the board was added (Issue [#29](https://github.com/MrClump/Amiga-
   - Playwright's Firefox could not be started on the development machine.
 - **Manual acceptance** by the board owner, in Firefox: seven checks passed and one failed. The failure is silkscreen-like artwork in the bottom-side view, judged not a blocker. The owner considers Firefox a pass in all respects.
 - **Follow-ups:**
-  - [#63](https://github.com/MrClump/Amiga-PCB-Workbench/issues/63) bottom-side silkscreen-like artwork. The bottom layer has no `silk` elements; its `draw` artwork is the likely source.
+  - [#63](https://github.com/MrClump/Amiga-PCB-Workbench/issues/63) bottom-side silkscreen-like artwork. The artwork was the top silkscreen, mirrored with the rest of the board, not the bottom layer's `draw` artwork as first thought. Each of the 6,755 `silk` elements in `layer_top` (5,572 paths and 1,183 rects) carries its own `visibility="visible"` attribute in the source SVG, which overrode the viewer hiding `layer_top` in the Bottom view. The viewer now hides everything inside a hidden side group; the source artwork is unchanged.
   - [#64](https://github.com/MrClump/Amiga-PCB-Workbench/issues/64) uneven background margin: the source canvas extends 397 units below the outline.
   - [#65](https://github.com/MrClump/Amiga-PCB-Workbench/issues/65) slow ground selection.
   - [#66](https://github.com/MrClump/Amiga-PCB-Workbench/issues/66) the pre-existing A500 browser-test failure, which stops the full suite before the A2000 browser test in CI.
