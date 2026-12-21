@@ -1,6 +1,8 @@
 # Amiga PCB Workbench — Changelog
 
-## v0.18.00 — Keys, polish and padlocks (in preparation; not yet published)
+## v0.18.00 — Keys, polish and padlocks
+
+Published 2026-12-21.
 
 ### Changes
 - Search results can be chosen with the keyboard ([#93](https://github.com/MrClump/Amiga-PCB-Workbench/issues/93)). **↓** and **↑** move a highlight through the results while the cursor stays in the search box; the highlighted result scrolls into view in a long list. **Enter** selects the highlighted result exactly as a click does, or the only result when there is one; with several results and none highlighted it does nothing. After a pick, by Enter or by click, the cursor leaves the search box and the search text stays. The search box and results are marked up as a combobox and listbox, so screen readers announce the highlighted result.

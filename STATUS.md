@@ -4,21 +4,12 @@ The single source of truth for the current release and project status. Per-relea
 
 ## Current release
 
-- **v0.17.02 — Planes, pins and plumbing**, published 2026-12-18. Tag [v0.17.02](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.17.02) → `75f509b65080e368e9152b50e3135f79c8d08a90`. Later commits on `main` must not be assumed to match its ZIP.
+- **v0.18.00 — Keys, polish and padlocks**, published 2026-12-21. Tag [v0.18.00](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.18.00) → `5b75d98bd19825194c0b62f9cef2039e8bb325e6`. Later commits on `main` must not be assumed to match its ZIP.
 - **Known issues:**
-  - [#63](https://github.com/MrClump/Amiga-PCB-Workbench/issues/63): Amiga 2000 Remake Rev 1.7 bottom-side silkscreen-like artwork.
-  - [#64](https://github.com/MrClump/Amiga-PCB-Workbench/issues/64): Amiga 2000 Remake Rev 1.7 uneven zoomed-out margin.
   - [#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71): black areas on A1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1. A fix is in review (PR #120).
   - [#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73): wheel zoom, pinch and drag-pan drift when the view has blank margins.
   - [#65](https://github.com/MrClump/Amiga-PCB-Workbench/issues/65) and [#70](https://github.com/MrClump/Amiga-PCB-Workbench/issues/70): slow ground and large-net selection.
-  - [#122](https://github.com/MrClump/Amiga-PCB-Workbench/issues/122): the `README.md` and `CHANGELOG.md` in the ZIP link to images and documents the ZIP no longer contains. Found during release verification; listed in the release notes but not in the packaged `CHANGELOG.md`, which would have changed the source commit. Fixed for the next release (see Unreleased in `CHANGELOG.md`).
-
-## Release in preparation
-
-- **v0.18.00 — Keys, polish and padlocks** (not published). Scope: everything on `main` since v0.17.02, on the same six boards — the interface refresh ([#140](https://github.com/MrClump/Amiga-PCB-Workbench/issues/140), [#142](https://github.com/MrClump/Amiga-PCB-Workbench/issues/142)), keyboard shortcuts ([#93](https://github.com/MrClump/Amiga-PCB-Workbench/issues/93), [#124](https://github.com/MrClump/Amiga-PCB-Workbench/issues/124)), the favicon ([#137](https://github.com/MrClump/Amiga-PCB-Workbench/issues/137)), fixes for [#63](https://github.com/MrClump/Amiga-PCB-Workbench/issues/63), [#64](https://github.com/MrClump/Amiga-PCB-Workbench/issues/64) and [#122](https://github.com/MrClump/Amiga-PCB-Workbench/issues/122), and security hardening ([#128](https://github.com/MrClump/Amiga-PCB-Workbench/issues/128)–[#132](https://github.com/MrClump/Amiga-PCB-Workbench/issues/132)). This change sets `js/version.js` to v0.18.00 with `development: false`.
-- **Not in scope:** PR #120, the fix for [#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71); the owner chose to release without it.
-- **Known issues to be listed with the release:** [#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71), [#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73), [#65](https://github.com/MrClump/Amiga-PCB-Workbench/issues/65) and [#70](https://github.com/MrClump/Amiga-PCB-Workbench/issues/70), as listed in `CHANGELOG.md`. [#157](https://github.com/MrClump/Amiga-PCB-Workbench/issues/157), an intermittent Firefox failure in a CI regression, affects the tests, not the app.
-- **Next steps:** merge this change; build `Amiga_PCB_Workbench_v0.18.00.zip` from the resulting `main` commit with `scripts/build_release_zip.js` and verify it; obtain the owner's manual acceptance and publication approval; then tag and publish.
+  - Tests only, not the app: [#157](https://github.com/MrClump/Amiga-PCB-Workbench/issues/157), an intermittent Firefox failure in the wheel-zoom step of the `mirror` CI regression.
 
 ## Project
 
