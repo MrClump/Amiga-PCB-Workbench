@@ -35,6 +35,9 @@ async function dragGrip(page,dx,dy){
  const x=g.x+g.width/2,y=g.height>g.width?g.y+g.height/4:g.y+g.height/2;
  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:4});await page.mouse.up();await sleep(150);
 }
+// The side control's label: its accessible name, which its tooltip starts with. Since #124 the tooltip
+// also names the key ("Top view (switch side: Space)"); a tooltip that does not start with the name fails.
+async function sideLabel(t){const name=await t.getAttribute('aria-label'),title=await t.getAttribute('title');return title&&title.startsWith(name.replace(/\)$/,''))?name:`mismatch: "${title}" / "${name}"`;}
 // Check 13's steps: search CN15 and choose the result for pin 36 on the bottom side.
 async function choosePin36(page){
  await page.locator('#search').fill('CN15');
@@ -92,9 +95,10 @@ const checks=[
   if(v==='release'){const links=[];for(const t of ['README','Changelog','Data quality report'])links.push(await page.locator('header a',{hasText:t}).first().isVisible());
    return {pass:await count(page,'#settingsToggle')===0&&all(links),detail:'No cog; README, Changelog and Data quality report links at top right'};}
   await page.locator('#settingsToggle').click();const open=await page.locator('#settingsMenu').isVisible();
-  const items=await page.locator('#settingsMenu .settings-link').evaluateAll(es=>es.map(e=>e.textContent.replace('↗','').trim()));
+  // #93/#124 added "Keyboard shortcuts" (with a ? key) after Reset view settings; a release before it has none.
+  const items=await page.locator('#settingsMenu .settings-link').evaluateAll(es=>es.map(e=>{const c=e.cloneNode(true);c.querySelectorAll('kbd').forEach(k=>k.remove());return c.textContent.replace('↗','').trim();}));
   const ver=(await page.locator('#settingsMenu #appVersion').innerText()).trim(),label=(await page.locator('#settingsMenu .settings-version span').first().innerText()).trim();
-  const want=['Reset view settings','README','Changelog','Data quality report','GitHub project'];
+  const want=['Reset view settings',...(items.includes('Keyboard shortcuts')?['Keyboard shortcuts']:[]),'README','Changelog','Data quality report','GitHub project'];
   return {pass:open&&JSON.stringify(items)===JSON.stringify(want)&&label==='Application version'&&/^v0\.17\.02\+dev$/.test(ver),detail:`items: ${items.join(', ')}; "${label}" ${ver}`};}},
  {id:6,name:'Escape closes Settings',async run(page,v){
   if(v==='release')return {pass:await count(page,'#settingsToggle')===0,detail:'No cog in the release'};
@@ -131,14 +135,14 @@ const checks=[
   return {pass:v1[2]<v0[2]*0.8&&v2[2]>v1[2]&&same,detail:`view width ${Math.round(v0[2])} → zoom in twice ${Math.round(v1[2])} → zoom out ${Math.round(v2[2])} → fit ${Math.round(v3[2])}`};}},
  {id:12,name:'Side control',async run(page,v){
   if(v==='release'){await page.locator('#back').click();const bot=await layerVisible(page,'layer_bot')&&await page.locator('#back.active').count()===1;await page.locator('#front').click();const top=await layerVisible(page,'layer_top')&&await page.locator('#front.active').count()===1;return {pass:bot&&top,detail:`Bottom button shows the bottom: ${bot}; Top button shows the top: ${top}`};}
-  const t=page.locator('#sideToggle'),arrow=t.locator('.side-direction');const t0=await t.getAttribute('title'),a0=await arrow.getAttribute('d');
-  await t.click();await sleep(200);const bot=await layerVisible(page,'layer_bot'),t1=await t.getAttribute('title'),a1=await arrow.getAttribute('d');
-  await t.click();await sleep(200);const top=await layerVisible(page,'layer_top'),t2=await t.getAttribute('title');
+  const t=page.locator('#sideToggle'),arrow=t.locator('.side-direction');const t0=await sideLabel(t),a0=await arrow.getAttribute('d');
+  await t.click();await sleep(200);const bot=await layerVisible(page,'layer_bot'),t1=await sideLabel(t),a1=await arrow.getAttribute('d');
+  await t.click();await sleep(200);const top=await layerVisible(page,'layer_top'),t2=await sideLabel(t);
   return {pass:t0==='Top view (switch side)'&&/^M12 19V5/.test(a0)&&bot&&t1==='Bottom view (switch side)'&&/^M12 5v14/.test(a1)&&top&&t2===t0,detail:`"${t0}" (arrow up) → click: bottom shown, "${t1}" (arrow down) → click: top shown, "${t2}"`};}},
  {id:13,name:'Side control follows a search result',async run(page,v){
   const text=await choosePin36(page);const bot=await layerVisible(page,'layer_bot');
   if(v==='release')return {pass:bot&&await page.locator('#back.active').count()===1,detail:`chose "${text}": bottom shown, Bottom button highlighted`};
-  const title=await page.locator('#sideToggle').getAttribute('title'),d=await page.locator('#sideToggle .side-direction').getAttribute('d');
+  const title=await sideLabel(page.locator('#sideToggle')),d=await page.locator('#sideToggle .side-direction').getAttribute('d');
   return {pass:bot&&title==='Bottom view (switch side)'&&/^M12 5v14/.test(d),detail:`chose "${text}": bottom shown, side button "${title}", arrow down`};}},
  {id:14,name:'Show opposite',async run(page,v){
   await choosePin36(page);const ghosts=()=>page.locator('.opposite-side-ghost').count();const before=await ghosts();
