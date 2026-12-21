@@ -25,7 +25,7 @@ const steps = [
     command: process.execPath,
     args: ['--check', 'js/board-registry.js'],
     extra: [
-      'js/version.js', 'docs/testing/app_version_test.js', 'js/pad-label.js', 'docs/testing/pad_label_test.js', 'js/storage.js', 'js/bootstrap.js', 'js/board-loader.js', 'js/app.js',
+      'js/version.js', 'docs/testing/app_version_test.js', 'js/pad-label.js', 'docs/testing/pad_label_test.js', 'js/keyboard.js', 'docs/testing/keyboard_shortcuts_test.js', 'docs/testing/keyboard_browser_test.js', 'js/storage.js', 'js/bootstrap.js', 'js/board-loader.js', 'js/app.js',
       'docs/testing/board_loader_smoke_test.js',
       'docs/testing/a1200_rev1d1_package_smoke_test.js', 'js/data-quality-a1200.js', 'docs/testing/cd32_rev3_package_smoke_test.js', 'js/data-quality-cd32-rev3.js', 'docs/testing/cd32_rev3_browser_test.js',
       'docs/testing/cd32_rev4_1_package_smoke_test.js', 'js/data-quality-cd32-rev4-1.js', 'docs/testing/cd32_rev4_1_browser_test.js', 'docs/testing/a500_rev8a_package_smoke_test.js',
@@ -38,7 +38,7 @@ const steps = [
       'docs/testing/bottom_side_mirror_browser_test.js', 'scripts/connectivity_before_view.js', 'scripts/connectivity_ab_report.js',
       'scripts/package_contents.js', 'scripts/build_release_zip.js', 'docs/testing/package_contents_test.js',
       'docs/testing/source_text_escaping_test.js', 'docs/testing/storage_corrupt_records_test.js', 'docs/testing/issue_130_manual_sheet_walk.js',
-      'scripts/build_favicons.js', 'docs/testing/favicon_test.js', 'docs/testing/issue_137_manual_sheet_walk.js', 'docs/testing/issue_140_manual_sheet_walk.js', 'docs/testing/issue_140_ui_browser_test.js', 'docs/testing/ui_helpers.js'
+      'scripts/build_favicons.js', 'docs/testing/favicon_test.js', 'docs/testing/issue_137_manual_sheet_walk.js', 'docs/testing/issue_140_manual_sheet_walk.js', 'docs/testing/issue_93_124_manual_sheet_walk.js', 'docs/testing/issue_140_ui_browser_test.js', 'docs/testing/ui_helpers.js'
     ]
   },
   {
@@ -48,6 +48,7 @@ const steps = [
   },
   { label: 'App version (issue #116)', command: process.execPath, args: ['docs/testing/app_version_test.js', '.'] },
   { label: 'Pad tooltip label (issue #59)', command: process.execPath, args: ['docs/testing/pad_label_test.js', '.'] },
+  { label: 'Keyboard rules (issues #93 and #124)', command: process.execPath, args: ['docs/testing/keyboard_shortcuts_test.js', '.'] },
   { label: 'Favicon (issue #137)', command: process.execPath, args: ['docs/testing/favicon_test.js', '.'] },
   { label: 'Application ZIP contents (issue #48)', command: process.execPath, args: ['docs/testing/package_contents_test.js', '.'] },
   { label: 'Source-text escaping (issue #129)', command: process.execPath, args: ['docs/testing/source_text_escaping_test.js', '.'] },
@@ -152,7 +153,8 @@ const browserTests = [
   { id: 'cd32-rev4-1', label: 'CD32 Rev 4.1 real-browser interaction and board-switch regression', file: 'docs/testing/cd32_rev4_1_browser_test.js' },
   { id: 'a2000', label: 'A2000 Remake Rev 1.7 real-browser connector hover and board-switch regression', file: 'docs/testing/a2000_rev6a_browser_test.js' },
   { id: 'mirror', label: 'Mirrored bottom-side view regression, all boards', file: 'docs/testing/bottom_side_mirror_browser_test.js' },
-  { id: 'ui', label: 'Issue #140 interface and responsive-layout regression', file: 'docs/testing/issue_140_ui_browser_test.js' }
+  { id: 'ui', label: 'Issue #140 interface and responsive-layout regression', file: 'docs/testing/issue_140_ui_browser_test.js' },
+  { id: 'keyboard', label: 'Keyboard navigation and shortcuts regression (issues #93 and #124)', file: 'docs/testing/keyboard_browser_test.js' }
 ];
 const browserNames = { chromium: 'Chromium', firefox: 'Firefox' };
 

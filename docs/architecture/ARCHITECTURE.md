@@ -4,7 +4,7 @@
 
 ## Loading a board package
 
-`index.html` is the common application shell. `js/board-registry.js` lists supported board IDs and labels. `js/pad-label.js` holds the board-independent pad tooltip text rules (`window.PCBPadLabel`, issue #59), which Loupe uses when it shows the tooltip. `js/bootstrap.js` initialises browser storage, selects the remembered board (A600 Rev 2A on a fresh installation) and sets `body[data-pcb-board]` before injecting `js/board-loader.js`. The loader validates that ID, then loads the package's standard classic scripts in order before starting `js/app.js`:
+`index.html` is the common application shell. `js/board-registry.js` lists supported board IDs and labels. `js/pad-label.js` holds the board-independent pad tooltip text rules (`window.PCBPadLabel`, issue #59), which Loupe uses when it shows the tooltip. `js/keyboard.js` holds the board-independent keyboard rules (`window.PCBKeyboard`, issues #93 and #124): the one list of board shortcuts, the focus rule that decides whether a key press is a shortcut, and the search-result arrow and Enter rules. Loupe acts on a shortcut by pressing the matching toolbar button, so a key and a click always do the same thing. `js/bootstrap.js` initialises browser storage, selects the remembered board (A600 Rev 2A on a fresh installation) and sets `body[data-pcb-board]` before injecting `js/board-loader.js`. The loader validates that ID, then loads the package's standard classic scripts in order before starting `js/app.js`:
 
 1. `board.js` — `SVG_MARKUP`
 2. `pads.js` — source pad/via records

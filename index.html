@@ -12,7 +12,7 @@
  <div class="header-brand"><img id="appLogo" src="assets/amiga-pcb-workbench-banner.svg" alt="Amiga PCB Workbench"></div>
  <div class="toolbar" id="toolbar" aria-label="PCB controls">
   <label class="toolbar-board-select" for="boardSelect"><select id="boardSelect" aria-label="Select motherboard"></select></label>
-  <div class="search-wrap"><input id="search" type="search" placeholder="Search components, pins or nets…" autocomplete="off" aria-label="Search components, pin functions or net IDs"><div id="searchResults" class="search-popover"></div></div>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Search components, pins or nets… (/)" autocomplete="off" aria-label="Search components, pin functions or net IDs" role="combobox" aria-autocomplete="list" aria-controls="searchResults" aria-expanded="false" aria-keyshortcuts="/"><div id="searchResults" class="search-popover" role="listbox" aria-label="Search results"></div></div>
   <button id="fit" class="icon-button" type="button" title="Fit board" aria-label="Fit board"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M15.7 15.7l5.3 5.3"/><rect x="7" y="8" width="7" height="5" rx=".6"/></svg></button>
   <button id="zoomIn" class="icon-button" type="button" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l5 5M10.8 7.5v6.6M7.5 10.8h6.6"/></svg></button>
   <button id="zoomOut" class="icon-button" type="button" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l5 5M7.5 10.8h6.6"/></svg></button>
@@ -25,6 +25,7 @@
   <div id="settingsMenu" class="settings-menu" aria-label="Settings" hidden>
    <button class="settings-link settings-action" id="resetViewSettings" type="button">Reset view settings</button>
    <div class="settings-divider" role="separator"></div>
+   <button class="settings-link settings-action" id="openShortcuts" type="button" aria-haspopup="dialog" aria-keyshortcuts="?">Keyboard shortcuts <kbd aria-hidden="true">?</kbd></button>
    <a class="settings-link" href="README.md" target="_blank" rel="noopener">README <span aria-hidden="true">↗</span></a>
    <a class="settings-link" href="CHANGELOG.md" target="_blank" rel="noopener">Changelog <span aria-hidden="true">↗</span></a>
    <a class="settings-link" id="qualityReportLink" href="data-quality.html" target="BoardDataQuality">Data quality report <span aria-hidden="true">↗</span></a>
@@ -49,10 +50,19 @@
  </aside>
  <button id="panelExpand" class="panel-expand" title="Expand connection panel" aria-label="Expand connection panel"></button>
 </main>
+<dialog id="shortcutsDialog" class="shortcuts-dialog" aria-labelledby="shortcutsTitle">
+ <div class="shortcuts-body">
+  <div class="shortcuts-head"><h2 id="shortcutsTitle">Keyboard shortcuts</h2><button id="shortcutsClose" class="icon-button" type="button" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <h3>Board</h3><table class="shortcuts-table" id="shortcutsBoard"></table>
+  <h3>Search box</h3><table class="shortcuts-table" id="shortcutsSearch"></table>
+  <p class="shortcuts-note">Board shortcuts work when the search box, the board menu and the colour menu do not have the cursor. On a focused button or checkbox, Space presses it.</p>
+ </div>
+</dialog>
 <div id="padTooltip" class="pad-tooltip" role="tooltip" aria-hidden="true" hidden></div>
 <script src="js/version.js"></script>
 <script src="js/board-registry.js"></script>
 <script src="js/pad-label.js"></script>
+<script src="js/keyboard.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/bootstrap.js"></script>
 </body>

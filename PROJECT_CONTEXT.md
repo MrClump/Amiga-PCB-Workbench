@@ -20,6 +20,7 @@ Board-specific source conventions, plane nets, connector geometry and the mandat
 - `js/board-registry.js`, `js/bootstrap.js`, `js/board-loader.js`: board selection and sequential package loading.
 - `js/storage.js`: browser persistence service.
 - `js/pad-label.js`: the pad tooltip text, shared by every board: designation, pin and the pin function, or a capacitor's, resistor's or diode's value (with polarity for polarised parts), all from the pad's own source record (issue #59).
+- `js/keyboard.js`: the keyboard rules, shared by every board: the one list of board shortcuts (Space, F, +, −, Esc, /, ?) that the tooltips and the Keyboard shortcuts panel are built from, which shortcut a key press asks for given the focused control, and the search-result arrow and Enter rules (issues #93 and #124).
 - `js/version.js`: the app version shown beside the logo (`v<release>`, or `v<release>+dev` while `CHANGELOG.md` has Unreleased entries); see the release process.
 - `js/app.js`: Loupe, the shared SVG viewer and interaction engine.
 - `data/<board-id>/`: board artwork, source-derived records, QA and board-specific adapter.
@@ -30,7 +31,7 @@ Detailed loading sequence, adapter contract, SVG requirements and rendering desi
 
 ## Implemented behaviour and boundaries
 
-The viewer supports pad/net selection and highlighting, pad hover preview, component/net search, connected-pad lists, top/bottom side switching (the bottom side is shown flipped side to side, as the turned-over board looks on the bench), optional opposite-side highlighting (off by default), PCB palettes, fit/zoom/pan, touch pinch zoom, whole-application fullscreen, and a compact Settings menu. The connection details panel combines the selected connection and connected pads, and retains collapse and resizing (including vertical resizing on narrow screens). Large-net hover and viewport updates are batched to reduce interaction overhead.
+The viewer supports pad/net selection and highlighting, pad hover preview, component/net search with keyboard navigation of the results, keyboard shortcuts with a Keyboard shortcuts panel, connected-pad lists, top/bottom side switching (the bottom side is shown flipped side to side, as the turned-over board looks on the bench), optional opposite-side highlighting (off by default), PCB palettes, fit/zoom/pan, touch pinch zoom, whole-application fullscreen, and a compact Settings menu. The connection details panel combines the selected connection and connected pads, and retains collapse and resizing (including vertical resizing on narrow screens). Large-net hover and viewport updates are batched to reduce interaction overhead.
 
 Browser persistence currently covers shared preferences and per-board view state. IndexedDB also contains reserved stores for projects, project events, verified traces and attachments, but there is no corresponding UI or workflow. Fallback storage supports only preferences and board views. Do not describe project management, trace verification, attachments, cloud sync or backup as implemented.
 
