@@ -38,7 +38,7 @@ See [STORAGE_ARCHITECTURE.md](docs/architecture/STORAGE_ARCHITECTURE.md) before 
 
 ## Tests
 
-`npm run test:core` runs syntax, simulated-DOM, board-package, multi-board SVG/data, connectivity integrity (`scripts/check_connectivity.py --check`) and documentation checks without browsers. `npm run test:browser` runs the Playwright regressions in Chromium by default; add `-- --browsers=chromium,firefox` for both. `npm test` runs both; first run `npm install --no-save playwright` and `npx playwright install chromium firefox`. CI runs the browser tests in Chromium and Firefox on every pull request.
+`npm run test:core` runs syntax, simulated-DOM, board-package, multi-board SVG/data, connectivity integrity (`scripts/check_connectivity.py --check`) and documentation checks without browsers. `npm run test:browser` runs the Playwright regressions in Chromium by default; add `-- --browsers=chromium,firefox` for both. `npm test` runs both; first run `npm ci`, which installs the Playwright version pinned in `package-lock.json`, and `npx playwright install chromium firefox`. CI runs the browser tests in Chromium and Firefox on every pull request.
 
 The rendering and large-net harnesses use a simulated DOM, not real-browser measurements, and browser automation does not replace manual desktop/tablet acceptance. What each test covers is in [the testing guide](docs/testing/TESTING_GUIDE.md); the connectivity checks and A/B report are in [Adding a board](docs/development/ADDING_A_BOARD.md#connectivity-integrity-checks).
 

@@ -5,7 +5,7 @@ How to run Claude Code sessions on this project, with ready-to-use prompts. The 
 ## Setup
 
 1. Clone the repository and check that Node 22 or later is installed (`node --version`).
-2. For browser tests: `npm install --no-save playwright` then `npx playwright install chromium firefox`.
+2. For browser tests: `npm ci` (installs the Playwright version pinned in `package-lock.json`) then `npx playwright install chromium firefox`.
 3. Run `npm run test:core` once to confirm a clean baseline before starting work.
 4. Start Claude Code in the repository root so that `CLAUDE.md` is loaded.
 

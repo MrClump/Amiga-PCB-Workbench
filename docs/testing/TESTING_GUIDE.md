@@ -8,12 +8,14 @@ This guide describes the automated test suite and the checks that still require 
 - Python 3.12 for board-data validation and the A1200 package builder.
 - Playwright and its Chromium and Firefox browser binaries for the full suite.
 
-Install the browser-test dependency and browsers for a local development environment:
+Install the browser-test dependency and browsers for a local development environment. `npm ci` installs the exact Playwright version recorded in `package-lock.json`, checking each download against its recorded hash; CI does the same.
 
 ```sh
-npm install --no-save playwright
+npm ci
 npx playwright install chromium firefox
 ```
+
+To upgrade Playwright, change its exact version in `package.json`, run `npm install`, and commit both `package.json` and the updated `package-lock.json`.
 
 On a fresh Linux CI machine, use `npx playwright install --with-deps chromium firefox` to install the required system packages as well.
 
