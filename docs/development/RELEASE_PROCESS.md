@@ -89,10 +89,11 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 1. Create the version tag on the exact source commit used to build the application ZIP. Do not move or delete an existing tag.
 2. Create the GitHub Release from that tag.
 3. **Use GitHub's “Generate release notes” feature. This is the standard release-notes method for this project.** It automatically cross-links merged pull requests and associated issues, preserving traceability of the work included in the release.
-4. Do not replace the generated notes with a manually compiled change list by default. Review the generated notes for obvious omissions or incorrect entries; if they are materially wrong, investigate the PR/issue metadata or ask the user before making a manual correction.
-5. Attach the separately built `Amiga_PCB_Workbench_vX.Y.Z.zip` application archive as a release asset.
-6. Publish only after the user has explicitly approved publication.
-7. If connected GitHub permissions do not allow tag/release creation or binary upload, provide the user with the exact tag target, verified ZIP and required GitHub steps. Do not claim those actions have been completed.
+4. Group the generated entries under a heading per section, in this order: **Features**, **Fixes**, **Docs**, **Security**, then **Everything else**. Entries of any other type (for example `ci:`, `test:`, `data:` or entries with no type prefix) go under **Everything else**. Keep every generated entry, with its pull request link and author, and leave out empty sections. The **Full Changelog** link, known issues and forthcoming boards follow the sections unchanged.
+5. Apart from that grouping, do not replace the generated notes with a manually compiled change list by default. Review the generated notes for obvious omissions or incorrect entries; if they are materially wrong, investigate the PR/issue metadata or ask the user before making a manual correction.
+6. Attach the separately built `Amiga_PCB_Workbench_vX.Y.Z.zip` application archive as a release asset.
+7. Publish only after the user has explicitly approved publication.
+8. If connected GitHub permissions do not allow tag/release creation or binary upload, provide the user with the exact tag target, verified ZIP and required GitHub steps. Do not claim those actions have been completed.
 
 **Owner:** Assistant when permissions allow; otherwise user performs the restricted GitHub action.
 
@@ -112,7 +113,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 - The tag must identify the exact source commit used to build the application ZIP.
 - Never silently substitute a GitHub source archive for the application ZIP.
 - Never include unreleased board data or temporary source archives in the application package.
-- Use GitHub-generated release notes by default so merged PRs and associated issues remain cross-linked.
+- Use GitHub-generated release notes by default so merged PRs and associated issues remain cross-linked, grouped as Features, Fixes, Docs, Security, then Everything else.
 - Refresh `AI_CONTEXT.md`, `PROJECT_CONTEXT.md` and `WORKING_BASELINE.md` at every release, checking their full handover content against the repository rather than only updating release numbers.
 - Never claim a test passed unless it was actually run and its result inspected.
 - Never claim a release is published until the GitHub Release and its application ZIP asset have been verified.
