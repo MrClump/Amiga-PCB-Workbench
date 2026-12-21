@@ -4,7 +4,7 @@ Use this guide for working rules and for the application requirements that every
 
 ## Before changing anything
 
-1. Check live GitHub `main`, open pull requests and relevant issues. Do not rely on old chat summaries or remembered branch state.
+1. Check the current branch, live GitHub `main`, and the issue and pull request being worked on; list all open ones only when the task needs it, for example a release. Do not rely on old chat summaries or remembered branch state.
 2. Read `PROJECT_CONTEXT.md`.
 3. Identify the affected code and tests, then consult only the relevant references in the task map.
 4. Confirm the requested behaviour and scope. Ask if a requirement is ambiguous; do not invent missing facts.
@@ -100,18 +100,7 @@ For every enhancement:
 
 ## Development rules
 
-- Create a named branch from the latest `main`. Never commit directly to `main`.
-- Keep each change focused. Preserve existing UI behaviour, PCB artwork and connectivity data unless the request requires a change.
-- Keep board-specific source conventions in that board's adapter; avoid adding board-specific conditions to the shared engine.
-- Treat imported connectivity and QA warnings as source-data evidence, not proof of physical electrical continuity or faults.
-- Meet the [application requirements](#application-requirements) above. In particular, the offline application must work when opened from disk with no network: do not add runtime network dependencies, and do not move away from classic scripts or SVG artwork without the owner's prior approval.
-- In the pull request, say whether the change affects offline operation and record its security assessment.
-- Run the relevant automated tests and report exactly what passed, failed or was not run. Distinguish simulated-DOM tests, real-browser tests and manual device testing.
-- Update the changelog and technical documentation when an adopted change makes them inaccurate.
-- Open a pull request with a clear summary and test results. **Never merge without the user's explicit approval.**
-- Once a pull request is merged, delete its branch on GitHub and locally if it is safe to; otherwise ask. The conditions are in [Deleting branches that are no longer needed](development/GIT_WORKFLOW.md#deleting-branches-that-are-no-longer-needed).
-- For any change the owner can see in the app, make a manual test spreadsheet for the owner and link it from the issue (see below).
-- When work on an issue is complete, post a work record on the issue (see below). A link to the pull request or commit is not enough.
+The development rules are in [`CLAUDE.md`](../CLAUDE.md), which every session loads; they are not repeated here. Read the two sections below only when the task reaches that step: the spreadsheet once a visible change is ready to test, the work record once the work on the issue is complete.
 
 ## Manual test spreadsheet for the owner
 
@@ -139,7 +128,7 @@ Make the spreadsheet specific enough to follow without reading the pull request.
 The spreadsheet must be right first time: a wrong or unclear check slows the owner's testing and risks letting a defect through to a release. Before posting it:
 
 - **Run every check as written.** Follow each step exactly as the spreadsheet words it (the same clicks, pasted lines and reloads, in the same order), in a real browser, on both the comparison version and the new version. Take the expected results, including the exact wording of status-line text and console messages, from what actually happened. Do this with a script that walks the steps, committed under `docs/testing/` (for example `docs/testing/issue_130_manual_sheet_walk.js`) so the results can be re-run and checked.
-- **Use the owner's browser.** The owner tests in Firefox, so run the checks in Firefox, and in Chromium for any Chromium checks. Error and console text differs between browsers; give each check the wording of the browser it names.
+- **Walk it in headless Chromium only.** The owner tests in Firefox and would spot a Firefox problem quickly, and CI runs the full browser suite in Chromium and Firefox on every pull request, so the scripted walk needs no Firefox run. Walk scripts may keep a `--browsers=` option, but default to Chromium. Word each check for what the owner will see in Firefox; where error or console text differs between browsers, say so rather than quoting only Chromium's wording.
 - **Write steps that need no decoding.** Put any console line to paste in the row itself, say when to press F5, and say where on screen to look. Don't send the owner to another table or to "repeat check N".
 - **Make each expected result decide pass or fail.** Say what decides the result, and leave out details that depend on the order the checks were run in or on earlier steps the owner may have done differently. Mention a detail that stays the same when the owner might expect it to change.
 - **Say what was verified.** State in the spreadsheet's setup how the expected results were checked, and anything that was not run.
@@ -154,7 +143,7 @@ For a new board, the board issue's manual acceptance table still applies (see [A
 
 ## Recording completed work on the issue
 
-When the work for an issue is complete (normally once the pull request is ready and any manual acceptance has been recorded), post a comment on the issue that tells the story of the work. It is for people reading the issue and for a future AI contributor investigating a regression, who will start without this session's context. Keep it factual and limited to what was actually done and verified, but be thorough about the cause and the fix: a reader should understand both without opening the pull request.
+When the work for an issue is complete (normally once the pull request is ready and any manual acceptance has been recorded), post a comment on the issue that tells the story of the work. It is for people reading the issue and for a future AI contributor investigating a regression, who will start without this session's context. Keep it factual and limited to what was actually done and verified. Aim for about 10–15 lines: a reader should understand the cause and the fix without opening the pull request, but link to the pull request, commits, files and test output instead of quoting detail from them.
 
 Lead with two main sections, in this order:
 
