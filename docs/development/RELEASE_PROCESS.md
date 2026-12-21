@@ -18,7 +18,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 - Run and record release checks, verify the extracted package and calculate its SHA-256 checksum.
 - Prepare the release asset and verify the published GitHub Release where permissions allow.
 - Do not write custom release notes by default; use GitHub's automatically generated release notes.
-- **At every release, refresh and verify `AI_CONTEXT.md`, `PROJECT_CONTEXT.md` and `WORKING_BASELINE.md` against the newly published release and current `main`.** Treat this as a required release close-out task, not an optional documentation tidy-up.
+- **At every release, update `STATUS.md` (current release and known issues only), add the release's scope, asset and verification record at the top of [`docs/history/RELEASES.md`](../history/RELEASES.md), and refresh and verify `AI_CONTEXT.md`, `PROJECT_CONTEXT.md` and `WORKING_BASELINE.md` against the newly published release and current `main`.** Treat this as a required release close-out task, not an optional documentation tidy-up.
 
 ## Release sequence
 
@@ -44,7 +44,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 - The user may confirm release manual acceptance directly in the assistant chat session. That confirmation stands in for a separate manual acceptance record for the release.
 - The assistant must ask for it explicitly, naming the release version and source commit. It must not infer acceptance from a request to build, a go-ahead to publish, silence or automated test results.
 - The confirmation applies only to the release and commit named when it was given, and only to what the user says they checked. If the user reports exceptions or failed checks, record them as known issues.
-- Record it in `STATUS.md` under the release's verification as "Manual acceptance: confirmed by the owner in the assistant chat on YYYY-MM-DD", followed by any scope or exceptions the user stated.
+- Record it in [`docs/history/RELEASES.md`](../history/RELEASES.md) under the release's verification as "Manual acceptance: confirmed by the owner in the assistant chat on YYYY-MM-DD", followed by any scope or exceptions the user stated.
 - This applies to release acceptance only. Board-issue manual acceptance tables (see `ADDING_A_BOARD.md`) are still completed by the person who performed the test.
 
 ### 3. Build the application ZIP
@@ -68,7 +68,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
    - Confirm every released board appears in the README overview diagram, `docs/architecture/how-it-fits-together.svg`.
 4. Confirm the ZIP holds exactly the files `package-contents.txt` selects at that commit (the script's file count), and that no temporary or unreleased board-source archive, test, build script or provenance file is bundled.
 5. Confirm local launch/offline behaviour to the extent supported by the available environment; record any real-browser checks that still require the user's environment.
-6. Calculate and record SHA-256, file count and compressed size.
+6. Calculate SHA-256, file count and compressed size, and record them in `docs/history/RELEASES.md`, not in `STATUS.md`.
 
 **Owner:** Assistant; user may independently test the delivered ZIP.
 

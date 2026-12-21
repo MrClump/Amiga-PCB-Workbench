@@ -4,12 +4,13 @@ This file is a short entry point. It points to the project's handover documents 
 
 ## Read first, in this order
 
-1. [`AI_CONTEXT.md`](AI_CONTEXT.md) — the AI entry point.
-2. [`STATUS.md`](STATUS.md) — the single source of truth for the current release and project status.
-3. [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) — supported boards, architecture, constraints, data caveats and test commands.
-4. [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md) — task-based reading map and working rules. Read its "Application requirements" section, which applies to every change; read only the other parts relevant to the task.
+1. [`STATUS.md`](STATUS.md) — the single source of truth for the current release and project status.
+2. [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) — project at a glance, code map, architecture boundary and test commands.
+3. The "Application requirements" section of [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md), which applies to every change. Read its task reading map and other sections only when relevant: "Manual test spreadsheet for the owner" and "Recording completed work on the issue" when the task reaches that step.
 
-Then inspect live state before changing anything: the current branch, `main`, open pull requests and issues. Old chat summaries and branch maps may be stale. If the documents disagree with the code or with each other, say so before proceeding.
+[`AI_CONTEXT.md`](AI_CONTEXT.md) is an index of the other documents; it is not required reading. Board facts are in [`docs/development/ADDING_A_BOARD.md`](docs/development/ADDING_A_BOARD.md#board-facts), read only for board work.
+
+Then inspect live state before changing anything: the current branch, `main`, and the issue and pull request being worked on. List all open issues and pull requests only when the task needs it, for example a release. Old chat summaries and branch maps may be stale. If the documents disagree with the code or with each other, say so before proceeding.
 
 ## Rules that must not be broken
 
@@ -17,11 +18,11 @@ Then inspect live state before changing anything: the current branch, `main`, op
 - Never merge a pull request, and never close an issue, without the user's explicit approval.
 - Never rewrite shared commits or move or delete release tags.
 - After a pull request is merged, delete its branch on GitHub and locally when it is safe to: fully merged into `main` (`git branch -d`, never forced), not used by another open pull request or branch, and not a `release/...`, `archive/...` or documented branch. Otherwise ask. See "Deleting branches that are no longer needed" in [`docs/development/GIT_WORKFLOW.md`](docs/development/GIT_WORKFLOW.md).
-- Do not change PCB artwork, electrical or connectivity data, board revisions, appearance or application behaviour unless the task explicitly requires it.
+- Keep each change focused. Do not change PCB artwork, electrical or connectivity data, board revisions, appearance or application behaviour unless the task explicitly requires it.
 - Missing source geometry is reported, never invented. Imported connectivity and QA warnings are source evidence, not proof of physical continuity or faults.
 - Keep the app offline: it must work when `index.html` is opened from disk, with no server or network. Do not add runtime network dependencies. It does this with classic scripts and SVG artwork; moving away from either needs the user's prior approval.
 - Before starting an enhancement, check its `enhancement (offline)` or `enhancement (online)` label. If it is missing or the scope is unclear, ask.
-- Assess the security of every change and record the assessment in the pull request.
+- Assess the security of every change and record the assessment in the pull request, including whether the change affects offline operation.
 - Keep board-specific conventions in that board's adapter, not in Loupe, the shared viewer engine (`js/app.js`).
 - Do not mark manual desktop or tablet acceptance as complete; the user performs and records it. For a release, the user's explicit confirmation in chat counts, as set out in `docs/development/RELEASE_PROCESS.md`.
 

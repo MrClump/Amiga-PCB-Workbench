@@ -1,6 +1,6 @@
 # Working with Claude Code
 
-How to run Claude Code sessions on this project, with ready-to-use prompts. The rules themselves live in [`AI_CONTEXT.md`](../../AI_CONTEXT.md), [`PROJECT_CONTEXT.md`](../../PROJECT_CONTEXT.md) and [`AI_DEVELOPMENT_GUIDE.md`](../AI_DEVELOPMENT_GUIDE.md); the root [`CLAUDE.md`](../../CLAUDE.md) points to them. Claude Code starts each session without memory of previous ones, so everything a session needs to resume must be in the repository or in a GitHub issue.
+How to run Claude Code sessions on this project, with ready-to-use prompts. The rules themselves live in the root [`CLAUDE.md`](../../CLAUDE.md), which also gives the start-of-session reading order. Claude Code starts each session without memory of previous ones, so everything a session needs to resume must be in the repository or in a GitHub issue.
 
 ## Setup
 
@@ -11,7 +11,10 @@ How to run Claude Code sessions on this project, with ready-to-use prompts. The 
 
 ## Session habits
 
-- One task per session, on one branch. Start a new session for a new task.
+- One task per session, on one branch. Clear the conversation, or start a new session, between tasks: everything already read is re-sent on every turn and counts against plan limits.
+- Set the effort to suit the task: **low** for documentation, `STATUS.md`, `CHANGELOG.md`, branch clean-up and simple follow-ups; **medium** for UI and code changes, test scripts and manual test sheets; **high** for board data, adapters, connectivity and Loupe (`js/app.js`).
+- `CHANGELOG.md` (over 40 KB) is append-only at the top: read only its top section when adding an entry.
+- Read the end-of-task sections of the AI development guide (manual test spreadsheet, work record) only when that step is reached.
 - Ask for a plan before code on anything that touches board data, the adapter contract or Loupe (`js/app.js`), and approve it first.
 - Keep a progress log for long work. Board implementations use a temporary log (for example `docs/A2000_IMP.MD`, used on `feature/a2000-rev6a` and removed when the board was merged) that records what is done, what is verified and what is outstanding. Remove it when the work is complete, after moving durable findings into the provenance documentation and the issue.
 - Update the log after each meaningful step, not only at the end, because a session can end at any time.
@@ -21,7 +24,7 @@ How to run Claude Code sessions on this project, with ready-to-use prompts. The 
 ## Prompt: start a session
 
 ```text
-Read CLAUDE.md, then AI_CONTEXT.md, STATUS.md and PROJECT_CONTEXT.md, and the relevant parts of docs/AI_DEVELOPMENT_GUIDE.md. Inspect the current branch, main, open pull requests and open issues. Tell me which branch and commit you are on, and list anywhere the documentation disagrees with the code or with itself. Then propose a plan for this task and wait for my approval before changing anything.
+Read CLAUDE.md, then STATUS.md, PROJECT_CONTEXT.md and the "Application requirements" section of docs/AI_DEVELOPMENT_GUIDE.md. Inspect the current branch, main, and the issue and pull request for this task; list all open issues and pull requests only if the task needs them, for example a release. Tell me which branch and commit you are on, and list anywhere the documentation disagrees with the code or with itself. Then propose a plan for this task and wait for my approval before changing anything.
 
 Task: <describe the task or give the issue number>
 ```
@@ -33,7 +36,7 @@ Use this in a new session. The A2000 work is on the branch `feature/a2000-rev6a`
 ```text
 We are resuming the Amiga 2000 Rev 6A implementation (issue #29), which another AI started and could not finish.
 
-1. Read CLAUDE.md, AI_CONTEXT.md, STATUS.md, PROJECT_CONTEXT.md and docs/development/ADDING_A_BOARD.md. The feature branch may not contain CLAUDE.md yet; if it does not, read it from main (git show origin/main:CLAUDE.md).
+1. Read CLAUDE.md, STATUS.md, PROJECT_CONTEXT.md and docs/development/ADDING_A_BOARD.md (including its Board facts section). The feature branch may not contain CLAUDE.md yet; if it does not, read it from main (git show origin/main:CLAUDE.md).
 2. Check out the branch feature/a2000-rev6a. Read docs/A2000_IMP.MD in full; it records the source audit so far. Read issue #29 in full, including its checklist, acceptance table and completion criteria, and any comments.
 3. Check whether the branch is behind main, and tell me before rebasing or merging anything.
 4. The source SQL (A2000_REV6A.sql, or the A2000_REV6A.7z archive) may not be in the working tree. If it is not, ask me to supply it, and verify its SHA-256 against the values recorded in docs/A2000_IMP.MD before using it. Do not modify the original source file.

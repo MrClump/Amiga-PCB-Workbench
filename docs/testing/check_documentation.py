@@ -13,6 +13,7 @@ REQUIRED_FILES = (
     "PROJECT_CONTEXT.md",
     "WORKING_BASELINE.md",
     "STATUS.md",
+    "docs/history/RELEASES.md",
     "docs/architecture/ARCHITECTURE.md",
     "docs/architecture/STORAGE_ARCHITECTURE.md",
     "docs/development/ADDING_A_BOARD.md",
