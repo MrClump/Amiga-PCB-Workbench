@@ -9,5 +9,8 @@
     "test": "node scripts/test.js",
     "test:core": "node scripts/test.js --core-only",
     "test:browser": "node scripts/test.js --browser-only"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
   }
 }
