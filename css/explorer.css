@@ -23,6 +23,14 @@ main{height:calc(100% - 102px);display:grid;grid-template-columns:minmax(0,1fr) 
    children may declare pointer-events:all, so disable the whole hidden group. */
 .pcb-board-svg .pcb-side-layer[visibility="hidden"],
 .pcb-board-svg .pcb-side-layer[visibility="hidden"] * { pointer-events:none !important; }
+/* Issue #63: hiding a side group must hide everything inside it. SVG lets a
+   child's own visibility override the group's inherited value, and some
+   sources do this: every A2000 Remake top silk element has the attribute
+   visibility="visible", and the A500's top edge-connector click targets have
+   an inline style="visibility: visible". !important is needed to outrank the
+   inline style; the source artwork stays unchanged. Opposite-side ghosts are
+   excluded, so .opposite-side-ghost still shows their geometry. */
+.pcb-board-svg .pcb-side-layer[visibility="hidden"] *:not(.opposite-side-ghost) { visibility:hidden !important; }
 .pcb-board-svg .net-selected{filter:drop-shadow(0 0 2px var(--highlight-glow))}
 .pcb-board-svg path.draw.net-selected{stroke:var(--highlight)!important;stroke-width:5!important;stroke-opacity:1!important}
 .pcb-board-svg circle.draw.net-selected,.pcb-board-svg rect.draw.net-selected{fill:var(--highlight)!important;stroke:var(--highlight-accent)!important;stroke-width:3!important}
