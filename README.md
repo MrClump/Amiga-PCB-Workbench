@@ -2,7 +2,7 @@
 
 An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Remake Rev 1.7** (listed as Amiga 2000 Rev 6A up to v0.17.01), **CD32 Rev 3** and **CD32 Rev 4.1**.
 
-![Amiga PCB Workbench showing the Amiga 1200 Rev 1D.1 with the CCK clock net traced across the board](docs/screenshots/a1200-overview.png)
+![Amiga PCB Workbench showing the Amiga 1200 Rev 1D.1 with the CCK clock net traced across the board](https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/docs/screenshots/a1200-overview.png)
 
 *The Amiga 1200 Rev 1D.1 with the CCK clock net traced from U4 pin 10. The right-hand panel lists every pad on the net.*
 
@@ -21,25 +21,25 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - Search components, pin functions and PCB net identifiers.
 - Press **/** to go to the search box. Use **↑** and **↓** to move through the results, and **Enter** to select the highlighted result. When there is only one result, **Enter** selects it straight away.
 
-![Search results for /cas on the Amiga 500 Rev 8A](docs/screenshots/a500-search.png)
+![Search results for /cas on the Amiga 500 Rev 8A](https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/docs/screenshots/a500-search.png)
 
 ### Hover and trace nets
 
 - Hover over a component pad to see its component designation, pin number and pin function in a pointer-following tooltip, such as **U16 · Pin 14 · A7**. Capacitors, resistors and diodes show their value instead of the function, such as **R111 · Pin 2 · 470Ω**; diodes and electrolytic capacitors also show which pin is positive or negative, such as **D573 · Pin 1 (POS) · 1N4001**.
 
-![Pad tooltip on the Amiga 500 Rev 8A, with the hovered net previewed](docs/screenshots/a500-pad-tooltip.png)
+![Pad tooltip on the Amiga 500 Rev 8A, with the hovered net previewed](https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/docs/screenshots/a500-pad-tooltip.png)
 
 - Select a pad or copper track to highlight its complete connected route and list connected pads and vias.
 - Click a connected pad in the right-hand list to centre it in the viewport without changing zoom; the viewer switches PCB side when necessary.
 
-![The /CAS net traced through the Amiga 500 Rev 8A RAM bank, with its connected pads listed](docs/screenshots/a500-net-trace.png)
+![The /CAS net traced through the Amiga 500 Rev 8A RAM bank, with its connected pads listed](https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/docs/screenshots/a500-net-trace.png)
 
 ### Sides and appearance
 
 - Switch between top and bottom PCB sides.
 - Optionally show highlighted geometry from the opposite side.
 
-![CD32 Rev 4.1 bottom side with the black PCB colour](docs/screenshots/cd32-bottom-black.png)
+![CD32 Rev 4.1 bottom side with the black PCB colour](https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/docs/screenshots/cd32-bottom-black.png)
 
 *The CD32 Rev 4.1 bottom side, shown flipped as it looks on the bench, with the black PCB colour.*
 
@@ -73,41 +73,41 @@ The board shortcuts work when the search box, the board menu and the colour menu
 
 - Open the active board's data-quality report from the Settings menu.
 
-![The A1200 Rev 1D.1 data-quality report](docs/screenshots/a1200-data-quality.png)
+![The A1200 Rev 1D.1 data-quality report](https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/docs/screenshots/a1200-data-quality.png)
 
 ## How it fits together
 
-![Six board data packs, each with its own translator, feed one common format that the single Loupe viewer shows in your browser; the packs are built once, ahead of time, from the original board data](docs/architecture/how-it-fits-together.svg)
+![Six board data packs, each with its own translator, feed one common format that the single Loupe viewer shows in your browser; the packs are built once, ahead of time, from the original board data](https://raw.githubusercontent.com/MrClump/Amiga-PCB-Workbench/main/docs/architecture/how-it-fits-together.svg)
 
 *Each board's original data comes in its own format. Each board's datapack is prepared in advance from that original data; most are built by a reproducible script in `scripts/`. Inside each pack, a translator (the board's adapter) turns that board's data into one common format, so a single viewer, Loupe, works the same way for every board.*
 
 ## Documentation
 
-- [Project status](STATUS.md) — single source of truth for the current release and development status.
-- [Project context](PROJECT_CONTEXT.md) — authoritative handover describing the implemented application, supported boards, architecture, storage boundaries, tests and limitations.
-- [Working baseline](WORKING_BASELINE.md) — version-control and working-practice summary; defer to STATUS.md for release facts.
-- [AI development guide](docs/AI_DEVELOPMENT_GUIDE.md) — short entry point directing contributors to the current project context.
-- [Reconstructed version history](docs/history/VERSION_HISTORY.md) — release-by-release snapshot history.
-- [History reconstruction notes](docs/history/RECONSTRUCTION_NOTES.md) — import method, archive counts and limitations.
-- [Source-data provenance](docs/provenance/SOURCE_DATA_PROVENANCE.md) — A600 Rev 2A source and electrical-data caveats.
-- [A1200 Rev 1D.1 provenance](docs/provenance/A1200_REV1D1_SOURCE.md) — pinned database archive, import details and board-specific data limitations.
-- [CD32 Rev 3 provenance](docs/provenance/cd32-rev3.md) — pinned source archive, connector mapping and source-data limitations.
-- [CD32 Rev 4.1 provenance](docs/provenance/cd32-rev4-1.md) — pinned source archive, out-of-bounds artwork audit, connector mapping and source-data limitations.
-- [A2000 Remake Rev 1.7 provenance](docs/provenance/A2000_REV6A_SOURCE.md) — upstream identification, supplied source archive, SQL/SVG audit, reproducible package builder and conversion decisions.
-- [A500 Rev 8A provenance](docs/provenance/A500_REV8A_SOURCE.md) — supplied source archive, SQL/SVG audit, reproducible package builder and source-data limitations.
-- [Storage architecture](docs/architecture/STORAGE_ARCHITECTURE.md) — persistent preferences now and the planned project / trace-verification data model.
-- [A1200 multi-board manual acceptance checklist](docs/testing/A1200_MULTIBOARD_MANUAL_ACCEPTANCE.md) — real-browser and tablet checks required before merge.
-- [Archive inventory](docs/history/ARCHIVE_INVENTORY.csv) — SHA-256 fingerprints and provenance of historical supplied archives.
+- [Project status](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/STATUS.md) — single source of truth for the current release and development status.
+- [Project context](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/PROJECT_CONTEXT.md) — authoritative handover describing the implemented application, supported boards, architecture, storage boundaries, tests and limitations.
+- [Working baseline](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/WORKING_BASELINE.md) — version-control and working-practice summary; defer to STATUS.md for release facts.
+- [AI development guide](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/AI_DEVELOPMENT_GUIDE.md) — short entry point directing contributors to the current project context.
+- [Reconstructed version history](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/history/VERSION_HISTORY.md) — release-by-release snapshot history.
+- [History reconstruction notes](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/history/RECONSTRUCTION_NOTES.md) — import method, archive counts and limitations.
+- [Source-data provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/SOURCE_DATA_PROVENANCE.md) — A600 Rev 2A source and electrical-data caveats.
+- [A1200 Rev 1D.1 provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/A1200_REV1D1_SOURCE.md) — pinned database archive, import details and board-specific data limitations.
+- [CD32 Rev 3 provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/cd32-rev3.md) — pinned source archive, connector mapping and source-data limitations.
+- [CD32 Rev 4.1 provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/cd32-rev4-1.md) — pinned source archive, out-of-bounds artwork audit, connector mapping and source-data limitations.
+- [A2000 Remake Rev 1.7 provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/A2000_REV6A_SOURCE.md) — upstream identification, supplied source archive, SQL/SVG audit, reproducible package builder and conversion decisions.
+- [A500 Rev 8A provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/A500_REV8A_SOURCE.md) — supplied source archive, SQL/SVG audit, reproducible package builder and source-data limitations.
+- [Storage architecture](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/architecture/STORAGE_ARCHITECTURE.md) — persistent preferences now and the planned project / trace-verification data model.
+- [A1200 multi-board manual acceptance checklist](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/testing/A1200_MULTIBOARD_MANUAL_ACCEPTANCE.md) — real-browser and tablet checks required before merge.
+- [Archive inventory](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/history/ARCHIVE_INVENTORY.csv) — SHA-256 fingerprints and provenance of historical supplied archives.
 
 - [Changelog](CHANGELOG.md) — consolidated release history.
-- [Testing and regression evidence](docs/testing/) — retained reports from previous releases and the v0.14.13 rendering test.
-- [Rendering performance test report](docs/testing/RENDERING_PERFORMANCE_TEST_v0.14.13.md) — changes, regression coverage and test limitations.
-- [P1 expansion-connector browser test](docs/testing/a1200_p1_expansion_hover_browser_test.js) — Playwright hover regression on Chromium and Firefox.
-- [A1200 LINE1345 browser test](docs/testing/a1200_line1345_browser_test.js) — Playwright regression for the `LINE1345` catch-all vias (#82) on Chromium and Firefox.
-- [A1200 plane nets browser test](docs/testing/a1200_plane_nets_browser_test.js) — Playwright regression for the VCC and +12V inner-layer plane groups (#81) on Chromium and Firefox.
-- [SVG/data ID verification](docs/testing/verify_svg_data_ids.py) — checks that source pad and trace references exist in the embedded SVG.
-- [Architecture notes](docs/architecture/ARCHITECTURE.md) — engine, loader and board-package contract.
-- [Issue #1 coupling audit](docs/testing/ISSUE_1_BOARD_AGNOSTIC_AUDIT.md) — confirmed residual board dependencies and verification results.
+- [Testing and regression evidence](https://github.com/MrClump/Amiga-PCB-Workbench/tree/main/docs/testing/) — retained reports from previous releases and the v0.14.13 rendering test.
+- [Rendering performance test report](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/testing/RENDERING_PERFORMANCE_TEST_v0.14.13.md) — changes, regression coverage and test limitations.
+- [P1 expansion-connector browser test](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/testing/a1200_p1_expansion_hover_browser_test.js) — Playwright hover regression on Chromium and Firefox.
+- [A1200 LINE1345 browser test](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/testing/a1200_line1345_browser_test.js) — Playwright regression for the `LINE1345` catch-all vias (#82) on Chromium and Firefox.
+- [A1200 plane nets browser test](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/testing/a1200_plane_nets_browser_test.js) — Playwright regression for the VCC and +12V inner-layer plane groups (#81) on Chromium and Firefox.
+- [SVG/data ID verification](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/testing/verify_svg_data_ids.py) — checks that source pad and trace references exist in the embedded SVG.
+- [Architecture notes](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/architecture/ARCHITECTURE.md) — engine, loader and board-package contract.
+- [Issue #1 coupling audit](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/testing/ISSUE_1_BOARD_AGNOSTIC_AUDIT.md) — confirmed residual board dependencies and verification results.
 
 The Settings menu provides links to this README, the changelog, the active board's data-quality report and the GitHub project, and shows the application version.
 
@@ -171,9 +171,9 @@ The rendering harness exercises the application engine with a lightweight simula
 
 ## Version control and release discipline
 
-The project is maintained in Git. The `main` branch is the current development line; release tags identify known-good versions. See [the Git workflow notes](docs/development/GIT_WORKFLOW.md).
+The project is maintained in Git. The `main` branch is the current development line; release tags identify known-good versions. See [the Git workflow notes](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/development/GIT_WORKFLOW.md).
 
-Each release must update the consolidated README and changelog and complete the handover-document checks in [the release procedure](docs/development/RELEASE_PROCESS.md). Supporting test reports and architecture material belong under `docs/`, not as version-specific files cluttering the project root. Board artwork and connectivity data should only change when explicitly required and validated.
+Each release must update the consolidated README and changelog and complete the handover-document checks in [the release procedure](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/development/RELEASE_PROCESS.md). Supporting test reports and architecture material belong under `docs/`, not as version-specific files cluttering the project root. Board artwork and connectivity data should only change when explicitly required and validated.
 
 ## AI disclosure, attribution and latest release
 
@@ -181,4 +181,4 @@ Each release must update the consolidated README and changelog and complete the 
 >
 > **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 and CD32 Rev 3 / Rev 4.1 source databases) · [Floppie209/Amiga2000-remake](https://github.com/Floppie209/Amiga2000-remake) (Amiga 2000 Remake Rev 1.7 by Floppie209, a re-trace of the Commodore B2000 Rev 6.2, dedicated to the public domain under CC0-1.0)
 
-> **Latest published release:** [v0.17.02 — Planes, pins and plumbing](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.17.02), published 2026-12-18: ground and power nets selected whole on the A1200 and CD32 boards, the pin function or part value in the pad tooltip, the app version beside the logo and a smaller download. See [project status](STATUS.md) for the authoritative release and development baseline.
+> **Latest published release:** [v0.17.02 — Planes, pins and plumbing](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.17.02), published 2026-12-18: ground and power nets selected whole on the A1200 and CD32 boards, the pin function or part value in the pad tooltip, the app version beside the logo and a smaller download. See [project status](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/STATUS.md) for the authoritative release and development baseline.
