@@ -13,7 +13,7 @@ The single source of truth for the current release and project status. Per-relea
 
 ## Release in preparation
 
-- **v0.19.00 — Look Ma, no ZIP!**: everything on `main` since v0.18.00, on the same six boards.
+- **v0.19.00 — Insert Disk 2 (or just visit the website)**: everything on `main` since v0.18.00, on the same six boards.
 - **Scope:** online or offline detection ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148)); the website and offline builds, with a content security policy on every page ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)); the development site ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)); publishing each release to the public website ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)); retaken README screenshots ([#162](https://github.com/MrClump/Amiga-PCB-Workbench/issues/162)); faster and more reliable CI.
 - **Not in scope:** PR #120, the fix for [#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71); it conflicts with `main`.
 - **Known issues to be listed with the release:** as above; they are in `CHANGELOG.md`.
