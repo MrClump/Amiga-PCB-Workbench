@@ -2,8 +2,9 @@
 // The offline ZIP and the online output (#149). No browser.
 // - Builds both from HEAD, twice, with the real commands, and inspects what they wrote: the ZIP
 //   holds the package list and nothing website-only; the online output is the same files plus the
-//   scripts in online-only/ and its not-found page (#151). Only the pages differ: the online policy, and
-//   in index.html the filled slot. The two builds are identical.
+//   scripts in online-only/, its not-found page (#151), host headers and a sitemap (#182). Only the pages
+//   differ: the online policy, and in index.html the filled slot, description and canonical address.
+//   With --noindex every page asks to be left out of search results, and nothing names a main address. The two builds are identical.
 // - A failed build exits with an error and leaves nothing behind (small synthetic repositories).
 // - The slot is in the working copy's index.html once, and empty.
 // - Every HTML page has its approved content security policy, offline or online, before anything that loads a file.
@@ -14,9 +15,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const vm = require('node:vm');
 const { spawn, spawnSync } = require('node:child_process');
 const { readList, selectFiles, trackedFiles } = require('../../scripts/package_contents');
-const { SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, listFolder, readZip } = require('../../scripts/online_build');
+const { SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, NO_INDEX_TAG, parseSearch, searchTags, sitemap, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, listFolder, readZip } = require('../../scripts/online_build');
 const { buildOnline } = require('../../scripts/build_online');
 const { buildReleaseZip } = require('../../scripts/build_release_zip');
 
@@ -76,6 +78,37 @@ if (fs.existsSync(path.join(root, NOT_FOUND_SOURCE))) {
   assert.ok(trackedFiles(root).includes('assets/amiga-pcb-workbench-banner.svg'), 'the logo on the not-found page exists');
 }
 
+// --- What search engines are told (#182) ---
+if (fs.existsSync(path.join(root, SEARCH))) {
+  const search = parseSearch(fs.readFileSync(path.join(root, SEARCH), 'utf8'));
+  const context = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'js/site-config.js'), 'utf8'), context);
+  const { approvedOnlineOrigins, developmentOrigin } = context.window.PCB_SITE_CONFIG;
+  if (search.publicAddress) {
+    const { origin } = new URL(search.publicAddress);
+    assert.ok(approvedOnlineOrigins.includes(origin) && origin !== developmentOrigin, 'the main address must be an approved origin, and not the development site');
+  }
+  assert.ok(search.description.length <= 160, 'search engines cut off long descriptions');
+}
+assert.equal(searchTags({ publicAddress: 'https://a.example/', description: 'D' }), '\n<meta name="description" content="D">\n<link rel="canonical" href="https://a.example/">');
+assert.equal(searchTags({ publicAddress: null, description: 'D' }), '\n<meta name="description" content="D">');
+assert.match(sitemap('https://a.example/'), /^<\?xml [^>]*\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">\s*<url><loc>https:\/\/a\.example\/<\/loc><\/url>\s*<\/urlset>\n$/);
+for (const publicAddress of ['http://a.example/', 'https://a.example', 'https://a.example/"x/', undefined]) {
+  assert.throws(() => parseSearch(JSON.stringify({ publicAddress, description: 'D' })), /publicAddress must be/);
+}
+for (const description of ['', 'a "b"', '<b>', 'a\nb', undefined]) {
+  assert.throws(() => parseSearch(JSON.stringify({ publicAddress: null, description })), /description must be/);
+}
+const headersFile = path.join(root, 'online-only/_headers');
+if (fs.existsSync(headersFile)) {
+  const rules = fs.readFileSync(headersFile, 'utf8').split(/\r?\n/).filter(line => line && !line.startsWith('#'));
+  assert.deepEqual(rules, ['https://:project.pages.dev/*', '  X-Robots-Tag: noindex', 'https://:version.:project.pages.dev/*', '  X-Robots-Tag: noindex'],
+    'only pages.dev addresses may be kept out of search results; a rule for the public address would remove the site');
+}
+const workflow = name => fs.readFileSync(path.join(root, '.github/workflows', name), 'utf8');
+assert.match(workflow('deploy-development-site.yml'), /build_online\.js --noindex /, 'the development site must stay out of search results');
+assert.doesNotMatch(workflow('deploy-public-site.yml'), /noindex/i, 'the public site must not ask to be left out');
+
 // --- Failures, on synthetic repositories ---
 let repositories = 0;
 function repository(changes = {}) {
@@ -113,6 +146,9 @@ function checkFailures() {
   expectFailure({ zip: false, limit: 1000 }, { 'js/large.js': 'x'.repeat(1001) }, /larger than the limit of 1000 bytes a file: js\/large\.js \(1001 bytes\)/, 'file over the size limit');
   expectFailure({ zip: false }, { 'index.html': `<body>${SLOT}</body>` }, /index\.html must have the approved content security policy exactly once, but has it 0 times/, 'page without the policy');
 
+  expectFailure({ zip: false }, { [SEARCH]: '{"publicAddress":"https://a.example","description":"D"}' }, /publicAddress must be/, 'bad main address');
+  expectFailure({ zip: false, noIndex: true }, { [LOADER]: null }, /--noindex needs the online-only\/ folder/, '--noindex without online-only');
+
   // A file of exactly the limit is allowed, and a good repository builds.
   const good = repository({ 'js/large.js': 'x'.repeat(1000) });
   buildOnline({ root: good, out: inWork('good'), limit: 1000 });
@@ -144,16 +180,18 @@ async function main() {
   assert.equal(badZip.status, 1);
 
   // --- The real outputs ---
-  const [online, onlineAgain, zipped, zippedAgain] = await Promise.all([
+  const tracked = trackedFiles(root, 'HEAD');
+  const tracksOnlineOnly = tracked.includes(LOADER);
+  const [online, onlineAgain, zipped, zippedAgain, hidden] = await Promise.all([
     build('build_online.js', ['--out=' + inWork('online-1')]), build('build_online.js', ['--out=' + inWork('online-2')]),
-    build('build_release_zip.js', ['--version=v0.0', '--out=' + inWork('zip-1')]), build('build_release_zip.js', ['--version=v0.0', '--out=' + inWork('zip-2')])
+    build('build_release_zip.js', ['--version=v0.0', '--out=' + inWork('zip-1')]), build('build_release_zip.js', ['--version=v0.0', '--out=' + inWork('zip-2')]),
+    tracksOnlineOnly ? build('build_online.js', ['--noindex', '--out=' + inWork('hidden')]) : null
   ]);
   const checksum = output => output.match(/SHA-256:\s+([0-9a-f]{64})/)[1];
   assert.equal(checksum(online), checksum(onlineAgain), 'two online builds must be identical');
   assert.equal(checksum(zipped), checksum(zippedAgain), 'two ZIP builds must be identical');
 
   const offline = readZip(fs.readFileSync(path.join(inWork('zip-1'), 'Amiga_PCB_Workbench_v0.0.zip')));
-  const tracked = trackedFiles(root, 'HEAD');
   const committedList = spawnSync('git', ['show', 'HEAD:package-contents.txt'], { cwd: root, encoding: 'utf8' }).stdout;
   const { included } = selectFiles(committedList.split(/\r?\n/).filter(line => line && !line.startsWith('#')), tracked);
   assert.deepEqual([...offline.keys()].sort(), included, 'the ZIP must hold exactly the package list');
@@ -161,12 +199,14 @@ async function main() {
 
   const onlineOnly = tracked.filter(file => file.startsWith('online-only/') && file.endsWith('.js'));
   const site = new Map(listFolder(inWork('online-1')).map(file => [file, fs.readFileSync(path.join(inWork('online-1'), file))]));
-  const notFound = tracked.includes(NOT_FOUND_SOURCE) ? [NOT_FOUND] : [];
-  assert.deepEqual([...site.keys()].sort(), [...included, ...onlineOnly, ...notFound].sort(), 'the online output must be the offline files, the online-only scripts and the not-found page');
+  const topLevel = Object.entries(TOP_LEVEL).filter(([source]) => tracked.includes(source)).map(([, target]) => target);
+  const search = tracked.includes(SEARCH) ? parseSearch(spawnSync('git', ['show', 'HEAD:' + SEARCH], { cwd: root, encoding: 'utf8' }).stdout) : null;
+  const siteMap = search && search.publicAddress ? [SITEMAP] : [];
+  assert.deepEqual([...site.keys()].sort(), [...included, ...onlineOnly, ...topLevel, ...siteMap].sort(), 'the online output must be the offline files, the online-only scripts, the top-level files and the sitemap');
   const sitePolicy = onlineOnly.length ? ONLINE_POLICY : POLICY;
   const offlineAgain = file => site.get(file).toString('utf8').replace(policyTag(sitePolicy), POLICY_TAG);
   for (const [file, bytes] of site) assert.ok(bytes.length <= MAX_FILE_BYTES, `${file} is over 25 MiB`);
-  const offlineIndex = offline.get('index.html').toString('utf8'), onlineIndex = offlineAgain('index.html');
+  const offlineIndex = offline.get('index.html').toString('utf8'), onlineIndex = offlineAgain('index.html').replace(search ? searchTags(search) : '', '');
   checkEmptySlot(offlineIndex);
   if (onlineOnly.length) {
     assert.equal(onlineIndex.split(LOADER_TAG).length, 2, 'the online index.html must load the loader once');
@@ -177,6 +217,25 @@ async function main() {
     if (file === 'index.html') continue;
     if (file.endsWith('.html')) assert.equal(offlineAgain(file), bytes.toString('utf8'), `${file}: only the policy may differ`);
     else assert.ok(bytes.equals(site.get(file)), `${file} must be the same in both outputs`);
+  }
+  if (siteMap.length) assert.equal(site.get(SITEMAP).toString('utf8'), sitemap(search.publicAddress));
+  for (const [file, bytes] of site) if (file.endsWith('.html')) assert.ok(!bytes.includes('noindex'), `${file}: the public site must not ask to be left out`);
+  for (const [file, bytes] of offline) if (file.endsWith('.html')) assert.doesNotMatch(bytes.toString('utf8'), /noindex|rel="canonical"|name="description"/, `ZIP: ${file} must have no search engine tags`);
+
+  // --noindex: the same site, but every page asks to be left out and nothing names a main address.
+  if (tracksOnlineOnly) {
+    assert.match(hidden, /asks to be left out/);
+    const copy = new Map(listFolder(inWork('hidden')).map(file => [file, fs.readFileSync(path.join(inWork('hidden'), file))]));
+    assert.deepEqual([...copy.keys()].sort(), [...site.keys()].filter(file => file !== SITEMAP).sort(), '--noindex leaves out only the sitemap');
+    for (const [file, bytes] of copy) {
+      if (!file.endsWith('.html')) { assert.ok(bytes.equals(site.get(file)), `${file} must not depend on --noindex`); continue; }
+      const html = bytes.toString('utf8');
+      assert.equal(html.split(NO_INDEX_TAG).length, 2, `${file} must ask to be left out once`);
+      assert.doesNotMatch(html, /rel="canonical"/, `${file}: no main address with --noindex`);
+      checkPolicy(`--noindex: ${file}`, html, sitePolicy);
+      const canonical = file === 'index.html' && search && search.publicAddress ? `\n<link rel="canonical" href="${search.publicAddress}">` : '';
+      assert.equal(html.replace('\n' + NO_INDEX_TAG, ''), site.get(file).toString('utf8').replace(canonical, ''), `${file}: nothing else may differ`);
+    }
   }
   for (const [name, files, policy] of [['ZIP', offline, POLICY], ['online output', site, sitePolicy]]) {
     for (const file of pagesIn([...files.keys()])) checkPolicy(`${name}: ${file}`, files.get(file).toString('utf8'), policy);

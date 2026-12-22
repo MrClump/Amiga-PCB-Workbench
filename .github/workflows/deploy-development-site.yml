@@ -39,8 +39,9 @@ jobs:
           node-version: "22"
 
       # Checks its own output against the commit, and leaves no folder if anything is wrong.
+      # --noindex keeps this site out of search results, in favour of the public one (issue #182).
       - name: Build online version
-        run: node scripts/build_online.js --out="$RUNNER_TEMP/site"
+        run: node scripts/build_online.js --noindex --out="$RUNNER_TEMP/site"
 
       - name: Upload the built site
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
