@@ -1,6 +1,6 @@
 # Build dependencies and source-archive extraction
 
-The app itself has no dependencies: it runs from static files. The **board builders** (`scripts/build_*.py`) need one Python package, [py7zr](https://pypi.org/project/py7zr/), to extract each board's SQL dump from its 7z source archive. This page records which version is used, why, and the one known risk that is accepted.
+The app itself has no dependencies: it runs from static files. The **board builders** (`scripts/build_*.py`) need one Python package, [py7zr](https://pypi.org/project/py7zr/), to extract each board's source file (an SQL dump, or a KiCad board file for the A2000 EATX) from its 7z source archive. This page records which version is used, why, and the one known risk that is accepted.
 
 ## The pin
 
@@ -14,8 +14,8 @@ The app itself has no dependencies: it runs from static files. The **board build
 
 Every builder checks the archive's SHA-256 against a constant in the script before opening it, so a swapped archive is rejected. That protects against a changed archive, but not against a branch that changes both the archive and its hash. So every builder also extracts through `scripts/source_archive.py`, whose `extract_sql()` refuses to run unless the installed py7zr is the pinned version, and refuses the archive unless:
 
-- it holds exactly one entry, the expected SQL file, with no folders, other files, symbolic links or path components; and
-- that entry is a regular file whose declared size is at most 32 MiB (`MAX_SQL_BYTES`). The size is checked again after extraction, in case the archive's header lies. The largest current dump, `A500_REV8A.sql`, is 13,145,786 bytes.
+- it holds exactly one entry, the expected source file, with no folders, other files, symbolic links or path components; and
+- that entry is a regular file whose declared size is at most 32 MiB (`MAX_SQL_BYTES`). The size is checked again after extraction, in case the archive's header lies. The largest current source, the A2000 EATX's `2000ATX.kicad_pcb`, is 18,135,044 bytes.
 
 ## Advisories checked
 
@@ -34,7 +34,7 @@ Recorded on 2026-12-19 for [#128](https://github.com/MrClump/Amiga-PCB-Workbench
 
 - **What it is:** a crafted archive with many symbolic-link entries can race extraction and write outside the destination folder.
 - **Why the risk is accepted:**
-  - Every archive the builders open is pinned by SHA-256 in the builder, and the pinned archives each hold a single SQL file.
+  - Every archive the builders open is pinned by SHA-256 in the builder, and the pinned archives each hold a single source file.
   - `extract_sql()` refuses any archive that holds more than that one regular file, before anything is extracted, so an archive with symbolic-link entries is never extracted.
   - CI runs on `pull_request` with a read-only token and no secrets.
   - What remains is someone running a builder locally on an unreviewed branch that changes the builder itself, since a branch that removes the guard and the hash check is no longer running the reviewed code. Review the builder and archive changes on such a branch before running it.
@@ -43,5 +43,5 @@ Recorded on 2026-12-19 for [#128](https://github.com/MrClump/Amiga-PCB-Workbench
 ## Upgrading py7zr
 
 1. Change the version in `requirements-build.txt`, which sets it, and where it is named: this page and the A1200 builder's provenance text (`scripts/build_a1200_rev1d1.py`, which writes `docs/provenance/A1200_REV1D1_SOURCE.md`). `npm run test:core` lists any mention you miss.
-2. Install it and rebuild all five archive-based boards (A500 Rev 8A, A2000 Remake Rev 1.7, A1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1). The output must be byte-identical to the committed packages. CI checks this on Linux with `git diff --exit-code`. On Windows most builders write CRLF line endings, so `git status` lists the rebuilt files as modified; compare them with `git diff --ignore-cr-at-eol`, which should show no change.
+2. Install it and rebuild all six archive-based boards (A500 Rev 8A, A2000 Remake Rev 1.7, A2000 EATX Rev 3.1, A1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1). The output must be byte-identical to the committed packages. CI checks this on Linux with `git diff --exit-code`. On Windows most builders write CRLF line endings, so `git status` lists the rebuilt files as modified; compare them with `git diff --ignore-cr-at-eol`, which should show no change.
 3. Update the advisory table here and in `docs/testing/build_dependencies_test.py`, and run `npm run test:core`.

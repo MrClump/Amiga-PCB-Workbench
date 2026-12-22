@@ -77,7 +77,8 @@ const sideVisibility=page=>page.evaluate(()=>{
 });
 async function checkHiddenSides(page,boardId){
  const keys=await page.evaluate(()=>Object.keys(window.PCB_BOARD.manifest.sides||{}));
- assert(keys.length===2,boardId+': expected two sides, got '+keys.join(','));
+ // Two sides, or four on a board with inner copper layers (issue #166).
+ assert(keys.length===2||keys.length===4,boardId+': expected two or four sides, got '+keys.join(','));
  const counts={};
  for(const key of keys){
   await showSide(page,key);
@@ -94,7 +95,7 @@ async function checkHiddenSides(page,boardId){
  }
  // With "Show opposite" on, a net selected on one side shows its geometry on
  // the other side as ghosts, inside the hidden group, and they are drawn.
- const [first,second]=keys;
+ const first=keys[0],second=keys[keys.length-1];
  await showSide(page,first);
  await page.locator('#fit').click();
  const candidates=await page.evaluate(side=>{const b=window.PCB_BOARD;return b.pads.filter(p=>(b.manifest.layerToSide[p.layer]||b.manifest.defaultSide)===side&&p.name&&p.name!=='Via'&&document.getElementById(p.id)).filter((p,i)=>i%97===0).slice(0,12).map(p=>({id:p.id,name:p.name}));},first);

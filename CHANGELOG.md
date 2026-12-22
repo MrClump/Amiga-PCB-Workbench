@@ -3,10 +3,13 @@
 ## Unreleased
 
 ### Changes
+- New board: **Amiga 2000 EATX Rev 3.1**, jasonsbeer's open-source EATX motherboard ([#166](https://github.com/MrClump/Amiga-PCB-Workbench/issues/166)). It is the first board with its inner copper layers: the side control steps through Top, Inner 1, Inner 2 and Bottom, and shows the number of the inner layer in view. Ground and power planes are drawn, and clicking one selects its net. The connection details say where a solder jumper is bridged on the board. The board data is licensed under GPL-3.0; its licence is in the new `licenses/` folder. Thanks to the user who suggested the board and supplied the source.
+- **Show opposite** can now follow the board: on the Amiga 2000 EATX, Top and Bottom show each other's copper, and the inner layers show both faces ([#166](https://github.com/MrClump/Amiga-PCB-Workbench/issues/166)). The other boards are unchanged.
 - The website's Settings menu has a **Report an issue** link, under **GitHub project** ([#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)). It opens a new, blank issue on GitHub in a new tab; GitHub asks anyone who is not signed in to sign in first. It is on both the public and the development website. The development site's menu now scrolls when it is taller than the screen, as the public site's already did. The offline app has neither the link nor its code.
 - The website now helps search engines find it ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)). Its home page gives a short description and its main address, and the site has a small `sitemap.xml`. The development site and the public site's `pages.dev` copy ask search engines to leave them out. The offline app has none of this.
 
 ### Tests
+- New checks for the Amiga 2000 EATX ([#166](https://github.com/MrClump/Amiga-PCB-Workbench/issues/166)): a package check, and a browser check of its four views and all 4,715 connector pad records. CI rebuilds its package from the source board file. The all-board side check now accepts boards with inner layers.
 - The `distributions` checks cover the new link ([#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)): its place and address on both websites, its absence on `localhost`, and that every item in each website's menu can be reached on a phone, upright and sideways.
 - The `distributions` checks cover the website's description, main address and sitemap, and the development build's request to be left out of search results ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)).
 

@@ -8,7 +8,7 @@
 //   pages each board adapter links);
 // - a packaged Markdown file (README.md, CHANGELOG.md) has a relative link or image whose target
 //   is not in the package, or shows an image from the web, which would not work offline (#122);
-// - assets/, css/, js/ or data/ holds a file that is not a runtime file type, because the list
+// - assets/, css/, js/, data/ or licenses/ holds a file that is not a runtime file type, because the list
 //   includes those folders whole;
 // - a development, test, build or provenance file would be packaged;
 // - a website-only file would be packaged: anything in online-only/, or a script named online-*.js
@@ -29,10 +29,11 @@ const RUNTIME_TYPES = {
   'assets/': ['.svg', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico'],
   'css/': ['.css'],
   'js/': ['.js'],
-  'data/': ['.js']
+  'data/': ['.js'],
+  'licenses/': ['.txt']
 };
-// Never packaged, whatever the list says.
-const NEVER_PACKAGED = [/^docs\//, /^scripts\//, /^\.github\//, /\.(py|json|xz|7z|zip|txt)$/i];
+// Never packaged, whatever the list says. Licence texts in licenses/ are the only .txt files that are.
+const NEVER_PACKAGED = [/^docs\//, /^scripts\//, /^\.github\//, /\.(py|json|xz|7z|zip)$/i, /^(?!licenses\/).*\.txt$/i];
 const PATH_LITERAL = /["'`]([A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:html|js|css|svg|png|jpe?g|gif|webp|ico|md))["'`]/g;
 
 // Normalises a reference made from a file in `fromDir`; returns null for external links and anchors.
