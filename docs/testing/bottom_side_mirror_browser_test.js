@@ -211,8 +211,18 @@ async function checkBoard(page,boardId){
  // Wheel zoom anchored on the pad keeps it under the pointer.
  await page.mouse.move(centred.screen.x+70,centred.screen.y+40);
  const offset=await padGeometry(page,padId);
- for(let i=0;i<3;i++){await page.mouse.wheel(0,-120);await page.waitForTimeout(60);}
- await page.waitForTimeout(150);
+ // Each tick waits until the page has received the wheel event and the view has
+ // zoomed by one step, rather than a fixed pause. Under load, Firefox CI could
+ // deliver a tick after the fixed wait had ended (#157). The two waits fail with
+ // different messages, so a tick lost before Loupe is told apart from one Loupe
+ // received but did not apply.
+ await page.evaluate(()=>{window.__wheelTicks=0;document.getElementById('pcbSvg').addEventListener('wheel',()=>{window.__wheelTicks++;},{capture:true,passive:true});});
+ for(let i=0;i<3;i++){
+  const width=(await readViewBox(page))[2];
+  await page.mouse.wheel(0,-120);
+  await page.waitForFunction(n=>window.__wheelTicks>=n,i+1,{timeout:5000}).catch(()=>{throw new Error(boardId+': wheel tick '+(i+1)+' never reached the board view');});
+  await page.waitForFunction(w=>Number(document.getElementById('pcbSvg').getAttribute('viewBox').split(/\s+/)[2])<=w*0.88*1.001,width,{timeout:5000}).catch(()=>{throw new Error(boardId+': the app received wheel tick '+(i+1)+' but the view did not zoom');});
+ }
  const anchor={x:centred.screen.x+70,y:centred.screen.y+40};
  const zoomed=await padGeometry(page,padId);
  const scale=0.88**3;

@@ -1,5 +1,10 @@
 # Amiga PCB Workbench — Changelog
 
+## Unreleased
+
+### Tests
+- The wheel-zoom step of the mirrored bottom-side regression (`mirror`) no longer depends on fixed pauses ([#157](https://github.com/MrClump/Amiga-PCB-Workbench/issues/157)). It sent three wheel ticks 60 ms apart and checked the zoom 150 ms later; in Firefox CI one tick sometimes had not taken effect by then. After each tick the step now waits until the board view has received the wheel event and has zoomed by one step. If a tick never reaches the board view, or reaches it without zooming the view, the step fails with a message saying which, so a real problem in Loupe's wheel handling is not hidden. The tolerance is unchanged and the app is unchanged.
+
 ## v0.18.00 — Keys, polish and padlocks
 
 Published 2026-12-21.
