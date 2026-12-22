@@ -116,7 +116,7 @@ To go back to publishing the whole branch, set **Source** to **Deploy from a bra
 
 If any step fails, the site already published stays in place. The workflow does not touch `main` or the development site, which has its own workflow and its own host.
 
-**Wrangler** is the only third-party tool. Its version and those of everything it needs are fixed, with hashes, in `.github/wrangler/`. It is not part of the application or the tests. Its install scripts are not run. Dependabot proposes updates; no pull request check performs an upload, so rehearse a deployment after merging one.
+**Wrangler** is the only third-party tool. Its version and those of everything it needs are fixed, with hashes, in `deploy/wrangler/`, which is outside `.github/` because Dependabot refuses to change npm files there. It is not part of the application or the tests. Its install scripts are not run. Dependabot proposes updates; no pull request check performs an upload, so rehearse a deployment after merging one.
 
 ### One-time setup
 
@@ -125,9 +125,9 @@ These steps are the owner's. The project name must be exactly `amiga-pcb-workben
 1. **Create the Pages project.** In a terminal, in a checkout of the repository, run these three commands. The second opens Cloudflare in the browser to sign in.
 
    ```sh
-   npm ci --ignore-scripts --prefix .github/wrangler
-   node .github/wrangler/node_modules/wrangler/bin/wrangler.js login
-   node .github/wrangler/node_modules/wrangler/bin/wrangler.js pages project create amiga-pcb-workbench --production-branch=main
+   npm ci --ignore-scripts --prefix deploy/wrangler
+   node deploy/wrangler/node_modules/wrangler/bin/wrangler.js login
+   node deploy/wrangler/node_modules/wrangler/bin/wrangler.js pages project create amiga-pcb-workbench --production-branch=main
    ```
 
    Then run the second command again with `logout` in place of `login`, so that the sign-in is not left on the computer.

@@ -67,8 +67,11 @@ for (const [, action] of workflow.matchAll(/uses: (.*)/g)) assert.match(action, 
 assert.match(workflow, /^permissions:\n  contents: read\n/m);
 assert.equal((workflow.match(/permissions:/g) || []).length, 1, 'no job has more than read access');
 
-const { dependencies } = JSON.parse(read('.github/wrangler/package.json')), lock = JSON.parse(read('.github/wrangler/package-lock.json'));
+const { dependencies } = JSON.parse(read('deploy/wrangler/package.json')), lock = JSON.parse(read('deploy/wrangler/package-lock.json'));
 assert.deepEqual(Object.keys(dependencies), ['wrangler']);
+// Dependabot may not change npm files under .github/, so it could never update them there.
+const updated = [...read('.github/dependabot.yml').matchAll(/package-ecosystem: "(.*)"\n\s+directory: "(.*)"/g)].filter(match => match[1] === 'npm').map(match => match[2]);
+assert.deepEqual(updated, ['/', '/deploy/wrangler'], 'Dependabot must watch both npm folders, neither of them under .github/');
 assert.match(dependencies.wrangler, /^\d+\.\d+\.\d+$/, 'Wrangler needs one exact version');
 assert.equal(lock.packages['node_modules/wrangler'].version, dependencies.wrangler, 'the lockfile must match');
 for (const [name, entry] of Object.entries(lock.packages)) if (name) assert.ok(entry.resolved?.startsWith('https://registry.npmjs.org/') && entry.integrity, `${name}: the lockfile must record where it comes from and its hash`);
