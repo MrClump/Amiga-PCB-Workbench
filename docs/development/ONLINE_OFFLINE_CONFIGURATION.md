@@ -156,6 +156,10 @@ The public site uses Cloudflare Web Analytics. Cloudflare adds its script to the
 | How long | Every record for 7 days, then about a tenth of them; the dashboard shows six months |
 | Not needed by the app | The app never refers to it, and works if the script is blocked, as many ad blockers do. Those visits are not counted |
 
+### Connection-failure reports
+
+Separately from Web Analytics, Cloudflare adds `NEL` and `Report-To` headers to the public site's responses. They ask browsers that support it to tell Cloudflare when a connection to the site fails; successful visits are not reported. [Cloudflare says](https://developers.cloudflare.com/network-error-logging/) that a report holds the page address, the referring page and technical details of the failure, that it uses the visitor's IP address briefly to work out their country, area and network and does not log it, and that it stores no personal data. It does not say how long it keeps the details it works out. The owner accepted this on 22 December 2026. To switch it off, use **Network → Network Error Logging** for the domain in Cloudflare; its documentation does not say whether that covers a site hosted on Pages, so check the headers afterwards.
+
 ## Security policy
 
 `index.html` and the five data-quality pages carry a content security policy: one line that tells the browser what the page may load. This is the one in the repository and the offline application.
