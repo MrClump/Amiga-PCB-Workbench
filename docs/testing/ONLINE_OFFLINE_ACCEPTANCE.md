@@ -4,9 +4,9 @@ For the owner, to decide whether [#152](https://github.com/MrClump/Amiga-PCB-Wor
 
 ## Result
 
-Every requirement is implemented. No application defect was found. One test defect was found and fixed. Four things were not tested, and need the owner's acceptance as exceptions.
+Every requirement is implemented. No application defect was found. One test defect was found and fixed. Four things were not tested; the owner accepted them as exceptions on 22 December 2026.
 
-### Not tested
+### Not tested: accepted exceptions
 
 | # | What | What is known instead |
 | --- | --- | --- |
