@@ -1,12 +1,12 @@
 # Amiga PCB Workbench — Changelog
 
-## Unreleased
+## v0.19.00 — Insert Disk 2 (or just visit the website)
 
 ### Changes
 - The app now works out at every startup whether it is online or offline ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148)). It is online only at the two approved website addresses, which are listed in the new `js/site-config.js`; opened from disk, on `localhost` or anywhere else it is offline. The new `js/environment.js` sets the one flag, using only the page's address: nothing stored, no URL parameter and no network request. Code for the website only now has its own folder, `online-only/`, which is not in the offline ZIP; it holds no features yet. Nothing visible changes. For anyone hosting their own copy, see [online/offline configuration](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/development/ONLINE_OFFLINE_CONFIGURATION.md).
 - The website version can now be built from the same source as the offline ZIP, with `scripts/build_online.js` ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)). It holds the same files plus `online-only/`; only one line of `index.html` differs. The ZIP build now checks its result against the source and leaves no ZIP behind if it fails.
 - The development site, `dev.amigapcbworkbench.app`, is now built from `main` as the website version, instead of being a copy of the whole repository ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). Its Settings menu starts with a notice that the site is for testing and that features may be incomplete, experimental or change without notice. The offline app does not show the notice and does not contain its code; `js/site-config.js` gains one setting that names the development site.
-- Each release can now be published to a public website, `amigapcbworkbench.app` ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)). The site is not live yet. Its Settings menu will have **Download offline version** and **Release notes** links for the version it is running, and a notice that it counts visits with Cloudflare Web Analytics, without cookies. Both websites also get a proper page for addresses that do not exist. The offline app has none of this, and still contacts nothing.
+- Each release is now also published as a website, `amigapcbworkbench.app` ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)). This is the first release made for it; the address is connected after the release is published. The website's Settings menu has **Download offline version** and **Release notes** links for the version it is running, and a notice that it counts visits with Cloudflare Web Analytics, without cookies. Both websites also get a proper page for addresses that do not exist. The offline app has none of this, and still contacts nothing.
 
 ### Security
 - The website version's rule for what a page may load now also allows Cloudflare Web Analytics ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)). The offline app's rule is unchanged and allows only its own files.
@@ -20,6 +20,11 @@
 - The wheel-zoom step of the mirrored bottom-side regression (`mirror`) no longer depends on fixed pauses ([#157](https://github.com/MrClump/Amiga-PCB-Workbench/issues/157)). It sent three wheel ticks 60 ms apart and checked the zoom 150 ms later; in Firefox CI one tick sometimes had not taken effect by then. After each tick the step now waits until the board view has received the wheel event and has zoomed by one step. If a tick never reaches the board view, or reaches it without zooming the view, the step fails with a message saying which, so a real problem in Loupe's wheel handling is not hidden. The tolerance is unchanged and the app is unchanged.
 - Pull request checks are faster, with the same coverage of the version under test. The browser tests move from `ci.yml` to their own workflow, `browser-tests.yml`, where the issue #140 sheet walk and the CD32 tests in Firefox have jobs of their own; the walk no longer repeats its checks on the published v0.17.02, using a new `--current-only` option. The CD32 build workflows no longer repeat the core suite, nor Rev 4.1 its browser test. A new push cancels the pull request's outdated runs, and pull requests that change only documentation skip the browser tests and board builds.
 - Every CI job now stops after 15 minutes. A browser install that hung could otherwise have held a run open until GitHub's six-hour default.
+
+### Known issues
+- [#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71) Some areas of the A1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1 boards render black instead of the board colour. A fix is in review (PR #120) and is not in this release.
+- [#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73) Wheel zoom, pinch and drag-pan drift when the board view has blank margins, for example right after Fit board.
+- [#65](https://github.com/MrClump/Amiga-PCB-Workbench/issues/65) and [#70](https://github.com/MrClump/Amiga-PCB-Workbench/issues/70) Selecting the ground net or another large net is slow.
 
 ## v0.18.00 — Keys, polish and padlocks
 
