@@ -3,9 +3,11 @@
 ## Unreleased
 
 ### Changes
+- The website's Settings menu has a **Report an issue** link, under **GitHub project** ([#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)). It opens a new, blank issue on GitHub in a new tab; GitHub asks anyone who is not signed in to sign in first. It is on both the public and the development website. The development site's menu now scrolls when it is taller than the screen, as the public site's already did. The offline app has neither the link nor its code.
 - The website now helps search engines find it ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)). Its home page gives a short description and its main address, and the site has a small `sitemap.xml`. The development site and the public site's `pages.dev` copy ask search engines to leave them out. The offline app has none of this.
 
 ### Tests
+- The `distributions` checks cover the new link ([#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)): its place and address on both websites, its absence on `localhost`, and that every item in each website's menu can be reached on a phone, upright and sideways.
 - The `distributions` checks cover the website's description, main address and sitemap, and the development build's request to be left out of search results ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)).
 
 ## v0.19.00 — Insert Disk 2 (or just visit the website)
