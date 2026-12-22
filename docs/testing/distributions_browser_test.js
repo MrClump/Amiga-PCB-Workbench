@@ -230,7 +230,7 @@ async function offlineBoards(browser,folder){
 
 async function offlineReports(browser,folder){
  const tab=await open(browser,{networkOff:true}),pages=fs.readdirSync(folder).filter(name=>/^data-quality.*\.html$/.test(name));
- assert.equal(pages.length,5);
+ assert.equal(pages.length,6);
  for(const file of pages){
   await tab.page.goto(diskUrl(folder,file));
   await tab.page.waitForFunction(()=>{const report=document.getElementById('report');return report.childElementCount>1&&!/^Loading/.test(report.textContent.trim());});
