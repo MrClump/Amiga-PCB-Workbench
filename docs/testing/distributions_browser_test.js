@@ -104,7 +104,9 @@ async function developmentNotice(page){
 }
 
 const RELEASES='https://github.com/MrClump/Amiga-PCB-Workbench/releases';
-const PUBLIC_IDS=['downloadOffline','releaseNotes','analyticsNotice'];
+// What online-public-site.js adds, in menu order. The link to a new issue is on every website (#183).
+const PUBLIC_IDS=['reportIssue','downloadOffline','releaseNotes','analyticsNotice'];
+const NEW_ISSUE='https://github.com/MrClump/Amiga-PCB-Workbench/issues/new';
 const ANALYTICS_TEXT='This site counts visits with Cloudflare Web Analytics. It uses no cookies and does not track individual visitors.';
 const publicItems=page=>page.evaluate(ids=>ids.filter(id=>document.getElementById(id)),PUBLIC_IDS);
 // A copy of the online output that says it is a release, as the public website's always does.
@@ -121,19 +123,29 @@ async function publicSite(browser,folder){
  const {approvedOnlineOrigins:approved,developmentOrigin,webAnalyticsOrigin}=valueFrom(folder,'js/site-config.js','PCB_SITE_CONFIG');
  const publicOrigins=approved.filter(origin=>origin!==developmentOrigin),itemsAt=origin=>PUBLIC_IDS.filter(id=>id!=='analyticsNotice'||origin===webAnalyticsOrigin);
  const waitForItems=async(page,ids)=>{for(const id of ids)await page.locator('#'+id).waitFor({state:'attached'});};
- for(const [origin,expected] of [...publicOrigins.map(origin=>[origin,itemsAt(origin)]),...(developmentOrigin?[[developmentOrigin,[]]]:[]),['http://localhost:8000',[]]]){
+ for(const [origin,expected] of [...publicOrigins.map(origin=>[origin,itemsAt(origin)]),...(developmentOrigin?[[developmentOrigin,['reportIssue']]]:[]),['http://localhost:8000',[]]]){
   const tab=await open(browser,{site:folder,answer:asRelease(folder,'9.8.7'),viewport:{width:740,height:360}}),{page}=tab;
   await page.goto(origin+'/');await waitForApp(page,60000);await page.waitForLoadState('load');
   await waitForItems(page,expected);
   assert.deepEqual(await publicItems(page),expected,origin+': public site items');
   if(expected.length){
-   assert.equal(await page.locator('#downloadOffline').getAttribute('href'),RELEASES+'/download/v9.8.7/Amiga_PCB_Workbench_v9.8.7.zip');
-   assert.equal(await page.locator('#releaseNotes').getAttribute('href'),RELEASES+'/tag/v9.8.7');
+   const issue=await page.evaluate(()=>{const link=document.getElementById('reportIssue');return {text:link.firstChild.textContent.trim(),href:link.href,target:link.target,rel:link.rel,after:link.previousElementSibling.textContent.trim()};});
+   assert.deepEqual(issue,{text:'Report an issue',href:NEW_ISSUE,target:'_blank',rel:'noopener noreferrer',after:'GitHub project ↗'},origin+': link to a new issue');
+   if(expected.includes('downloadOffline')){
+    assert.equal(await page.locator('#downloadOffline').getAttribute('href'),RELEASES+'/download/v9.8.7/Amiga_PCB_Workbench_v9.8.7.zip');
+    assert.equal(await page.locator('#releaseNotes').getAttribute('href'),RELEASES+'/tag/v9.8.7');
+   }
    if(expected.includes('analyticsNotice'))assert.equal((await page.locator('#analyticsNotice').textContent()).trim(),ANALYTICS_TEXT);
-   await page.locator('#settingsToggle').click();await page.locator('#settingsMenu').waitFor();
-   const reach=await page.evaluate(ids=>{const menu=document.getElementById('settingsMenu'),box=menu.getBoundingClientRect();
-    return {bottom:box.bottom<=innerHeight,items:ids.map(id=>{const item=document.getElementById(id);item.scrollIntoView({block:'nearest'});const r=item.getBoundingClientRect();return r.top>=box.top-1&&r.bottom<=box.bottom+1;}),sideways:menu.scrollWidth>menu.clientWidth};},[...expected,'appVersion']);
-   assert.deepEqual(reach,{bottom:true,items:[...expected,'appVersion'].map(()=>true),sideways:false},'phone held sideways: every item can be scrolled into view');
+   for(const [held,viewport] of [['sideways',{width:740,height:360}],['upright',{width:360,height:640}]]){
+    await page.setViewportSize(viewport);
+    await page.locator('#settingsToggle').click();await page.locator('#settingsMenu').waitFor();
+    const reach=await page.evaluate(()=>{const menu=document.getElementById('settingsMenu'),box=menu.getBoundingClientRect();
+     // scrollTop, not scrollIntoView, which could also scroll a menu that the visitor cannot.
+     const scrolls=['auto','scroll'].includes(getComputedStyle(menu).overflowY);
+     return {onScreen:box.top>=0&&box.bottom<=innerHeight,unreachable:[...menu.children].filter(item=>{if(scrolls)menu.scrollTop+=item.getBoundingClientRect().top-box.top;const r=item.getBoundingClientRect();return r.top<box.top-1||r.bottom>box.bottom+1;}).map(item=>item.textContent.trim()),sideways:menu.scrollWidth>menu.clientWidth};});
+    assert.deepEqual(reach,{onScreen:true,unreachable:[],sideways:false},`${origin}: phone held ${held}: every item can be scrolled into view`);
+    await page.keyboard.press('Escape');
+   }
   }
   await close(tab,origin+': public site items');
  }
@@ -148,10 +160,10 @@ async function publicSite(browser,folder){
  await close(missing,'not-found page');
  // A development build has no release to link to.
  for(const origin of publicOrigins){
-  const expected=itemsAt(origin).filter(id=>id==='analyticsNotice'||!valueFrom(folder,'js/version.js','APP_VERSION').development);
+  const expected=itemsAt(origin).filter(id=>id==='analyticsNotice'||id==='reportIssue'||!valueFrom(folder,'js/version.js','APP_VERSION').development);
   const tab=await open(browser,{site:folder});await tab.page.goto(origin+'/');await waitForApp(tab.page,60000);await tab.page.waitForLoadState('load');
   await waitForItems(tab.page,expected);
-  assert.deepEqual(await publicItems(tab.page),expected,'links only in a release');
+  assert.deepEqual(await publicItems(tab.page),expected,'release links only in a release');
   await close(tab,origin+': unreleased build');
  }
 }

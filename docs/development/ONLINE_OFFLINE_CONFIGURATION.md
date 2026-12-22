@@ -1,14 +1,14 @@
 # Online/offline configuration and online-only code
 
-For maintainers and anyone hosting their own copy. It describes what is implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148), [#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149), [#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150), [#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)): the site configuration, the ONLINE/OFFLINE flag, where online-only code lives, how each version is built, how the two websites are published and the security policy. The requirements are in the [architecture specification](../architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). The online-only features are the development notice, the public site's release links and its analytics notice. To put your own copy on the web, start with [Hosting your own copy](#hosting-your-own-copy).
+For maintainers and anyone hosting their own copy. It describes what is implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148), [#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149), [#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150), [#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)): the site configuration, the ONLINE/OFFLINE flag, where online-only code lives, how each version is built, how the two websites are published and the security policy. The requirements are in the [architecture specification](../architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). The online-only features are the **Report an issue** link, the development notice, the public site's release links and its analytics notice. To put your own copy on the web, start with [Hosting your own copy](#hosting-your-own-copy).
 
 ## Hosting your own copy
 
 You need Git, Node 22 or later, and any host that can serve a folder of static files. You do not need Cloudflare, GitHub Pages or this project's workflows. To use the app offline there is nothing to configure: open `index.html` from the release ZIP.
 
 1. **Get the source.** Fork or clone the repository. The release ZIP is not enough: it has no build scripts.
-2. **Set your addresses** in `js/site-config.js`, as in [Changing the approved origins](#changing-the-approved-origins). If you skip this, the app still works on your site, but as OFFLINE: without the release links.
-3. **Choose where the release links go.** **Download offline version** and **Release notes** are made from the GitHub project link in `index.html` and the version in `js/version.js`. Left alone, they open this project's release. If you point the link at your own repository, publish a release there with the same tag (`vX.Y.Z`) and the ZIP that `scripts/build_release_zip.js` makes, and update `RELEASES` in `docs/testing/distributions_browser_test.js`.
+2. **Set your addresses** in `js/site-config.js`, as in [Changing the approved origins](#changing-the-approved-origins). If you skip this, the app still works on your site, but as OFFLINE: without the **Report an issue** and release links.
+3. **Choose where the GitHub links go.** **Report an issue** is made from the GitHub project link in `index.html`; **Download offline version** and **Release notes** are made from that link and the version in `js/version.js`. Left alone, they open this project's issues and release. If you point the link at your own repository, publish a release there with the same tag (`vX.Y.Z`) and the ZIP that `scripts/build_release_zip.js` makes, and update `RELEASES` in `docs/testing/distributions_browser_test.js`.
 4. **Commit, then build.** The builds use the commit, not your unsaved changes:
 
    ```sh
@@ -16,7 +16,7 @@ You need Git, Node 22 or later, and any host that can serve a folder of static f
    ```
 
 5. **Upload the contents of that folder**, and nothing else from the repository.
-6. **Check it.** Open the site and choose a board or two. If **Settings** shows **Download offline version**, the app recognises your address as ONLINE. A build made while `CHANGELOG.md` has Unreleased entries shows no release links; in that case enter `PCB_ENVIRONMENT` in the browser's console, which should answer `ONLINE`.
+6. **Check it.** Open the site and choose a board or two. If **Settings** shows **Report an issue**, the app recognises your address as ONLINE. A build made while `CHANGELOG.md` has Unreleased entries shows no release links.
 
 To update later, merge the new release into your copy, then build and upload again.
 
@@ -44,7 +44,7 @@ The two `deploy-` workflows publish to this project's hosts. In a fork, delete o
 | Addresses at which the application is ONLINE | `approvedOnlineOrigins` in [`js/site-config.js`](../../js/site-config.js) |
 | Which of those addresses is the development site, or `null` for none | `developmentOrigin` in the same file |
 | Which of those addresses has Cloudflare Web Analytics added by its host, or `null` for none | `webAnalyticsOrigin` in the same file |
-| The GitHub project link in the Settings menu, from which the public site's release links are made | [`index.html`](../../index.html) |
+| The GitHub project link in the Settings menu, from which the **Report an issue** link and the public site's release links are made | [`index.html`](../../index.html) |
 | The Cloudflare Pages project name and the public address | [`deploy-public-site.yml`](../../.github/workflows/deploy-public-site.yml) |
 | The GitHub Pages custom domain | the repository's Pages settings; the [`CNAME`](../../CNAME) file is used only if Pages publishes from a branch |
 
@@ -90,12 +90,15 @@ The core test fails if the list and the folder disagree.
 
 `online-only/online-development-notice.js` puts a notice at the top of the Settings menu saying that the site is for testing ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). It appears only when the flag is ONLINE and the page's origin is `developmentOrigin`. Every website gets the same files, so the script is also on the public website, where it does nothing. The offline ZIP holds the `developmentOrigin` setting, which it does not use, but not the script.
 
-### The public site's links and notice
+### The websites' links and the analytics notice
 
-`online-only/online-public-site.js` adds to the Settings menu ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)):
+`online-only/online-public-site.js` adds to the Settings menu ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151), [#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)):
 
+- **Report an issue**, at every online address, including `developmentOrigin`. It opens a new, blank issue at the GitHub project's `/issues/new`. That works while the repository allows blank issues; do not set `blank_issues_enabled: false` in an issue template `config.yml`.
 - **Download offline version** and **Release notes**, at every online address except `developmentOrigin`. They point to the ZIP and the GitHub Release of the version being served (`js/version.js`), so they are still right after a rollback. A development build has no release, so it shows neither.
 - The analytics notice, at `webAnalyticsOrigin` only. The setting controls the notice, not analytics itself. If analytics is ever switched off, set it to `null`.
+
+It also lets the menu scroll, at every online address, when it is taller than the screen.
 
 ### The not-found page
 

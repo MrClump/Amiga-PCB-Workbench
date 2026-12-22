@@ -1,5 +1,6 @@
-// ONLINE-ONLY. The public website's additions to the Settings menu (#151): links to the release being
-// served, and a notice that the site counts visits. Neither appears on the development site.
+// ONLINE-ONLY. The websites' additions to the Settings menu. Both websites get a link that opens a new
+// issue on GitHub (#183). The public website alone gets links to the release being served, and a notice
+// that the site counts visits (#151).
 // Depends on: window.PCB_ENVIRONMENT (js/environment.js), developmentOrigin and webAnalyticsOrigin in
 // js/site-config.js, window.APP_VERSION (js/version.js), and in index.html the #settingsMenu element and
 // its GitHub project link. Nothing in the core depends on this file.
@@ -8,17 +9,12 @@
   if (window.PCB_ENVIRONMENT !== 'ONLINE') return;
   const { developmentOrigin, webAnalyticsOrigin } = window.PCB_SITE_CONFIG;
   const { origin } = window.location;
-  if (origin === developmentOrigin) return;
   const menu = document.getElementById('settingsMenu');
   if (!menu) return;
 
-  // The release's own ZIP and page, so that after a rollback they match the version being served.
-  // A development build has no release, so it gets no links.
   const project = menu.querySelector('a.settings-link[href^="https://github.com/"]');
-  const version = window.APP_VERSION;
-  if (project && version && !version.development) {
-    const tag = 'v' + version.release;
-    const releases = project.href.replace(/\/+$/, '') + '/releases';
+  if (project) {
+    const repository = project.href.replace(/\/+$/, '');
     const link = (id, text, href) => {
       const element = document.createElement('a');
       const arrow = document.createElement('span');
@@ -27,13 +23,24 @@
       element.append(text + ' ', arrow);
       return Object.assign(element, { id, href, className: 'settings-link', target: '_blank', rel: 'noopener noreferrer' });
     };
-    project.after(
-      link('downloadOffline', 'Download offline version', `${releases}/download/${tag}/Amiga_PCB_Workbench_${tag}.zip`),
-      link('releaseNotes', 'Release notes', `${releases}/tag/${tag}`)
-    );
+    // A blank issue. /issues/new/choose would show the list with the Add a board form instead.
+    const links = [link('reportIssue', 'Report an issue', repository + '/issues/new')];
+
+    // The release's own ZIP and page, so that after a rollback they match the version being served.
+    // A development build has no release, so it gets no links.
+    const version = window.APP_VERSION;
+    if (origin !== developmentOrigin && version && !version.development) {
+      const tag = 'v' + version.release;
+      const releases = repository + '/releases';
+      links.push(
+        link('downloadOffline', 'Download offline version', `${releases}/download/${tag}/Amiga_PCB_Workbench_${tag}.zip`),
+        link('releaseNotes', 'Release notes', `${releases}/tag/${tag}`)
+      );
+    }
+    project.after(...links);
   }
 
-  if (origin === webAnalyticsOrigin) {
+  if (origin === webAnalyticsOrigin && origin !== developmentOrigin) {
     const notice = document.createElement('div');
     notice.id = 'analyticsNotice';
     notice.setAttribute('role', 'note');
@@ -42,8 +49,8 @@
     menu.append(notice);
   }
 
-  // These make the menu taller than a phone held sideways, so let it scroll there. The room is measured
-  // each time the menu opens.
+  // The additions, with the development site's notice (#150), make the menu taller than a phone held
+  // sideways, so let it scroll there. The room is measured each time the menu opens.
   new MutationObserver(() => {
     if (menu.hidden) return;
     menu.style.overflowY = 'auto';

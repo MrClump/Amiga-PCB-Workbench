@@ -1,5 +1,13 @@
 # Amiga PCB Workbench — Changelog
 
+## Unreleased
+
+### Changes
+- The website's Settings menu has a **Report an issue** link, under **GitHub project** ([#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)). It opens a new, blank issue on GitHub in a new tab; GitHub asks anyone who is not signed in to sign in first. It is on both the public and the development website. The development site's menu now scrolls when it is taller than the screen, as the public site's already did. The offline app has neither the link nor its code.
+
+### Tests
+- The `distributions` checks cover the new link ([#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)): its place and address on both websites, its absence on `localhost`, and that every item in each website's menu can be reached on a phone, upright and sideways.
+
 ## v0.19.00 — Insert Disk 2 (or just visit the website)
 
 Published 2026-12-22.
