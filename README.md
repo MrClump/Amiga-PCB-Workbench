@@ -161,6 +161,7 @@ These are in the [GitHub repository](https://github.com/MrClump/Amiga-PCB-Workbe
 
 - `scripts/test.js` — the test runner behind `npm test`, `npm run test:core` and `npm run test:browser`.
 - `.github/workflows/` — GitHub Actions: continuous integration for pull requests, per-board build workflows, and publishing the development and public sites.
+- `deploy/wrangler/` — the locked version of the tool that uploads the public site; not part of the app.
 - `docs/` — architecture, development guides, source provenance, testing, history and screenshots; see [Documentation](#documentation).
 - `source_manifest.json` — a file manifest left over from the v0.14.4 package; it is no longer maintained.
 
