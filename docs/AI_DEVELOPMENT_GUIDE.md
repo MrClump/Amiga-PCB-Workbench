@@ -21,7 +21,7 @@ Use this guide for working rules and for the application requirements that every
 - **New feature or enhancement:** check its label and the offline impact first; see [Enhancement labels](#enhancement-labels) and [Offline compatibility](#offline-compatibility) below.
 - **Research and a plan for later work:** read [Planning work on an issue for later](#planning-work-on-an-issue-for-later) below.
 - **New dependency, third-party code, or anything that handles input or saved data:** read [Security](#security) below before designing the change.
-- **Online and offline versions, hosting or deployment:** read [`ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md`](architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md) and [`ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md`](development/ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md). Both are proposals: only environment detection, the online-only code layout, the two builds and the development site are implemented ([online/offline configuration](development/ONLINE_OFFLINE_CONFIGURATION.md)), and the roadmap does not authorise any work or issue creation.
+- **Online and offline versions, hosting or deployment:** read [`ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md`](architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md) and [`ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md`](development/ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md). Both are implemented; how it works now is in [online/offline configuration](development/ONLINE_OFFLINE_CONFIGURATION.md), and the roadmap is kept as a record.
 
 ## Application requirements
 
@@ -72,7 +72,7 @@ For every enhancement:
 - Check the label before starting work. If it is missing or the scope is unclear, ask the owner; do not assume a scope or label the issue yourself.
 - The label sets the scope for implementation and testing. Any change to the agreed scope needs the owner's approval first.
 - The labels apply to new enhancement requests and to significant changes to existing functionality.
-- The technical rules for online-only code are in the [online and offline architecture specification](architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). The online build is published only to the development site so far, so raise any `enhancement (online)` work with the owner before starting it.
+- The technical rules for online-only code are in the [online and offline architecture specification](architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). The online build is published to both websites: to the development site on every merge to `main`, and to the public site with each release.
 
 ### Security
 

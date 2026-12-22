@@ -1,6 +1,6 @@
 # Amiga PCB Workbench – Online and Offline Architecture Specification
 
-**Status:** Proposed – partly implemented (see [section 11](#11-implementation-status))
+**Status:** Implemented; final acceptance is [#152](https://github.com/MrClump/Amiga-PCB-Workbench/issues/152) (see [section 11](#11-implementation-status))
 
 **Purpose:** Define the requirements for producing and operating the hosted online application and downloadable offline application, together with their associated websites, hosting, deployment, DNS and analytics arrangements.
 
@@ -183,7 +183,7 @@ Requirements:
 - An offline ZIP download is not required.
 - No analytics.
 
-**Implementation ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)):** `.github/workflows/deploy-development-site.yml` publishes the online build output on every push to `main`. The development notice is at the top of the Settings menu. Before this, GitHub Pages published the whole `main` branch as it was, with no notice; that continues until the owner changes the Pages source to GitHub Actions.
+**Implementation ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)):** `.github/workflows/deploy-development-site.yml` publishes the online build output on every push to `main`. The development notice is at the top of the Settings menu. Before this, GitHub Pages published the whole `main` branch as it was, with no notice.
 
 ## 8. Hosting, DNS and deployment
 
@@ -288,10 +288,8 @@ The following items remain to be agreed or confirmed:
 
 ## 11. Implementation status
 
-This document defines proposed architecture and requirements.
+Everything in this document is implemented and both websites are live. Each requirement is checked, with its evidence and the limits of the testing, in the [acceptance report](../testing/ONLINE_OFFLINE_ACCEPTANCE.md) ([#152](https://github.com/MrClump/Amiga-PCB-Workbench/issues/152)).
 
-Implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148)): the central configuration and environment detection (section 4), and the layout and conventions for online-only code, with its loader (sections 3 and 5). Implemented ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)): the slot in `index.html`, the online build and the checks on both distributions (sections 3.1, 3.2 and 8.4), and the content security policy without the analytics allowance (section 8.5). Implemented ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)): the development notice, and the workflow that publishes the development website (sections 7.2 and 8.2), which takes effect once the owner changes the Pages source. Implemented ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)): the workflow that publishes the public website and rolls it back, its links and notice, and the policy's analytics allowance (sections 7.1, 8 and 9). The public website has been live since v0.19.00, published on 22 December 2026; see [online/offline configuration](../development/ONLINE_OFFLINE_CONFIGURATION.md).
+Implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148)): the central configuration and environment detection (section 4), and the layout and conventions for online-only code, with its loader (sections 3 and 5). Implemented ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)): the slot in `index.html`, the online build and the checks on both distributions (sections 3.1, 3.2 and 8.4), and the content security policy without the analytics allowance (section 8.5). Implemented ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)): the development notice, and the workflow that publishes the development website (sections 7.2 and 8.2). Implemented ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)): the workflow that publishes the public website and rolls it back, its links and notice, and the policy's analytics allowance (sections 7.1, 8 and 9). The public website has been live since v0.19.00, published on 22 December 2026; see [online/offline configuration](../development/ONLINE_OFFLINE_CONFIGURATION.md).
 
-Otherwise it does not indicate that hosting, DNS, deployment automation, analytics or any other infrastructure has already been configured or implemented. The one exception is the GitHub Pages site at `dev.amigapcbworkbench.app`.
-
-Implementation of these arrangements remains subject to agreement and authorisation.
+One decision in section 10 is still open: whether any statistics are wanted beyond visitor numbers (item 3). Nothing depends on it. Further changes to these arrangements need the owner's agreement.
