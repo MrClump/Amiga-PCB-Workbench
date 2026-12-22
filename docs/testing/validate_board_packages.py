@@ -11,7 +11,7 @@ from pathlib import Path
 
 
 PACKAGE_FILES = ("board.js", "pads.js", "traces.js", "components.js", "qa.js", "adapter.js")
-PAD_TARGET_FIELDS = {"PAD_TOP", "PAD_BOT", "topPadTargets", "bottomPadTargets"}
+PAD_TARGET_FIELDS = {"PAD_TOP", "PAD_BOT", "topPadTargets", "inner1PadTargets", "inner2PadTargets", "bottomPadTargets"}
 
 
 def assignment(source: str, name: str, kind: str = "json") -> object:

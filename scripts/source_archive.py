@@ -21,8 +21,9 @@ records the advisories and the accepted risk.
 import re
 from pathlib import Path
 
-# The largest current dump is A500_REV8A.sql at 13,145,786 bytes. 32 MiB leaves more than
-# twice that for a future board while still refusing a decompression bomb.
+# The largest current source is the A2000 EATX's KiCad board file at 18,135,044 bytes; the
+# largest SQL dump is A500_REV8A.sql at 13,145,786. 32 MiB leaves room for a future board
+# while still refusing a decompression bomb.
 MAX_SQL_BYTES = 32 * 1024 * 1024
 
 INSTALL_HINT = "Install the pinned build dependency: python -m pip install -r requirements-build.txt"

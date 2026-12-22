@@ -16,6 +16,7 @@ Each board is checked twice: **before**, with the source passed straight through
 | CD32 Rev 4.1 | PASS | Locator2 | 0 (0 declared) | 38 | none | +AV 15→1, +VID 14→14, GROUND 631→2, VCC 359→1 | GND 631→3, VCC 359→1, AUDIO 39→1, +AV 15→1 | 6 / 6 | 20 | [cd32-rev4-1](cd32-rev4-1.md) |
 | Amiga 500 Rev 8A | PASS | Locator2 | 0 (0 declared) | 0 | none | none | none | 3 / 3 | 0 | [a500-rev8a](a500-rev8a.md) |
 | Amiga 2000 Remake Rev 1.7 | PASS | source only | 0 (0 declared) | 0 | none | none | — | — | 0 | [a2000-rev6a](a2000-rev6a.md) |
+| Amiga 2000 EATX Rev 3.1 | PASS | source only | 0 (0 declared) | 0 | none | none | — | — | 0 | [a2000-eatx-r31](a2000-eatx-r31.md) |
 
 ## Running it
 

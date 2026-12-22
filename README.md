@@ -1,6 +1,6 @@
 # Amiga PCB Workbench
 
-An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Remake Rev 1.7** (listed as Amiga 2000 Rev 6A up to v0.17.01), **CD32 Rev 3** and **CD32 Rev 4.1**.
+An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Remake Rev 1.7** (listed as Amiga 2000 Rev 6A up to v0.17.01), **CD32 Rev 3** and **CD32 Rev 4.1**. The next release adds **Amiga 2000 EATX Rev 3.1**, jasonsbeer's open-source motherboard, with views of its two inner copper layers.
 
 ![Amiga PCB Workbench showing the Amiga 1200 Rev 1D.1 with the CCK clock net traced across the board](assets/readme/a1200-overview.png)
 
@@ -82,7 +82,7 @@ The board shortcuts work when the search box, the board menu and the colour menu
 
 ## How it fits together
 
-![Six board data packs, each with its own translator, feed one common format that the single Loupe viewer shows in your browser; the packs are built once, ahead of time, from the original board data](assets/readme/how-it-fits-together.svg)
+![Seven board data packs, each with its own translator, feed one common format that the single Loupe viewer shows in your browser; the packs are built once, ahead of time, from the original board data](assets/readme/how-it-fits-together.svg)
 
 *Each board's original data comes in its own format. Each board's datapack is prepared in advance from that original data; most are built by a reproducible script in `scripts/`. Inside each pack, a translator (the board's adapter) turns that board's data into one common format, so a single viewer, Loupe, works the same way for every board.*
 
@@ -154,11 +154,13 @@ Each board has a datapack in `data/<board-id>/` with the same six files: `board.
 | Amiga 600 Rev 2A | `data/a600-rev2a/` | None yet; see [#98](https://github.com/MrClump/Amiga-PCB-Workbench/issues/98) | `js/data-quality.js` |
 | Amiga 1200 Rev 1D.1 | `data/a1200-rev1d1/` | `scripts/build_a1200_rev1d1.py` | `js/data-quality-a1200.js` |
 | Amiga 2000 Remake Rev 1.7 | `data/a2000-rev6a/` | `scripts/build_a2000_rev6a.py` | `js/data-quality-a2000-rev6a.js` |
+| Amiga 2000 EATX Rev 3.1 | `data/a2000-eatx-r31/` | `scripts/build_a2000_eatx_r31.py` | `js/data-quality-a2000-eatx-r31.js` |
 | CD32 Rev 3 | `data/cd32-rev3/` | `scripts/build_cd32_rev3.py` | `js/data-quality-cd32-rev3.js` |
 | CD32 Rev 4.1 | `data/cd32-rev4-1/` | `scripts/build_cd32_rev4_1.py` | `js/data-quality-cd32-rev4-1.js` |
 
 - The Amiga 2000 Remake's folder keeps its historical board ID, `a2000-rev6a`.
 - Each builder rebuilds its datapack from the board's pinned or supplied source archive. Both CD32 builders also use `scripts/cd32_plane_nets.py`, which joins the boards' power and ground plane nets from the source's own labels and a committed Locator2 snapshot; it never rewrites a source record.
+- The Amiga 2000 EATX board data is licensed under GPL-3.0; its licence and notice are in `licenses/a2000-eatx-r31/`.
 - Each data-quality report is drawn by its own script, which the app loads when the report is first opened.
 
 ### Tests and project files
@@ -199,6 +201,6 @@ Each release must update the consolidated README and changelog and complete the 
 
 > **AI disclosure:** The application and project documentation are 100% AI-generated. The PCB source data is the exception and is attributed to the original repositories below.
 >
-> **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 and CD32 Rev 3 / Rev 4.1 source databases) · [Floppie209/Amiga2000-remake](https://github.com/Floppie209/Amiga2000-remake) (Amiga 2000 Remake Rev 1.7 by Floppie209, a re-trace of the Commodore B2000 Rev 6.2, dedicated to the public domain under CC0-1.0)
+> **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 and CD32 Rev 3 / Rev 4.1 source databases) · [Floppie209/Amiga2000-remake](https://github.com/Floppie209/Amiga2000-remake) (Amiga 2000 Remake Rev 1.7 by Floppie209, a re-trace of the Commodore B2000 Rev 6.2, dedicated to the public domain under CC0-1.0) · [jasonsbeer/Amiga-2000-EATX](https://github.com/jasonsbeer/Amiga-2000-EATX) (Amiga 2000 EATX Rev 3.1 by jasonsbeer; design and board data licensed under GPL-3.0)
 
 > **Latest published release:** [v0.19.00 — Insert Disk 2 (or just visit the website)](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.19.00), published 2026-12-22: the first release with a website version, at [amigapcbworkbench.app](https://amigapcbworkbench.app), published from the same source as the offline app, which gains a stricter security policy and is otherwise unchanged. See [project status](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/STATUS.md) for the authoritative release and development baseline.

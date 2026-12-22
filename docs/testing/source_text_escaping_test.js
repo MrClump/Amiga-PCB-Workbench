@@ -4,7 +4,7 @@
 // no browser: board packages run in a Node VM and the generated HTML is scanned for tags.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.resolve(process.argv[2] || '.');
-const BOARDS = ['a600-rev2a', 'a1200-rev1d1', 'cd32-rev3', 'cd32-rev4-1', 'a500-rev8a', 'a2000-rev6a'];
+const BOARDS = ['a600-rev2a', 'a1200-rev1d1', 'cd32-rev3', 'cd32-rev4-1', 'a500-rev8a', 'a2000-rev6a', 'a2000-eatx-r31'];
 const PACKAGE_FILES = ['board.js', 'pads.js', 'traces.js', 'components.js', 'qa.js', 'adapter.js'];
 let checks = 0;
 function assert(ok, message) { checks++; if (!ok) throw new Error(message); }
@@ -85,6 +85,11 @@ const mutations = {
   'a600-rev2a': s => {
     renameEverywhere(s, 'LINE659', 'conflictLine');
     return ['conflictLine'];
+  },
+  'a2000-eatx-r31': s => {
+    inject(s, 'qa.js', '"component":"J900","layer"', `"component":${inJson('jumper')},"layer"`, 'jumper');
+    inject(s, 'qa.js', '"net":"Net-(J900-B)"}]', `"net":${inJson('joinedNet')}}]`, 'joinedNet');
+    return ['jumper', 'joinedNet'];
   }
 };
 for (const [id, mutate] of Object.entries(mutations)) {
@@ -102,7 +107,8 @@ const PAGES = {
   'a1200 report': ['a1200-rev1d1', 'data-quality-a1200.js'],
   'cd32-rev3 report': ['cd32-rev3', 'data-quality-cd32-rev3.js'],
   'cd32-rev4-1 report': ['cd32-rev4-1', 'data-quality-cd32-rev4-1.js'],
-  'a2000 report': ['a2000-rev6a', 'data-quality-a2000-rev6a.js']
+  'a2000 report': ['a2000-rev6a', 'data-quality-a2000-rev6a.js'],
+  'a2000-eatx report': ['a2000-eatx-r31', 'data-quality-a2000-eatx-r31.js']
 };
 function renderPage(boardId, script, mutateSource) {
   const report = { innerHTML: '' };
@@ -113,10 +119,10 @@ function renderPage(boardId, script, mutateSource) {
   return report.innerHTML;
 }
 // Appends markup to every string in QA_DATA and to every key that is a data ID (a line, plane,
-// pad or component ID) rather than a field name (camelCase, or a word such as TOP). The same suffix everywhere keeps
+// pad or component ID) rather than a field name (camelCase, a word such as TOP, or IN1 and IN2). The same suffix everywhere keeps
 // cross-references between keys and values intact.
 const appendEverywhere = `(function(){
-  const tail=${JSON.stringify(payload('any'))},field=/^([a-z][a-zA-Z0-9]*|[A-Z]+)$/;
+  const tail=${JSON.stringify(payload('any'))},field=/^([a-z][a-zA-Z0-9]*|[A-Z]+|IN[12])$/;
   const walk=v=>Array.isArray(v)?v.map(walk):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[field.test(k)?k:k+tail,walk(x)])):typeof v==='string'?v+tail:v;
   const counts=QA_DATA.counts;
   for(const k of Object.keys(QA_DATA)){const v=QA_DATA[k];delete QA_DATA[k];QA_DATA[k]=walk(v);}

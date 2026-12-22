@@ -183,12 +183,15 @@ function getElementSide(el){
  ELEMENT_SIDE_CACHE.set(el,owner);
  return owner;
 }
+// "Show opposite" ghosts every other side, unless the side in view names its own: a board with inner
+// layers would otherwise ghost those over the side in view as well.
+function isOppositeSide(owner){const named=BOARD.manifest.sides[side]?.opposite;return !!owner&&owner!==side&&(!named||named.includes(owner));}
 function refreshOppositeGhosts(){
  const enabled=!!$('showOppositeSide')?.checked;
  for(const [elements,isGround] of [[selectedElements,!!selectedLine&&BOARD.isGroundLine(selectedLine)],[hoverElements,!!hoverLine&&BOARD.isGroundLine(hoverLine)]]){
   for(const el of elements){
    if(!enabled){el.classList.remove('opposite-side-ghost','opposite-side-ground-ghost');continue;}
-   const owner=getElementSide(el),ghost=!!owner&&owner!==side;
+   const ghost=isOppositeSide(getElementSide(el));
    el.classList.toggle('opposite-side-ghost',ghost);
    el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
   }
@@ -196,7 +199,7 @@ function refreshOppositeGhosts(){
 }
 function updateOppositeGhost(el,mode='lock'){
  if(!$('showOppositeSide')?.checked){el.classList.remove('opposite-side-ghost','opposite-side-ground-ghost');return;}
- const owner=getElementSide(el),ghost=!!owner&&owner!==side;
+ const ghost=isOppositeSide(getElementSide(el));
  const isGround=mode==='hover'?!!hoverLine&&BOARD.isGroundLine(hoverLine):!!selectedLine&&BOARD.isGroundLine(selectedLine);
  el.classList.toggle('opposite-side-ghost',ghost);
  el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
@@ -240,13 +243,15 @@ function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return
 }
 // The single side control shows the side in view. It is updated here, in setSide(), so it stays
 // correct however the side changes (the control, a search result, a connected-pad jump or reset).
-// Side order and labels come from the board manifest; the first side listed is drawn with an up arrow.
+// Side order and labels come from the board manifest; the first side listed is drawn with an up arrow and the
+// last with a down arrow. A side between them is an inner layer: its number, between two board faces.
+const INNER_LAYER_DIGITS=['','M10 9.5l2.5-2v9','M9.5 9.8c0-3 5-3 5 0 0 2.2-5 3.4-5 6.7h5'];
 function updateSideToggle(){
  const sideToggle=$('sideToggle');if(!sideToggle)return;
  const keys=Object.keys(BOARD.manifest.sides||{});const index=Math.max(0,keys.indexOf(side));
  const name=(BOARD.manifest.sides[keys[index]]?.label||keys[index]||'')+' view',label=name+' (switch side)';
  const sideKey=window.PCBKeyboard?.shortcut('side');
- const arrow=sideToggle.querySelector('.side-direction');if(arrow)arrow.setAttribute('d',index===0?'M12 19V5M6 11l6-6 6 6':'M12 5v14M6 13l6 6 6-6');
+ const arrow=sideToggle.querySelector('.side-direction');if(arrow)arrow.setAttribute('d',index===0?'M12 19V5M6 11l6-6 6 6':index===keys.length-1?'M12 5v14M6 13l6 6 6-6':'M4 3.5h16M4 20.5h16'+(INNER_LAYER_DIGITS[index]||''));
  sideToggle.title=sideKey?`${name} (switch side: ${sideKey.keys.join(' ')})`:label;sideToggle.setAttribute('aria-label',label);sideToggle.dataset.side=keys[index]||'';
 }
 function cancelPendingHoverRender(){hoverRenderGeneration++;if(pendingHoverFrame){cancelAnimationFrame(pendingHoverFrame);pendingHoverFrame=0;}}

@@ -23,3 +23,5 @@ assets/
 css/
 js/
 data/
+# Licence texts and notices that must travel with a board's data.
+licenses/

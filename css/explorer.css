@@ -15,7 +15,12 @@ main{height:calc(100% - 102px);display:grid;grid-template-columns:minmax(0,1fr) 
 .pcb-board-svg circle.draw,.pcb-board-svg rect.draw{fill:var(--trace);stroke:none;cursor:pointer;pointer-events:visiblePainted}
 .pcb-board-svg path.pads{fill:none;stroke:var(--pad-edge);stroke-width:1.2}
 .pcb-board-svg circle.pads,.pcb-board-svg rect.pads{fill:var(--pad-fill);stroke:var(--pad-edge);stroke-width:.7}
+.pcb-board-svg path.pads.filled{fill:var(--pad-fill);stroke-width:.7}
+/* Filled copper areas, such as a ground plane (issue #166). They are see-through, so tracks and pads stay
+   distinct on top of them, and have no glow: it is slow on a shape that covers the board. */
+.pcb-board-svg path.zone{fill:var(--trace);fill-opacity:.36;stroke:none;pointer-events:visiblePainted;cursor:pointer}
 .pcb-board-svg .silk{fill:none;stroke:var(--silk);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;pointer-events:stroke}
+.pcb-board-svg .silk.filled{fill:var(--silk)}
 .pcb-board-svg .hole{fill:#000;stroke:#d9d9d9;stroke-width:1}
 .pcb-board-svg .pads_click{fill:#ff00ff;fill-opacity:0;stroke:#ff00ff;stroke-opacity:0;pointer-events:all;cursor:pointer}
 /* Hidden-side groups must not intercept pointer input. Board adapters mark
@@ -36,6 +41,7 @@ main{height:calc(100% - 102px);display:grid;grid-template-columns:minmax(0,1fr) 
 .pcb-board-svg circle.draw.net-selected,.pcb-board-svg rect.draw.net-selected{fill:var(--highlight)!important;stroke:var(--highlight-accent)!important;stroke-width:3!important}
 .pcb-board-svg .pads.net-selected{fill:var(--highlight)!important;stroke:var(--highlight-accent)!important;stroke-width:3!important}
 .pcb-board-svg .pads_click.net-selected{fill:var(--highlight-accent)!important;fill-opacity:.48!important;stroke:var(--highlight)!important;stroke-opacity:1!important;stroke-width:5!important}
+.pcb-board-svg path.zone.net-selected{fill:var(--highlight)!important;fill-opacity:.6!important;filter:none}
 .pcb-board-svg .silk.net-selected{stroke:var(--highlight)!important;stroke-width:4!important}
 .side{background:#121820;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:11px;min-height:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:7px;overflow:hidden}.card h2{font-size:13px;font-weight:650;margin:0;padding:9px 11px;background:#1c2631;border-bottom:1px solid var(--line)}.card .body{padding:10px 11px}
@@ -98,6 +104,7 @@ main.panel-collapsed .panel-expand{display:block}
 .pcb-board-svg circle.draw.net-hover,.pcb-board-svg rect.draw.net-hover{fill:var(--highlight)!important;stroke:var(--highlight-accent)!important;stroke-width:1.5!important}
 .pcb-board-svg .pads.net-hover{fill:var(--highlight)!important;stroke:var(--highlight-accent)!important;stroke-width:1.5!important}
 .pcb-board-svg .pads_click.net-hover{fill:var(--highlight-accent)!important;fill-opacity:.22!important;stroke:var(--highlight)!important;stroke-opacity:1!important;stroke-width:2!important}
+.pcb-board-svg path.zone.net-hover{fill:var(--highlight)!important;fill-opacity:.45!important;filter:none}
 .pcb-board-svg .silk.net-hover{stroke:var(--highlight)!important;stroke-width:2!important}
 @media(max-width:700px){main{grid-template-columns:minmax(0,1fr) var(--panel-width,320px)}main.panel-collapsed{grid-template-columns:minmax(0,1fr) 0}.toolbar{overflow-x:auto}.search-popover{position:fixed;left:8px;top:102px;width:min(420px,calc(100vw - 16px))}}
 
@@ -119,6 +126,7 @@ main.panel-collapsed .panel-expand{display:block}
 .pcb-board-svg .opposite-side-ground-ghost{opacity:.38!important;filter:drop-shadow(0 0 1px #ffffff)!important}
 .pcb-board-svg path.draw.opposite-side-ground-ghost{stroke:#d7ad62!important;stroke-width:4!important;stroke-opacity:1!important}
 .pcb-board-svg circle.draw.opposite-side-ground-ghost,.pcb-board-svg rect.draw.opposite-side-ground-ghost{fill:#d7ad62!important;stroke:#4b3920!important;stroke-width:2!important}
+.pcb-board-svg path.zone.opposite-side-ground-ghost{fill:#d7ad62!important;fill-opacity:.4!important;filter:none!important}
 .pcb-board-svg .pads.opposite-side-ground-ghost{fill:#d7ad62!important;stroke:#4b3920!important;stroke-width:2!important}
 .pcb-board-svg .pads_click.opposite-side-ground-ghost{fill:#d7ad62!important;fill-opacity:.9!important;stroke:#4b3920!important;stroke-opacity:1!important;stroke-width:3!important}
 
@@ -126,6 +134,7 @@ main.panel-collapsed .panel-expand{display:block}
 /* v0.14.9: gently pulse the original pad or track that initiated a locked net highlight. */
 @keyframes originTargetPulse{0%,100%{opacity:1;filter:drop-shadow(0 0 1px #fff)}50%{opacity:.58;filter:drop-shadow(0 0 5px #fff)}}
 .pcb-board-svg .origin-pulse{animation:originTargetPulse 1.45s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.pcb-board-svg path.zone.origin-pulse{animation:none}
 .pcb-board-svg path.draw.origin-pulse{stroke-width:7!important}
 .pcb-board-svg .pads_click.origin-pulse{stroke-width:5!important;fill-opacity:.6!important}
 @media(prefers-reduced-motion:reduce){.pcb-board-svg .origin-pulse{animation:none;filter:drop-shadow(0 0 4px #fff)}}

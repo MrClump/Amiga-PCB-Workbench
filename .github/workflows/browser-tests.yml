@@ -39,10 +39,12 @@ jobs:
         # run, so a new test is picked up without a change here.
         include:
           - { browser: chromium, part: a2000, select: '--only=a2000' }
-          - { browser: chromium, part: others, select: '--skip=a2000' }
+          - { browser: chromium, part: a2000-eatx, select: '--only=a2000-eatx' }
+          - { browser: chromium, part: others, select: '--skip=a2000,a2000-eatx' }
           - { browser: firefox, part: a2000, select: '--only=a2000' }
+          - { browser: firefox, part: a2000-eatx, select: '--only=a2000-eatx' }
           - { browser: firefox, part: cd32, select: '--only=cd32-rev3,cd32-rev4-1' }
-          - { browser: firefox, part: others, select: '--skip=a2000,cd32-rev3,cd32-rev4-1' }
+          - { browser: firefox, part: others, select: '--skip=a2000,a2000-eatx,cd32-rev3,cd32-rev4-1' }
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

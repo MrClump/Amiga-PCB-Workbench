@@ -60,7 +60,7 @@ async function run(name){
    await link.click();await page.mouse.click(5,450);assert.equal(await isOpen(page),false,id+': a click outside closes');
    assert.equal(await settled(page),before,id+': a click outside does not reach the board');
   }
-  assert.equal(reports,5);
+  assert.equal(reports,6);
 
   // README and changelog.
   const before=await settled(page);
