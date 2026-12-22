@@ -1,20 +1,22 @@
 # Online/offline configuration and online-only code
 
-For maintainers and anyone hosting their own copy. It describes what is implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148), [#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)): the site configuration, the ONLINE/OFFLINE flag, where online-only code lives, how each version is built and the security policy. The requirements are in the [architecture specification](../architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). There is no online-only feature yet, and nothing publishes the online build yet.
+For maintainers and anyone hosting their own copy. It describes what is implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148), [#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149), [#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)): the site configuration, the ONLINE/OFFLINE flag, where online-only code lives, how each version is built, how the development site is published and the security policy. The requirements are in the [architecture specification](../architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). The only online-only feature is the development notice. Nothing publishes the public website yet.
 
 ## Settings someone hosting their own copy may change
 
 | Setting | Where |
 | --- | --- |
 | Addresses at which the application is ONLINE | `approvedOnlineOrigins` in [`js/site-config.js`](../../js/site-config.js) |
+| Which of those addresses is the development site, or `null` for none | `developmentOrigin` in the same file |
 | The GitHub project link in the Settings menu | [`index.html`](../../index.html) |
-| The GitHub Pages custom domain | the [`CNAME`](../../CNAME) file |
+| The GitHub Pages custom domain | the repository's Pages settings; the [`CNAME`](../../CNAME) file is used only if Pages publishes from a branch |
 
 ### Changing the approved origins
 
 1. Edit the list in `js/site-config.js`. Each entry is an exact origin, `https://host` or `https://host:port`, with no path or trailing slash. `www.example.org` and `example.org` are different origins.
-2. Update the two origins named in [`docs/testing/environment_test.js`](../testing/environment_test.js), which checks them. Every other test reads the list from the configuration file.
-3. Run `npm run test:core` and `node scripts/test.js --browser-only --only=environment`.
+2. Set `developmentOrigin` to one of them, or to `null` if you have no development site.
+3. Update the two origins named in [`docs/testing/environment_test.js`](../testing/environment_test.js), which checks them. Every other test reads the list from the configuration file.
+4. Run `npm run test:core` and `node scripts/test.js --browser-only --only=environment`.
 
 ## The flag
 
@@ -33,7 +35,7 @@ Online-only code lives in `online-only/`, outside `assets/`, `css/`, `js/` and `
 - The whole script is one function that begins with `if (window.PCB_ENVIRONMENT !== 'ONLINE') return;`.
 - The core application never refers to it.
 
-`online-only/online-loader.js` checks the flag and then loads the scripts named in its `ONLINE_ONLY_SCRIPTS` list, in order. The list is empty. Only the online build's copy of `index.html` refers to the loader.
+`online-only/online-loader.js` checks the flag and then loads the scripts named in its `ONLINE_ONLY_SCRIPTS` list, in order. Only the online build's copy of `index.html` refers to the loader.
 
 The core test `docs/testing/environment_test.js` checks these conventions.
 
@@ -42,7 +44,12 @@ The core test `docs/testing/environment_test.js` checks these conventions.
 1. Add `online-only/online-<name>.js`, following the conventions above.
 2. Add its path to `ONLINE_ONLY_SCRIPTS` in the loader.
 3. Keep related functionality in one file where practical.
-4. The browser test replaces the loader's empty list with its own fixture. Once the list has entries, update `docs/testing/environment_browser_test.js` to match.
+
+The core test fails if the list and the folder disagree.
+
+### The development notice
+
+`online-only/online-development-notice.js` puts a notice at the top of the Settings menu saying that the site is for testing ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). It appears only when the flag is ONLINE and the page's origin is `developmentOrigin`. Every website gets the same files, so the script is also on the public website, where it does nothing. The offline ZIP holds the `developmentOrigin` setting, which it does not use, but not the script.
 
 ### Removing online-only code
 
@@ -71,6 +78,19 @@ If `online-only/` has been deleted, the online build leaves the slot empty and s
 
 To try the online output, serve its folder on `localhost`. The flag is OFFLINE there, so the loader loads nothing; the browser tests cover the approved addresses.
 
+## Publishing the development site
+
+[`.github/workflows/deploy-development-site.yml`](../../.github/workflows/deploy-development-site.yml) runs on every push to `main`. It builds the online output and publishes that folder, and nothing else, to GitHub Pages at `https://dev.amigapcbworkbench.app` ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). It can also be run by hand on `main`, from the repository's **Actions** page.
+
+- It does not wait for the tests on `main`; a pull request runs them before it is merged.
+- If the build or the publishing fails, the site already published stays in place. Read the failed run, then rerun it or push a fix.
+- Rerunning an old run publishes that run's older commit. To publish the latest, start a new run instead.
+- It uses no secret and does not touch the public website. Only its publishing job can write to Pages, and that job runs no code from the repository.
+
+These settings are the owner's, under **Settings → Pages** in the repository: **Source** is **GitHub Actions**, **Custom domain** is `dev.amigapcbworkbench.app`, and **Enforce HTTPS** is ticked. The DNS record for `dev` in Cloudflare is a CNAME to `mrclump.github.io`, set to **DNS only**.
+
+To go back to publishing the whole branch, set **Source** to **Deploy from a branch**, `main`, `/ (root)`.
+
 ## Security policy
 
 `index.html` and the five data-quality pages carry a content security policy: one line that tells the browser what the page may load. Both versions have the same one.
@@ -96,3 +116,4 @@ It does not affect links that the user clicks. The owner approved this text, and
 | --- | --- |
 | `js/environment.js` | `js/site-config.js` |
 | `online-only/online-loader.js` | `window.PCB_ENVIRONMENT` |
+| `online-only/online-development-notice.js` | `window.PCB_ENVIRONMENT`, `developmentOrigin` in `js/site-config.js`, the `#settingsMenu` element in `index.html` |

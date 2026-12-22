@@ -192,7 +192,7 @@ Do not duplicate the full specifications into the issues. Reference the relevant
 
 **Objective:** Publish the current development state of the application at the development address.
 
-**Starting point:** GitHub Pages already publishes the `main` branch as it is, from the repository root, at `dev.amigapcbworkbench.app` (the `CNAME` file). This stage converts that site; it does not create a new one.
+**Starting point (before [#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)):** GitHub Pages already publishes the `main` branch as it is, from the repository root, at `dev.amigapcbworkbench.app` (the `CNAME` file). This stage converts that site; it does not create a new one.
 
 **AI developer tasks:**
 - Write a GitHub Actions workflow that runs the online build on each successful update to `main` and publishes its output to GitHub Pages.

@@ -125,9 +125,9 @@ The Settings menu provides links to this README, the changelog, the active board
 
 - `index.html` — the application shell; open it in a browser to run Workbench.
 - `js/app.js` — Loupe, the shared board viewer. It draws the board and handles selection, highlighting, search and navigation the same way for every board.
-- `js/site-config.js` — settings for someone hosting their own copy: the addresses at which the app counts as online.
+- `js/site-config.js` — settings for someone hosting their own copy: the addresses at which the app counts as online, and which of them is the development site.
 - `js/environment.js` — decides at startup whether the app is online or offline; opened from disk it is always offline.
-- `online-only/` — code for the hosted website only, left out of the offline ZIP; it holds no features yet.
+- `online-only/` — code for the hosted website only, left out of the offline ZIP; so far, the notice that marks the development site.
 - `js/version.js` — the app version shown beside the logo: the latest release, with `+dev` for a build that has changes since then.
 - `js/pad-label.js` — the text of the pad tooltip: the pin function, or the value of a capacitor, resistor or diode.
 - `js/keyboard.js` — the keyboard shortcuts and search-result keys: the one list of shortcuts, and which key does what with which control focused.
@@ -160,7 +160,7 @@ Each board has a datapack in `data/<board-id>/` with the same six files: `board.
 These are in the [GitHub repository](https://github.com/MrClump/Amiga-PCB-Workbench), not in the release ZIP.
 
 - `scripts/test.js` — the test runner behind `npm test`, `npm run test:core` and `npm run test:browser`.
-- `.github/workflows/` — GitHub Actions: continuous integration for pull requests, and per-board build workflows.
+- `.github/workflows/` — GitHub Actions: continuous integration for pull requests, per-board build workflows, and publishing the development site.
 - `docs/` — architecture, development guides, source provenance, testing, history and screenshots; see [Documentation](#documentation).
 - `source_manifest.json` — a file manifest left over from the v0.14.4 package; it is no longer maintained.
 
