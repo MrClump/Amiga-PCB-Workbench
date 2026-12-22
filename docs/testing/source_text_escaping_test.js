@@ -1,6 +1,6 @@
 'use strict';
 // Issue #129: source-derived text is escaped before it is inserted into the page as HTML.
-// Covers the board adapters' traceWarnings (F1) and the data-quality pages (F2). Simulated DOM,
+// Covers the board adapters' traceWarnings (F1) and the data-quality reports (F2). Simulated DOM,
 // no browser: board packages run in a Node VM and the generated HTML is scanned for tags.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.resolve(process.argv[2] || '.');
@@ -96,17 +96,17 @@ for (const [id, mutate] of Object.entries(mutations)) {
   for (const field of fields) assert(all.includes(escaped(field)), `${id}: injected ${field} does not appear escaped in any warning`);
 }
 
-// 3. The data-quality pages produce only their own elements when the report data carries markup.
+// 3. The data-quality reports produce only their own elements when the report data carries markup.
 const PAGES = {
-  'data-quality.html': ['a600-rev2a', 'data-quality.js'],
-  'data-quality-a1200-rev1d1.html': ['a1200-rev1d1', 'data-quality-a1200.js'],
-  'data-quality-cd32-rev3.html': ['cd32-rev3', 'data-quality-cd32-rev3.js'],
-  'data-quality-cd32-rev4-1.html': ['cd32-rev4-1', 'data-quality-cd32-rev4-1.js'],
-  'data-quality-a2000-rev6a.html': ['a2000-rev6a', 'data-quality-a2000-rev6a.js']
+  'a600 report': ['a600-rev2a', 'data-quality.js'],
+  'a1200 report': ['a1200-rev1d1', 'data-quality-a1200.js'],
+  'cd32-rev3 report': ['cd32-rev3', 'data-quality-cd32-rev3.js'],
+  'cd32-rev4-1 report': ['cd32-rev4-1', 'data-quality-cd32-rev4-1.js'],
+  'a2000 report': ['a2000-rev6a', 'data-quality-a2000-rev6a.js']
 };
 function renderPage(boardId, script, mutateSource) {
   const report = { innerHTML: '' };
-  const context = vm.createContext({ window: {}, location: { hash: '' }, document: { getElementById: x => (x === 'report' ? report : null) } });
+  const context = vm.createContext({ window: {}, document: { getElementById: x => (x === 'report' ? report : null) } });
   vm.runInContext(fs.readFileSync(path.join(root, 'data', boardId, 'qa.js'), 'utf8'), context);
   if (mutateSource) vm.runInContext(mutateSource, context);
   vm.runInContext(fs.readFileSync(path.join(root, 'js', script), 'utf8'), context, { filename: 'js/' + script });
@@ -124,18 +124,18 @@ const appendEverywhere = `(function(){
 })();`;
 // The specific values the audit found unescaped, including numbers, set to markup.
 const targeted = {
-  'data-quality-a1200-rev1d1.html': `for(const p of Object.values(QA_DATA.planeNets.planes))p.locator2Net=${inJson('locator2Net')};QA_DATA.locator2Evidence.groundNet=${inJson('groundNet')};`,
-  'data-quality-cd32-rev3.html': `for(const p of Object.values(QA_DATA.planeNets.planes))p.locator2Net=${inJson('locator2Net')};`,
-  'data-quality-cd32-rev4-1.html': `for(const p of Object.values(QA_DATA.planeNets.planes))p.locator2Net=${inJson('locator2Net')};`,
-  'data-quality-a2000-rev6a.html': `for(const d of QA_DATA.duplicateComponents)for(const r of d.records)r.padRecords=${inJson('padRecords')};
+  'a1200 report': `for(const p of Object.values(QA_DATA.planeNets.planes))p.locator2Net=${inJson('locator2Net')};QA_DATA.locator2Evidence.groundNet=${inJson('groundNet')};`,
+  'cd32-rev3 report': `for(const p of Object.values(QA_DATA.planeNets.planes))p.locator2Net=${inJson('locator2Net')};`,
+  'cd32-rev4-1 report': `for(const p of Object.values(QA_DATA.planeNets.planes))p.locator2Net=${inJson('locator2Net')};`,
+  'a2000 report': `for(const d of QA_DATA.duplicateComponents)for(const r of d.records)r.padRecords=${inJson('padRecords')};
     for(const k of Object.keys(QA_DATA.sharedGeometryConflictsByLine))QA_DATA.sharedGeometryConflictsByLine[k]={length:${inJson('sharedIds')}};
     for(const x of QA_DATA.connectors){x.padsTop=${inJson('padsTop')};x.padsBottom=${inJson('padsBottom')};x.padsWithoutLine=${inJson('padsWithoutLine')};}`
 };
 const targetedFields = {
-  'data-quality-a1200-rev1d1.html': ['locator2Net', 'groundNet'],
-  'data-quality-cd32-rev3.html': ['locator2Net'],
-  'data-quality-cd32-rev4-1.html': ['locator2Net'],
-  'data-quality-a2000-rev6a.html': ['padRecords', 'sharedIds', 'padsTop', 'padsBottom', 'padsWithoutLine']
+  'a1200 report': ['locator2Net', 'groundNet'],
+  'cd32-rev3 report': ['locator2Net'],
+  'cd32-rev4-1 report': ['locator2Net'],
+  'a2000 report': ['padRecords', 'sharedIds', 'padsTop', 'padsBottom', 'padsWithoutLine']
 };
 for (const [page, [boardId, script]] of Object.entries(PAGES)) {
   const expectedTags = tagsIn(renderPage(boardId, script));

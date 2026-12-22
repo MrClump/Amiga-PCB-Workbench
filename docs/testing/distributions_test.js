@@ -68,7 +68,7 @@ assert.throws(() => checkEmptySlot(page + LOADER_TAG), /already loads an online-
 // --- The working copy ---
 checkEmptySlot(fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
 const workingPages = pagesIn(selectFiles(readList(root), trackedFiles(root)).included);
-assert.ok(workingPages.length >= 6, 'index.html and the data-quality pages');
+assert.deepEqual(workingPages, ['index.html'], 'the app is one page');
 for (const file of workingPages) checkPolicy(file, fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n'));
 assert.doesNotMatch(POLICY, /https?:|\*|\/\//, 'the policy must name no external address');
 if (fs.existsSync(path.join(root, NOT_FOUND_SOURCE))) {

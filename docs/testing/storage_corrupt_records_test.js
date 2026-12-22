@@ -1,7 +1,8 @@
 'use strict';
 // Issue #130 (security audit #127, findings F3 and F4). Simulated DOM in Node: no browser.
 // F3: corrupt records in the localStorage/sessionStorage fallback must not stop startup or hide valid records.
-// F4: a malformed data-quality URL fragment such as #%E0 must not throw.
+// F4 (a malformed data-quality URL fragment) no longer applies: since issue #164 the report is a window
+// in the app and reads nothing from the address.
 // Usage: node docs/testing/storage_corrupt_records_test.js [repository root]
 
 const assert = require('node:assert/strict');
@@ -178,25 +179,6 @@ async function keysUnchanged() {
   checks += 1;
 }
 
-// F4: js/data-quality.js with a malformed fragment. The report data is a minimal stand-in.
-function dataQualityFragment(hash) {
-  const report = { innerHTML: '' };
-  let scrolled = null;
-  const qa = new Proxy({}, { get: (target, name) => name === 'counts' ? new Proxy({}, { get: () => 0 })
-    : name === 'e588FingerprintCorrection' ? { correctedDots: [] } : [] });
-  const context = vm.createContext({
-    QA_DATA: qa,
-    location: { hash },
-    document: {
-      getElementById: id => id === 'report' ? report : (id === 'line-LINE9' ? { scrollIntoView: () => { scrolled = id; } } : null)
-    }
-  });
-  vm.runInContext(fs.readFileSync(path.join(root, 'js/data-quality.js'), 'utf8'), context, { filename: 'js/data-quality.js' });
-  assert.ok(report.innerHTML.length > 0, 'data-quality report was not drawn for ' + hash);
-  checks += 1;
-  return scrolled;
-}
-
 (async () => {
   for (const storageName of ['localStorage', 'sessionStorage']) {
     await corruptPreferenceCases(storageName);
@@ -205,10 +187,8 @@ function dataQualityFragment(hash) {
   }
   await memoryModeUnchanged();
   await keysUnchanged();
-  assert.equal(dataQualityFragment('#%E0'), null, 'malformed fragment must be ignored');
-  assert.equal(dataQualityFragment('#line-LINE9'), 'line-LINE9', 'a valid fragment still scrolls to its line');
   assert.ok(warnings.length > 0, 'corrupt records should be reported as console warnings');
-  console.log('Corrupt storage records and malformed fragments (issue #130): PASS (' + checks + ' checks, simulated DOM)');
+  console.log('Corrupt storage records (issue #130): PASS (' + checks + ' checks, simulated DOM)');
 })().catch(error => {
   console.error('Corrupt storage records test FAILED:', error.stack || error.message);
   process.exitCode = 1;

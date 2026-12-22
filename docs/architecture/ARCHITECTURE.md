@@ -4,7 +4,7 @@
 
 ## Content security policy
 
-`index.html` and every data-quality page carry a content security policy in a `<meta>` element, straight after the charset ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)). It limits a page to the application's own files, so new code must not use:
+`index.html` carries a content security policy in a `<meta>` element, straight after the charset ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)). It limits a page to the application's own files, so new code must not use:
 
 - inline scripts: a `<script>` with code in it, an `onclick="…"` attribute or a `javascript:` address;
 - `eval` or `new Function`;
@@ -58,7 +58,12 @@ The A600 adapter converts source fields such as `_DOT`, `_LINE` and `_PININFO` i
 
 ## QA report boundary
 
-The data-quality report is a separate, optional board resource. `manifest.dataQualityPage` and `manifest.reportTarget` configure its link. The generic Explorer hides the link when no report page is supplied. The existing `data-quality.html` and `js/data-quality.js` remain A600-specific; a future board can provide its own report page or omit one without changing the tracing engine.
+The data-quality report is an optional board resource. `manifest.dataQualityReport` gives its `script`, `title` and `subtitle`; without it, Loupe hides the menu item and the link in source-data notes. A board can provide its own report or omit one without changing the tracing engine.
+
+The report, the README and the changelog share one window, `#reportDialog` in `index.html`, run by `setupReadingWindow` in `js/app.js` (issue #164). Each has its own body element, and its script is loaded the first time it is shown, by adding a classic `<script>`, so it works from disk:
+
+- A report script reads the `QA_DATA` the board package has already loaded and writes into `#report`. It shares the page with Loupe, so wrap it in a function, escape every source value, and give a net's row the ID `line-<trace ID>` so that **View details in data quality report** can open at it.
+- `js/document-readme.js` and `js/document-changelog.js` hold the README and changelog as HTML. The app cannot read a `.md` file from disk, so `scripts/build_documents.js` converts them. Run it after changing either file; `npm run test:core` fails if they are out of date.
 
 ## Board-agnostic coupling addressed for issue #1
 
@@ -94,7 +99,7 @@ If IndexedDB is unavailable, the service falls back to localStorage, then sessio
 
 The A1200 adapter maps the upstream SQL tables into the common contract. In particular, the upstream README defines `LINE1` as the shared GROUND connection, including ground points whose per-pad labels say VIDEO or audio. This rule is board-specific; it does not change A600's LINE1 / LINE129 ground mapping.
 
-The generated A1200 QA data records missing source LINE rows, copper-free nets, pad-array omissions, orphan pad-array IDs and click targets missing from the SVG. The adapter preserves endpoint rows even when no LINE record exists by adding empty trace placeholders. It reports missing copper as a source-data limitation and never invents geometry. The board-specific report is `data-quality-a1200-rev1d1.html`.
+The generated A1200 QA data records missing source LINE rows, copper-free nets, pad-array omissions, orphan pad-array IDs and click targets missing from the SVG. The adapter preserves endpoint rows even when no LINE record exists by adding empty trace placeholders. It reports missing copper as a source-data limitation and never invents geometry. The board-specific report is drawn by `js/data-quality-a1200.js`.
 
 
 ## A1200 connector-specific hover behaviour

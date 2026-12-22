@@ -116,6 +116,11 @@ const checks=[
   return {pass:await page.locator('#settingsMenu').isHidden(),detail:'menu closed after a click in the search box'};}},
  {id:8,name:'Changelog link',async run(page,v,ctx){
   if(v==='branch')await page.locator('#settingsToggle').click();
+  // Since #164 the changelog opens in a window over the app; releases from #140 to v0.19.00 open a tab.
+  if(v==='branch'&&await count(page,'#openChangelog')){
+   await page.locator('#openChangelog').click();await page.locator('#changelogDocument h3').first().waitFor();
+   const title=await page.locator('#reportTitle').innerText(),closed=await page.locator('#settingsMenu').isHidden();
+   return {pass:title==='Changelog'&&closed,detail:`window: ${title}; menu closed: ${closed}`};}
   const link=v==='branch'?page.locator('#settingsMenu a',{hasText:'Changelog'}):page.locator('header a',{hasText:'Changelog'});
   const [tab]=await Promise.all([ctx.waitForEvent('page',{timeout:10000}),link.click()]);
   const url=tab.url()||await tab.waitForURL(/CHANGELOG/,{timeout:5000}).then(()=>tab.url()).catch(()=>'');
