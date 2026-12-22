@@ -1,4 +1,5 @@
 // CD32 Rev 3 source-data quality report.
+(function(){
 const escCD32=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const report=document.getElementById('report'),q=QA_DATA,c=q.counts;
 const table=(heads,rows)=>rows.length?'<div class="tablewrap"><table><thead><tr>'+heads.map(x=>'<th>'+escCD32(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'<p class="note">No entries.</p>';
@@ -24,3 +25,4 @@ report.innerHTML='<section class="intro">This report documents source-data cover
 '<section class="section"><h2>Unmatched SVG click targets</h2><p>'+c.svgClickTargetsWithoutFullSetRecord+' SVG click circles have no corresponding FULL_SET pad record. All are outside the source viewBox and are clipped by the app viewport.</p>'+table(['SVG ID','Layer','cx','cy'],q.unmatchedSvgClickTargets.map(x=>row([escCD32(x.id),escCD32(x.layer),escCD32(x.cx),escCD32(x.cy)])))+'</section>'+
 '<section class="section"><h2>Geometry integrity</h2><p>'+c.sharedCopperGeometryConflicts+' shared copper geometry IDs; '+c.duplicateGeometryFields+' duplicate geometry fields; '+c.missingSvgPadIds+' FULL_SET pad IDs missing from SVG.</p><p class="note">The source has no single closed physical-perimeter path; no synthetic physical clip polygon is applied.</p></section>'+
 '<section class="section"><h2>Source provenance</h2><p><a href="https://github.com/MrClump/Amiga-PCB-explorer-Custom/commit/'+escCD32(q.source.commit)+'">Pinned upstream source commit</a></p><p>Archive SHA-256: <code>'+escCD32(q.source.archiveSha256)+'</code></p></section>';
+})();

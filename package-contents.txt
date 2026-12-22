@@ -19,7 +19,6 @@
 index.html
 README.md
 CHANGELOG.md
-data-quality*.html
 assets/
 css/
 js/

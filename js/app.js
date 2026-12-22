@@ -353,7 +353,7 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
  const pinFunctionNote=namedFunctions.length?`Pin designations on this net: ${namedFunctions.join(', ')}`:'';
  const net=isGround?'GROUND':(row?signalName(row):signalName(pads[0]||{}));
  const qaWarnings=BOARD.traceWarnings(effectiveLine,relatedLineIds);
- const reportLink=BOARD.manifest.dataQualityPage?`<a href="${esc(BOARD.manifest.dataQualityPage)}#line-${encodeURIComponent(effectiveLine)}" target="${esc(BOARD.manifest.reportTarget||'_blank')}">View details in data quality report</a>`:'';
+ const reportLink=BOARD.manifest.dataQualityReport?`<button class="report-link" type="button" aria-haspopup="dialog" data-report-line="${esc(effectiveLine)}">View details in data quality report</button>`:'';
  const warningHtml=qaWarnings.length?`<div class="trace-qa-warning"><strong>Source-data note for this ${isUnconnected?'endpoint':'connection'}</strong><ul>${qaWarnings.join('')}</ul>${reportLink}</div>`:'';
  const source=row?`${row.name}${selectedPin.number?' · pin '+selectedPin.number:''}`:'Search result';
  const part=row?row.value:'';
@@ -588,7 +588,7 @@ function init(){
  const heading=document.getElementById('appTitle');if(heading)heading.textContent=meta.headerTitle;
  const subtitle=document.getElementById('appSubtitle');if(subtitle)subtitle.textContent=meta.headerSubtitle;
  const boardLabel=document.querySelector('.boardarea');if(boardLabel)boardLabel.setAttribute('aria-label',meta.boardAriaLabel);
- const reportLink=$('qualityReportLink');if(reportLink){reportLink.hidden=!meta.dataQualityPage;if(meta.dataQualityPage){reportLink.href=meta.dataQualityPage;reportLink.target=meta.reportTarget||'_blank';}}
+ const reportLink=$('qualityReportLink');if(reportLink)reportLink.hidden=!meta.dataQualityReport;
 
  const prefs=APP_PREFERENCES;
  const boardSelect=$('boardSelect');
@@ -679,6 +679,7 @@ function init(){
   closeSearchResults();
  });
  setupKeyboardShortcuts(settingsToggle,closeSettings);
+ setupReadingWindow(settingsToggle,closeSettings);
  // The bootstrap loads the selected board's own saved view. Restoring that
  // board's pad is safe on both normal reopen and board switching: a board with
  // no prior selection has no pad to restore, and another board's selection is
@@ -720,13 +721,71 @@ function setupKeyboardShortcuts(settingsToggle,closeSettings){
   help:()=>openShortcuts(null)
  };
  document.addEventListener('keydown',event=>{
-  if(isOpen())return; // The dialog handles its own keys; Esc closes it.
+  if(isOpen()||$('reportDialog')?.open)return; // An open window handles its own keys; Esc closes it.
   const action=K.boardAction(event);if(!action)return;
   // Space must not scroll the page, / must not open the browser's quick find, and the key must not
   // also type into the search box that / focuses.
   event.preventDefault();
   actions[action]();
  });
+}
+// The window that shows the board's data quality report, the README and the changelog (issue #164).
+// Each has its own body element and script, loaded the first time it is shown. A board's report script
+// writes into #report from the QA_DATA the board package has already loaded; the README and changelog
+// scripts are generated from the .md files by scripts/build_documents.js.
+function setupReadingWindow(settingsToggle,closeSettings){
+ const dialog=$('reportDialog');if(!dialog)return;
+ const report=BOARD.manifest.dataQualityReport,pages={
+  readme:{body:$('readmeDocument'),script:'js/document-readme.js',title:'README',document:true},
+  changelog:{body:$('changelogDocument'),script:'js/document-changelog.js',title:'Changelog',document:true}
+ };
+ if(report)pages.report={body:$('report'),script:report.script,title:report.title,subtitle:report.subtitle};
+ let returnFocus=null,current=null;
+ // Shows the element with this ID, or the top of the page when there is none.
+ const showTarget=(page,id)=>{
+  for(const row of page.body.querySelectorAll('.is-target'))row.classList.remove('is-target');
+  const target=id&&document.getElementById(id);
+  if(target&&page.body.contains(target)){if(!page.document)target.classList.add('is-target');target.scrollIntoView({block:page.document?'start':'center'});}
+  else page.body.scrollTop=0;
+ };
+ const showPage=(name,id)=>{
+  const page=current=pages[name];page.target=id;
+  for(const body of dialog.querySelectorAll('.report-body'))body.hidden=body!==page.body;
+  $('reportTitle').textContent=page.title;$('reportSubtitle').textContent=page.subtitle||'';$('reportSubtitle').hidden=!page.subtitle;
+  if(page.state==='ready'){showTarget(page,id);return;}
+  if(page.state==='loading')return;
+  page.state='loading';page.body.textContent='Loading…';
+  const script=document.createElement('script');script.src=page.script;
+  script.onload=()=>{
+   page.state='ready';
+   if(page.document)page.body.innerHTML=window.PCB_DOCUMENTS[name].html;
+   for(const link of page.body.querySelectorAll('a[href^="http"]')){link.target='_blank';link.rel='noopener noreferrer';}
+   if(current===page)showTarget(page,page.target);
+  };
+  script.onerror=()=>{page.state='';script.remove();page.body.textContent='Unable to load this page.';};
+  document.body.appendChild(script);
+ };
+ const openWindow=(name,from,id)=>{
+  if(dialog.open||!pages[name])return;
+  returnFocus=from;closeSearchResults();
+  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+  $('reportClose').focus();showPage(name,id);
+ };
+ const restoreFocus=()=>{const target=returnFocus;returnFocus=null;if(target&&target.isConnected)target.focus();};
+ const closeWindow=()=>{if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');restoreFocus();}};
+ dialog.addEventListener('close',restoreFocus);
+ dialog.addEventListener('click',event=>{
+  if(event.target===dialog){closeWindow();return;}
+  // Links within these pages stay in the window and leave the app's address alone.
+  const link=event.target.closest('a[data-document],a[href^="#"]');if(!link)return;
+  event.preventDefault();
+  if(link.dataset.document)showPage(link.dataset.document,'');else showTarget(current,decodeURIComponent(link.getAttribute('href').slice(1)));
+ });
+ $('reportClose').addEventListener('click',closeWindow);
+ for(const [id,name] of [['openReadme','readme'],['openChangelog','changelog'],['qualityReportLink','report']]){
+  const item=$(id);if(item)item.addEventListener('click',()=>{closeSettings(false);openWindow(name,settingsToggle,'');});
+ }
+ $('selectedInfo').addEventListener('click',event=>{const link=event.target.closest('[data-report-line]');if(link)openWindow('report',link,'line-'+link.dataset.reportLine);});
 }
 init();
 // Restore the saved pad without changing sides. The saved side wins: a pad can

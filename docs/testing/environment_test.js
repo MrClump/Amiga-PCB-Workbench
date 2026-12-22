@@ -92,7 +92,10 @@ for (const origin of [first, 'http://localhost']) {
 const tracked = trackedFiles(root);
 const hasOnlineOnly = fs.existsSync(path.join(root, 'online-only'));
 const onlineScripts = hasOnlineOnly ? scriptsIn('online-only') : [];
-const coreScripts = scriptsIn('js');
+// The README and changelog as the app shows them (issue #164) are text, which may name the website and
+// online-only files. docs/testing/documents_test.js checks that they hold only the converted files.
+const documentText = ['js/document-readme.js', 'js/document-changelog.js'];
+const coreScripts = scriptsIn('js').filter(file => !documentText.includes(file));
 const pages = fs.readdirSync(root).filter(name => name.endsWith('.html'));
 for (const file of [...coreScripts, ...onlineScripts, ...pages].filter(file => file !== 'js/site-config.js')) {
   const source = read(file);

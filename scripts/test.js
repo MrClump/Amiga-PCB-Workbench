@@ -30,7 +30,7 @@ const steps = [
     args: ['--check', 'js/board-registry.js'],
     extra: [
       'js/version.js', 'docs/testing/app_version_test.js', 'js/pad-label.js', 'docs/testing/pad_label_test.js', 'js/keyboard.js', 'docs/testing/keyboard_shortcuts_test.js', 'docs/testing/keyboard_browser_test.js', 'js/storage.js', 'js/bootstrap.js', 'js/board-loader.js', 'js/app.js',
-      'scripts/capture_readme_screenshots.js', 'docs/testing/board_loader_smoke_test.js',
+      'scripts/capture_readme_screenshots.js', 'scripts/build_documents.js', 'js/document-readme.js', 'js/document-changelog.js', 'js/data-quality.js', 'docs/testing/documents_test.js', 'docs/testing/reading_window_browser_test.js', 'docs/testing/issue_164_manual_sheet_walk.js', 'docs/testing/board_loader_smoke_test.js',
       'docs/testing/a1200_rev1d1_package_smoke_test.js', 'js/data-quality-a1200.js', 'docs/testing/cd32_rev3_package_smoke_test.js', 'js/data-quality-cd32-rev3.js', 'docs/testing/cd32_rev3_browser_test.js',
       'docs/testing/cd32_rev4_1_package_smoke_test.js', 'js/data-quality-cd32-rev4-1.js', 'docs/testing/cd32_rev4_1_browser_test.js', 'docs/testing/a500_rev8a_package_smoke_test.js',
       'docs/testing/rendering_performance_regression_harness.js',
@@ -57,6 +57,7 @@ const steps = [
   { label: 'Online/offline environment (issue #148)', command: process.execPath, args: ['docs/testing/environment_test.js', '.'] },
   { label: 'Pad tooltip label (issue #59)', command: process.execPath, args: ['docs/testing/pad_label_test.js', '.'] },
   { label: 'Keyboard rules (issues #93 and #124)', command: process.execPath, args: ['docs/testing/keyboard_shortcuts_test.js', '.'] },
+  { label: 'README and changelog in the app (issue #164)', command: process.execPath, args: ['docs/testing/documents_test.js', '.'] },
   { label: 'Favicon (issue #137)', command: process.execPath, args: ['docs/testing/favicon_test.js', '.'] },
   { label: 'Fit-view margin (issue #64)', command: process.execPath, args: ['docs/testing/fit_view_margin_test.js', '.'] },
   { label: 'Application ZIP contents (issue #48)', command: process.execPath, args: ['docs/testing/package_contents_test.js', '.'] },
@@ -168,6 +169,7 @@ const browserTests = [
   { id: 'mirror', label: 'Mirrored bottom-side view regression, all boards', file: 'docs/testing/bottom_side_mirror_browser_test.js' },
   { id: 'ui', label: 'Issue #140 interface and responsive-layout regression', file: 'docs/testing/issue_140_ui_browser_test.js' },
   { id: 'keyboard', label: 'Keyboard navigation and shortcuts regression (issues #93 and #124)', file: 'docs/testing/keyboard_browser_test.js' },
+  { id: 'reading', label: 'Data-quality report, README and changelog window regression (issue #164)', file: 'docs/testing/reading_window_browser_test.js' },
   { id: 'environment', label: 'Online/offline environment real-browser regression (issue #148)', file: 'docs/testing/environment_browser_test.js' },
   { id: 'distributions', label: 'Offline and online distributions real-browser regression (issue #149)', file: 'docs/testing/distributions_browser_test.js' }
 ];

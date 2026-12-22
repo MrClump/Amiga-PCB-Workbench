@@ -79,7 +79,7 @@ for(const line of Object.values(BOARD.traces)){
 Object.assign(BOARD.manifest,{
   geometryFields:[...BOARD.manifest.geometryFields,'componentCopperRuns','solderCopperRuns'],
   selectableGeometryFields:['componentCopperRuns','solderCopperRuns'],
-  dataQualityPage:null,
+  dataQualityReport:null,
   // This harness uses a deliberately synthetic SVG without the source artwork
   // groups needed by the per-board clipping implementation. Perimeter data is
   // validated separately by the A1200 package smoke test.
@@ -189,12 +189,12 @@ assert(!!logoViewBox,'bundled logo SVG must declare a usable cropped viewBox');
 const logoAspect=Number(logoViewBox[1])/Number(logoViewBox[2]);
 assert(Number.isFinite(logoAspect)&&logoAspect>5&&logoAspect<7,'bundled logo SVG viewBox does not have the expected wide banner proportions');
 assert(/\.pad-tooltip\s*\{[^}]*opacity:\s*0?\.75\s*;/.test(pageStyles),'component-pad tooltip should have 75% opacity');
-assert(nodes.get('qualityReportLink').hidden===true,'optional QA report link should be hidden when the board manifest has no report page');
+assert(nodes.get('qualityReportLink').hidden===true,'optional QA report link should be hidden when the board manifest has no report');
 const warningProbeLine=Object.keys(BOARD.traces).find(id=>BOARD.traceWarnings(id,BOARD.relatedTraceIds(id)).length);
 assert(warningProbeLine,'expected source-data warning records for the optional report-link test');
 ev(`traceLine(${JSON.stringify(warningProbeLine)},null,false,'lock',null)`);
 assert(nodes.get('selectedInfo').innerHTML.includes('Source-data note for this connection'),'QA warning did not render for the no-report board');
-assert(!nodes.get('selectedInfo').innerHTML.includes('View details in data quality report'),'per-net QA warning emitted a report link when no report page was configured');
+assert(!nodes.get('selectedInfo').innerHTML.includes('View details in data quality report'),'per-net QA warning emitted a report link when no report was configured');
 ev('clearTrace()');
 assert(nodes.get('sideToggle').onclick,'side control was not bound');
 nodes.get('sideToggle').onclick();assert(ev('side')==='SOLDER_SIDE','nonstandard side key did not switch from the side control');

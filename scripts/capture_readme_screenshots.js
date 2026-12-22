@@ -88,11 +88,11 @@ const pictures={
   await page.mouse.move(0,0);
   await save(page,name);
  },
- // The top of the A1200's data-quality report.
+ // The top of the A1200's data-quality report, in its window.
  async 'a1200-data-quality.png'(browser,name){
-  const context=await browser.newContext({viewport:{width:1440,height:670},deviceScaleFactor:FULL});
-  const page=await context.newPage();
-  await page.goto(pathToFileURL(path.join(root,'data-quality-a1200-rev1d1.html')).href);
+  const page=await openBoard(browser,'a1200-rev1d1',{width:1440,height:670,scale:FULL});
+  await page.locator('#settingsToggle').click();await page.locator('#qualityReportLink').click();
+  await page.locator('#report .summary').waitFor();await page.mouse.move(0,0);
   await save(page,name);
  }
 };

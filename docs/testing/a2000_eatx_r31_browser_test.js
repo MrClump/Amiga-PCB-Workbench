@@ -132,10 +132,9 @@ async function runBrowser(name,engine,base){
   const restored={side:await toggle.getAttribute('data-side'),search:await page.locator('#search').inputValue(),hover:await page.locator('.net-hover,.pad-hover').count()};
   assert(restored.side==='IN2'&&await info(page)===selected&&restored.search===''&&restored.hover===0,'State was not restored correctly: '+JSON.stringify(restored));
 
-  const report=await context.newPage();report.on('pageerror',e=>errors.push('report: '+e.message));
-  await report.goto(base+'/data-quality-'+ID+'.html',{waitUntil:'load'});
-  await report.waitForFunction(()=>document.querySelectorAll('#report .summary-card').length===8,null,{timeout:10000});
-  const credit=await report.locator('#source-and-licence').innerText();
+  await page.locator('#settingsToggle').click();await page.locator('#qualityReportLink').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#report .summary-card').length===8,null,{timeout:10000});
+  const credit=await page.locator('#source-and-licence').innerText();
   assert(credit.includes('jasonsbeer')&&credit.includes('GPL-3.0'),'The report lacks its source and licence notice');
   assert(errors.length===0,name+' browser page errors: '+errors.join('; '));
   await context.close();

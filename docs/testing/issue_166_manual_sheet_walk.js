@@ -124,11 +124,13 @@ const checks=[
   steps:'Open the new version on the tablet you normally use. '+CHOOSE+'Pinch to zoom, drag, tap a pin on a slot, and use the side button.',
   release:NONE,branch:'The board loads. Zooming, dragging and tapping respond as they do on the other boards.'},
  {id:16,name:'The data-quality report describes the board',
-  steps:CHOOSE+'Click Settings (the gear), then Data quality report.',
-  release:NONE,branch:'The report is headed Amiga 2000 EATX Rev 3.1. It credits jasonsbeer, names the GPL-3.0 licence, and gives 614 components, 3,726 physical pads and 1,212 vias.',
-  run:eatx(async page=>{await page.locator('#settingsToggle').click();const [tab]=await Promise.all([page.context().waitForEvent('page'),page.locator('#settingsMenu a').filter({hasText:'Data quality report'}).click()]);
-   await tab.waitForFunction(()=>document.querySelectorAll('#report .summary-card').length>0);const text=(await tab.locator('body').innerText()).replace(/\s+/g,' ');
-   const r=has(text,['Amiga 2000 EATX Rev 3.1','jasonsbeer','GPL-3.0','614 Components','3,726 Physical pads','1,212 Vias']);return {pass:r.pass,detail:r.detail.replace('panel','report')};})},
+  steps:CHOOSE+'Click Settings (the gear), then Data quality report. Read the top of the report, then close it with the cross.',
+  release:NONE,branch:'The report opens in a window over the app. It is headed Amiga 2000 EATX Rev 3.1. It credits jasonsbeer, names the GPL-3.0 licence, and gives 614 components, 3,726 physical pads and 1,212 vias.',
+  run:eatx(async page=>{await page.locator('#settingsToggle').click();await page.locator('#settingsMenu').getByText('Data quality report').click();
+   await page.waitForFunction(()=>document.querySelectorAll('#report .summary-card').length>0);const text=(await page.locator('#reportDialog').innerText()).replace(/\s+/g,' ');
+   const r=has(text,['Amiga 2000 EATX Rev 3.1','jasonsbeer','GPL-3.0','614 Components','3,726 Physical pads','1,212 Vias']);
+   await page.locator('#reportClose').click();const closed=!await page.locator('#reportDialog').evaluate(d=>d.open);
+   return {pass:r.pass&&closed,detail:r.detail.replace('panel','report')+`; the cross closes it: ${closed}`};})},
  {id:17,name:'The licence is with the app',
   steps:'Open the version\'s folder and look for licenses, then a2000-eatx-r31.',
   release:'There is no licenses folder.',branch:'The folder holds GPL-3.0.txt and NOTICE.txt. The notice names jasonsbeer.',

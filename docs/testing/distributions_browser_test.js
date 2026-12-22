@@ -1,7 +1,7 @@
 'use strict';
 // Issue #149: the offline ZIP and the online output, in a real browser. Both are built from HEAD
 // with the project's own scripts, and the ZIP is extracted; the repository's files are not opened.
-// - From disk with the network off: all boards and data-quality pages work, with no page error,
+// - From disk with the network off: all boards, data-quality reports, the README and the changelog work, with no page error,
 //   security-policy violation or network request, and the inline styles in the artwork apply.
 // - Online output at each approved address (answered from disk by Playwright, as in the #148 test):
 //   ONLINE, and the loader is requested once. At localhost: OFFLINE, and nothing more is loaded.
@@ -229,16 +229,25 @@ async function offlineBoards(browser,folder){
 }
 
 async function offlineReports(browser,folder){
- const tab=await open(browser,{networkOff:true}),pages=fs.readdirSync(folder).filter(name=>/^data-quality.*\.html$/.test(name));
- assert.equal(pages.length,6);
- for(const file of pages){
-  await tab.page.goto(diskUrl(folder,file));
-  await tab.page.waitForFunction(()=>{const report=document.getElementById('report');return report.childElementCount>1&&!/^Loading/.test(report.textContent.trim());});
-  assert.notEqual(await tab.page.evaluate(()=>getComputedStyle(document.querySelector('header')).backgroundColor),'rgba(0, 0, 0, 0)',file+': style sheet applied');
-  await flushViolations(tab,file);
+ const tab=await open(browser,{networkOff:true}),{page}=tab;let reports=0;
+ const show=async(item,body)=>{
+  await page.locator('#settingsToggle').click();await page.locator(item).click();
+  await page.waitForFunction(id=>document.getElementById(id).childElementCount>1,body);
+  assert.notEqual(await page.evaluate(()=>getComputedStyle(document.querySelector('.report-head')).backgroundColor),'rgba(0, 0, 0, 0)',item+': style sheet applied');
+  const pictures=await page.locator('#'+body+' img').evaluateAll(images=>Promise.all(images.map(async image=>{image.loading='eager';await image.decode().catch(()=>{});return image.naturalWidth>0;})));
+  assert.ok(pictures.every(Boolean),item+': every picture loads');
+  await flushViolations(tab,item);await page.locator('#reportClose').click();return pictures.length;
+ };
+ await page.goto(diskUrl(folder,'index.html'));await waitForApp(page,60000);
+ for(const {id} of valueFrom(folder,'js/board-registry.js','PCB_BOARD_REGISTRY')){
+  if(await page.evaluate(()=>window.PCB_BOARD.manifest.id)!==id)await switchBoard(page,id);
+  if(await page.evaluate(()=>Boolean(window.PCB_BOARD.manifest.dataQualityReport))){await show('#qualityReportLink','report');reports++;}
  }
- assert.deepEqual(fromNetwork(tab.requests),[],'data-quality pages: network requests');
- await close(tab,'offline ZIP, data-quality pages');
+ assert.equal(reports,6,'boards with a data-quality report');
+ assert.ok(await show('#openReadme','readmeDocument')>0,'the README has pictures');
+ await show('#openChangelog','changelogDocument');
+ assert.deepEqual(fromNetwork(tab.requests),[],'reports, README and changelog: network requests');
+ await close(tab,'offline ZIP, reports, README and changelog');
 }
 
 async function onlineAddresses(browser,folder,hasLoader){

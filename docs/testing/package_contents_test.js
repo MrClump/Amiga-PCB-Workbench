@@ -128,7 +128,7 @@ function checkPackage(files, entries, read) {
       for (const file of packageFiles) need(`data/${board}/${file}`, 'js/board-loader.js', true);
       const adapter = `data/${board}/adapter.js`;
       if (fileSet.has(adapter)) {
-        for (const match of read(adapter).matchAll(/["'`](data-quality[A-Za-z0-9_-]*\.html)["'`]/g)) need(match[1], adapter, true);
+        for (const match of read(adapter).matchAll(/\bscript:\s*["'`]([^"'`]+\.js)["'`]/g)) need(match[1], adapter, true);
       }
     }
   } else {
@@ -176,26 +176,25 @@ const synthetic = {
   'js/board-loader.js': "const files=['board.js','adapter.js']; load('js/app.js');",
   'js/app.js': '',
   'data/b1/board.js': '',
-  'data/b1/adapter.js': "var report = 'data-quality-b1.html'; var note = 'docs/provenance/b1.7z';",
-  'data-quality-b1.html': '<script src="js/dq.js"></script>',
+  'data/b1/adapter.js': "var report = {script:'js/dq.js'}; var note = 'docs/provenance/b1.7z';",
   'js/dq.js': '',
   'docs/notes.md': '',
   'docs/provenance/b1.7z': ''
 };
 const syntheticFiles = Object.keys(synthetic).sort();
 const readSynthetic = file => synthetic[file];
-const goodList = ['index.html', 'README.md', 'data-quality*.html', 'assets/', 'css/', 'js/', 'data/'];
+const goodList = ['index.html', 'README.md', 'assets/', 'css/', 'js/', 'data/'];
 const good = checkPackage(syntheticFiles, goodList, readSynthetic);
 assert.deepStrictEqual(good.failures, [], 'the synthetic repository passes: ' + good.failures.join('; '));
 assert.ok(!good.included.some(file => file.startsWith('docs/')), 'docs/ is left out without being listed');
-assert.ok(good.required.has('assets/bg.png') && good.required.has('data/b1/board.js') && good.required.has('data-quality-b1.html') && good.required.has('js/dq.js'));
+assert.ok(good.required.has('assets/bg.png') && good.required.has('data/b1/board.js') && good.required.has('js/dq.js'));
 
 const failuresFor = (list, extraFiles = {}) => {
   const repo = Object.assign({}, synthetic, extraFiles);
   return checkPackage(Object.keys(repo).sort(), list, file => repo[file]).failures.join('\n');
 };
 assert.match(failuresFor(goodList.filter(entry => entry !== 'assets/')), /index\.html refers to assets\/logo\.svg, which package-contents\.txt leaves out/);
-assert.match(failuresFor(goodList.filter(entry => entry !== 'data-quality*.html')), /data\/b1\/adapter\.js refers to data-quality-b1\.html/);
+assert.match(failuresFor(goodList, { 'data/b1/adapter.js': "var report = {script:'js/gone.js'};" }), /data\/b1\/adapter\.js refers to js\/gone\.js, which does not exist/);
 assert.match(failuresFor(goodList.filter(entry => entry !== 'data/')), /js\/board-loader\.js refers to data\/b1\/board\.js/);
 assert.match(failuresFor(goodList.concat('missing/')), /entry "missing\/" matches no file/);
 assert.match(failuresFor(goodList, { 'data/b1/snapshot.json.xz': '' }), /data\/b1\/snapshot\.json\.xz: data\/ is packaged whole/);

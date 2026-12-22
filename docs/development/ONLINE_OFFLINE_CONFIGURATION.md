@@ -60,7 +60,7 @@ The two `deploy-` workflows publish to this project's hosts. In a fork, delete o
 
 [`js/environment.js`](../../js/environment.js) sets `window.PCB_ENVIRONMENT` to `ONLINE` or `OFFLINE` at every startup. It is `ONLINE` only when the page's exact `http` or `https` origin is in the list. It is `OFFLINE` for every other address, including `file://` and `localhost`, for a sandboxed frame, and when anything is missing or uncertain. It reads nothing stored, no URL parameter and nothing from the network, and it cannot be changed or deleted once set.
 
-`index.html` loads `js/site-config.js` and then `js/environment.js` before every other script. The data-quality pages do not load them, because they have no online-only features.
+`index.html` loads `js/site-config.js` and then `js/environment.js` before every other script.
 
 Test `window.PCB_ENVIRONMENT === 'ONLINE'`, never `!== 'OFFLINE'`, so that a missing flag means OFFLINE. Do not detect the environment anywhere else.
 
@@ -188,7 +188,7 @@ These steps are the owner's. The project name must be exactly `amiga-pcb-workben
    1. Under **DNS → Records**, add an `A` record named `www` with the address `192.0.2.1`, set to **Proxied**. The address is a placeholder that is never contacted, because Cloudflare answers with the redirect. Leave the other records as they are.
    2. Under **Rules → Overview**, choose **Create rule → Redirect Rule**, then **Wildcard pattern**. Enter the request URL `http*://www.amigapcbworkbench.app/*`, the target URL `https://amigapcbworkbench.app/${2}` and the status code `301`, tick **Preserve query string**, and choose **Deploy**. If Cloudflare warns that it may not be proxying traffic for **http**, it has misread the start of the pattern as a host name: with the `www` record in place, choose **Ignore and deploy rule anyway**.
 
-   To check it, run `curl -sI "https://www.amigapcbworkbench.app/data-quality.html?a=1"` (`curl.exe` in PowerShell). It should answer `301` with the location `https://amigapcbworkbench.app/data-quality.html?a=1`, and the same for `http://`. Cloudflare Pages then drops the `.html` itself, so a browser ends at `/data-quality?a=1`. If `www` cannot be found at first, your network may have remembered that it did not exist; that lasts up to 30 minutes.
+   To check it, run `curl -sI "https://www.amigapcbworkbench.app/index.html?a=1"` (`curl.exe` in PowerShell). It should answer `301` with the location `https://amigapcbworkbench.app/index.html?a=1`, and the same for `http://`. Cloudflare Pages then drops the `.html` itself, so a browser ends at `/?a=1`. If `www` cannot be found at first, your network may have remembered that it did not exist; that lasts up to 30 minutes.
 7. **Switch on analytics.** In the same project, open **Metrics → Web Analytics → Enable**. It takes effect at the next deployment.
 
 Cloudflare's Pages permission covers every Pages project in the account; it cannot be limited to one. That is why the token is in an environment that only `main` and `v*` tags can use.
@@ -216,7 +216,7 @@ Separately from Web Analytics, Cloudflare adds `NEL` and `Report-To` headers to 
 
 ## Security policy
 
-`index.html` and the five data-quality pages carry a content security policy: one line that tells the browser what the page may load. This is the one in the repository and the offline application.
+`index.html` carries a content security policy: one line that tells the browser what the page may load. This is the one in the repository and the offline application.
 
 ```html
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">

@@ -187,11 +187,9 @@ async function runBrowser(name,engine,base){
   assert(restored.selected.includes(setup.normal.name),'A2000 saved pad selection was not restored');
   assert(restored.search===''&&restored.hoverCount===0,'Transient search/hover state was restored on A2000');
 
-  const report=await context.newPage();
-  report.on('pageerror',e=>errors.push('report: '+e.message));
-  await report.goto(base+'/data-quality-a2000-rev6a.html',{waitUntil:'load'});
-  await report.waitForFunction(()=>document.querySelectorAll('#report .summary-card').length===8,null,{timeout:10000});
-  const notice=await report.evaluate(()=>{const s=document.getElementById('source-and-licence');return s&&{text:s.textContent,href:s.querySelector('a')?.getAttribute('href')};});
+  await page.locator('#settingsToggle').click();await page.locator('#qualityReportLink').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#report .summary-card').length===8,null,{timeout:10000});
+  const notice=await page.evaluate(()=>{const s=document.getElementById('source-and-licence');return s&&{text:s.textContent,href:s.querySelector('a')?.getAttribute('href')};});
   assert(notice&&notice.href==='https://github.com/Floppie209/Amiga2000-remake'&&notice.text.includes('CC0-1.0')&&notice.text.includes('Rev 1.7'),'Data-quality report source and licence notice missing');
   assert(errors.length===0,name+' browser page errors: '+errors.join('; '));
   await context.close();

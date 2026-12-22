@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Favicon check (#137). Reads files only; no browser.
-// - index.html and every data-quality page link the SVG favicon, the 32 x 32 PNG fallback and the
+// - index.html, and any other page beside it, link the SVG favicon, the 32 x 32 PNG fallback and the
 //   Apple touch icon, inside <head>, by relative paths that exist (so they work from disk).
 // - assets/favicon.svg is plain artwork: only <svg> and <path> elements, no scripts, event
 //   handlers, links or external references, and a viewBox so browsers scale it.
@@ -25,8 +25,8 @@ function attributes(tag) {
   return result;
 }
 
-const pages = ['index.html', ...fs.readdirSync(root).filter(name => /^data-quality.*\.html$/.test(name)).sort()];
-assert.ok(pages.length >= 2, 'expected index.html and at least one data-quality page');
+const pages = fs.readdirSync(root).filter(name => name.endsWith('.html')).sort();
+assert.ok(pages.includes('index.html'), 'expected index.html');
 for (const page of pages) {
   const html = read(page);
   const head = (html.match(/<head>([\s\S]*?)<\/head>/i) || [])[1];

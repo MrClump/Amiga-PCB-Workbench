@@ -247,7 +247,7 @@ Cloudflare Pages has a maximum individual file size of 25 MiB.
 The [security requirements](../AI_DEVELOPMENT_GUIDE.md#security) in the AI development guide apply to both websites. In addition:
 
 - Both websites are served over HTTPS only. The `.app` top-level domain is on the browsers' built-in HTTPS-only (HSTS preload) list, so browsers never connect to either site over plain HTTP.
-- The application defines a content security policy in a `<meta>` element in `index.html` and in the data-quality pages, because GitHub Pages cannot set response headers. The same policy then applies on both websites and in the offline application.
+- The application defines a content security policy in a `<meta>` element in `index.html`, because GitHub Pages cannot set response headers. The same policy then applies on both websites and in the offline application.
 - The offline application's policy must not allow any external origin. The online build may extend it to allow Cloudflare's analytics script on the public website (section 9).
 - The policy must not break the offline application when it is opened from disk; this is tested before release.
 - Deployment secrets and workflow permissions follow section 8.2.
@@ -284,7 +284,7 @@ The following items remain to be agreed or confirmed:
 6. **Decided 22 December 2026 (#151):** rehearse deployment, rollback and a failed deployment with two GitHub pre-releases, before the public address is connected.
 7. **Decided 22 December 2026 ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148)):** the folder for online-only files is `online-only/`; script names start `online-`, and each script's first comment line starts `ONLINE-ONLY` (section 3.2).
 8. **Decided 22 December 2026 (#148):** the browser tests force the ONLINE state by serving the files as if from an approved origin, using Playwright. There is no override in application code (section 4.1).
-9. **Decided 22 December 2026 ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)):** the content security policy allows only the application's own files, plus the inline style attributes in the board artwork; its text is in [online/offline configuration](../development/ONLINE_OFFLINE_CONFIGURATION.md#security-policy). `index.html` and the five data-quality pages carry it (section 8.5). **Decided 22 December 2026 (#151):** the online build adds Cloudflare's script and reporting addresses to its own copies of the pages, the same for both websites.
+9. **Decided 22 December 2026 ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)):** the content security policy allows only the application's own files, plus the inline style attributes in the board artwork; its text is in [online/offline configuration](../development/ONLINE_OFFLINE_CONFIGURATION.md#security-policy). `index.html` carries it (section 8.5), as did the five data-quality pages until they became a window in the app ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)). **Decided 22 December 2026 (#151):** the online build adds Cloudflare's script and reporting addresses to its own copies of the pages, the same for both websites.
 
 ## 11. Implementation status
 
