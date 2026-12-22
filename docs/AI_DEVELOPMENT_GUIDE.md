@@ -124,12 +124,19 @@ Any change the owner can see in the app needs a manual test spreadsheet: applica
 
 - **Form:** make it a Claude Sheet (a private Claude artifact), as for #56. If the session can't create one, make an `.xlsx` workbook instead and give it to the owner; don't commit it to the repository.
 - **Result columns:** for each version compared, give the owner a result column with a Pass / Fail / Not tested dropdown, and give the assistant an Automated column with a Pass / Fail / Not automatable dropdown. Add a "Your check" column (Needed / Not needed) and a Notes column, and show pass/fail counts for the owner's columns and the automated ones separately.
+- **Column order:** use the same columns, names and order in every spreadsheet, and in the table on the issue (which leaves out Your result and Notes):
+
+  | # | Your check | Check | What to do | Expected: A | Your result: A | Expected: B | Your result: B | Notes | Automated: A | Automated: B |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+  A is the comparison version and B is the new version, always in that order; put their real names in the headings, such as `Expected: v0.19.00` and `Expected: new version`. The order follows the owner's work: what to do, then what to expect and the result for each version in turn. The assistant's columns come last. If a check needs Locator2, its columns go just before Notes. Don't add, rename or move other columns.
+- **Tabs:** Checks first, with the table starting in row 1, then Setup and counts. Both are the same in every spreadsheet.
 - **Timing:** make the spreadsheet while preparing the change. Post a comment on the issue that links to it and repeats its setup and checks as a table, once the branch is ready for the owner to test. Update both if the change moves on.
 
 The spreadsheet contains:
 
 - **Setup:** how to open the new version (the branch's working copy) and the comparison version. The comparison version is normally the latest published release, from its release ZIP or from `git archive` of its tag. Say how to find each pad: by search, on which side, and that the Bottom view is mirrored.
-- **A table of checks.** Each row says exactly what to select or do, by component, pin, side and SVG pad ID. It gives the expected result in the latest release and in the new version. Then come the result columns and Notes column described above.
+- **A table of checks.** Each row says exactly what to select or do, by component, pin, side and SVG pad ID. It gives the expected result in the latest release and in the new version. The columns go in the fixed order above.
 - **A second source, only where it helps.** Add a Locator2 column (with its net number) only for checks about which pads belong to a net, where Locator2 has the board and can settle the answer, as for the #56 plane nets. Leave it out of other checks, and out of the spreadsheet altogether when no check needs it.
 - **Coverage.** Include:
   - the reported case;
