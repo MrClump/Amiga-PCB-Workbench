@@ -1,6 +1,6 @@
 # Amiga PCB Workbench — Changelog
 
-## v0.19.00 — Workbench goes worldwide
+## v0.19.00 — Look Ma, no ZIP!
 
 ### Changes
 - The app now works out at every startup whether it is online or offline ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148)). It is online only at the two approved website addresses, which are listed in the new `js/site-config.js`; opened from disk, on `localhost` or anywhere else it is offline. The new `js/environment.js` sets the one flag, using only the page's address: nothing stored, no URL parameter and no network request. Code for the website only now has its own folder, `online-only/`, which is not in the offline ZIP; it holds no features yet. Nothing visible changes. For anyone hosting their own copy, see [online/offline configuration](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/development/ONLINE_OFFLINE_CONFIGURATION.md).
