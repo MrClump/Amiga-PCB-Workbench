@@ -17,6 +17,8 @@ Board-specific source conventions, plane nets, connector geometry and the mandat
 ## Code map and architecture boundary
 
 - `index.html`: common application shell.
+- `js/site-config.js`, `js/environment.js`: the approved online origins and the single ONLINE/OFFLINE flag, `window.PCB_ENVIRONMENT`, loaded before every other script (issue #148).
+- `online-only/`: online-only scripts, left out of the offline ZIP; so far only the loader, which no page refers to yet. Conventions in [online/offline configuration](docs/development/ONLINE_OFFLINE_CONFIGURATION.md).
 - `js/board-registry.js`, `js/bootstrap.js`, `js/board-loader.js`: board selection and sequential package loading.
 - `js/storage.js`: browser persistence service.
 - `js/pad-label.js`: the pad tooltip text, shared by every board: designation, pin and the pin function, or a capacitor's, resistor's or diode's value (with polarity for polarised parts), all from the pad's own source record (issue #59).
@@ -50,7 +52,7 @@ The rendering and large-net harnesses use a simulated DOM, not real-browser meas
 - Board source or connectivity data: the relevant adapter, [A600 provenance](docs/provenance/SOURCE_DATA_PROVENANCE.md), [A1200 provenance](docs/provenance/A1200_REV1D1_SOURCE.md), [CD32 Rev 3 provenance](docs/provenance/cd32-rev3.md) and [CD32 Rev 4.1 provenance](docs/provenance/cd32-rev4-1.md), [A500 Rev 8A provenance](docs/provenance/A500_REV8A_SOURCE.md), [A2000 Rev 6A provenance](docs/provenance/A2000_REV6A_SOURCE.md), build scripts and data-validation tests. The [Locator2 audit](docs/audits/locator2/README.md) compares the board data with a second source. The [connectivity integrity checks](docs/audits/connectivity/README.md) report each board's source connectivity problems before and after its adapter.
 - Browser interaction or regression: relevant test files, CI workflow and [manual acceptance checklist](docs/testing/A1200_MULTIBOARD_MANUAL_ACCEPTANCE.md); CD32 Rev 4.1-specific browser coverage is in `docs/testing/cd32_rev4_1_browser_test.js`.
 - Git branching, pull requests and releases: [GIT_WORKFLOW.md](docs/development/GIT_WORKFLOW.md) and [RELEASE_PROCESS.md](docs/development/RELEASE_PROCESS.md).
-- Planned online and offline versions, hosting and deployment (proposals, not implemented): [online and offline architecture specification](docs/architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md) and [implementation roadmap](docs/development/ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md).
+- Online and offline versions, hosting and deployment (proposals; only environment detection and the online-only layout are implemented, see [online/offline configuration](docs/development/ONLINE_OFFLINE_CONFIGURATION.md)): [online and offline architecture specification](docs/architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md) and [implementation roadmap](docs/development/ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md).
 - Historical archive/release reconstruction: [archive inventory](docs/history/ARCHIVE_INVENTORY.csv), [reconstruction notes](docs/history/RECONSTRUCTION_NOTES.md) and [version history](docs/history/VERSION_HISTORY.md).
 
 ## Working rules

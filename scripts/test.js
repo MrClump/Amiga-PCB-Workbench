@@ -1,6 +1,7 @@
 'use strict';
 
 const { spawn, spawnSync } = require('node:child_process');
+const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
@@ -19,6 +20,9 @@ const jobsOption = listOption('jobs');
 const cpuCount = typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length;
 const jobs = jobsOption ? Number(jobsOption[0]) : Math.max(1, Math.min(4, cpuCount));
 const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+const onlineOnlyScripts = fs.existsSync(path.join(root, 'online-only'))
+  ? fs.readdirSync(path.join(root, 'online-only')).filter(name => name.endsWith('.js')).map(name => 'online-only/' + name)
+  : [];
 const steps = [
   {
     label: 'JavaScript syntax',
@@ -38,7 +42,9 @@ const steps = [
       'docs/testing/bottom_side_mirror_browser_test.js', 'scripts/connectivity_before_view.js', 'scripts/connectivity_ab_report.js',
       'scripts/package_contents.js', 'scripts/build_release_zip.js', 'docs/testing/package_contents_test.js',
       'docs/testing/source_text_escaping_test.js', 'docs/testing/storage_corrupt_records_test.js', 'docs/testing/issue_130_manual_sheet_walk.js',
-      'scripts/build_favicons.js', 'docs/testing/favicon_test.js', 'docs/testing/fit_view_margin_test.js', 'docs/testing/issue_137_manual_sheet_walk.js', 'docs/testing/issue_140_manual_sheet_walk.js', 'docs/testing/issue_93_124_manual_sheet_walk.js', 'docs/testing/issue_63_manual_sheet_walk.js', 'docs/testing/issue_64_manual_sheet_walk.js', 'docs/testing/issue_140_ui_browser_test.js', 'docs/testing/ui_helpers.js'
+      'scripts/build_favicons.js', 'docs/testing/favicon_test.js', 'docs/testing/fit_view_margin_test.js', 'docs/testing/issue_137_manual_sheet_walk.js', 'docs/testing/issue_140_manual_sheet_walk.js', 'docs/testing/issue_93_124_manual_sheet_walk.js', 'docs/testing/issue_63_manual_sheet_walk.js', 'docs/testing/issue_64_manual_sheet_walk.js', 'docs/testing/issue_140_ui_browser_test.js', 'docs/testing/ui_helpers.js', 'js/site-config.js', 'js/environment.js', 'docs/testing/environment_test.js', 'docs/testing/environment_browser_test.js',
+      // Read from the folder, which someone hosting their own copy may delete.
+      ...onlineOnlyScripts
     ]
   },
   {
@@ -47,6 +53,7 @@ const steps = [
     args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'scripts/build_a500_rev8a.py', 'scripts/build_cd32_rev3.py', 'scripts/cd32_plane_nets.py', 'scripts/build_cd32_rev4_1.py', 'scripts/build_a2000_rev6a.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py', 'docs/testing/validate_board_packages_test.py', 'docs/testing/check_documentation_test.py', 'scripts/check_connectivity.py', 'docs/testing/check_connectivity_test.py', 'scripts/source_archive.py', 'docs/testing/build_dependencies_test.py']
   },
   { label: 'App version (issue #116)', command: process.execPath, args: ['docs/testing/app_version_test.js', '.'] },
+  { label: 'Online/offline environment (issue #148)', command: process.execPath, args: ['docs/testing/environment_test.js', '.'] },
   { label: 'Pad tooltip label (issue #59)', command: process.execPath, args: ['docs/testing/pad_label_test.js', '.'] },
   { label: 'Keyboard rules (issues #93 and #124)', command: process.execPath, args: ['docs/testing/keyboard_shortcuts_test.js', '.'] },
   { label: 'Favicon (issue #137)', command: process.execPath, args: ['docs/testing/favicon_test.js', '.'] },
@@ -155,7 +162,8 @@ const browserTests = [
   { id: 'a2000', label: 'A2000 Remake Rev 1.7 real-browser connector hover and board-switch regression', file: 'docs/testing/a2000_rev6a_browser_test.js' },
   { id: 'mirror', label: 'Mirrored bottom-side view regression, all boards', file: 'docs/testing/bottom_side_mirror_browser_test.js' },
   { id: 'ui', label: 'Issue #140 interface and responsive-layout regression', file: 'docs/testing/issue_140_ui_browser_test.js' },
-  { id: 'keyboard', label: 'Keyboard navigation and shortcuts regression (issues #93 and #124)', file: 'docs/testing/keyboard_browser_test.js' }
+  { id: 'keyboard', label: 'Keyboard navigation and shortcuts regression (issues #93 and #124)', file: 'docs/testing/keyboard_browser_test.js' },
+  { id: 'environment', label: 'Online/offline environment real-browser regression (issue #148)', file: 'docs/testing/environment_browser_test.js' }
 ];
 const browserNames = { chromium: 'Chromium', firefox: 'Firefox' };
 

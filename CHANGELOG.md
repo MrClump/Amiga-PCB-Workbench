@@ -2,7 +2,11 @@
 
 ## Unreleased
 
+### Changes
+- The app now works out at every startup whether it is online or offline ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148)). It is online only at the two approved website addresses, which are listed in the new `js/site-config.js`; opened from disk, on `localhost` or anywhere else it is offline. The new `js/environment.js` sets the one flag, using only the page's address: nothing stored, no URL parameter and no network request. Code for the website only now has its own folder, `online-only/`, which is not in the offline ZIP; it holds no features yet and no page loads it. Nothing visible changes. For anyone hosting their own copy, see [online/offline configuration](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/development/ONLINE_OFFLINE_CONFIGURATION.md).
+
 ### Tests
+- New `environment` checks for the above, without a browser and in real browsers.
 - The wheel-zoom step of the mirrored bottom-side regression (`mirror`) no longer depends on fixed pauses ([#157](https://github.com/MrClump/Amiga-PCB-Workbench/issues/157)). It sent three wheel ticks 60 ms apart and checked the zoom 150 ms later; in Firefox CI one tick sometimes had not taken effect by then. After each tick the step now waits until the board view has received the wheel event and has zoomed by one step. If a tick never reaches the board view, or reaches it without zooming the view, the step fails with a message saying which, so a real problem in Loupe's wheel handling is not hidden. The tolerance is unchanged and the app is unchanged.
 
 ## v0.18.00 — Keys, polish and padlocks
