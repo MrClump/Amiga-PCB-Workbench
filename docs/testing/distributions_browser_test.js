@@ -21,7 +21,7 @@ const {buildReleaseZip}=require('../../scripts/build_release_zip.js');
 
 const root=path.resolve(process.argv[2]||'.');
 const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png'};
-const EXTERNAL='https://external.example';
+const EXTERNAL='https://external.example',PROBE=EXTERNAL+'/probe.js';
 
 function buildBoth(work){
  const offline=path.join(work,'offline'),online=path.join(work,'online');
@@ -50,13 +50,27 @@ async function open(browser,{site,networkOff=false}={}){
   return full&&fs.existsSync(full)?route.fulfill({body:fs.readFileSync(full),contentType:TYPES[path.extname(file)]}):route.fulfill({status:404,body:''});
  });
  const page=await context.newPage();
- context.on('request',request=>requests.push(request.url()));
+ context.on('request',request=>{if(request.url()!==PROBE)requests.push(request.url());});
  page.on('pageerror',error=>errors.push(error.message));
  if(networkOff)await context.setOffline(true);
  return {context,page,requests,errors,violations};
 }
+// Browsers report a violation separately from blocking the request, and Firefox sometimes much later,
+// so wait for the report itself and never for a fixed time.
+async function waitForViolation(tab,wanted,label){
+ for(const end=Date.now()+15000;!tab.violations.some(wanted);){
+  assert.ok(Date.now()<end,`${label}: no such violation reported, only ${JSON.stringify(tab.violations)}`);
+  await tab.page.waitForTimeout(20);
+ }
+}
+// Makes one deliberate violation and waits for its report, so that any earlier one has arrived too.
+async function flushViolations(tab,label){
+ await tab.page.evaluate(url=>fetch(url).catch(()=>{}),PROBE);
+ await waitForViolation(tab,text=>text.endsWith(PROBE),label+': probe');
+ tab.violations.splice(0,tab.violations.length,...tab.violations.filter(text=>!text.endsWith(PROBE)));
+}
 async function close(tab,label){
- await tab.page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,100)));
+ await flushViolations(tab,label);
  assert.deepEqual(tab.errors,[],label+': page errors');
  assert.deepEqual([...new Set(tab.violations)],[],label+': policy violations');
  await tab.context.close();
@@ -89,6 +103,7 @@ async function offlineBoards(browser,folder){
   const styles=await inlineStyles(tab.page);
   assert.ok(styles.count>0,id+': the artwork has inline styles');
   assert.deepEqual(styles.wrong,[],id+': inline styles in the artwork must apply');
+  await flushViolations(tab,id); // Before the next board reloads the page.
   if(id==='a500-rev8a')assert.ok(styles.checked>100,'A500: inline visibility and pointer-events checked: '+styles.checked);
  }
  assert.deepEqual(fromNetwork(tab.requests),[],'offline ZIP: network requests');
@@ -103,6 +118,7 @@ async function offlineReports(browser,folder){
   await tab.page.goto(diskUrl(folder,file));
   await tab.page.waitForFunction(()=>{const report=document.getElementById('report');return report.childElementCount>1&&!/^Loading/.test(report.textContent.trim());});
   assert.notEqual(await tab.page.evaluate(()=>getComputedStyle(document.querySelector('header')).backgroundColor),'rgba(0, 0, 0, 0)',file+': style sheet applied');
+  await flushViolations(tab,file);
  }
  assert.deepEqual(fromNetwork(tab.requests),[],'data-quality pages: network requests');
  await close(tab,'offline ZIP, data-quality pages');
@@ -160,6 +176,7 @@ async function journey(browser,options,url){
 async function blocked(browser,options,url){
  const tab=await open(browser,options);
  await tab.page.goto(url);await waitForApp(tab.page,60000);
+ await flushViolations(tab,url);
  assert.deepEqual(tab.violations,[]);
  const result=await tab.page.evaluate(async external=>{
   const load=(tag,src)=>new Promise(resolve=>{const element=document.createElement(tag);element.onload=()=>resolve('loaded');element.onerror=()=>resolve('blocked');element.src=src;document.body.append(element);});
@@ -168,9 +185,7 @@ async function blocked(browser,options,url){
    fetch:await fetch(external+'/a.js').then(()=>'loaded',()=>'blocked'),ran:Boolean(window.__externalRan||window.__inlineRan)};
  },EXTERNAL);
  assert.deepEqual(result,{script:'blocked',image:'blocked',fetch:'blocked',ran:false},url);
- await tab.page.waitForTimeout(100);
- const directives=new Set(tab.violations.map(text=>text.split(' ')[0]));
- for(const directive of ['script-src-elem','img-src','connect-src'])assert.ok(directives.has(directive),`${url}: ${directive} violation reported, not only ${[...directives]}`);
+ for(const directive of ['script-src-elem','img-src','connect-src'])await waitForViolation(tab,text=>text.startsWith(directive+' '),`${url}: ${directive}`);
  await tab.context.close();
 }
 
