@@ -27,6 +27,8 @@ jobs:
   test:
     name: Package build and core suite
     runs-on: ubuntu-latest
+    # Stops a stuck job, such as a browser install that hangs. Jobs normally take under 4 minutes.
+    timeout-minutes: 15
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

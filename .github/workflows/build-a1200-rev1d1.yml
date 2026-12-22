@@ -24,6 +24,8 @@ jobs:
   validate-and-build:
     name: Validate generated A1200 package
     runs-on: ubuntu-latest
+    # Stops a stuck job, such as a browser install that hangs. Jobs normally take under 4 minutes.
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:

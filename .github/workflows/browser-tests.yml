@@ -30,6 +30,8 @@ jobs:
   browser:
     name: Browser tests (${{ matrix.browser }}, ${{ matrix.part }})
     runs-on: ubuntu-latest
+    # Stops a stuck job, such as a browser install that hangs. Jobs normally take under 4 minutes.
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -78,6 +80,8 @@ jobs:
   walk:
     name: Interface walk (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    # Stops a stuck job, such as a browser install that hangs. Jobs normally take under 4 minutes.
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:

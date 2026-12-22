@@ -9,6 +9,7 @@
 - New `environment` checks for the above, without a browser and in real browsers.
 - The wheel-zoom step of the mirrored bottom-side regression (`mirror`) no longer depends on fixed pauses ([#157](https://github.com/MrClump/Amiga-PCB-Workbench/issues/157)). It sent three wheel ticks 60 ms apart and checked the zoom 150 ms later; in Firefox CI one tick sometimes had not taken effect by then. After each tick the step now waits until the board view has received the wheel event and has zoomed by one step. If a tick never reaches the board view, or reaches it without zooming the view, the step fails with a message saying which, so a real problem in Loupe's wheel handling is not hidden. The tolerance is unchanged and the app is unchanged.
 - Pull request checks are faster, with the same coverage of the version under test. The browser tests move from `ci.yml` to their own workflow, `browser-tests.yml`, where the issue #140 sheet walk and the CD32 tests in Firefox have jobs of their own; the walk no longer repeats its checks on the published v0.17.02, using a new `--current-only` option. The CD32 build workflows no longer repeat the core suite, nor Rev 4.1 its browser test. A new push cancels the pull request's outdated runs, and pull requests that change only documentation skip the browser tests and board builds.
+- Every CI job now stops after 15 minutes. A browser install that hung could otherwise have held a run open until GitHub's six-hour default.
 
 ## v0.18.00 — Keys, polish and padlocks
 

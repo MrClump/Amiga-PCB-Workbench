@@ -155,6 +155,8 @@ The A1200 and CD32 board-build workflows (`build-a1200-rev1d1.yml`, `build-cd32-
 
 **Documentation-only pull requests** run `ci.yml` alone, which includes the documentation checks. The browser tests and board builds are skipped when every changed file is Markdown outside `docs/provenance/`; any other changed file runs them all. Pushes to `main` always run both `ci.yml` and `browser-tests.yml`.
 
+**Every job stops after 15 minutes** (`timeout-minutes`) and is reported as failed or cancelled. Jobs normally take under 4 minutes, so one that reaches the limit is usually stuck, for example installing a browser: check which step it stopped in, then rerun it. Give any new job a limit too.
+
 **Outdated runs are cancelled:** a new push to a pull request cancels that pull request's unfinished runs. Runs on `main` are never cancelled.
 
 No workflow commits or pushes. A rebuild that differs from the committed package fails CI: rerun the builder locally, review the change and commit it in the pull request. The comparison is exact, so on Windows check line endings first: with `core.autocrlf` set, a checkout has CRLF line endings, while the A2000 builder always writes LF.
