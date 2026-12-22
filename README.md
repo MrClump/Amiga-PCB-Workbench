@@ -8,6 +8,10 @@ An offline, browser-based Amiga PCB inspection tool for component, pad and elect
 
 ## How to run
 
+**Online:** open [amigapcbworkbench.app](https://amigapcbworkbench.app). It always has the latest release.
+
+**Offline:**
+
 1. Extract the release archive.
 2. Open `index.html` in a modern browser.
 3. No web server, network connection or installation is required.
@@ -195,4 +199,4 @@ Each release must update the consolidated README and changelog and complete the 
 >
 > **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1 and CD32 Rev 3 / Rev 4.1 source databases) · [Floppie209/Amiga2000-remake](https://github.com/Floppie209/Amiga2000-remake) (Amiga 2000 Remake Rev 1.7 by Floppie209, a re-trace of the Commodore B2000 Rev 6.2, dedicated to the public domain under CC0-1.0)
 
-> **Latest published release:** [v0.19.00 — Insert Disk 2 (or just visit the website)](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.19.00), published 2026-12-22: the first release with a website version, published from the same source as the offline app, which gains a stricter security policy and is otherwise unchanged. See [project status](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/STATUS.md) for the authoritative release and development baseline.
+> **Latest published release:** [v0.19.00 — Insert Disk 2 (or just visit the website)](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.19.00), published 2026-12-22: the first release with a website version, at [amigapcbworkbench.app](https://amigapcbworkbench.app), published from the same source as the offline app, which gains a stricter security policy and is otherwise unchanged. See [project status](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/STATUS.md) for the authoritative release and development baseline.
