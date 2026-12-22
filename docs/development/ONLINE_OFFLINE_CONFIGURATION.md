@@ -1,6 +1,6 @@
 # Online/offline configuration and online-only code
 
-For maintainers and anyone hosting their own copy. It describes what is implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148)): the site configuration, the ONLINE/OFFLINE flag and where online-only code lives. The requirements are in the [architecture specification](../architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). There is no online build yet ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)), and no online-only feature.
+For maintainers and anyone hosting their own copy. It describes what is implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148), [#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)): the site configuration, the ONLINE/OFFLINE flag, where online-only code lives, how each version is built and the security policy. The requirements are in the [architecture specification](../architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). There is no online-only feature yet, and nothing publishes the online build yet.
 
 ## Settings someone hosting their own copy may change
 
@@ -33,7 +33,7 @@ Online-only code lives in `online-only/`, outside `assets/`, `css/`, `js/` and `
 - The whole script is one function that begins with `if (window.PCB_ENVIRONMENT !== 'ONLINE') return;`.
 - The core application never refers to it.
 
-`online-only/online-loader.js` checks the flag and then loads the scripts named in its `ONLINE_ONLY_SCRIPTS` list, in order. The list is empty. No page refers to the loader yet: the online build of #149 will add it to its own copy of `index.html`.
+`online-only/online-loader.js` checks the flag and then loads the scripts named in its `ONLINE_ONLY_SCRIPTS` list, in order. The list is empty. Only the online build's copy of `index.html` refers to the loader.
 
 The core test `docs/testing/environment_test.js` checks these conventions.
 
@@ -47,6 +47,48 @@ The core test `docs/testing/environment_test.js` checks these conventions.
 ### Removing online-only code
 
 To remove one feature, delete its script and its entry in the loader's list. To remove all of it, delete the `online-only/` folder. No core file needs to change, and the tests then skip the online-only cases.
+
+## Building each version
+
+Both versions are built from a commit (`HEAD` unless `--commit=` names another), never from uncommitted files. Both need only Node and Git.
+
+| Version | Command | Result |
+| --- | --- | --- |
+| Offline | `node scripts/build_release_zip.js --version=vX.Y.Z --out=<folder>` | The release ZIP: the files listed in [`package-contents.txt`](../../package-contents.txt) |
+| Online | `node scripts/build_online.js --out=<new folder>` | A folder with the same files, plus the scripts in `online-only/` |
+
+Only `index.html` differs between them. The repository's copy has one empty slot, which the online build replaces with the loader's script tag in its own copy:
+
+```html
+<!-- online-only scripts: added by the online build -->
+```
+
+Do not fill the slot in the repository. Both builds fail if it is missing, repeated or filled, or if a website-only file would reach the ZIP. The online build also fails if a file is larger than 25 MiB, the Cloudflare Pages limit.
+
+Each build works under a temporary name (containing `.partial-`), checks the result against the commit, and only then gives it its final name. If a build fails, it exits with an error and nothing has the final name. If a build is interrupted, a `.partial-` file or folder may remain; delete it. Neither build overwrites an existing output.
+
+If `online-only/` has been deleted, the online build leaves the slot empty and says so. The output is then the offline application.
+
+To try the online output, serve its folder on `localhost`. The flag is OFFLINE there, so the loader loads nothing; the browser tests cover the approved addresses.
+
+## Security policy
+
+`index.html` and the five data-quality pages carry a content security policy: one line that tells the browser what the page may load. Both versions have the same one.
+
+```html
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+```
+
+| Part | What it does |
+| --- | --- |
+| `default-src 'none'` | Blocks everything that is not allowed below, including `fetch` |
+| `script-src 'self'` | Runs only the application's own script files |
+| `style-src 'self'` | Uses only the application's own style sheets |
+| `style-src-attr 'unsafe-inline'` | Allows `style="…"` attributes, which the board artwork needs. It does not allow inline scripts |
+| `img-src 'self'` | Shows only the application's own pictures |
+| `base-uri 'none'`, `form-action 'none'` | Stops added markup from redirecting the application's file addresses or sending a form anywhere |
+
+It does not affect links that the user clicks. The owner approved this text, and any change to it needs the owner's approval. A change must be made in all six pages, in `scripts/build_a1200_rev1d1.py`, which generates the A1200 page, and in `docs/testing/distributions_test.js`, which checks them.
 
 ## Dependencies
 

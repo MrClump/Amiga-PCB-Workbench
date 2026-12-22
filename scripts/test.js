@@ -40,9 +40,9 @@ const steps = [
       'docs/testing/storage_regression_browser_test.js', 'docs/testing/a500_rev8a_browser_test.js',
       'docs/testing/a2000_rev6a_package_smoke_test.js', 'js/data-quality-a2000-rev6a.js', 'docs/testing/a2000_rev6a_browser_test.js',
       'docs/testing/bottom_side_mirror_browser_test.js', 'scripts/connectivity_before_view.js', 'scripts/connectivity_ab_report.js',
-      'scripts/package_contents.js', 'scripts/build_release_zip.js', 'docs/testing/package_contents_test.js',
+      'scripts/package_contents.js', 'scripts/build_release_zip.js', 'scripts/online_build.js', 'scripts/build_online.js', 'docs/testing/distributions_test.js', 'docs/testing/distributions_browser_test.js', 'docs/testing/package_contents_test.js',
       'docs/testing/source_text_escaping_test.js', 'docs/testing/storage_corrupt_records_test.js', 'docs/testing/issue_130_manual_sheet_walk.js',
-      'scripts/build_favicons.js', 'docs/testing/favicon_test.js', 'docs/testing/fit_view_margin_test.js', 'docs/testing/issue_137_manual_sheet_walk.js', 'docs/testing/issue_140_manual_sheet_walk.js', 'docs/testing/issue_93_124_manual_sheet_walk.js', 'docs/testing/issue_63_manual_sheet_walk.js', 'docs/testing/issue_64_manual_sheet_walk.js', 'docs/testing/issue_140_ui_browser_test.js', 'docs/testing/ui_helpers.js', 'js/site-config.js', 'js/environment.js', 'docs/testing/environment_test.js', 'docs/testing/environment_browser_test.js',
+      'scripts/build_favicons.js', 'docs/testing/favicon_test.js', 'docs/testing/fit_view_margin_test.js', 'docs/testing/issue_137_manual_sheet_walk.js', 'docs/testing/issue_140_manual_sheet_walk.js', 'docs/testing/issue_93_124_manual_sheet_walk.js', 'docs/testing/issue_63_manual_sheet_walk.js', 'docs/testing/issue_64_manual_sheet_walk.js', 'docs/testing/issue_149_manual_sheet_walk.js', 'docs/testing/issue_140_ui_browser_test.js', 'docs/testing/ui_helpers.js', 'js/site-config.js', 'js/environment.js', 'docs/testing/environment_test.js', 'docs/testing/environment_browser_test.js',
       // Read from the folder, which someone hosting their own copy may delete.
       ...onlineOnlyScripts
     ]
@@ -59,6 +59,7 @@ const steps = [
   { label: 'Favicon (issue #137)', command: process.execPath, args: ['docs/testing/favicon_test.js', '.'] },
   { label: 'Fit-view margin (issue #64)', command: process.execPath, args: ['docs/testing/fit_view_margin_test.js', '.'] },
   { label: 'Application ZIP contents (issue #48)', command: process.execPath, args: ['docs/testing/package_contents_test.js', '.'] },
+  { label: 'Offline and online distributions (issue #149)', command: process.execPath, args: ['docs/testing/distributions_test.js', '.'] },
   { label: 'Source-text escaping (issue #129)', command: process.execPath, args: ['docs/testing/source_text_escaping_test.js', '.'] },
   { label: 'Corrupt stored records (issue #130)', command: process.execPath, args: ['docs/testing/storage_corrupt_records_test.js', '.'] },
   { label: 'Board loader', command: process.execPath, args: ['docs/testing/board_loader_smoke_test.js'] },
@@ -163,7 +164,8 @@ const browserTests = [
   { id: 'mirror', label: 'Mirrored bottom-side view regression, all boards', file: 'docs/testing/bottom_side_mirror_browser_test.js' },
   { id: 'ui', label: 'Issue #140 interface and responsive-layout regression', file: 'docs/testing/issue_140_ui_browser_test.js' },
   { id: 'keyboard', label: 'Keyboard navigation and shortcuts regression (issues #93 and #124)', file: 'docs/testing/keyboard_browser_test.js' },
-  { id: 'environment', label: 'Online/offline environment real-browser regression (issue #148)', file: 'docs/testing/environment_browser_test.js' }
+  { id: 'environment', label: 'Online/offline environment real-browser regression (issue #148)', file: 'docs/testing/environment_browser_test.js' },
+  { id: 'distributions', label: 'Offline and online distributions real-browser regression (issue #149)', file: 'docs/testing/distributions_browser_test.js' }
 ];
 const browserNames = { chromium: 'Chromium', firefox: 'Firefox' };
 

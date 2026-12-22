@@ -10,7 +10,9 @@
 //   is not in the package, or shows an image from the web, which would not work offline (#122);
 // - assets/, css/, js/ or data/ holds a file that is not a runtime file type, because the list
 //   includes those folders whole;
-// - a development, test, build or provenance file would be packaged.
+// - a development, test, build or provenance file would be packaged;
+// - a website-only file would be packaged: anything in online-only/, or a script named online-*.js
+//   that has been put in another folder (#149).
 // It also checks the list matcher and the checker itself on small synthetic repositories.
 'use strict';
 const assert = require('assert');
@@ -18,6 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { LIST_FILE, parseList, readList, entryMatcher, selectFiles, trackedFiles } = require('../../scripts/package_contents');
+const { isOnlineOnly } = require('../../scripts/online_build');
 
 const root = path.resolve(process.argv[2] || '.');
 
@@ -142,6 +145,7 @@ function checkPackage(files, entries, read) {
       failures.push(`${file}: ${folder} is packaged whole and must hold only ${RUNTIME_TYPES[folder].join(', ')} files; move it out`);
     }
     if (NEVER_PACKAGED.some(pattern => pattern.test(file))) failures.push(`${file}: development, build or provenance file would be packaged`);
+    if (isOnlineOnly(file)) failures.push(`${file}: online-only file would be packaged in the offline ZIP`);
   }
   return { failures, included, required };
 }
@@ -195,6 +199,9 @@ assert.match(failuresFor(goodList.filter(entry => entry !== 'data/')), /js\/boar
 assert.match(failuresFor(goodList.concat('missing/')), /entry "missing\/" matches no file/);
 assert.match(failuresFor(goodList, { 'data/b1/snapshot.json.xz': '' }), /data\/b1\/snapshot\.json\.xz: data\/ is packaged whole/);
 assert.match(failuresFor(goodList.concat('docs/')), /docs\/notes\.md: development, build or provenance file would be packaged/);
+assert.match(failuresFor(goodList.concat('online-only/'), { 'online-only/online-loader.js': '' }), /online-only\/online-loader\.js: online-only file would be packaged/);
+assert.match(failuresFor(goodList, { 'js/online-news.js': '' }), /js\/online-news\.js: online-only file would be packaged/, 'a misplaced online-only script');
+assert.match(failuresFor(goodList, { 'online-only/online-loader.js': '' }), /^$/, 'online-only files are left out without being listed');
 for (const link of ['[a](docs/notes.md)', '![a](docs/notes.md "title")', '[![a](assets/logo.svg)](docs/notes.md)', '[a](docs/notes.md#part)', '[a]: docs/notes.md', '<img alt="a" src="docs/notes.md">']) {
   assert.match(failuresFor(goodList, { 'README.md': link }), /^README\.md links to docs\/notes\.md\S*, which is not in the package/, link);
 }

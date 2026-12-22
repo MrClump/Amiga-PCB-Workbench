@@ -3,7 +3,7 @@
 // ONLINE is forced only here: Playwright answers every http(s) request with files read from disk,
 // so a page appears to be at an approved address and nothing reaches the network. The application
 // has no override. Two files are changed only as they are served: index.html gets the loader's
-// script tag (the online build of #149 will add it), and the loader's empty list gets one fixture
+// script tag, put in the slot exactly as the online build does (#149), and the loader's empty list gets one fixture
 // script that counts its runs.
 // - Each approved origin is ONLINE and the fixture runs once.
 // - Other origins, localhost, disk, URL parameters, stored values and a sandboxed frame are
@@ -18,12 +18,13 @@ const vm=require('node:vm');
 const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
 const {waitForApp}=require('./ui_helpers.js');
+const {LOADER,fillSlot}=require('../../scripts/online_build.js');
 
 const root=path.resolve(process.argv[2]||'.');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const config={window:{}};vm.runInNewContext(read('js/site-config.js'),config);
 const approved=[...config.window.PCB_SITE_CONFIG.approvedOnlineOrigins];
-const LOADER='online-only/online-loader.js',FIXTURE='online-only/online-fixture.js';
+const FIXTURE='online-only/online-fixture.js';
 const hasOnlineOnly=fs.existsSync(path.join(root,LOADER));
 const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png'};
 const EMPTY_LIST='ONLINE_ONLY_SCRIPTS = [];';
@@ -40,7 +41,7 @@ function served(file,changes){
  if(file===FIXTURE)return 'window.__onlineFixtureRuns=(window.__onlineFixtureRuns||0)+1;';
  const full=path.resolve(root,file);
  if(!full.startsWith(root+path.sep)||!fs.existsSync(full)||!fs.statSync(full).isFile())return null;
- if(file==='index.html')return replaceOnce(read(file),'</body>',`<script src="${LOADER}"></script>\n</body>`);
+ if(file==='index.html')return fillSlot(read(file));
  if(file===LOADER)return replaceOnce(read(file),EMPTY_LIST,`ONLINE_ONLY_SCRIPTS = ['${FIXTURE}'];`);
  return fs.readFileSync(full);
 }

@@ -1,0 +1,213 @@
+'use strict';
+// Issue #149: the offline ZIP and the online output, in a real browser. Both are built from HEAD
+// with the project's own scripts, and the ZIP is extracted; the repository's files are not opened.
+// - From disk with the network off: all boards and data-quality pages work, with no page error,
+//   security-policy violation or network request, and the inline styles in the artwork apply.
+// - Online output at each approved address (answered from disk by Playwright, as in the #148 test):
+//   ONLINE, and the loader is requested once. At localhost: OFFLINE, and nothing more is loaded.
+// - The same steps give the same results in both.
+// - The policy blocks an external script, image and fetch, and an inline script.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const vm=require('node:vm');
+const {pathToFileURL}=require('node:url');
+const playwright=require('playwright');
+const {waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {LOADER,readZip}=require('../../scripts/online_build.js');
+const {buildOnline}=require('../../scripts/build_online.js');
+const {buildReleaseZip}=require('../../scripts/build_release_zip.js');
+
+const root=path.resolve(process.argv[2]||'.');
+const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png'};
+const EXTERNAL='https://external.example',PROBE=EXTERNAL+'/probe.js';
+
+function buildBoth(work){
+ const offline=path.join(work,'offline'),online=path.join(work,'online');
+ const {outFile,commit}=buildReleaseZip({root,version:'v0.0',outDir:work});
+ for(const [file,bytes] of readZip(fs.readFileSync(outFile))){
+  const target=path.join(offline,file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,bytes);
+ }
+ buildOnline({root,out:online,commit});
+ return {offline,online,commit};
+}
+function valueFrom(folder,file,name){
+ const context={window:{}};vm.runInNewContext(fs.readFileSync(path.join(folder,file),'utf8'),context);return context.window[name];
+}
+
+// A page that records errors, policy violations and requests. With `site`, http(s) requests are
+// answered from that folder; the external address always answers, so only the policy can stop it.
+async function open(browser,{site,networkOff=false}={}){
+ const context=await browser.newContext({viewport:{width:1440,height:900}}),requests=[],errors=[],violations=[];
+ await context.exposeBinding('__violation',(source,text)=>{violations.push(text);});
+ await context.addInitScript(()=>document.addEventListener('securitypolicyviolation',event=>window.__violation(event.effectiveDirective+' '+event.blockedURI)));
+ if(!networkOff)await context.route(/^https?:\/\//,route=>{
+  const url=new URL(route.request().url()),file=decodeURIComponent(url.pathname).slice(1)||'index.html';
+  if(url.origin===EXTERNAL)return route.fulfill({headers:{'access-control-allow-origin':'*'},contentType:TYPES[path.extname(file)],
+   body:file.endsWith('.svg')?'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>':'window.__externalRan=true;'});
+  const full=site&&path.join(site,file);
+  return full&&fs.existsSync(full)?route.fulfill({body:fs.readFileSync(full),contentType:TYPES[path.extname(file)]}):route.fulfill({status:404,body:''});
+ });
+ const page=await context.newPage();
+ context.on('request',request=>{if(request.url()!==PROBE)requests.push(request.url());});
+ page.on('pageerror',error=>errors.push(error.message));
+ if(networkOff)await context.setOffline(true);
+ return {context,page,requests,errors,violations};
+}
+// Browsers report a violation separately from blocking the request, and Firefox sometimes much later,
+// so wait for the report itself and never for a fixed time.
+async function waitForViolation(tab,wanted,label){
+ for(const end=Date.now()+15000;!tab.violations.some(wanted);){
+  assert.ok(Date.now()<end,`${label}: no such violation reported, only ${JSON.stringify(tab.violations)}`);
+  await tab.page.waitForTimeout(20);
+ }
+}
+// Makes one deliberate violation and waits for its report, so that any earlier one has arrived too.
+async function flushViolations(tab,label){
+ await tab.page.evaluate(url=>fetch(url).catch(()=>{}),PROBE);
+ await waitForViolation(tab,text=>text.endsWith(PROBE),label+': probe');
+ tab.violations.splice(0,tab.violations.length,...tab.violations.filter(text=>!text.endsWith(PROBE)));
+}
+async function close(tab,label){
+ await flushViolations(tab,label);
+ assert.deepEqual(tab.errors,[],label+': page errors');
+ assert.deepEqual([...new Set(tab.violations)],[],label+': policy violations');
+ await tab.context.close();
+}
+const diskUrl=(folder,file)=>pathToFileURL(path.join(folder,file)).href;
+const fromNetwork=requests=>requests.filter(url=>!/^(file|data|blob):/.test(url));
+const flag=page=>page.evaluate(()=>window.PCB_ENVIRONMENT);
+
+// When a policy blocks style="…", the attribute stays but its declarations are empty.
+const inlineStyles=page=>page.evaluate(()=>{
+ const styled=[...document.querySelectorAll('#pcbSvg[style],#pcbSvg [style]')].filter(element=>element.getAttribute('style').trim());
+ const wrong=[];let checked=0;
+ for(const element of styled){
+  if(!element.style.length)wrong.push((element.id||element.tagName)+' style ignored');
+  for(const property of ['visibility','pointer-events']){
+   const value=element.style.getPropertyValue(property);if(!value)continue;
+   checked++;const computed=getComputedStyle(element).getPropertyValue(property);
+   if(computed!==value)wrong.push(`${element.id||element.tagName} ${property}: ${computed}, not ${value}`);
+  }
+ }
+ return {count:styled.length,checked,wrong};
+});
+
+async function offlineBoards(browser,folder){
+ const tab=await open(browser,{networkOff:true});
+ await tab.page.goto(diskUrl(folder,'index.html'));await waitForApp(tab.page,60000);
+ for(const {id} of valueFrom(folder,'js/board-registry.js','PCB_BOARD_REGISTRY')){
+  if(await tab.page.evaluate(()=>window.PCB_BOARD.manifest.id)!==id)await switchBoard(tab.page,id);
+  assert.equal(await flag(tab.page),'OFFLINE',id);
+  const styles=await inlineStyles(tab.page);
+  assert.ok(styles.count>0,id+': the artwork has inline styles');
+  assert.deepEqual(styles.wrong,[],id+': inline styles in the artwork must apply');
+  await flushViolations(tab,id); // Before the next board reloads the page.
+  if(id==='a500-rev8a')assert.ok(styles.checked>100,'A500: inline visibility and pointer-events checked: '+styles.checked);
+ }
+ assert.deepEqual(fromNetwork(tab.requests),[],'offline ZIP: network requests');
+ assert.deepEqual(tab.requests.filter(url=>url.includes('online-only')),[],'offline ZIP: online-only requests');
+ await close(tab,'offline ZIP, boards');
+}
+
+async function offlineReports(browser,folder){
+ const tab=await open(browser,{networkOff:true}),pages=fs.readdirSync(folder).filter(name=>/^data-quality.*\.html$/.test(name));
+ assert.equal(pages.length,5);
+ for(const file of pages){
+  await tab.page.goto(diskUrl(folder,file));
+  await tab.page.waitForFunction(()=>{const report=document.getElementById('report');return report.childElementCount>1&&!/^Loading/.test(report.textContent.trim());});
+  assert.notEqual(await tab.page.evaluate(()=>getComputedStyle(document.querySelector('header')).backgroundColor),'rgba(0, 0, 0, 0)',file+': style sheet applied');
+  await flushViolations(tab,file);
+ }
+ assert.deepEqual(fromNetwork(tab.requests),[],'data-quality pages: network requests');
+ await close(tab,'offline ZIP, data-quality pages');
+}
+
+async function onlineAddresses(browser,folder,hasLoader){
+ const approved=valueFrom(folder,'js/site-config.js','PCB_SITE_CONFIG').approvedOnlineOrigins;
+ for(const [origin,expected] of [...approved.map(origin=>[origin,'ONLINE']),['http://localhost:8000','OFFLINE']]){
+  const tab=await open(browser,{site:folder});
+  await tab.page.goto(origin+'/index.html');await waitForApp(tab.page,60000);
+  assert.equal(await flag(tab.page),expected,origin);
+  const paths=tab.requests.map(url=>new URL(url).pathname.slice(1));
+  assert.equal(paths.filter(file=>file===LOADER).length,hasLoader?1:0,origin+': the loader is requested once');
+  if(expected==='OFFLINE')assert.deepEqual(paths.filter(file=>file.startsWith('online-only/')&&file!==LOADER),[],origin+': the loader must load nothing');
+  assert.deepEqual(fromNetwork(tab.requests).filter(url=>new URL(url).origin!==origin),[],origin+': external requests');
+  await close(tab,origin);
+ }
+}
+
+// The same steps in either output. Returns what the application showed after each one.
+async function journey(browser,options,url){
+ const tab=await open(browser,options),{page}=tab,seen={};
+ const settle=async()=>{await page.mouse.move(2,2);await page.waitForTimeout(400);};
+ const record=async name=>{await settle();seen[name]=await page.evaluate(()=>{
+  const svg=document.getElementById('pcbSvg'),classes={};
+  for(const element of svg.querySelectorAll('[class]'))for(const token of element.classList)classes[token]=(classes[token]||0)+1;
+  return {board:window.PCB_BOARD.manifest.id,side:document.getElementById('sideToggle').dataset.side,colour:document.getElementById('pcbColour').value,
+   view:svg.getAttribute('viewBox'),selected:document.getElementById('selectedInfo').textContent,status:document.getElementById('status').textContent,classes};
+ });};
+ await page.goto(url);await waitForApp(page,60000);await record('start');
+ const pad=await page.evaluate(()=>window.PCB_BOARD.pads.find(p=>p.layer==='TOP'&&p.name!=='Via'&&p.traceId!=='LINE1'&&document.getElementById(p.id)&&window.PCB_BOARD.traces[p.traceId]?.topCopper?.length).id);
+ await page.locator(`[id="${pad}"]`).click();
+ await page.waitForFunction(()=>document.getElementById('selectedInfo').textContent.includes('PCB net:'));await record('pad selected');
+ await page.locator('#search').fill('C1');
+ await page.waitForFunction(()=>document.querySelectorAll('#searchResults button[data-dot]').length>1);
+ seen.results=await page.locator('#searchResults').innerText();
+ await page.locator('#searchResults button[data-dot]').nth(1).click();await record('search result chosen');
+ await showSide(page,'BOT');await record('bottom side');
+ await page.locator('#fit').click();await settle();await page.locator('#zoomIn').click();await record('zoomed in');
+ await switchBoard(page,'cd32-rev3');await record('board changed');
+ await page.locator('#pcbColour').selectOption('black');await record('colour changed');
+ await page.waitForTimeout(1000); // The view is saved shortly after the last change.
+ await page.reload();await waitForApp(page,60000);await record('reloaded');
+ await switchBoard(page,'a600-rev2a');await record('first board again');
+ assert.notEqual(seen['bottom side'].side,seen.start.side);
+ assert.notEqual(seen['zoomed in'].view,seen['bottom side'].view);
+ assert.notEqual(seen['pad selected'].selected,seen.start.selected);
+ assert.equal(seen.reloaded.board,'cd32-rev3');assert.equal(seen.reloaded.colour,'black');
+ assert.equal(seen['first board again'].side,'BOT','the first board\'s side is restored');
+ assert.equal(seen['first board again'].view,seen['zoomed in'].view,'the first board\'s view is restored');
+ await close(tab,url+': steps');
+ return seen;
+}
+
+async function blocked(browser,options,url){
+ const tab=await open(browser,options);
+ await tab.page.goto(url);await waitForApp(tab.page,60000);
+ await flushViolations(tab,url);
+ assert.deepEqual(tab.violations,[]);
+ const result=await tab.page.evaluate(async external=>{
+  const load=(tag,src)=>new Promise(resolve=>{const element=document.createElement(tag);element.onload=()=>resolve('loaded');element.onerror=()=>resolve('blocked');element.src=src;document.body.append(element);});
+  const inline=document.createElement('script');inline.textContent='window.__inlineRan=true;';document.body.append(inline);
+  return {script:await load('script',external+'/a.js'),image:await load('img',external+'/a.svg'),
+   fetch:await fetch(external+'/a.js').then(()=>'loaded',()=>'blocked'),ran:Boolean(window.__externalRan||window.__inlineRan)};
+ },EXTERNAL);
+ assert.deepEqual(result,{script:'blocked',image:'blocked',fetch:'blocked',ran:false},url);
+ for(const directive of ['script-src-elem','img-src','connect-src'])await waitForViolation(tab,text=>text.startsWith(directive+' '),`${url}: ${directive}`);
+ await tab.context.close();
+}
+
+async function run(browserName,{offline,online}){
+ const browser=await playwright[browserName].launch({headless:true});
+ const disk=diskUrl(offline,'index.html'),site=valueFrom(online,'js/site-config.js','PCB_SITE_CONFIG').approvedOnlineOrigins[0]+'/index.html';
+ try{
+  await offlineBoards(browser,offline);
+  await offlineReports(browser,offline);
+  await onlineAddresses(browser,online,fs.existsSync(path.join(online,LOADER)));
+  const [fromDisk,fromSite]=await Promise.all([journey(browser,{networkOff:true},disk),journey(browser,{site:online},site)]);
+  assert.deepEqual(fromSite,fromDisk,'the same steps must give the same results in both');
+  await blocked(browser,{},disk);
+  await blocked(browser,{site:online},site);
+ }finally{await browser.close();}
+}
+
+(async()=>{
+ const work=fs.mkdtempSync(path.join(os.tmpdir(),'pcb-distributions-browser-'));
+ try{
+  const built=buildBoth(work);console.log('Built from '+built.commit);
+  const names=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium,firefox').split('=')[1].split(',');
+  for(const name of names){await run(name,built);console.log('PASS Offline and online distributions (#149) — '+name);}
+ }finally{fs.rmSync(work,{recursive:true,force:true,maxRetries:5});}
+})().catch(error=>{console.error(error.stack||error);process.exitCode=1;});
