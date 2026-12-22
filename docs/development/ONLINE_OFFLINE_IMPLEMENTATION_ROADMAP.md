@@ -1,6 +1,6 @@
 # Amiga PCB Workbench – Online and Offline Implementation Roadmap
 
-**Status:** Proposed instructions for AI-assisted implementation. The owner has authorised the issues ([#153](https://github.com/MrClump/Amiga-PCB-Workbench/issues/153)); each sub-issue is implemented only when the owner asks
+**Status:** All stages carried out; kept as a record. The results are in the [acceptance report](../testing/ONLINE_OFFLINE_ACCEPTANCE.md). The owner closes [#152](https://github.com/MrClump/Amiga-PCB-Workbench/issues/152) and the parent, [#153](https://github.com/MrClump/Amiga-PCB-Workbench/issues/153)
 
 **Purpose:** Direct an AI developer working on the Amiga PCB Workbench through the implementation of the online and offline architecture in a controlled, staged sequence. Use this roadmap to prepare and execute a parent GitHub issue and its smaller, gated sub-issues when explicitly instructed to do so.
 

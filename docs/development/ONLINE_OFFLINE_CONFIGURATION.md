@@ -1,6 +1,41 @@
 # Online/offline configuration and online-only code
 
-For maintainers and anyone hosting their own copy. It describes what is implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148), [#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149), [#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150), [#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)): the site configuration, the ONLINE/OFFLINE flag, where online-only code lives, how each version is built, how the two websites are published and the security policy. The requirements are in the [architecture specification](../architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). The online-only features are the development notice, the public site's release links and its analytics notice. The public website needs the owner's [one-time setup](#one-time-setup) before anything can be published to it.
+For maintainers and anyone hosting their own copy. It describes what is implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148), [#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149), [#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150), [#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)): the site configuration, the ONLINE/OFFLINE flag, where online-only code lives, how each version is built, how the two websites are published and the security policy. The requirements are in the [architecture specification](../architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). The online-only features are the development notice, the public site's release links and its analytics notice. To put your own copy on the web, start with [Hosting your own copy](#hosting-your-own-copy).
+
+## Hosting your own copy
+
+You need Git, Node 22 or later, and any host that can serve a folder of static files. You do not need Cloudflare, GitHub Pages or this project's workflows. To use the app offline there is nothing to configure: open `index.html` from the release ZIP.
+
+1. **Get the source.** Fork or clone the repository. The release ZIP is not enough: it has no build scripts.
+2. **Set your addresses** in `js/site-config.js`, as in [Changing the approved origins](#changing-the-approved-origins). If you skip this, the app still works on your site, but as OFFLINE: without the release links.
+3. **Choose where the release links go.** **Download offline version** and **Release notes** are made from the GitHub project link in `index.html` and the version in `js/version.js`. Left alone, they open this project's release. If you point the link at your own repository, publish a release there with the same tag (`vX.Y.Z`) and the ZIP that `scripts/build_release_zip.js` makes, and update `RELEASES` in `docs/testing/distributions_browser_test.js`.
+4. **Commit, then build.** The builds use the commit, not your unsaved changes:
+
+   ```sh
+   node scripts/build_online.js --out=<new folder>
+   ```
+
+5. **Upload the contents of that folder**, and nothing else from the repository.
+6. **Check it.** Open the site and choose a board or two. If **Settings** shows **Download offline version**, the app recognises your address as ONLINE. A build made while `CHANGELOG.md` has Unreleased entries shows no release links; in that case enter `PCB_ENVIRONMENT` in the browser's console, which should answer `ONLINE`.
+
+To update later, merge the new release into your copy, then build and upload again.
+
+### What the host must do
+
+| Requirement | Why |
+| --- | --- |
+| Serve the files unchanged, with the usual content types for `.html`, `.js`, `.css`, `.svg` and `.png` | There is nothing to run on the server, and no database |
+| Use HTTPS, at exactly an address in `approvedOnlineOrigins` | Any other address, including `www`, is OFFLINE. Redirect the others to the main one |
+| Accept files of about 10 MB | The largest board file is that size. The build refuses files over 25 MiB, the Cloudflare Pages limit; other hosts may have a lower one |
+| Compress `.js` files, if it can | Not required, but the whole site is about 64 MB uncompressed and each board several megabytes |
+| Add no scripts to the pages | The [security policy](#security-policy) blocks scripts from elsewhere, except Cloudflare Web Analytics |
+| Show `404.html`, with status 404, for missing addresses | Optional. Many hosts do this by themselves |
+
+The app also works in a subfolder, such as `https://example.org/workbench/`; list only the origin, `https://example.org`. The not-found page expects the top level: in a subfolder, change its two addresses that start with `/`. Browsers keep saved settings by origin, so everything on the same origin can read them.
+
+### This project's workflows in a fork
+
+The two `deploy-` workflows publish to this project's hosts. In a fork, delete or disable them, or adapt them: `deploy-development-site.yml` needs only the repository's Pages source set to **GitHub Actions**, and `deploy-public-site.yml` needs the [one-time setup](#one-time-setup) with your own Cloudflare project name and address. Also delete `CNAME`, or put your own domain in it.
 
 ## Settings someone hosting their own copy may change
 

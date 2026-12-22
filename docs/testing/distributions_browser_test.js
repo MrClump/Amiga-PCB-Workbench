@@ -116,21 +116,24 @@ function asRelease(folder,release){
   await route.fulfill({contentType:'text/javascript',body:changed});return true;
  };
 }
+// Someone hosting their own copy may have no development site and no analytics (either is then null).
 async function publicSite(browser,folder){
- const {developmentOrigin,webAnalyticsOrigin}=valueFrom(folder,'js/site-config.js','PCB_SITE_CONFIG');
- for(const [origin,expected] of [[webAnalyticsOrigin,PUBLIC_IDS],[developmentOrigin,[]],['http://localhost:8000',[]]]){
+ const {approvedOnlineOrigins:approved,developmentOrigin,webAnalyticsOrigin}=valueFrom(folder,'js/site-config.js','PCB_SITE_CONFIG');
+ const publicOrigins=approved.filter(origin=>origin!==developmentOrigin),itemsAt=origin=>PUBLIC_IDS.filter(id=>id!=='analyticsNotice'||origin===webAnalyticsOrigin);
+ const waitForItems=async(page,ids)=>{for(const id of ids)await page.locator('#'+id).waitFor({state:'attached'});};
+ for(const [origin,expected] of [...publicOrigins.map(origin=>[origin,itemsAt(origin)]),...(developmentOrigin?[[developmentOrigin,[]]]:[]),['http://localhost:8000',[]]]){
   const tab=await open(browser,{site:folder,answer:asRelease(folder,'9.8.7'),viewport:{width:740,height:360}}),{page}=tab;
   await page.goto(origin+'/');await waitForApp(page,60000);await page.waitForLoadState('load');
-  if(expected.length)await page.locator('#analyticsNotice').waitFor({state:'attached'});
+  await waitForItems(page,expected);
   assert.deepEqual(await publicItems(page),expected,origin+': public site items');
   if(expected.length){
    assert.equal(await page.locator('#downloadOffline').getAttribute('href'),RELEASES+'/download/v9.8.7/Amiga_PCB_Workbench_v9.8.7.zip');
    assert.equal(await page.locator('#releaseNotes').getAttribute('href'),RELEASES+'/tag/v9.8.7');
-   assert.equal((await page.locator('#analyticsNotice').textContent()).trim(),ANALYTICS_TEXT);
+   if(expected.includes('analyticsNotice'))assert.equal((await page.locator('#analyticsNotice').textContent()).trim(),ANALYTICS_TEXT);
    await page.locator('#settingsToggle').click();await page.locator('#settingsMenu').waitFor();
    const reach=await page.evaluate(ids=>{const menu=document.getElementById('settingsMenu'),box=menu.getBoundingClientRect();
-    return {bottom:box.bottom<=innerHeight,items:ids.map(id=>{const item=document.getElementById(id);item.scrollIntoView({block:'nearest'});const r=item.getBoundingClientRect();return r.top>=box.top-1&&r.bottom<=box.bottom+1;}),sideways:menu.scrollWidth>menu.clientWidth};},[...PUBLIC_IDS,'appVersion']);
-   assert.deepEqual(reach,{bottom:true,items:[true,true,true,true],sideways:false},'phone held sideways: every item can be scrolled into view');
+    return {bottom:box.bottom<=innerHeight,items:ids.map(id=>{const item=document.getElementById(id);item.scrollIntoView({block:'nearest'});const r=item.getBoundingClientRect();return r.top>=box.top-1&&r.bottom<=box.bottom+1;}),sideways:menu.scrollWidth>menu.clientWidth};},[...expected,'appVersion']);
+   assert.deepEqual(reach,{bottom:true,items:[...expected,'appVersion'].map(()=>true),sideways:false},'phone held sideways: every item can be scrolled into view');
   }
   await close(tab,origin+': public site items');
  }
@@ -139,21 +142,25 @@ async function publicSite(browser,folder){
   if(new URL(route.request().url()).pathname!=='/no/such/page')return false;
   await route.fulfill({status:404,contentType:'text/html',body:fs.readFileSync(path.join(folder,'404.html'))});return true;
  }});
- await missing.page.goto(webAnalyticsOrigin+'/no/such/page');
+ await missing.page.goto(approved[0]+'/no/such/page');
  assert.equal(await missing.page.locator('h1').innerText(),'Page not found');
  assert.ok(await missing.page.evaluate(()=>{const logo=document.querySelector('img[alt="Amiga PCB Workbench"]');return logo.complete&&logo.naturalWidth>0;}),'not-found page: the logo is shown');
  await close(missing,'not-found page');
  // A development build has no release to link to.
- const tab=await open(browser,{site:folder});await tab.page.goto(webAnalyticsOrigin+'/');await waitForApp(tab.page,60000);
- await tab.page.locator('#analyticsNotice').waitFor({state:'attached'});
- assert.deepEqual(await publicItems(tab.page),valueFrom(folder,'js/version.js','APP_VERSION').development?['analyticsNotice']:PUBLIC_IDS,'links only in a release');
- await close(tab,'unreleased build at the public address');
+ for(const origin of publicOrigins){
+  const expected=itemsAt(origin).filter(id=>id==='analyticsNotice'||!valueFrom(folder,'js/version.js','APP_VERSION').development);
+  const tab=await open(browser,{site:folder});await tab.page.goto(origin+'/');await waitForApp(tab.page,60000);await tab.page.waitForLoadState('load');
+  await waitForItems(tab.page,expected);
+  assert.deepEqual(await publicItems(tab.page),expected,'links only in a release');
+  await close(tab,origin+': unreleased build');
+ }
 }
 
 // Stands in for Cloudflare: adds its script tag to the page as served, and answers for its two hosts.
 const BEACON='https://static.cloudflareinsights.com/beacon.min.js',REPORT='https://cloudflareinsights.com/cdn-cgi/rum';
 async function analytics(browser,{offline,online}){
- const {webAnalyticsOrigin:origin}=valueFrom(online,'js/site-config.js','PCB_SITE_CONFIG');
+ // The website's policy is the same at every address, so without an analytics address any other will do.
+ const {approvedOnlineOrigins,webAnalyticsOrigin}=valueFrom(online,'js/site-config.js','PCB_SITE_CONFIG'),origin=webAnalyticsOrigin||approvedOnlineOrigins[0];
  for(const [label,site,blocked,ran] of [['allowed',online,false,true],['blocked by the visitor',online,true,false],['offline policy',offline,false,false]]){
   const reports=[],answer=async route=>{
    const url=route.request().url(),{pathname}=new URL(url);
