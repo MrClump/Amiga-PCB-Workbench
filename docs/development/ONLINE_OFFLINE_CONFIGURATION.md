@@ -170,7 +170,12 @@ These steps are the owner's. The project name must be exactly `amiga-pcb-workben
 3. **Store it in GitHub.** In the repository, open **Settings → Environments → New environment** and name it `public-site`. Under **Deployment branches and tags**, choose **Selected branches and tags** and add the branch `main` and the tag pattern `v*`. Add two environment secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 4. **Rehearse**, before the address is connected: see below.
 5. **Connect the address.** In Cloudflare, open **Workers & Pages → amiga-pcb-workbench → Custom domains → Set up a custom domain** and enter `amigapcbworkbench.app`. Cloudflare creates the DNS record. Leave the `dev` record as it is.
-6. **Switch on analytics.** In the same project, open **Metrics → Web Analytics → Enable**. It takes effect at the next deployment.
+6. **Redirect `www` to the main address** ([#181](https://github.com/MrClump/Amiga-PCB-Workbench/issues/181)). Do not add `www` as a custom domain of the Pages project: the application would be OFFLINE there, and browsers would keep separate saved settings for it. Instead, in Cloudflare, open the domain and:
+   1. Under **DNS → Records**, add an `A` record named `www` with the address `192.0.2.1`, set to **Proxied**. The address is a placeholder that is never contacted, because Cloudflare answers with the redirect. Leave the other records as they are.
+   2. Under **Rules → Overview**, choose **Create rule → Redirect Rule**, then **Wildcard pattern**. Enter the request URL `http*://www.amigapcbworkbench.app/*`, the target URL `https://amigapcbworkbench.app/${2}` and the status code `301`, tick **Preserve query string**, and choose **Deploy**. If Cloudflare warns that it may not be proxying traffic for **http**, it has misread the start of the pattern as a host name: with the `www` record in place, choose **Ignore and deploy rule anyway**.
+
+   To check it, run `curl -sI "https://www.amigapcbworkbench.app/data-quality.html?a=1"` (`curl.exe` in PowerShell). It should answer `301` with the location `https://amigapcbworkbench.app/data-quality.html?a=1`, and the same for `http://`. Cloudflare Pages then drops the `.html` itself, so a browser ends at `/data-quality?a=1`. If `www` cannot be found at first, your network may have remembered that it did not exist; that lasts up to 30 minutes.
+7. **Switch on analytics.** In the same project, open **Metrics → Web Analytics → Enable**. It takes effect at the next deployment.
 
 Cloudflare's Pages permission covers every Pages project in the account; it cannot be limited to one. That is why the token is in an environment that only `main` and `v*` tags can use.
 
