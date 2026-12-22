@@ -18,6 +18,14 @@ const LOADER_TAG = `<script src="${LOADER}"></script>`;
 // Without one, Cloudflare Pages answers every such address with index.html, as if it had been found.
 const NOT_FOUND_SOURCE = 'online-only/404.html';
 const NOT_FOUND = '404.html';
+// Files the online build copies to the top level of its output: the not-found page, and the response
+// headers that keep the pages.dev copy out of search results (issue #182).
+const TOP_LEVEL = { [NOT_FOUND_SOURCE]: NOT_FOUND, 'online-only/_headers': '_headers' };
+// What search engines are told about the public website (issue #182): its main address, or null for
+// none, and the home page's description.
+const SEARCH = 'online-only/search.json';
+const SITEMAP = 'sitemap.xml';
+const NO_INDEX_TAG = '<meta name="robots" content="noindex">';
 // The content security policy in every page, and what the online build changes it to, in its own copies:
 // the same, plus Cloudflare Web Analytics, which the public website's host adds (issue #151).
 // The owner approved both. The offline application keeps the first.
@@ -41,11 +49,31 @@ function fillSlot(html) {
   return html.replace(SLOT, () => LOADER_TAG);
 }
 
-// Returns the page with the online policy in place of the offline one.
-function extendPolicy(file, html) {
+// Reads online-only/search.json. Throws unless both values can go into a page or the sitemap as they are.
+function parseSearch(text) {
+  const { publicAddress, description } = JSON.parse(text);
+  if (publicAddress !== null && !/^https:\/\/[a-z0-9.-]+(:\d+)?\/([\w.~-]+\/)*$/.test(publicAddress)) throw new Error(`${SEARCH}: publicAddress must be null or an https address ending in /`);
+  if (typeof description !== 'string' || !description.trim() || /[<>&"\r\n]/.test(description)) throw new Error(`${SEARCH}: description must be one line of text without < > & or "`);
+  return { publicAddress, description };
+}
+
+// The tags for the home page.
+function searchTags({ publicAddress, description }) {
+  return `\n<meta name="description" content="${description}">` + (publicAddress ? `\n<link rel="canonical" href="${publicAddress}">` : '');
+}
+
+// Only the home page: the application is one page, and the others are reports about its data.
+function sitemap(publicAddress) {
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${publicAddress}</loc></url>\n</urlset>\n`;
+}
+
+// Returns the page with the online policy in place of the offline one, and any extra tags after it.
+function extendPolicy(file, html, tags = '') {
   const found = count(html, `content="${POLICY}"`);
   if (found !== 1) throw new Error(`${file} must have the approved content security policy exactly once, but has it ${found} times`);
-  return html.replace(`content="${POLICY}"`, () => `content="${ONLINE_POLICY}"`);
+  const changed = html.replace(`content="${POLICY}"`, () => `content="${ONLINE_POLICY}"`);
+  const end = changed.indexOf('>', changed.indexOf(`content="${ONLINE_POLICY}"`)) + 1;
+  return changed.slice(0, end) + tags + changed.slice(end);
 }
 
 // Website-only files: anything in online-only/, and any script named like one wherever it is.
@@ -96,19 +124,34 @@ function offlineContents(root, commit) {
 }
 
 // The files of the online output at a commit: the offline files plus the scripts in online-only/, with
-// the slot filled, the online policy in every page and the not-found page at the top level. Someone hosting their own copy may have deleted online-only/; the slot then
-// stays empty and the output is the offline application.
-function onlineContents(root, commit) {
+// the slot filled, the online policy in every page, the TOP_LEVEL files, and the home page's search tags and
+// sitemap. With `noIndex`, for a copy that search engines should leave out, every page says so instead, and
+// there is no canonical address or sitemap. Someone hosting their own copy may have deleted online-only/;
+// the slot then stays empty and the output is the offline application.
+function onlineContents(root, commit, { noIndex = false } = {}) {
   const contents = offlineContents(root, commit);
   const tracked = trackedFiles(root, commit);
   const scripts = tracked.filter(file => file.startsWith('online-only/') && file.endsWith('.js'));
-  if (!scripts.length) return contents;
+  if (!scripts.length) {
+    if (noIndex) throw new Error('--noindex needs the online-only/ folder');
+    return contents;
+  }
   if (!scripts.includes(LOADER)) throw new Error(`online-only/ has scripts but no ${LOADER}`);
   for (const [file, bytes] of readCommitted(root, commit, scripts)) contents.set(file, bytes);
   contents.set('index.html', Buffer.from(fillSlot(contents.get('index.html').toString('utf8')), 'utf8'));
-  if (tracked.includes(NOT_FOUND_SOURCE)) contents.set(NOT_FOUND, readCommitted(root, commit, [NOT_FOUND_SOURCE]).get(NOT_FOUND_SOURCE));
+  for (const [source, target] of Object.entries(TOP_LEVEL)) {
+    if (tracked.includes(source)) contents.set(target, readCommitted(root, commit, [source]).get(source));
+  }
+  let homeTags = '';
+  if (tracked.includes(SEARCH)) {
+    const search = parseSearch(readCommitted(root, commit, [SEARCH]).get(SEARCH).toString('utf8'));
+    if (noIndex) search.publicAddress = null;
+    homeTags = searchTags(search);
+    if (search.publicAddress) contents.set(SITEMAP, Buffer.from(sitemap(search.publicAddress), 'utf8'));
+  }
   for (const file of [...contents.keys()].filter(name => name.endsWith('.html'))) {
-    contents.set(file, Buffer.from(extendPolicy(file, contents.get(file).toString('utf8')), 'utf8'));
+    const tags = (noIndex ? '\n' + NO_INDEX_TAG : '') + (file === 'index.html' ? homeTags : '');
+    contents.set(file, Buffer.from(extendPolicy(file, contents.get(file).toString('utf8'), tags), 'utf8'));
   }
   return contents;
 }
@@ -189,6 +232,6 @@ function writeOutput(out, contents, { limit = MAX_FILE_BYTES } = {}) {
 }
 
 module.exports = {
-  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
+  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, NO_INDEX_TAG, parseSearch, searchTags, sitemap, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
   offlineContents, onlineContents, listFolder, checkSameFiles, checkSizes, contentsHash, readZip, writeOutput
 };

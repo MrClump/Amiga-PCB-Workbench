@@ -1,0 +1,8 @@
+# ONLINE-ONLY. Response headers for the public website's host, Cloudflare Pages (#182). The online build puts
+# this at the top level. It keeps the project's own pages.dev addresses out of search results; the public
+# address matches neither rule. Other hosts ignore this file.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
