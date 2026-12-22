@@ -1,0 +1,15 @@
+// ONLINE-ONLY. Loads the other online-only scripts, and only when the environment is ONLINE.
+// Depends on: window.PCB_ENVIRONMENT (js/environment.js). Nothing in the core depends on this file.
+(function () {
+  'use strict';
+  if (window.PCB_ENVIRONMENT !== 'ONLINE') return;
+  // Online-only scripts, in load order, relative to the page. None yet.
+  const ONLINE_ONLY_SCRIPTS = [];
+  for (const path of ONLINE_ONLY_SCRIPTS) {
+    const script = document.createElement('script');
+    script.src = path;
+    script.async = false;
+    script.onerror = () => console.warn('Online-only script did not load: ' + path);
+    document.body.appendChild(script);
+  }
+})();

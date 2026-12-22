@@ -1,6 +1,6 @@
 # Amiga PCB Workbench – Online and Offline Architecture Specification
 
-**Status:** Proposed – not yet implemented (see [section 11](#11-implementation-status))
+**Status:** Proposed – partly implemented (see [section 11](#11-implementation-status))
 
 **Purpose:** Define the requirements for producing and operating the hosted online application and downloadable offline application, together with their associated websites, hosting, deployment, DNS and analytics arrangements.
 
@@ -284,14 +284,16 @@ The following items remain to be agreed or confirmed:
 4. The wording of any required privacy notice.
 5. The detailed GitHub Actions workflow and deployment configuration.
 6. Deployment failure and rollback testing arrangements.
-7. The folder name and naming conventions for online-only files (section 3.2).
-8. The test-only mechanism for forcing the ONLINE state (section 4.1).
+7. **Decided 22 December 2026 ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148)):** the folder for online-only files is `online-only/`; script names start `online-`, and each script's first comment line starts `ONLINE-ONLY` (section 3.2).
+8. **Decided 22 December 2026 (#148):** the browser tests force the ONLINE state by serving the files as if from an approved origin, using Playwright. There is no override in application code (section 4.1).
 9. The content of the content security policy (section 8.5).
 
 ## 11. Implementation status
 
-This document defines proposed architecture and requirements only.
+This document defines proposed architecture and requirements.
 
-It does not indicate that hosting, DNS, deployment automation, analytics or any other infrastructure has already been configured or implemented. The one exception is the GitHub Pages site at `dev.amigapcbworkbench.app`, which already exists but does not yet meet section 7.2.
+Implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148)): the central configuration and environment detection (section 4), and the layout and conventions for online-only code, with its loader (sections 3 and 5). There is no online-only feature, no online build and no slot in `index.html` yet; see [online/offline configuration](../development/ONLINE_OFFLINE_CONFIGURATION.md).
+
+Otherwise it does not indicate that hosting, DNS, deployment automation, analytics or any other infrastructure has already been configured or implemented. The one exception is the GitHub Pages site at `dev.amigapcbworkbench.app`, which already exists but does not yet meet section 7.2.
 
 Implementation of these arrangements remains subject to agreement and authorisation.

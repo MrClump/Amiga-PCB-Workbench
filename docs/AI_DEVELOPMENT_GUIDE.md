@@ -20,7 +20,7 @@ Use this guide for working rules and for the application requirements that every
 - **Git/release operations:** read `GIT_WORKFLOW.md` and inspect live branch, PR, tag and check state.
 - **New feature or enhancement:** check its label and the offline impact first; see [Enhancement labels](#enhancement-labels) and [Offline compatibility](#offline-compatibility) below.
 - **New dependency, third-party code, or anything that handles input or saved data:** read [Security](#security) below before designing the change.
-- **Online and offline versions, hosting or deployment:** read [`ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md`](architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md) and [`ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md`](development/ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md). Both are proposals: nothing in them is implemented, and the roadmap does not authorise any work or issue creation.
+- **Online and offline versions, hosting or deployment:** read [`ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md`](architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md) and [`ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md`](development/ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md). Both are proposals: only environment detection and the online-only code layout are implemented ([online/offline configuration](development/ONLINE_OFFLINE_CONFIGURATION.md)), and the roadmap does not authorise any work or issue creation.
 
 ## Application requirements
 

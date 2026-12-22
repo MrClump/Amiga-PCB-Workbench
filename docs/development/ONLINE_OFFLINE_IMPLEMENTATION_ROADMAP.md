@@ -1,6 +1,6 @@
 # Amiga PCB Workbench – Online and Offline Implementation Roadmap
 
-**Status:** Proposed instructions for AI-assisted implementation – not yet authorised or implemented
+**Status:** Proposed instructions for AI-assisted implementation. The owner has authorised the issues ([#153](https://github.com/MrClump/Amiga-PCB-Workbench/issues/153)); each sub-issue is implemented only when the owner asks
 
 **Purpose:** Direct an AI developer working on the Amiga PCB Workbench through the implementation of the online and offline architecture in a controlled, staged sequence. Use this roadmap to prepare and execute a parent GitHub issue and its smaller, gated sub-issues when explicitly instructed to do so.
 
@@ -59,17 +59,15 @@ When authorised by the user, create one parent GitHub issue:
 
 **Implement the online and offline application architecture**
 
-Create the following sub-issues and link them to the parent issue:
+The parent issue is [#153](https://github.com/MrClump/Amiga-PCB-Workbench/issues/153). The stages below are combined into five sub-issues, to reduce the fixed cost of each one. Each stage's gate still applies as a checkpoint inside its sub-issue. Stage 0 is handled on the parent issue.
 
-1. Review and confirm implementation prerequisites.
-2. Implement centralised configuration and online/offline environment detection.
-3. Separate online-only functionality from the core application.
-4. Build and validate online and offline distribution outputs.
-5. Verify offline operation and shared core behaviour.
-6. Deploy the development website to GitHub Pages.
-7. Deploy the public release website to Cloudflare Pages.
-8. Implement approved aggregate visitor analytics.
-9. Complete end-to-end acceptance and self-hosting documentation.
+| Sub-issue | Stages |
+| --- | --- |
+| [#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148) A: environment detection and online-only code layout | 1 and 2 |
+| [#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149) B: build both distributions and verify offline operation | 3 and 4 |
+| [#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150) C: convert the development site | 5 |
+| [#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151) D: public site on Cloudflare Pages, rollback and analytics | 6 and 7 |
+| [#152](https://github.com/MrClump/Amiga-PCB-Workbench/issues/152) E: end-to-end acceptance and self-hosting documentation | 8 |
 
 The parent issue must summarise the overall objective, link the specifications and roadmap, list the sub-issues in the intended order, identify dependencies and state the overall completion criteria.
 
@@ -313,6 +311,6 @@ Throughout implementation, the AI developer must:
 
 ## 6. Scope and status
 
-This roadmap is a set of proposed instructions for an AI developer. It does not authorise implementation or GitHub issue creation, and it does not indicate that any of the described work has already been completed.
+This roadmap is a set of proposed instructions for an AI developer. It does not itself authorise implementation or GitHub issue creation, and it does not record progress; section 11 of the architecture specification does.
 
 The two specifications remain authoritative. If implementation reveals that a requirement is ambiguous, contradictory or impractical, the AI developer must pause the affected work and obtain the user's agreement before changing the specification or proceeding on an assumption.
