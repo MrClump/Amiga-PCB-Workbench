@@ -72,7 +72,8 @@ assert.doesNotMatch(POLICY, /https?:|\*|\/\//, 'the policy must name no external
 if (fs.existsSync(path.join(root, NOT_FOUND_SOURCE))) {
   const html = fs.readFileSync(path.join(root, NOT_FOUND_SOURCE), 'utf8').replace(/\r\n/g, '\n');
   checkPolicy(NOT_FOUND_SOURCE, html);
-  assert.deepEqual([...html.matchAll(/\b(?:src|href)="([^"]*)"/g)].map(match => match[1]), ['/'], 'the not-found page can appear at any depth, so it may link only to the top of the site');
+  assert.deepEqual([...html.matchAll(/\b(?:src|href)="([^"]*)"/g)].map(match => match[1]), ['/assets/amiga-pcb-workbench-banner.svg', '/'], 'the not-found page can appear at any depth, so its addresses must start at the top of the site');
+  assert.ok(trackedFiles(root).includes('assets/amiga-pcb-workbench-banner.svg'), 'the logo on the not-found page exists');
 }
 
 // --- Failures, on synthetic repositories ---

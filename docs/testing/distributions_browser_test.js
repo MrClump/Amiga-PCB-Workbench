@@ -7,7 +7,7 @@
 //   ONLINE, and the loader is requested once. At localhost: OFFLINE, and nothing more is loaded.
 // - The development notice (#150) is in the Settings menu at the development address and nowhere else.
 // - The release links and the analytics notice (#151) are in the Settings menu at the public address and
-//   nowhere else, and the whole menu can be reached on a phone held sideways.
+//   nowhere else, and the whole menu can be reached on a phone held sideways. The not-found page shows its logo.
 // - Cloudflare's analytics script, added to the page as its host would add it, runs and reports on the
 //   website; the app works when it is blocked; the offline policy refuses it.
 // - The same steps give the same results in both.
@@ -134,6 +134,15 @@ async function publicSite(browser,folder){
   }
   await close(tab,origin+': public site items');
  }
+ // The not-found page, as a host shows it for a missing address several folders down.
+ const missing=await open(browser,{site:folder,answer:async route=>{
+  if(new URL(route.request().url()).pathname!=='/no/such/page')return false;
+  await route.fulfill({status:404,contentType:'text/html',body:fs.readFileSync(path.join(folder,'404.html'))});return true;
+ }});
+ await missing.page.goto(webAnalyticsOrigin+'/no/such/page');
+ assert.equal(await missing.page.locator('h1').innerText(),'Page not found');
+ assert.ok(await missing.page.evaluate(()=>{const logo=document.querySelector('img[alt="Amiga PCB Workbench"]');return logo.complete&&logo.naturalWidth>0;}),'not-found page: the logo is shown');
+ await close(missing,'not-found page');
  // A development build has no release to link to.
  const tab=await open(browser,{site:folder});await tab.page.goto(webAnalyticsOrigin+'/');await waitForApp(tab.page,60000);
  await tab.page.locator('#analyticsNotice').waitFor({state:'attached'});
