@@ -36,6 +36,10 @@ const approved = [...start(at('null')).window.PCB_SITE_CONFIG.approvedOnlineOrig
 assert.deepEqual(approved, ['https://amigapcbworkbench.app', 'https://dev.amigapcbworkbench.app'],
   'The approved origins differ from the project\'s two. If you host your own copy and changed js/site-config.js, update this line to match.');
 
+// --- The development site is one of them, or there is none. Only online-only code uses it (#150). ---
+const { developmentOrigin } = start(at('null')).window.PCB_SITE_CONFIG;
+assert.ok(developmentOrigin === null || approved.includes(developmentOrigin), 'developmentOrigin must be null or one of approvedOnlineOrigins');
+
 // --- ONLINE ---
 for (const origin of approved) assert.equal(flagAt(origin), 'ONLINE', origin);
 
@@ -93,7 +97,10 @@ const forbidden = ENVIRONMENT.match(/storage|cookie|indexedDB|\bsearch\b|\bhash\
 assert.equal(forbidden, null, `js/environment.js must consult only the origin and the list, but mentions "${forbidden?.[0]}"`);
 
 // --- The core does not depend on online-only files, and the offline ZIP leaves them out ---
-for (const file of coreScripts) assert.ok(!read(file).includes('online-only'), `${file} mentions online-only; the core must not depend on it`);
+for (const file of coreScripts) {
+  assert.ok(!read(file).includes('online-only'), `${file} mentions online-only; the core must not depend on it`);
+  if (file !== 'js/site-config.js') assert.ok(!read(file).includes('developmentOrigin'), `${file} uses developmentOrigin, which is for online-only code`);
+}
 for (const page of pages) {
   assert.doesNotMatch(read(page), /<script\b[^>]*\bsrc\s*=\s*["'][^"']*online-only/i, `${page} loads an online-only script; only the online build (#149) adds one`);
 }
@@ -116,5 +123,9 @@ if (!hasOnlineOnly) {
     assert.match(code, /^\s*\(function \(\) \{\s*'use strict';\s*if \(window\.PCB_ENVIRONMENT !== 'ONLINE'\) return;/,
       `${file}: it must be one function that begins with the flag check`);
   }
+  // The loader lists every other script in the folder, and nothing else.
+  const listed = read('online-only/online-loader.js').match(/ONLINE_ONLY_SCRIPTS = \[([^\]]*)\];/)[1].match(/'[^']+'/g) || [];
+  assert.deepEqual(listed.map(entry => entry.slice(1, -1)).sort(), onlineScripts.filter(file => file !== 'online-only/online-loader.js').sort(),
+    'ONLINE_ONLY_SCRIPTS in the loader must name every other script in online-only/');
 }
 console.log(`Environment (#148): ${approved.length} approved origins; ${onlineScripts.length} online-only script(s) follow the conventions`);

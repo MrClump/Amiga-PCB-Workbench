@@ -86,6 +86,7 @@ Requirements:
   - `localhost`
   - Unknown domains.
   - Any other unapproved origin.
+- The same location also names which approved origin is the development website, so that online-only code can show the development notice there and nowhere else ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). This does not affect the flag.
 - The environment must be recalculated at every application startup.
 - The application must not rely on a previously stored environment value.
 - There must be one authoritative environment flag. Individual features must not implement their own independent environment detection.
@@ -185,7 +186,7 @@ Requirements:
 - An offline ZIP download is not required.
 - No analytics.
 
-**Current state, to be converted:** GitHub Pages is already switched on for the repository. It publishes the `main` branch as it is, from the repository root, at `dev.amigapcbworkbench.app` (the `CNAME` file). It therefore serves every tracked file, including the documentation, tests, build scripts and source archives, and shows no development notice. Implementation must convert it to publish the online build output from a GitHub Actions workflow.
+**Implementation ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)):** `.github/workflows/deploy-development-site.yml` publishes the online build output on every push to `main`. The development notice is at the top of the Settings menu. Before this, GitHub Pages published the whole `main` branch as it was, with no notice; that continues until the owner changes the Pages source to GitHub Actions.
 
 ## 8. Hosting, DNS and deployment
 
@@ -282,7 +283,7 @@ The following items remain to be agreed or confirmed:
 2. Confirmation that Cloudflare Web Analytics meets the project's privacy requirements.
 3. Whether any additional aggregate statistics are required beyond visitor numbers.
 4. The wording of any required privacy notice.
-5. The detailed GitHub Actions workflow and deployment configuration.
+5. The detailed GitHub Actions workflow and deployment configuration for the public website. **Decided 22 December 2026 ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)) for the development website:** publish on every push to `main`, without waiting for the tests on `main`; show the notice in the Settings menu, with the wording in `online-only/online-development-notice.js`; and name the development origin in `js/site-config.js` (sections 4 and 7.2).
 6. Deployment failure and rollback testing arrangements.
 7. **Decided 22 December 2026 ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148)):** the folder for online-only files is `online-only/`; script names start `online-`, and each script's first comment line starts `ONLINE-ONLY` (section 3.2).
 8. **Decided 22 December 2026 (#148):** the browser tests force the ONLINE state by serving the files as if from an approved origin, using Playwright. There is no override in application code (section 4.1).
@@ -292,8 +293,8 @@ The following items remain to be agreed or confirmed:
 
 This document defines proposed architecture and requirements.
 
-Implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148)): the central configuration and environment detection (section 4), and the layout and conventions for online-only code, with its loader (sections 3 and 5). Implemented ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)): the slot in `index.html`, the online build and the checks on both distributions (sections 3.1, 3.2 and 8.4), and the content security policy without the analytics allowance (section 8.5). There is no online-only feature yet, and no workflow publishes the online build; see [online/offline configuration](../development/ONLINE_OFFLINE_CONFIGURATION.md).
+Implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148)): the central configuration and environment detection (section 4), and the layout and conventions for online-only code, with its loader (sections 3 and 5). Implemented ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)): the slot in `index.html`, the online build and the checks on both distributions (sections 3.1, 3.2 and 8.4), and the content security policy without the analytics allowance (section 8.5). Implemented ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)): the development notice, and the workflow that publishes the development website (sections 7.2 and 8.2), which takes effect once the owner changes the Pages source. Nothing publishes the public website; see [online/offline configuration](../development/ONLINE_OFFLINE_CONFIGURATION.md).
 
-Otherwise it does not indicate that hosting, DNS, deployment automation, analytics or any other infrastructure has already been configured or implemented. The one exception is the GitHub Pages site at `dev.amigapcbworkbench.app`, which already exists but does not yet meet section 7.2.
+Otherwise it does not indicate that hosting, DNS, deployment automation, analytics or any other infrastructure has already been configured or implemented. The one exception is the GitHub Pages site at `dev.amigapcbworkbench.app`.
 
 Implementation of these arrangements remains subject to agreement and authorisation.
