@@ -114,7 +114,7 @@ These are for people working on the project. They are not in the release ZIP and
 - [A1200 plane nets browser test](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/testing/a1200_plane_nets_browser_test.js) — Playwright regression for the VCC and +12V inner-layer plane groups (#81) on Chromium and Firefox.
 - [SVG/data ID verification](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/testing/verify_svg_data_ids.py) — checks that source pad and trace references exist in the embedded SVG.
 - [Architecture notes](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/architecture/ARCHITECTURE.md) — engine, loader and board-package contract.
-- [Online/offline configuration](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/development/ONLINE_OFFLINE_CONFIGURATION.md) — the approved online addresses, the online/offline flag and online-only code, for anyone hosting their own copy.
+- [Online/offline configuration](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/development/ONLINE_OFFLINE_CONFIGURATION.md) — the approved online addresses, the online/offline flag, online-only code, building each version and the security policy, for anyone hosting their own copy.
 - [Issue #1 coupling audit](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/testing/ISSUE_1_BOARD_AGNOSTIC_AUDIT.md) — confirmed residual board dependencies and verification results.
 
 The Settings menu provides links to this README, the changelog, the active board's data-quality report and the GitHub project, and shows the application version.

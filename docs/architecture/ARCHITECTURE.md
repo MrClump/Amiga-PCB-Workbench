@@ -2,6 +2,17 @@
 
 **Loupe** is the name of the shared viewer engine, `js/app.js`. The name is used only in the documentation and code comments; no file, function or storage key is called Loupe. Loupe consumes the canonical `window.PCB_BOARD` adapter contract and does not parse an individual board's source-database schema or rely on that board's SVG element IDs.
 
+## Content security policy
+
+`index.html` and every data-quality page carry a content security policy in a `<meta>` element, straight after the charset ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)). It limits a page to the application's own files, so new code must not use:
+
+- inline scripts: a `<script>` with code in it, an `onclick="…"` attribute or a `javascript:` address;
+- `eval` or `new Function`;
+- `<style>` elements, `fetch`, frames, fonts or workers;
+- any file from another address, or a `data:` or `blob:` image.
+
+Setting `element.style` from a script and `style="…"` attributes both work. The text of the policy, and who may change it, is in [online/offline configuration](../development/ONLINE_OFFLINE_CONFIGURATION.md#security-policy).
+
 ## Loading a board package
 
 `index.html` is the common application shell. It first loads `js/site-config.js`, which holds the settings someone hosting their own copy may change, and `js/environment.js`, which sets the single ONLINE/OFFLINE flag `window.PCB_ENVIRONMENT` before any other script runs ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148); see [online/offline configuration](../development/ONLINE_OFFLINE_CONFIGURATION.md)). The core application does not read the flag. `js/board-registry.js` lists supported board IDs and labels. `js/pad-label.js` holds the board-independent pad tooltip text rules (`window.PCBPadLabel`, issue #59), which Loupe uses when it shows the tooltip. `js/keyboard.js` holds the board-independent keyboard rules (`window.PCBKeyboard`, issues #93 and #124): the one list of board shortcuts, the focus rule that decides whether a key press is a shortcut, and the search-result arrow and Enter rules. Loupe acts on a shortcut by pressing the matching toolbar button, so a key and a click always do the same thing. `js/bootstrap.js` initialises browser storage, selects the remembered board (A600 Rev 2A on a fresh installation) and sets `body[data-pcb-board]` before injecting `js/board-loader.js`. The loader validates that ID, then loads the package's standard classic scripts in order before starting `js/app.js`:
