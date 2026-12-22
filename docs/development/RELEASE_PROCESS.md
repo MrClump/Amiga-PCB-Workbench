@@ -93,12 +93,21 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 4. Group the generated entries under a heading per section, in this order: **Features**, **Fixes**, **Docs**, **Security**, then **Everything else**. Entries of any other type (for example `ci:`, `test:`, `data:` or entries with no type prefix) go under **Everything else**. Keep every generated entry, with its pull request link and author, and leave out empty sections. The **Full Changelog** link, known issues and forthcoming boards follow the sections unchanged.
 5. Apart from that grouping, do not replace the generated notes with a manually compiled change list by default. Review the generated notes for obvious omissions or incorrect entries; if they are materially wrong, investigate the PR/issue metadata or ask the user before making a manual correction.
 6. Attach the separately built `Amiga_PCB_Workbench_vX.Y.Z.zip` application archive as a release asset.
-7. Publish only after the user has explicitly approved publication.
+7. Publish only after the user has explicitly approved publication. Attach the ZIP first: publishing the release also publishes it to the public site (step 7), which needs the ZIP.
 8. If connected GitHub permissions do not allow tag/release creation or binary upload, provide the user with the exact tag target, verified ZIP and required GitHub steps. Do not claim those actions have been completed.
 
 **Owner:** Assistant when permissions allow; otherwise user performs the restricted GitHub action.
 
-### 7. Verify publication and close out
+### 7. Check the public site
+Publishing an official release starts the **Publish public site** workflow, which builds the online version from the release's tag and publishes it at `https://amigapcbworkbench.app` ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)). How it works and its one-time setup are in [online/offline configuration](ONLINE_OFFLINE_CONFIGURATION.md#publishing-the-public-site). Until that setup is done, the run fails and nothing is published.
+
+1. Check that the run for the release's tag succeeded. If it failed, the previous release is still on the site: read the run, fix the cause, then publish the same tag by hand as described under *Rolling back the public site*.
+2. Open the site. **Settings** must show the new version, and **Download offline version** and **Release notes** must open this release's ZIP and page.
+3. Do not mark the site as updated until both are confirmed.
+
+**Owner:** Assistant verifies; user performs any step in Cloudflare.
+
+### 8. Verify publication and close out
 1. Re-open the GitHub Release and verify its tag, title, automatically generated notes and attached application ZIP.
 2. Verify the tag resolves to the exact source commit used for the ZIP.
 3. Confirm the asset filename, size and checksum where download access permits.
@@ -108,6 +117,19 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 7. Update the project baseline so the latest numbered release and current `main` status are accurate.
 
 **Owner:** Assistant verifies and prepares documentation; user approves any PR merge.
+
+## Rolling back the public site
+
+A rollback publishes an earlier release's tag again. It needs the user's explicit approval. It does not change `main`, the development site, any tag or any GitHub Release.
+
+1. On GitHub, open **Actions → Publish public site → Run workflow**.
+2. Leave the branch as `main`, enter the release's tag (for example `v0.19.00`), leave **Allow a pre-release** unticked, and run it.
+3. When it succeeds, open the site and check the version in **Settings**, as in step 7 above.
+
+- Releases up to and including v0.18.00 were made before the website build existed and cannot be published or rolled back to. The workflow refuses them.
+- The next official release replaces the rolled-back version automatically. To go forward again sooner, run the workflow with the newer tag.
+- Do not rerun an old workflow run to roll back; start a new one, so that it uses the current workflow.
+- Cloudflare's own **Rollback to this deployment** is quicker in an emergency, but it keeps only recent deployments. Do not rely on it.
 
 ## Important release rules
 

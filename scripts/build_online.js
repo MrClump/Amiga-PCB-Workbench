@@ -4,8 +4,8 @@
 //
 //   node scripts/build_online.js --out=<new folder> [--commit=<sha>]
 //
-// It holds the same files as the offline ZIP, plus the scripts in online-only/, and its copy of
-// index.html loads the online loader. Everything is read from the commit (default HEAD), not the
+// It holds the same files as the offline ZIP, plus the scripts and not-found page in online-only/. Its
+// copy of index.html loads the online loader, and its pages allow Cloudflare Web Analytics. Everything is read from the commit (default HEAD), not the
 // working tree, so uncommitted changes never reach the output. If anything fails, the command exits
 // with an error and leaves nothing at --out. It publishes nothing.
 

@@ -6,6 +6,10 @@
 // - Online output at each approved address (answered from disk by Playwright, as in the #148 test):
 //   ONLINE, and the loader is requested once. At localhost: OFFLINE, and nothing more is loaded.
 // - The development notice (#150) is in the Settings menu at the development address and nowhere else.
+// - The release links and the analytics notice (#151) are in the Settings menu at the public address and
+//   nowhere else, and the whole menu can be reached on a phone held sideways. The not-found page shows its logo.
+// - Cloudflare's analytics script, added to the page as its host would add it, runs and reports on the
+//   website; the app works when it is blocked; the offline policy refuses it.
 // - The same steps give the same results in both.
 // - The policy blocks an external script, image and fetch, and an inline script.
 const assert=require('node:assert/strict');
@@ -39,11 +43,13 @@ function valueFrom(folder,file,name){
 
 // A page that records errors, policy violations and requests. With `site`, http(s) requests are
 // answered from that folder; the external address always answers, so only the policy can stop it.
-async function open(browser,{site,networkOff=false}={}){
- const context=await browser.newContext({viewport:{width:1440,height:900}}),requests=[],errors=[],violations=[];
+// `answer` may deal with a request first, by returning true. `viewport` is the window size.
+async function open(browser,{site,networkOff=false,answer,viewport={width:1440,height:900}}={}){
+ const context=await browser.newContext({viewport}),requests=[],errors=[],violations=[];
  await context.exposeBinding('__violation',(source,text)=>{violations.push(text);});
  await context.addInitScript(()=>document.addEventListener('securitypolicyviolation',event=>window.__violation(event.effectiveDirective+' '+event.blockedURI)));
- if(!networkOff)await context.route(/^https?:\/\//,route=>{
+ if(!networkOff)await context.route(/^https?:\/\//,async route=>{
+  if(answer&&await answer(route))return;
   const url=new URL(route.request().url()),file=decodeURIComponent(url.pathname).slice(1)||'index.html';
   if(url.origin===EXTERNAL)return route.fulfill({headers:{'access-control-allow-origin':'*'},contentType:TYPES[path.extname(file)],
    body:file.endsWith('.svg')?'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>':'window.__externalRan=true;'});
@@ -97,6 +103,78 @@ async function developmentNotice(page){
  return notice;
 }
 
+const RELEASES='https://github.com/MrClump/Amiga-PCB-Workbench/releases';
+const PUBLIC_IDS=['downloadOffline','releaseNotes','analyticsNotice'];
+const ANALYTICS_TEXT='This site counts visits with Cloudflare Web Analytics. It uses no cookies and does not track individual visitors.';
+const publicItems=page=>page.evaluate(ids=>ids.filter(id=>document.getElementById(id)),PUBLIC_IDS);
+// A copy of the online output that says it is a release, as the public website's always does.
+function asRelease(folder,release){
+ return async route=>{
+  if(new URL(route.request().url()).pathname!=='/js/version.js')return false;
+  const source=fs.readFileSync(path.join(folder,'js/version.js'),'utf8'),changed=source.replace(/const APP_VERSION = \{[^}]*\};/,`const APP_VERSION = { release: '${release}', development: false };`);
+  assert.ok(changed.includes(`release: '${release}', development: false`));
+  await route.fulfill({contentType:'text/javascript',body:changed});return true;
+ };
+}
+async function publicSite(browser,folder){
+ const {developmentOrigin,webAnalyticsOrigin}=valueFrom(folder,'js/site-config.js','PCB_SITE_CONFIG');
+ for(const [origin,expected] of [[webAnalyticsOrigin,PUBLIC_IDS],[developmentOrigin,[]],['http://localhost:8000',[]]]){
+  const tab=await open(browser,{site:folder,answer:asRelease(folder,'9.8.7'),viewport:{width:740,height:360}}),{page}=tab;
+  await page.goto(origin+'/');await waitForApp(page,60000);await page.waitForLoadState('load');
+  if(expected.length)await page.locator('#analyticsNotice').waitFor({state:'attached'});
+  assert.deepEqual(await publicItems(page),expected,origin+': public site items');
+  if(expected.length){
+   assert.equal(await page.locator('#downloadOffline').getAttribute('href'),RELEASES+'/download/v9.8.7/Amiga_PCB_Workbench_v9.8.7.zip');
+   assert.equal(await page.locator('#releaseNotes').getAttribute('href'),RELEASES+'/tag/v9.8.7');
+   assert.equal((await page.locator('#analyticsNotice').textContent()).trim(),ANALYTICS_TEXT);
+   await page.locator('#settingsToggle').click();await page.locator('#settingsMenu').waitFor();
+   const reach=await page.evaluate(ids=>{const menu=document.getElementById('settingsMenu'),box=menu.getBoundingClientRect();
+    return {bottom:box.bottom<=innerHeight,items:ids.map(id=>{const item=document.getElementById(id);item.scrollIntoView({block:'nearest'});const r=item.getBoundingClientRect();return r.top>=box.top-1&&r.bottom<=box.bottom+1;}),sideways:menu.scrollWidth>menu.clientWidth};},[...PUBLIC_IDS,'appVersion']);
+   assert.deepEqual(reach,{bottom:true,items:[true,true,true,true],sideways:false},'phone held sideways: every item can be scrolled into view');
+  }
+  await close(tab,origin+': public site items');
+ }
+ // The not-found page, as a host shows it for a missing address several folders down.
+ const missing=await open(browser,{site:folder,answer:async route=>{
+  if(new URL(route.request().url()).pathname!=='/no/such/page')return false;
+  await route.fulfill({status:404,contentType:'text/html',body:fs.readFileSync(path.join(folder,'404.html'))});return true;
+ }});
+ await missing.page.goto(webAnalyticsOrigin+'/no/such/page');
+ assert.equal(await missing.page.locator('h1').innerText(),'Page not found');
+ assert.ok(await missing.page.evaluate(()=>{const logo=document.querySelector('img[alt="Amiga PCB Workbench"]');return logo.complete&&logo.naturalWidth>0;}),'not-found page: the logo is shown');
+ await close(missing,'not-found page');
+ // A development build has no release to link to.
+ const tab=await open(browser,{site:folder});await tab.page.goto(webAnalyticsOrigin+'/');await waitForApp(tab.page,60000);
+ await tab.page.locator('#analyticsNotice').waitFor({state:'attached'});
+ assert.deepEqual(await publicItems(tab.page),valueFrom(folder,'js/version.js','APP_VERSION').development?['analyticsNotice']:PUBLIC_IDS,'links only in a release');
+ await close(tab,'unreleased build at the public address');
+}
+
+// Stands in for Cloudflare: adds its script tag to the page as served, and answers for its two hosts.
+const BEACON='https://static.cloudflareinsights.com/beacon.min.js',REPORT='https://cloudflareinsights.com/cdn-cgi/rum';
+async function analytics(browser,{offline,online}){
+ const {webAnalyticsOrigin:origin}=valueFrom(online,'js/site-config.js','PCB_SITE_CONFIG');
+ for(const [label,site,blocked,ran] of [['allowed',online,false,true],['blocked by the visitor',online,true,false],['offline policy',offline,false,false]]){
+  const reports=[],answer=async route=>{
+   const url=route.request().url(),{pathname}=new URL(url);
+   if(url===BEACON){blocked?await route.abort():await route.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:`window.__beaconRan=true;for(const url of ['${REPORT}','/cdn-cgi/rum'])fetch(url,{method:'POST',body:'{}'}).catch(()=>{});`});return true;}
+   if(url===REPORT||pathname==='/cdn-cgi/rum'){reports.push(url);await route.fulfill({status:204,headers:{'access-control-allow-origin':'*'},body:''});return true;}
+   if(pathname!=='/')return false;
+   const html=fs.readFileSync(path.join(site,'index.html'),'utf8'),end='</body>';assert.equal(html.split(end).length,2);
+   await route.fulfill({contentType:'text/html',body:html.replace(end,`<script defer src="${BEACON}" data-cf-beacon='{"token":"test"}'></script>${end}`)});return true;
+  };
+  const tab=await open(browser,{site,answer}),{page}=tab;
+  await page.goto(origin+'/');await waitForApp(page,60000);
+  if(ran)for(const end=Date.now()+15000;reports.length<2;){assert.ok(Date.now()<end,'analytics reports: '+reports);await page.waitForTimeout(20);}
+  if(site===offline){await waitForViolation(tab,text=>text.includes('cloudflareinsights'),label);tab.violations.length=0;}
+  assert.equal(await page.evaluate(()=>Boolean(window.__beaconRan)),ran,label);
+  assert.equal(reports.length,ran?2:0,label);
+  await page.locator('#search').fill('C1');await page.locator('#searchResults button[data-dot]').first().click();
+  await page.waitForFunction(()=>document.getElementById('selectedInfo').textContent.includes('PCB net:'));
+  await close(tab,'analytics '+label);
+ }
+}
+
 // When a policy blocks style="…", the attribute stays but its declarations are empty.
 const inlineStyles=page=>page.evaluate(()=>{
  const styled=[...document.querySelectorAll('#pcbSvg[style],#pcbSvg [style]')].filter(element=>element.getAttribute('style').trim());
@@ -125,6 +203,7 @@ async function offlineBoards(browser,folder){
   if(id==='a500-rev8a')assert.ok(styles.checked>100,'A500: inline visibility and pointer-events checked: '+styles.checked);
  }
  assert.equal(await developmentNotice(tab.page),null,'offline ZIP: no development notice');
+ assert.deepEqual(await publicItems(tab.page),[],'offline ZIP: no public site items');
  assert.deepEqual(fromNetwork(tab.requests),[],'offline ZIP: network requests');
  assert.deepEqual(tab.requests.filter(url=>url.includes('online-only')),[],'offline ZIP: online-only requests');
  await close(tab,'offline ZIP, boards');
@@ -222,6 +301,7 @@ async function run(browserName,{offline,online}){
   await offlineBoards(browser,offline);
   await offlineReports(browser,offline);
   await onlineAddresses(browser,online,fs.existsSync(path.join(online,LOADER)));
+  if(fs.existsSync(path.join(online,'online-only/online-public-site.js'))){await publicSite(browser,online);await analytics(browser,{offline,online});}
   const [fromDisk,fromSite]=await Promise.all([journey(browser,{networkOff:true},disk),journey(browser,{site:online},site)]);
   assert.deepEqual(fromSite,fromDisk,'the same steps must give the same results in both');
   await blocked(browser,{},disk);

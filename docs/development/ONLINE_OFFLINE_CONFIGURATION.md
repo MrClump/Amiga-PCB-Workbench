@@ -1,6 +1,6 @@
 # Online/offline configuration and online-only code
 
-For maintainers and anyone hosting their own copy. It describes what is implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148), [#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149), [#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)): the site configuration, the ONLINE/OFFLINE flag, where online-only code lives, how each version is built, how the development site is published and the security policy. The requirements are in the [architecture specification](../architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). The only online-only feature is the development notice. Nothing publishes the public website yet.
+For maintainers and anyone hosting their own copy. It describes what is implemented ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148), [#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149), [#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150), [#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)): the site configuration, the ONLINE/OFFLINE flag, where online-only code lives, how each version is built, how the two websites are published and the security policy. The requirements are in the [architecture specification](../architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). The online-only features are the development notice, the public site's release links and its analytics notice. The public website needs the owner's [one-time setup](#one-time-setup) before anything can be published to it.
 
 ## Settings someone hosting their own copy may change
 
@@ -8,13 +8,15 @@ For maintainers and anyone hosting their own copy. It describes what is implemen
 | --- | --- |
 | Addresses at which the application is ONLINE | `approvedOnlineOrigins` in [`js/site-config.js`](../../js/site-config.js) |
 | Which of those addresses is the development site, or `null` for none | `developmentOrigin` in the same file |
-| The GitHub project link in the Settings menu | [`index.html`](../../index.html) |
+| Which of those addresses has Cloudflare Web Analytics added by its host, or `null` for none | `webAnalyticsOrigin` in the same file |
+| The GitHub project link in the Settings menu, from which the public site's release links are made | [`index.html`](../../index.html) |
+| The Cloudflare Pages project name and the public address | [`deploy-public-site.yml`](../../.github/workflows/deploy-public-site.yml) |
 | The GitHub Pages custom domain | the repository's Pages settings; the [`CNAME`](../../CNAME) file is used only if Pages publishes from a branch |
 
 ### Changing the approved origins
 
 1. Edit the list in `js/site-config.js`. Each entry is an exact origin, `https://host` or `https://host:port`, with no path or trailing slash. `www.example.org` and `example.org` are different origins.
-2. Set `developmentOrigin` to one of them, or to `null` if you have no development site.
+2. Set `developmentOrigin` to one of them, or to `null` if you have no development site. Set `webAnalyticsOrigin` to `null` unless your host adds Cloudflare Web Analytics; otherwise your site would say that it does.
 3. Update the two origins named in [`docs/testing/environment_test.js`](../testing/environment_test.js), which checks them. Every other test reads the list from the configuration file.
 4. Run `npm run test:core` and `node scripts/test.js --browser-only --only=environment`.
 
@@ -29,6 +31,8 @@ Test `window.PCB_ENVIRONMENT === 'ONLINE'`, never `!== 'OFFLINE'`, so that a mis
 ## Online-only code
 
 Online-only code lives in `online-only/`, outside `assets/`, `css/`, `js/` and `data/`, which the offline ZIP takes whole.
+
+The rules for its scripts:
 
 - Every script's file name starts `online-`.
 - Its first line is a comment starting `ONLINE-ONLY`. The header comment says what the script does and what it depends on.
@@ -51,6 +55,17 @@ The core test fails if the list and the folder disagree.
 
 `online-only/online-development-notice.js` puts a notice at the top of the Settings menu saying that the site is for testing ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). It appears only when the flag is ONLINE and the page's origin is `developmentOrigin`. Every website gets the same files, so the script is also on the public website, where it does nothing. The offline ZIP holds the `developmentOrigin` setting, which it does not use, but not the script.
 
+### The public site's links and notice
+
+`online-only/online-public-site.js` adds to the Settings menu ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)):
+
+- **Download offline version** and **Release notes**, at every online address except `developmentOrigin`. They point to the ZIP and the GitHub Release of the version being served (`js/version.js`), so they are still right after a rollback. A development build has no release, so it shows neither.
+- The analytics notice, at `webAnalyticsOrigin` only. The setting controls the notice, not analytics itself. If analytics is ever switched off, set it to `null`.
+
+### The not-found page
+
+`online-only/404.html` is the page a website shows for an address that does not exist. The online build puts it at the top level as `404.html`. Without it, Cloudflare Pages answers every such address with `index.html` and status 200, so a missing file would look as if it had been found.
+
 ### Removing online-only code
 
 To remove one feature, delete its script and its entry in the loader's list. To remove all of it, delete the `online-only/` folder. No core file needs to change, and the tests then skip the online-only cases.
@@ -62,9 +77,9 @@ Both versions are built from a commit (`HEAD` unless `--commit=` names another),
 | Version | Command | Result |
 | --- | --- | --- |
 | Offline | `node scripts/build_release_zip.js --version=vX.Y.Z --out=<folder>` | The release ZIP: the files listed in [`package-contents.txt`](../../package-contents.txt) |
-| Online | `node scripts/build_online.js --out=<new folder>` | A folder with the same files, plus the scripts in `online-only/` |
+| Online | `node scripts/build_online.js --out=<new folder>` | A folder with the same files, plus the scripts and not-found page in `online-only/` |
 
-Only `index.html` differs between them. The repository's copy has one empty slot, which the online build replaces with the loader's script tag in its own copy:
+Of the files in both, only the HTML pages differ: the online build gives each one the [website's security policy](#security-policy), and fills a slot in `index.html`. The repository's copy has one empty slot, which the online build replaces with the loader's script tag in its own copy:
 
 ```html
 <!-- online-only scripts: added by the online build -->
@@ -91,9 +106,59 @@ These settings are the owner's, under **Settings → Pages** in the repository: 
 
 To go back to publishing the whole branch, set **Source** to **Deploy from a branch**, `main`, `/ (root)`.
 
+## Publishing the public site
+
+[`.github/workflows/deploy-public-site.yml`](../../.github/workflows/deploy-public-site.yml) publishes a release to Cloudflare Pages at `https://amigapcbworkbench.app` ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)). It runs by itself when an official GitHub Release is published, and can be run by hand to [roll back](RELEASE_PROCESS.md#rolling-back-the-public-site).
+
+1. **Check.** `scripts/check_public_release.js` refuses a draft, a pre-release, a release without its ZIP, a tag that does not match `js/version.js`, and a release made before the online build existed (v0.18.00 and earlier).
+2. **Build.** The release's own `scripts/build_online.js` builds from its tag, not from `main`, and enforces the 25 MiB file limit.
+3. **Publish.** A separate job uploads that folder with [Wrangler](https://developers.cloudflare.com/workers/wrangler/), Cloudflare's command-line tool. It runs no script from the repository or the release.
+
+If any step fails, the site already published stays in place. The workflow does not touch `main` or the development site, which has its own workflow and its own host.
+
+**Wrangler** is the only third-party tool. Its version and those of everything it needs are fixed, with hashes, in `.github/wrangler/`. It is not part of the application or the tests. Its install scripts are not run. Dependabot proposes updates; no pull request check performs an upload, so rehearse a deployment after merging one.
+
+### One-time setup
+
+These steps are the owner's. The project name must be exactly `amiga-pcb-workbench`, and its production branch `main`; otherwise uploads become previews and the public address does not change.
+
+1. **Create the Pages project.** In a terminal, in a checkout of the repository, run these three commands. The second opens Cloudflare in the browser to sign in.
+
+   ```sh
+   npm ci --ignore-scripts --prefix .github/wrangler
+   node .github/wrangler/node_modules/wrangler/bin/wrangler.js login
+   node .github/wrangler/node_modules/wrangler/bin/wrangler.js pages project create amiga-pcb-workbench --production-branch=main
+   ```
+
+   Then run the second command again with `logout` in place of `login`, so that the sign-in is not left on the computer.
+2. **Create the API token.** In Cloudflare, open **Account API tokens → Create Token → Custom Token**. Give it one permission, **Account · Cloudflare Pages · Edit**, for this account only. Copy the token.
+3. **Store it in GitHub.** In the repository, open **Settings → Environments → New environment** and name it `public-site`. Under **Deployment branches and tags**, choose **Selected branches and tags** and add the branch `main` and the tag pattern `v*`. Add two environment secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+4. **Rehearse**, before the address is connected: see below.
+5. **Connect the address.** In Cloudflare, open **Workers & Pages → amiga-pcb-workbench → Custom domains → Set up a custom domain** and enter `amigapcbworkbench.app`. Cloudflare creates the DNS record. Leave the `dev` record as it is.
+6. **Switch on analytics.** In the same project, open **Metrics → Web Analytics → Enable**. It takes effect at the next deployment.
+
+Cloudflare's Pages permission covers every Pages project in the account; it cannot be limited to one. That is why the token is in an environment that only `main` and `v*` tags can use.
+
+### Rehearsing a deployment
+
+Until the address is connected, deployments appear only at the project's `pages.dev` address, where the application is OFFLINE, so it shows none of the online-only features. Publish a GitHub **pre-release**, then run the workflow by hand on `main` with its tag and **Allow a pre-release** ticked. Never tick that once the public address is connected: it would put a pre-release on the public site.
+
+## Visitor analytics
+
+The public site uses Cloudflare Web Analytics. Cloudflare adds its script to the pages as it publishes them, so the repository has no analytics code, and neither the development site nor the offline application has analytics. The owner accepted it on 22 December 2026, from this summary of [Cloudflare's documentation](https://developers.cloudflare.com/web-analytics/):
+
+| Requirement | What Cloudflare says |
+| --- | --- |
+| Aggregate visitor numbers | It counts page views and visits. A visit is a page view that came from another site or a direct link, so it is not a count of different people |
+| No cookies or profiling | It uses no cookies or `localStorage`, and does not fingerprint visitors by address, browser or other data |
+| No cross-site tracking | It does not track individual visitors across its customers' sites |
+| No unnecessary personal data | It records page address (without the query string), referring site, country, browser, operating system, device type and page timings. Like any host, Cloudflare still receives each visitor's IP address in order to answer the request |
+| How long | Every record for 7 days, then about a tenth of them; the dashboard shows six months |
+| Not needed by the app | The app never refers to it, and works if the script is blocked, as many ad blockers do. Those visits are not counted |
+
 ## Security policy
 
-`index.html` and the five data-quality pages carry a content security policy: one line that tells the browser what the page may load. Both versions have the same one.
+`index.html` and the five data-quality pages carry a content security policy: one line that tells the browser what the page may load. This is the one in the repository and the offline application.
 
 ```html
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
@@ -108,7 +173,18 @@ To go back to publishing the whole branch, set **Source** to **Deploy from a bra
 | `img-src 'self'` | Shows only the application's own pictures |
 | `base-uri 'none'`, `form-action 'none'` | Stops added markup from redirecting the application's file addresses or sending a form anywhere |
 
-It does not affect links that the user clicks. The owner approved this text, and any change to it needs the owner's approval. A change must be made in all six pages, in `scripts/build_a1200_rev1d1.py`, which generates the A1200 page, and in `docs/testing/distributions_test.js`, which checks them.
+It does not affect links that the user clicks.
+
+The online build makes two additions in its own copies of the pages, for Cloudflare Web Analytics ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)):
+
+| Part | What it adds |
+| --- | --- |
+| `script-src 'self' https://static.cloudflareinsights.com` | Cloudflare's script |
+| `connect-src 'self' https://cloudflareinsights.com` | Where the script may send its counts. Cloudflare uses its own address or the site's, depending on how it adds the script |
+
+Both websites get the same files, so the development site's policy allows the script too, but nothing adds it there.
+
+The owner approved both texts, and any change to either needs the owner's approval. A change must be made in all six pages, in `online-only/404.html`, in `scripts/build_a1200_rev1d1.py`, which generates the A1200 page, in `scripts/online_build.js`, and in `docs/testing/distributions_test.js`, which checks them.
 
 ## Dependencies
 
@@ -117,3 +193,4 @@ It does not affect links that the user clicks. The owner approved this text, and
 | `js/environment.js` | `js/site-config.js` |
 | `online-only/online-loader.js` | `window.PCB_ENVIRONMENT` |
 | `online-only/online-development-notice.js` | `window.PCB_ENVIRONMENT`, `developmentOrigin` in `js/site-config.js`, the `#settingsMenu` element in `index.html` |
+| `online-only/online-public-site.js` | `window.PCB_ENVIRONMENT`, `developmentOrigin` and `webAnalyticsOrigin` in `js/site-config.js`, `window.APP_VERSION` in `js/version.js`, the `#settingsMenu` element and its GitHub project link in `index.html` |
