@@ -17,6 +17,7 @@ How to run Claude Code sessions on this project, with ready-to-use prompts. The 
 - Read the end-of-task sections of the AI development guide (manual test spreadsheet, work record) only when that step is reached.
 - Ask for a plan before code on anything that touches board data, the adapter contract or Loupe (`js/app.js`), and approve it first.
 - Keep a progress log for long work. Board implementations use a temporary log (for example `docs/A2000_IMP.MD`, used on `feature/a2000-rev6a` and removed when the board was merged) that records what is done, what is verified and what is outstanding. Remove it when the work is complete, after moving durable findings into the provenance documentation and the issue.
+- A plan documented on an issue for later implementation includes its own prompt to paste into a new chat. See "Planning work on an issue for later" in the [AI development guide](../AI_DEVELOPMENT_GUIDE.md#planning-work-on-an-issue-for-later).
 - Update the log after each meaningful step, not only at the end, because a session can end at any time.
 - Run only the browser tests your change affects, in Chromium, in the background, and let CI run the full matrix. See "Local browser testing" in the [testing guide](../testing/TESTING_GUIDE.md).
 - Commit small, coherent steps with descriptive messages, and push the branch regularly so that work is not lost.

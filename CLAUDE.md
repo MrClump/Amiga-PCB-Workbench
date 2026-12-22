@@ -6,7 +6,7 @@ This file is a short entry point. It points to the project's handover documents 
 
 1. [`STATUS.md`](STATUS.md) — the single source of truth for the current release and project status.
 2. [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) — project at a glance, code map, architecture boundary and test commands.
-3. The "Application requirements" section of [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md), which applies to every change. Read its task reading map and other sections only when relevant: "Manual test spreadsheet for the owner" and "Recording completed work on the issue" when the task reaches that step.
+3. The "Application requirements" section of [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md), which applies to every change. Read its task reading map and other sections only when relevant: "Planning work on an issue for later", "Manual test spreadsheet for the owner" and "Recording completed work on the issue" when the task reaches that step.
 
 [`AI_CONTEXT.md`](AI_CONTEXT.md) is an index of the other documents; it is not required reading. Board facts are in [`docs/development/ADDING_A_BOARD.md`](docs/development/ADDING_A_BOARD.md#board-facts), read only for board work.
 
@@ -50,6 +50,10 @@ For any change the owner can see in the app, make a manual test spreadsheet for 
 - The `data/<board-id>/*.js` files are several megabytes each. Never read them whole; search them, or inspect them with a script.
 - Read test files and historical reports by section, not in full.
 - For long tasks, keep a progress log in the repository or the issue as you go, so a new session can resume from it. See [`docs/development/CLAUDE_CODE.md`](docs/development/CLAUDE_CODE.md).
+
+## Planning work for later
+
+When the user asks for research and a project plan to be documented on an issue ahead of a future implementation, the plan must include a prompt to paste into a new chat to resume the work. See "Planning work on an issue for later" in [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md).
 
 ## Pull requests
 

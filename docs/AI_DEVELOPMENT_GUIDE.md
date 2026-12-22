@@ -19,6 +19,7 @@ Use this guide for working rules and for the application requirements that every
 - **Tests/CI:** read `docs/testing/TESTING_GUIDE.md`, use `npm test` for the standard suite, and inspect the specific test/workflow being changed. Read historical reports only when investigating the behaviour they cover.
 - **Git/release operations:** read `GIT_WORKFLOW.md` and inspect live branch, PR, tag and check state.
 - **New feature or enhancement:** check its label and the offline impact first; see [Enhancement labels](#enhancement-labels) and [Offline compatibility](#offline-compatibility) below.
+- **Research and a plan for later work:** read [Planning work on an issue for later](#planning-work-on-an-issue-for-later) below.
 - **New dependency, third-party code, or anything that handles input or saved data:** read [Security](#security) below before designing the change.
 - **Online and offline versions, hosting or deployment:** read [`ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md`](architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md) and [`ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md`](development/ONLINE_OFFLINE_IMPLEMENTATION_ROADMAP.md). Both are proposals: nothing in them is implemented, and the roadmap does not authorise any work or issue creation.
 
@@ -100,7 +101,22 @@ For every enhancement:
 
 ## Development rules
 
-The development rules are in [`CLAUDE.md`](../CLAUDE.md), which every session loads; they are not repeated here. Read the two sections below only when the task reaches that step: the spreadsheet once a visible change is ready to test, the work record once the work on the issue is complete.
+The development rules are in [`CLAUDE.md`](../CLAUDE.md), which every session loads; they are not repeated here. Read the three sections below only when the task reaches that step: the plan when the owner asks for one to be documented for later, the spreadsheet once a visible change is ready to test, the work record once the work on the issue is complete.
+
+## Planning work on an issue for later
+
+When the owner asks for research and a project plan to be documented on an issue ahead of a future implementation, the plan must include a prompt that the owner can paste into a new chat to resume the work. The new session will have no memory of the one that wrote the plan.
+
+Put the prompt under its own **Prompt to resume this work** heading, in a fenced `text` block so that it can be copied in one go. It must work when pasted unchanged, with no placeholders left to fill in, and must:
+
+- name the issue by number and title, and say where on it the research and plan are (the description, or a link to the comment);
+- tell the session to read `CLAUDE.md` and the documents it lists, then the issue and all its comments, and name any other documents or files the work needs;
+- name the branch to continue on, or say to create one from current `main`;
+- tell the session to check the plan against the current code and `main`, and report anything that has changed since the plan was written;
+- state the decisions the owner has already made, the questions still open, and any files the owner must supply;
+- give the first step, and say to wait for the owner's approval before changing anything.
+
+Keep the detail in the plan and point the prompt at it, rather than repeating it. If the plan is split across several issues, give each issue that can be started separately its own prompt. If the plan changes later, update the prompt with it. Also give the owner the prompt, or a link to it, in chat.
 
 ## Manual test spreadsheet for the owner
 

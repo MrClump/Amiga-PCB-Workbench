@@ -6,7 +6,7 @@
 |---|---|---|
 | [`STATUS.md`](STATUS.md) | Current release, known issues, supported boards | Every session |
 | [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) | Project at a glance, code map, architecture boundary, test commands | Every session |
-| [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md) | Application requirements, task reading map, manual test sheets, work records | Requirements every session; the rest when needed |
+| [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md) | Application requirements, task reading map, plans for later work, manual test sheets, work records | Requirements every session; the rest when needed |
 | [`docs/development/ADDING_A_BOARD.md`](docs/development/ADDING_A_BOARD.md) | Board facts, edge-connector hover check, connectivity checks | Board, adapter or connectivity work |
 | [`docs/history/RELEASES.md`](docs/history/RELEASES.md) | Per-release scope, asset checksums, verification, acceptance | Releases and release questions |
 | [`WORKING_BASELINE.md`](WORKING_BASELINE.md) | Working-practice reminders | When needed |
