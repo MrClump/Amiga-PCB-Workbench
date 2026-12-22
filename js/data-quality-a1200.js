@@ -1,4 +1,5 @@
 // A1200 Rev 1D.1 source-data quality report.
+(function(){
 const escA=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reportA=document.getElementById('report'),c=QA_DATA.counts;
 function tableA(headers,rows){if(!rows.length)return '<p class="note">No entries.</p>';return '<div class="tablewrap"><table><thead><tr>'+headers.map(x=>'<th>'+escA(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
@@ -28,3 +29,4 @@ planes+
 '<section class="section"><h2>Other component-index gaps</h2><p>'+QA_DATA.componentIndexGapsNotSupplemented.map(escA).join(', ')+'</p></section>'+
 '<section class="section"><h2>Geometry checks</h2><p>'+c.sharedCopperGeometryConflicts+' shared geometry IDs; '+c.duplicateGeometryIdsWithinLineFields+' duplicate geometry references.</p></section>'+
 '<section class="section"><h2>Dataset totals</h2><p>'+c.componentsInSourceIndex+' source component entries; '+c.componentsInApplicationIndex+' application entries; '+c.padsAndVias+' pad/via records; '+c.lineRecords+' source line records.</p><p class="note">Generated from data bundled with Workbench. No server connection is used.</p></section>';
+})();

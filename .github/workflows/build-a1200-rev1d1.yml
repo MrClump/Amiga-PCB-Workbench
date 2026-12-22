@@ -61,7 +61,6 @@ jobs:
           git diff --exit-code --
           data/a1200-rev1d1
           js/data-quality-a1200.js
-          data-quality-a1200-rev1d1.html
           docs/provenance/A1200_REV1D1_SOURCE.md
 
       - name: Check generated JavaScript syntax

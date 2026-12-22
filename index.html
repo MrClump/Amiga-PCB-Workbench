@@ -27,9 +27,9 @@
    <button class="settings-link settings-action" id="resetViewSettings" type="button">Reset view settings</button>
    <div class="settings-divider" role="separator"></div>
    <button class="settings-link settings-action" id="openShortcuts" type="button" aria-haspopup="dialog" aria-keyshortcuts="?">Keyboard shortcuts <kbd aria-hidden="true">?</kbd></button>
-   <a class="settings-link" href="README.md" target="_blank" rel="noopener">README <span aria-hidden="true">↗</span></a>
-   <a class="settings-link" href="CHANGELOG.md" target="_blank" rel="noopener">Changelog <span aria-hidden="true">↗</span></a>
-   <a class="settings-link" id="qualityReportLink" href="data-quality.html" target="BoardDataQuality">Data quality report <span aria-hidden="true">↗</span></a>
+   <button class="settings-link settings-action" id="openReadme" type="button" aria-haspopup="dialog">README</button>
+   <button class="settings-link settings-action" id="openChangelog" type="button" aria-haspopup="dialog">Changelog</button>
+   <button class="settings-link settings-action" id="qualityReportLink" type="button" aria-haspopup="dialog">Data quality report</button>
    <a class="settings-link" href="https://github.com/MrClump/Amiga-PCB-Workbench" target="_blank" rel="noopener noreferrer">GitHub project <span aria-hidden="true">↗</span></a>
    <div class="settings-version"><span>Application version</span><span class="app-version" id="appVersion"></span></div>
   </div>
@@ -57,6 +57,14 @@
   <h3>Board</h3><table class="shortcuts-table" id="shortcutsBoard"></table>
   <h3>Search box</h3><table class="shortcuts-table" id="shortcutsSearch"></table>
   <p class="shortcuts-note">Board shortcuts work when the search box, the board menu and the colour menu do not have the cursor. On a focused button or checkbox, Space presses it.</p>
+ </div>
+</dialog>
+<dialog id="reportDialog" class="report-dialog" aria-labelledby="reportTitle">
+ <div class="report-window">
+  <div class="report-head"><div><h2 id="reportTitle">Data quality report</h2><p id="reportSubtitle"></p></div><button id="reportClose" class="icon-button dialog-close" type="button" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="report" class="report-body" tabindex="0" role="region" aria-labelledby="reportTitle"></div>
+  <div id="readmeDocument" class="report-body document-body" tabindex="0" role="region" aria-labelledby="reportTitle" hidden></div>
+  <div id="changelogDocument" class="report-body document-body" tabindex="0" role="region" aria-labelledby="reportTitle" hidden></div>
  </div>
 </dialog>
 <div id="padTooltip" class="pad-tooltip" role="tooltip" aria-hidden="true" hidden></div>

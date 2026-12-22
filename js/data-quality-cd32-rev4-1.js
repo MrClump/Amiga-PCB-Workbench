@@ -1,4 +1,5 @@
 // CD32 Rev 4.1 source-data quality report.
+(function(){
 const escCD32=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const report=document.getElementById('report'),q=QA_DATA,c=q.counts;
 const table=(heads,rows)=>rows.length?'<div class="tablewrap"><table><thead><tr>'+heads.map(x=>'<th>'+escCD32(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'<p class="note">No entries.</p>';
@@ -27,3 +28,4 @@ report.innerHTML='<section class="intro">This report documents source-data cover
 '<section class="section"><h2>Expansion connector hover mapping</h2><p>The source maps 79 top-copper and 80 bottom-copper connector fingers to LINE records. Hover is enabled only for those mapped copper paths. Unmapped source artwork is not assigned invented connectivity.</p></section>'+
 '<section class="section"><h2>Out-of-bounds artwork</h2><p>'+oob.paths.count+' path elements extend beyond the source viewBox ('+oob.paths.bySide.TOP.count+' TOP, '+oob.paths.bySide.BOT.count+' BOT); all are silk paths. The '+oob.paths.bySide.BOT.count+' BOT paths lie below the viewBox, while the two TOP paths cross the left board edge and retain an in-board portion. '+oob.circles.count+' circles are fully outside the viewBox ('+Object.entries(oob.circles.byClass).map(([k,v])=>v+' '+escCD32(k)).join(', ')+'). No rectangles extend outside. The SVG viewBox and board-edge clip crop off-frame geometry; source artwork is retained.</p></section>'+
 '<section class="section"><h2>Source provenance</h2><p><a href="https://github.com/MrClump/Amiga-PCB-explorer-Custom/commit/'+escCD32(q.source.commit)+'">Pinned upstream source commit</a></p><p>Archive SHA-256: <code>'+escCD32(q.source.archiveSha256)+'</code></p></section>';
+})();

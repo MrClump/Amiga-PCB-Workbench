@@ -19,7 +19,7 @@ const CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{"LINE166:click_TOP_4880":"
    TOP:{button:'front',label:'Top',groups:{layer_top:true,layer_bot:false,layer_CLT:true,layer_CLB:false,layer_CPT:true,layer_CPB:false,layer_all:true}},
    BOT:{button:'back',label:'Bottom',mirrored:true,groups:{layer_top:false,layer_bot:true,layer_CLT:false,layer_CLB:true,layer_CPT:false,layer_CPB:true,layer_all:true}}
   },
-  themes:['green','black','white'],dataQualityPage:'data-quality-a1200-rev1d1.html',reportTarget:'A1200DataQuality'
+  themes:['green','black','white'],dataQualityReport:{script:'js/data-quality-a1200.js',title:'A1200 Rev 1D.1 — Data Quality Report',subtitle:'Source database coverage and import diagnostics'}
  };
  // Issue #82: a source catch-all line (empty LINE row, vias from many nets) is not a net.
  // Its vias that the Locator2 snapshot places on GND join LINE1, and (issue #81) those it places on

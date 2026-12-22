@@ -76,6 +76,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 
 ### 5. Prepare version and handover documentation
 1. Update `CHANGELOG.md` with the changes included in the release.
+   - The app shows the README and changelog from generated scripts. After the last change to either file, run `node scripts/build_documents.js` and commit the result; `npm run test:core` fails if they are out of date ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)).
    - Set the app version in `js/version.js` to the release, with `development: false`, in the same change that moves the Unreleased entries under the release heading. The app then shows `vX.Y.Z` beside the logo. `npm run test:core` fails if the version and the changelog disagree.
    - After the release, the first change that adds an Unreleased entry also sets `development: true`, so builds of `main` show `vX.Y.Z+dev`. The same test enforces it.
 2. Update release/version references in `README.md` and version-history documentation as appropriate.

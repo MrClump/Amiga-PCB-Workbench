@@ -212,11 +212,8 @@ async function corruptRecordAppChecks(browser, url) {
       'A corrupt record reached the preferences');
     assert(settings.boardView === null, 'A corrupt board view was not ignored');
 
-    // The data-quality report ignores a malformed fragment (finding F4).
-    await page.goto(url + 'data-quality.html#%E0', { waitUntil: 'load' });
-    await page.waitForFunction(() => document.getElementById('report')?.textContent.includes('Dataset totals'), null, { timeout: 30000 });
     assert(!errors.length, 'Page errors: ' + errors.join(' | '));
-    return { boardLoaded: 'a500-rev8a', validPreferencesKept: true, corruptBoardViewIgnored: true, malformedFragment: 'PASS' };
+    return { boardLoaded: 'a500-rev8a', validPreferencesKept: true, corruptBoardViewIgnored: true };
   } finally {
     await context.close();
   }

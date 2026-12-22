@@ -5,8 +5,14 @@
 ### Changes
 - The website's Settings menu has a **Report an issue** link, under **GitHub project** ([#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)). It opens a new, blank issue on GitHub in a new tab; GitHub asks anyone who is not signed in to sign in first. It is on both the public and the development website. The development site's menu now scrolls when it is taller than the screen, as the public site's already did. The offline app has neither the link nor its code.
 - The website now helps search engines find it ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)). Its home page gives a short description and its main address, and the site has a small `sitemap.xml`. The development site and the public site's `pages.dev` copy ask search engines to leave them out. The offline app has none of this.
+- The data-quality report, the README and the changelog now open in a window over the app, like the Keyboard shortcuts window, instead of in a separate tab ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)). The close cross, Esc or a click outside closes the window, and the board's view and selection stay as they were. **View details in data quality report** still opens the report at the selected net's row. The README and changelog are now shown formatted, with the README's pictures. This is in both the website and the offline app.
+- The five separate `data-quality*.html` pages are gone, and with them the "Back to PCB Explorer" link, which used the app's old name ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)). Bookmarks to those pages no longer work.
+
+### Fixes
+- The Amiga 500's Settings menu no longer shows a **Data quality report** item ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)). The board has no report, and the item opened the Amiga 600's.
 
 ### Tests
+- New `reading` browser checks for the report, README and changelog window on every board, and `documents` checks that the README and changelog shown in the app match the files and contain only safe markup ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)).
 - The `distributions` checks cover the new link ([#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)): its place and address on both websites, its absence on `localhost`, and that every item in each website's menu can be reached on a phone, upright and sideways.
 - The `distributions` checks cover the website's description, main address and sitemap, and the development build's request to be left out of search results ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)).
 

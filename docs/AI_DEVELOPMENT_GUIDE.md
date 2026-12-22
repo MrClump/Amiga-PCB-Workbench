@@ -135,7 +135,7 @@ The spreadsheet contains:
   - the reported case;
   - representative examples of each kind of change, including edge cases and anything deliberately left unchanged;
   - controls that must be identical to the release, such as an ordinary signal and another board;
-  - the data-quality page and panel warnings, if they changed;
+  - the data-quality report and panel warnings, if they changed;
   - responsiveness, if large nets changed.
 - **Reading the results:** what the counts mean, the known gaps, and a note that a pass checks navigation and highlighting, not physical continuity.
 

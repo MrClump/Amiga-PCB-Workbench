@@ -28,11 +28,11 @@ async function run(browserName){
  assert.equal(await page.locator('#boardVersion').count(),0);
  assert.equal(await page.locator('#infoPanel .card').count(),1);
  assert.equal(await page.locator('#appVersion').evaluate(e=>e.closest('#settingsMenu')!==null),true);
- assert.equal(await page.locator('#settingsMenu a').count(),4);assert.equal(await page.locator('#resetViewSettings').count(),1);
+ assert.equal(await page.locator('#settingsMenu .settings-link').count(),6);assert.equal(await page.locator('#resetViewSettings').count(),1);
  await page.locator('#settingsToggle').click();assert.equal(await page.locator('#settingsMenu').isVisible(),true);
  await page.locator('#search').click();assert.equal(await page.locator('#settingsMenu').isHidden(),true);
  await page.locator('#settingsToggle').click();await page.keyboard.press('Escape');assert.equal(await page.locator('#settingsMenu').isHidden(),true);
- await page.locator('#settingsToggle').click();await page.locator('#settingsMenu a[href="CHANGELOG.md"]').click();assert.equal(await page.locator('#settingsMenu').isHidden(),true);
+ await page.locator('#settingsToggle').click();await page.locator('#openChangelog').click();assert.equal(await page.locator('#settingsMenu').isHidden(),true);await page.locator('#reportClose').click();
  await page.locator('.opposite-control').click();assert.equal(await page.locator('#showOppositeSide').isChecked(),true);await page.locator('.opposite-control').click();
  // Owner chose icon C for Fit board (magnifier around a board), so it cannot be mistaken for Fullscreen.
  assert.equal(await page.locator('#fit svg circle').count(),1,'Fit board icon must be the magnifier (option C)');
