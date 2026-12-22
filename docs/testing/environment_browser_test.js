@@ -3,8 +3,8 @@
 // ONLINE is forced only here: Playwright answers every http(s) request with files read from disk,
 // so a page appears to be at an approved address and nothing reaches the network. The application
 // has no override. Two files are changed only as they are served: index.html gets the loader's
-// script tag, put in the slot exactly as the online build does (#149), and the loader's empty list gets one fixture
-// script that counts its runs.
+// script tag, put in the slot exactly as the online build does (#149), and the loader's list gets one more
+// script, a fixture that counts its runs.
 // - Each approved origin is ONLINE and the fixture runs once.
 // - Other origins, localhost, disk, URL parameters, stored values and a sandboxed frame are
 //   OFFLINE, and the fixture is never requested.
@@ -27,7 +27,7 @@ const approved=[...config.window.PCB_SITE_CONFIG.approvedOnlineOrigins];
 const FIXTURE='online-only/online-fixture.js';
 const hasOnlineOnly=fs.existsSync(path.join(root,LOADER));
 const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png'};
-const EMPTY_LIST='ONLINE_ONLY_SCRIPTS = [];';
+const LIST_START='ONLINE_ONLY_SCRIPTS = [';
 
 function replaceOnce(source,find,replacement){
  assert.equal(source.split(find).length,2,`expected exactly one "${find}"`);
@@ -42,7 +42,7 @@ function served(file,changes){
  const full=path.resolve(root,file);
  if(!full.startsWith(root+path.sep)||!fs.existsSync(full)||!fs.statSync(full).isFile())return null;
  if(file==='index.html')return fillSlot(read(file));
- if(file===LOADER)return replaceOnce(read(file),EMPTY_LIST,`ONLINE_ONLY_SCRIPTS = ['${FIXTURE}'];`);
+ if(file===LOADER)return replaceOnce(read(file),LIST_START,`${LIST_START}'${FIXTURE}', `);
  return fs.readFileSync(full);
 }
 
@@ -88,7 +88,7 @@ async function expectOffline(tab,url,label){
   assert.equal(requested(tab.requests,LOADER),1,label+': the loader itself must have been served');
  }
  assert.equal(await runs(tab.page),0,label);
- assert.equal(requested(tab.requests,FIXTURE),0,label+': no online-only script may be requested');
+ assert.deepEqual(tab.requests.filter(request=>request.includes('online-only/')&&!request.endsWith(LOADER)),[],label+': no online-only script may be requested');
  assert.deepEqual(tab.errors,[],label);
 }
 

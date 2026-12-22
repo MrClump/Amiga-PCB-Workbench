@@ -8,6 +8,9 @@
     approvedOnlineOrigins: Object.freeze([
       'https://amigapcbworkbench.app',
       'https://dev.amigapcbworkbench.app'
-    ])
+    ]),
+    // The one of those that is the development site, or null if there is none. It only decides where
+    // the website shows its development notice; the offline application does not use it.
+    developmentOrigin: 'https://dev.amigapcbworkbench.app'
   });
 })();

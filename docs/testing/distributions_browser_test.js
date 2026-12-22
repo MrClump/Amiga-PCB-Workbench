@@ -5,6 +5,7 @@
 //   security-policy violation or network request, and the inline styles in the artwork apply.
 // - Online output at each approved address (answered from disk by Playwright, as in the #148 test):
 //   ONLINE, and the loader is requested once. At localhost: OFFLINE, and nothing more is loaded.
+// - The development notice (#150) is in the Settings menu at the development address and nowhere else.
 // - The same steps give the same results in both.
 // - The policy blocks an external script, image and fetch, and an inline script.
 const assert=require('node:assert/strict');
@@ -78,6 +79,23 @@ async function close(tab,label){
 const diskUrl=(folder,file)=>pathToFileURL(path.join(folder,file)).href;
 const fromNetwork=requests=>requests.filter(url=>!/^(file|data|blob):/.test(url));
 const flag=page=>page.evaluate(()=>window.PCB_ENVIRONMENT);
+const NOTICE='online-only/online-development-notice.js';
+const NOTICE_TEXT='Development site, for testing. Features may be incomplete, experimental or change without notice.';
+// Opens the Settings menu and returns the development notice in it, or null, then closes the menu.
+async function developmentNotice(page){
+ await page.locator('#settingsToggle').click();await page.locator('#settingsMenu').waitFor();
+ const found=await page.locator('#settingsMenu #developmentNotice').count(),text=await page.evaluate(()=>document.body.innerText.includes('Development site'));
+ assert.equal(text,found>0,'the notice may be only in the Settings menu');
+ const notice=found?(await page.locator('#developmentNotice').innerText()).trim():null;
+ if(found){
+  assert.equal(found,1);
+  const box=await page.evaluate(()=>{const inner=document.getElementById('developmentNotice').getBoundingClientRect(),outer=document.getElementById('settingsMenu').getBoundingClientRect();
+   return {inside:inner.left>=outer.left&&inner.right<=outer.right&&inner.top>=outer.top&&inner.bottom<=outer.bottom,colour:getComputedStyle(document.getElementById('developmentNotice')).borderTopColor};});
+  assert.deepEqual(box,{inside:true,colour:'rgb(229, 189, 114)'},'the notice is inside the menu, with its style applied');
+ }
+ await page.keyboard.press('Escape');
+ return notice;
+}
 
 // When a policy blocks style="…", the attribute stays but its declarations are empty.
 const inlineStyles=page=>page.evaluate(()=>{
@@ -106,6 +124,7 @@ async function offlineBoards(browser,folder){
   await flushViolations(tab,id); // Before the next board reloads the page.
   if(id==='a500-rev8a')assert.ok(styles.checked>100,'A500: inline visibility and pointer-events checked: '+styles.checked);
  }
+ assert.equal(await developmentNotice(tab.page),null,'offline ZIP: no development notice');
  assert.deepEqual(fromNetwork(tab.requests),[],'offline ZIP: network requests');
  assert.deepEqual(tab.requests.filter(url=>url.includes('online-only')),[],'offline ZIP: online-only requests');
  await close(tab,'offline ZIP, boards');
@@ -125,7 +144,8 @@ async function offlineReports(browser,folder){
 }
 
 async function onlineAddresses(browser,folder,hasLoader){
- const approved=valueFrom(folder,'js/site-config.js','PCB_SITE_CONFIG').approvedOnlineOrigins;
+ const {approvedOnlineOrigins:approved,developmentOrigin}=valueFrom(folder,'js/site-config.js','PCB_SITE_CONFIG');
+ const hasNotice=fs.existsSync(path.join(folder,NOTICE));
  for(const [origin,expected] of [...approved.map(origin=>[origin,'ONLINE']),['http://localhost:8000','OFFLINE']]){
   const tab=await open(browser,{site:folder});
   await tab.page.goto(origin+'/index.html');await waitForApp(tab.page,60000);
@@ -133,6 +153,12 @@ async function onlineAddresses(browser,folder,hasLoader){
   const paths=tab.requests.map(url=>new URL(url).pathname.slice(1));
   assert.equal(paths.filter(file=>file===LOADER).length,hasLoader?1:0,origin+': the loader is requested once');
   if(expected==='OFFLINE')assert.deepEqual(paths.filter(file=>file.startsWith('online-only/')&&file!==LOADER),[],origin+': the loader must load nothing');
+  if(expected==='ONLINE'&&hasNotice){
+   assert.equal(paths.filter(file=>file===NOTICE).length,1,origin+': the notice script is requested once');
+   await tab.page.waitForLoadState('load');
+   if(origin===developmentOrigin)await tab.page.locator('#developmentNotice').waitFor({state:'attached'});
+  }
+  assert.equal(await developmentNotice(tab.page),hasNotice&&origin===developmentOrigin?NOTICE_TEXT:null,origin+': development notice');
   assert.deepEqual(fromNetwork(tab.requests).filter(url=>new URL(url).origin!==origin),[],origin+': external requests');
   await close(tab,origin);
  }
