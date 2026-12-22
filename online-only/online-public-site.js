@@ -1,8 +1,8 @@
 // ONLINE-ONLY. The public website's additions to the Settings menu (#151): links to the release being
 // served, and a notice that the site counts visits. Neither appears on the development site.
 // Depends on: window.PCB_ENVIRONMENT (js/environment.js), developmentOrigin and webAnalyticsOrigin in
-// js/site-config.js, window.APP_VERSION (js/version.js), and in index.html the #settingsToggle button,
-// the #settingsMenu element and its GitHub project link. Nothing in the core depends on this file.
+// js/site-config.js, window.APP_VERSION (js/version.js), and in index.html the #settingsMenu element and
+// its GitHub project link. Nothing in the core depends on this file.
 (function () {
   'use strict';
   if (window.PCB_ENVIRONMENT !== 'ONLINE') return;
@@ -42,12 +42,11 @@
     menu.append(notice);
   }
 
-  // These make the menu taller than a phone held sideways, so let it scroll there. The core's own
-  // listener, added first, has already opened or closed the menu.
-  const toggle = document.getElementById('settingsToggle');
-  if (toggle) toggle.addEventListener('click', () => {
+  // These make the menu taller than a phone held sideways, so let it scroll there. The room is measured
+  // each time the menu opens.
+  new MutationObserver(() => {
     if (menu.hidden) return;
     menu.style.overflowY = 'auto';
     menu.style.maxHeight = Math.max(120, window.innerHeight - menu.getBoundingClientRect().top - 8) + 'px';
-  });
+  }).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
 })();
