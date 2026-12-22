@@ -7,7 +7,7 @@ For maintainers and anyone hosting their own copy. It describes what is implemen
 You need Git, Node 22 or later, and any host that can serve a folder of static files. You do not need Cloudflare, GitHub Pages or this project's workflows. To use the app offline there is nothing to configure: open `index.html` from the release ZIP.
 
 1. **Get the source.** Fork or clone the repository. The release ZIP is not enough: it has no build scripts.
-2. **Set your addresses** in `js/site-config.js`, as in [Changing the approved origins](#changing-the-approved-origins). If you skip this, the app still works on your site, but as OFFLINE: without the release links.
+2. **Set your addresses** in `js/site-config.js`, as in [Changing the approved origins](#changing-the-approved-origins). If you skip this, the app still works on your site, but as OFFLINE: without the release links. Also set `publicAddress` in `online-only/search.json` to your main address, or to `null`; left alone, it tells search engines that this project's site is the main copy of yours.
 3. **Choose where the release links go.** **Download offline version** and **Release notes** are made from the GitHub project link in `index.html` and the version in `js/version.js`. Left alone, they open this project's release. If you point the link at your own repository, publish a release there with the same tag (`vX.Y.Z`) and the ZIP that `scripts/build_release_zip.js` makes, and update `RELEASES` in `docs/testing/distributions_browser_test.js`.
 4. **Commit, then build.** The builds use the commit, not your unsaved changes:
 
@@ -44,6 +44,7 @@ The two `deploy-` workflows publish to this project's hosts. In a fork, delete o
 | Addresses at which the application is ONLINE | `approvedOnlineOrigins` in [`js/site-config.js`](../../js/site-config.js) |
 | Which of those addresses is the development site, or `null` for none | `developmentOrigin` in the same file |
 | Which of those addresses has Cloudflare Web Analytics added by its host, or `null` for none | `webAnalyticsOrigin` in the same file |
+| The main address and the home page's description, for search engines | [`online-only/search.json`](../../online-only/search.json) |
 | The GitHub project link in the Settings menu, from which the public site's release links are made | [`index.html`](../../index.html) |
 | The Cloudflare Pages project name and the public address | [`deploy-public-site.yml`](../../.github/workflows/deploy-public-site.yml) |
 | The GitHub Pages custom domain | the repository's Pages settings; the [`CNAME`](../../CNAME) file is used only if Pages publishes from a branch |
@@ -101,9 +102,19 @@ The core test fails if the list and the folder disagree.
 
 `online-only/404.html` is the page a website shows for an address that does not exist. The online build puts it at the top level as `404.html`. Without it, Cloudflare Pages answers every such address with `index.html` and status 200, so a missing file would look as if it had been found.
 
+### Search engines
+
+The online build tells search engines about the public site ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)). Nothing here makes the application contact anything, and the offline ZIP has none of it.
+
+- `online-only/search.json` holds `publicAddress` and `description`. The build puts both in its copy of `index.html`, as the description and the canonical address (the main address of the page), and makes a `sitemap.xml` that lists the home page. With `publicAddress` set to `null` there is no canonical address or sitemap. The build fails if either value is unsuitable.
+- `online-only/_headers` goes to the top level of the output. Cloudflare Pages reads it and adds `X-Robots-Tag: noindex` at the project's `pages.dev` addresses only, so that search engines leave that copy out. Never add a rule there for the public address. Other hosts ignore the file.
+- The development site is built with `--noindex`. Every page then asks to be left out, and there is no canonical address or sitemap, because GitHub Pages cannot send such a header.
+
+There is no `robots.txt`. Cloudflare serves its own at the public address. Do not block the development site or `pages.dev` in one: a search engine that may not read a page never sees its request to be left out.
+
 ### Removing online-only code
 
-To remove one feature, delete its script and its entry in the loader's list. To remove all of it, delete the `online-only/` folder. No core file needs to change, and the tests then skip the online-only cases.
+To remove one feature, delete its script and its entry in the loader's list. To remove all of it, delete the `online-only/` folder, and `--noindex` from `deploy-development-site.yml` if you use that workflow. No core file needs to change, and the tests then skip the online-only cases.
 
 ## Building each version
 
@@ -112,9 +123,9 @@ Both versions are built from a commit (`HEAD` unless `--commit=` names another),
 | Version | Command | Result |
 | --- | --- | --- |
 | Offline | `node scripts/build_release_zip.js --version=vX.Y.Z --out=<folder>` | The release ZIP: the files listed in [`package-contents.txt`](../../package-contents.txt) |
-| Online | `node scripts/build_online.js --out=<new folder>` | A folder with the same files, plus the scripts and not-found page in `online-only/` |
+| Online | `node scripts/build_online.js --out=<new folder>` | A folder with the same files, plus the scripts, not-found page and `_headers` in `online-only/`, and `sitemap.xml`. Add `--noindex` for a copy that [search engines](#search-engines) should leave out |
 
-Of the files in both, only the HTML pages differ: the online build gives each one the [website's security policy](#security-policy), and fills a slot in `index.html`. The repository's copy has one empty slot, which the online build replaces with the loader's script tag in its own copy:
+Of the files in both, only the HTML pages differ: the online build gives each one the [website's security policy](#security-policy) (and, with `--noindex`, the request to be left out), and in `index.html` adds the [search engine tags](#search-engines) and fills a slot. The repository's copy has one empty slot, which the online build replaces with the loader's script tag in its own copy:
 
 ```html
 <!-- online-only scripts: added by the online build -->
@@ -130,7 +141,7 @@ To try the online output, serve its folder on `localhost`. The flag is OFFLINE t
 
 ## Publishing the development site
 
-[`.github/workflows/deploy-development-site.yml`](../../.github/workflows/deploy-development-site.yml) runs on every push to `main`. It builds the online output and publishes that folder, and nothing else, to GitHub Pages at `https://dev.amigapcbworkbench.app` ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). It can also be run by hand on `main`, from the repository's **Actions** page.
+[`.github/workflows/deploy-development-site.yml`](../../.github/workflows/deploy-development-site.yml) runs on every push to `main`. It builds the online output, with `--noindex`, and publishes that folder, and nothing else, to GitHub Pages at `https://dev.amigapcbworkbench.app` ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). It can also be run by hand on `main`, from the repository's **Actions** page.
 
 - It does not wait for the tests on `main`; a pull request runs them before it is merged.
 - If the build or the publishing fails, the site already published stays in place. Read the failed run, then rerun it or push a fix.
@@ -221,7 +232,7 @@ The online build makes two additions in its own copies of the pages, for Cloudfl
 | `script-src 'self' https://static.cloudflareinsights.com` | Cloudflare's script |
 | `connect-src 'self' https://cloudflareinsights.com` | Where the script may send its counts. Cloudflare uses its own address or the site's, depending on how it adds the script |
 
-Both websites get the same files, so the development site's policy allows the script too, but nothing adds it there.
+Both websites get the same policy, so the development site's allows the script too, but nothing adds it there.
 
 The owner approved both texts, and any change to either needs the owner's approval. A change must be made in all six pages, in `online-only/404.html`, in `scripts/build_a1200_rev1d1.py`, which generates the A1200 page, in `scripts/online_build.js`, and in `docs/testing/distributions_test.js`, which checks them.
 

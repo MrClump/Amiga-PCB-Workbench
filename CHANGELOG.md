@@ -1,5 +1,13 @@
 # Amiga PCB Workbench — Changelog
 
+## Unreleased
+
+### Changes
+- The website now helps search engines find it ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)). Its home page gives a short description and its main address, and the site has a small `sitemap.xml`. The development site and the public site's `pages.dev` copy ask search engines to leave them out. The offline app has none of this.
+
+### Tests
+- The `distributions` checks cover the website's description, main address and sitemap, and the development build's request to be left out of search results ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)).
+
 ## v0.19.00 — Insert Disk 2 (or just visit the website)
 
 Published 2026-12-22.
