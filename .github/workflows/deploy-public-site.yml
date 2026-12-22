@@ -100,7 +100,7 @@ jobs:
       - name: Check out Wrangler's lockfile
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: .github/wrangler
+          sparse-checkout: deploy/wrangler
           persist-credentials: false
 
       - name: Set up Node.js
@@ -110,7 +110,7 @@ jobs:
 
       - name: Install Wrangler
         run: npm ci --ignore-scripts --no-audit --no-fund
-        working-directory: .github/wrangler
+        working-directory: deploy/wrangler
 
       - name: Fetch the built site
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -129,4 +129,4 @@ jobs:
           node node_modules/wrangler/bin/wrangler.js pages deploy "$RUNNER_TEMP/site"
           --project-name=amiga-pcb-workbench --branch=main
           --commit-hash="$COMMIT" --commit-message="$TAG" --commit-dirty=true
-        working-directory: .github/wrangler
+        working-directory: deploy/wrangler
