@@ -141,7 +141,7 @@ Cloudflare's Pages permission covers every Pages project in the account; it cann
 
 ### Rehearsing a deployment
 
-Until the address is connected, deployments appear only at the project's `pages.dev` address, where the application is OFFLINE, so it shows none of the online-only features. Publish a GitHub **pre-release**, then run the workflow by hand on `main` with its tag and **Allow a pre-release** ticked. Never tick that once the public address is connected: it would put a pre-release on the public site.
+The public address was connected on 22 December 2026, so this no longer applies to this project; it is kept for anyone setting up their own site. Until the address is connected, deployments appear only at the project's `pages.dev` address, where the application is OFFLINE, so it shows none of the online-only features. Publish a GitHub **pre-release**, then run the workflow by hand on `main` with its tag and **Allow a pre-release** ticked. Never tick that once the public address is connected: it would put a pre-release on the public site.
 
 ## Visitor analytics
 
