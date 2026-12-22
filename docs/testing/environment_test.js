@@ -94,7 +94,9 @@ const hasOnlineOnly = fs.existsSync(path.join(root, 'online-only'));
 const onlineScripts = hasOnlineOnly ? scriptsIn('online-only') : [];
 const coreScripts = scriptsIn('js');
 const pages = fs.readdirSync(root).filter(name => name.endsWith('.html'));
-for (const file of [...coreScripts, ...onlineScripts, ...pages].filter(file => file !== 'js/site-config.js')) {
+// The README and changelog as the app shows them (issue #164) may link to the website in their text.
+const documentText = ['js/document-readme.js', 'js/document-changelog.js'];
+for (const file of [...coreScripts, ...onlineScripts, ...pages].filter(file => file !== 'js/site-config.js' && !documentText.includes(file))) {
   const source = read(file);
   for (const origin of approved) assert.ok(!source.includes(origin), `${file} names ${origin}; the list belongs in js/site-config.js only`);
 }
