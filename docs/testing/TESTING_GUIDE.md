@@ -159,6 +159,7 @@ Two workflows run on pull requests to `main` and on every push to `main`. Togeth
 `.github/workflows/browser-tests.yml` runs the browser tests in parallel jobs, each installing only its own browser:
 
 - **Browser tests (chromium, a2000)** and **(firefox, a2000):** the A2000 Remake Rev 1.7 browser test.
+- **Browser tests (chromium, a2000-eatx)** and **(firefox, a2000-eatx):** the A2000 EATX Rev 3.1 browser test, which checks two layers at a time and slows the tests beside it.
 - **Browser tests (firefox, cd32):** the CD32 Rev 3 and Rev 4.1 browser tests, the slowest of the rest in Firefox.
 - **Browser tests (chromium, others)** and **(firefox, others):** every browser test that browser's other jobs do not run. A new test joins these without a workflow change.
 - **Interface walk (chromium)** and **(firefox):** the [#140](https://github.com/MrClump/Amiga-PCB-Workbench/issues/140) sheet walk on the version under test (`--current-only`). It does not walk v0.17.02, a published release that cannot change.

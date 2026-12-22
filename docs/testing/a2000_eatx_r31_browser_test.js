@@ -87,14 +87,15 @@ async function runBrowser(name,engine,base){
   assert(await toggle.getAttribute('data-side')==='TOP','The side control does not return to Top');
   assert(new Set(icons).size===4&&icons[0].startsWith('M12 19')&&icons[3].startsWith('M12 5'),'The four views do not have four icons');
 
-  // The layers do not depend on each other, so each is checked on a page of its own, side by side.
-  const connectors=Object.fromEntries(await Promise.all(SIDES.map(async side=>{
+  // The layers do not depend on each other, so each is checked on a page of its own. Two run at a time:
+  // four starved the tests beside this one on CI.
+  const connectors={},waiting=[...SIDES],checkLayer=async side=>{
    const own=await browser.newContext({viewport:{width:1500,height:1000}}),tab=await own.newPage();
    tab.on('pageerror',e=>errors.push(side+': '+e.message));
    await tab.goto(base+'/index.html',{waitUntil:'load'});await waitForApp(tab);await switchBoard(tab,ID);
-   const result=await checkConnectorPads(tab,side);await own.close();
-   return [side,result];
-  })));
+   connectors[side]=await checkConnectorPads(tab,side);await own.close();
+  };
+  await Promise.all([1,2].map(async()=>{while(waiting.length)await checkLayer(waiting.shift());}));
 
   // Clicking a plane selects its net. A point of bare plane is found by hit-testing.
   const planes={};
