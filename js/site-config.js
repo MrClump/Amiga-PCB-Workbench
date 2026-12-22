@@ -11,6 +11,9 @@
     ]),
     // The one of those that is the development site, or null if there is none. It only decides where
     // the website shows its development notice; the offline application does not use it.
-    developmentOrigin: 'https://dev.amigapcbworkbench.app'
+    developmentOrigin: 'https://dev.amigapcbworkbench.app',
+    // The one of those whose host adds Cloudflare Web Analytics, or null if none does. It only decides
+    // where the website says so; it does not turn analytics on, and the offline application does not use it.
+    webAnalyticsOrigin: 'https://amigapcbworkbench.app'
   });
 })();

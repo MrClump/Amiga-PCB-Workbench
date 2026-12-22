@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // The offline ZIP and the online output (#149). No browser.
 // - Builds both from HEAD, twice, with the real commands, and inspects what they wrote: the ZIP
-//   holds the package list and nothing website-only; the online output is the same files plus
-//   online-only/, and only index.html differs, by the filled slot. The two builds are identical.
+//   holds the package list and nothing website-only; the online output is the same files plus the
+//   scripts in online-only/ and its not-found page (#151). Only the pages differ: the online policy, and
+//   in index.html the filled slot. The two builds are identical.
 // - A failed build exits with an error and leaves nothing behind (small synthetic repositories).
 // - The slot is in the working copy's index.html once, and empty.
-// - Every HTML page has the approved content security policy, before anything that loads a file.
+// - Every HTML page has its approved content security policy, offline or online, before anything that loads a file.
 // The outputs come from HEAD, so uncommitted changes are not in them; the commit is printed.
 // The slot and policy checks also read the working copy.
 'use strict';
@@ -15,13 +16,16 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { readList, selectFiles, trackedFiles } = require('../../scripts/package_contents');
-const { SLOT, LOADER, LOADER_TAG, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, listFolder, readZip } = require('../../scripts/online_build');
+const { SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, listFolder, readZip } = require('../../scripts/online_build');
 const { buildOnline } = require('../../scripts/build_online');
 const { buildReleaseZip } = require('../../scripts/build_release_zip');
 
 // Approved by the owner on 22 December 2026 (#149). Any change to it needs the owner's approval.
 const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'";
-const POLICY_TAG = `<meta http-equiv="Content-Security-Policy" content="${POLICY}">`;
+// Approved by the owner on 22 December 2026 (#151), for the website only: the same, plus Cloudflare Web Analytics.
+const ONLINE_POLICY = "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; connect-src 'self' https://cloudflareinsights.com; base-uri 'none'; form-action 'none'";
+const policyTag = policy => `<meta http-equiv="Content-Security-Policy" content="${policy}">`;
+const POLICY_TAG = policyTag(POLICY);
 
 const root = path.resolve(process.argv[2] || '.');
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'pcb-distributions-'));
@@ -43,16 +47,17 @@ async function build(script, args) {
   return output;
 }
 
-function checkPolicy(name, html) {
-  assert.equal(html.split(POLICY_TAG).length, 2, `${name} must have the approved content security policy exactly once`);
+function checkPolicy(name, html, policy = POLICY) {
+  const tag = policyTag(policy);
+  assert.equal(html.split(tag).length, 2, `${name} must have the approved content security policy exactly once`);
   assert.equal((html.match(/content-security-policy/gi) || []).length, 1, `${name} must have only one policy`);
-  assert.match(html.slice(0, html.indexOf(POLICY_TAG)), /<head>\s*<meta charset="utf-8">\s*$/, `${name}: the policy must come straight after the charset, before anything that loads a file`);
+  assert.match(html.slice(0, html.indexOf(tag)), /<head>\s*<meta charset="utf-8">\s*$/, `${name}: the policy must come straight after the charset, before anything that loads a file`);
 }
 const pagesIn = files => files.filter(file => file.endsWith('.html'));
 
 // --- The slot ---
-const page = `<body>\n${SLOT}\n</body>`;
-assert.equal(fillSlot(page), `<body>\n${LOADER_TAG}\n</body>`);
+const page = `${POLICY_TAG}<body>\n${SLOT}\n</body>`;
+assert.equal(fillSlot(page), `${POLICY_TAG}<body>\n${LOADER_TAG}\n</body>`);
 assert.throws(() => fillSlot('<body></body>'), /exactly once, but has it 0 times/, 'missing slot');
 assert.throws(() => fillSlot(page + SLOT), /has it 2 times/, 'repeated slot');
 assert.throws(() => fillSlot(fillSlot(page)), /already loads an online-only script/, 'filled slot');
@@ -64,6 +69,11 @@ const workingPages = pagesIn(selectFiles(readList(root), trackedFiles(root)).inc
 assert.ok(workingPages.length >= 6, 'index.html and the data-quality pages');
 for (const file of workingPages) checkPolicy(file, fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n'));
 assert.doesNotMatch(POLICY, /https?:|\*|\/\//, 'the policy must name no external address');
+if (fs.existsSync(path.join(root, NOT_FOUND_SOURCE))) {
+  const html = fs.readFileSync(path.join(root, NOT_FOUND_SOURCE), 'utf8').replace(/\r\n/g, '\n');
+  checkPolicy(NOT_FOUND_SOURCE, html);
+  assert.deepEqual([...html.matchAll(/\b(?:src|href)="([^"]*)"/g)].map(match => match[1]), ['/'], 'the not-found page can appear at any depth, so it may link only to the top of the site');
+}
 
 // --- Failures, on synthetic repositories ---
 let repositories = 0;
@@ -99,11 +109,12 @@ function checkFailures() {
   expectFailure({}, { 'js/online-news.js': '' }, /online-only files would be packaged offline: js\/online-news\.js/, 'misplaced online-only script');
   expectFailure({}, { 'package-contents.txt': 'index.html\njs/\ngone/\n' }, /match no file/, 'list entry without files');
   expectFailure({ zip: false }, { [LOADER]: null, 'online-only/online-news.js': '' }, /no online-only\/online-loader\.js/, 'loader missing');
-  expectFailure({ zip: false, limit: 100 }, { 'js/large.js': 'x'.repeat(101) }, /larger than the limit of 100 bytes a file: js\/large\.js \(101 bytes\)/, 'file over the size limit');
+  expectFailure({ zip: false, limit: 1000 }, { 'js/large.js': 'x'.repeat(1001) }, /larger than the limit of 1000 bytes a file: js\/large\.js \(1001 bytes\)/, 'file over the size limit');
+  expectFailure({ zip: false }, { 'index.html': `<body>${SLOT}</body>` }, /index\.html must have the approved content security policy exactly once, but has it 0 times/, 'page without the policy');
 
   // A file of exactly the limit is allowed, and a good repository builds.
-  const good = repository({ 'js/large.js': 'x'.repeat(500) });
-  buildOnline({ root: good, out: inWork('good'), limit: 500 });
+  const good = repository({ 'js/large.js': 'x'.repeat(1000) });
+  buildOnline({ root: good, out: inWork('good'), limit: 1000 });
   assert.deepEqual(listFolder(inWork('good')).sort(), ['index.html', 'js/app.js', 'js/large.js', LOADER].sort());
 
   // An existing output is refused and left as it was.
@@ -149,18 +160,25 @@ async function main() {
 
   const onlineOnly = tracked.filter(file => file.startsWith('online-only/') && file.endsWith('.js'));
   const site = new Map(listFolder(inWork('online-1')).map(file => [file, fs.readFileSync(path.join(inWork('online-1'), file))]));
-  assert.deepEqual([...site.keys()].sort(), [...included, ...onlineOnly].sort(), 'the online output must be the offline files plus online-only/');
+  const notFound = tracked.includes(NOT_FOUND_SOURCE) ? [NOT_FOUND] : [];
+  assert.deepEqual([...site.keys()].sort(), [...included, ...onlineOnly, ...notFound].sort(), 'the online output must be the offline files, the online-only scripts and the not-found page');
+  const sitePolicy = onlineOnly.length ? ONLINE_POLICY : POLICY;
+  const offlineAgain = file => site.get(file).toString('utf8').replace(policyTag(sitePolicy), POLICY_TAG);
   for (const [file, bytes] of site) assert.ok(bytes.length <= MAX_FILE_BYTES, `${file} is over 25 MiB`);
-  const offlineIndex = offline.get('index.html').toString('utf8'), onlineIndex = site.get('index.html').toString('utf8');
+  const offlineIndex = offline.get('index.html').toString('utf8'), onlineIndex = offlineAgain('index.html');
   checkEmptySlot(offlineIndex);
   if (onlineOnly.length) {
     assert.equal(onlineIndex.split(LOADER_TAG).length, 2, 'the online index.html must load the loader once');
     assert.ok(!onlineIndex.includes(SLOT));
-    assert.equal(onlineIndex.replace(LOADER_TAG, SLOT), offlineIndex, 'only the slot may differ');
+    assert.equal(onlineIndex.replace(LOADER_TAG, SLOT), offlineIndex, 'only the slot and the policy may differ');
   } else assert.equal(onlineIndex, offlineIndex);
-  for (const [file, bytes] of offline) if (file !== 'index.html') assert.ok(bytes.equals(site.get(file)), `${file} must be the same in both outputs`);
-  for (const [name, files] of [['ZIP', offline], ['online output', site]]) {
-    for (const file of pagesIn([...files.keys()])) checkPolicy(`${name}: ${file}`, files.get(file).toString('utf8'));
+  for (const [file, bytes] of offline) {
+    if (file === 'index.html') continue;
+    if (file.endsWith('.html')) assert.equal(offlineAgain(file), bytes.toString('utf8'), `${file}: only the policy may differ`);
+    else assert.ok(bytes.equals(site.get(file)), `${file} must be the same in both outputs`);
+  }
+  for (const [name, files, policy] of [['ZIP', offline, POLICY], ['online output', site, sitePolicy]]) {
+    for (const file of pagesIn([...files.keys()])) checkPolicy(`${name}: ${file}`, files.get(file).toString('utf8'), policy);
   }
 
   console.log(zipped.trim().split('\n').slice(1).join('\n') + '\n' + online.trim().split('\n').slice(1).join('\n'));

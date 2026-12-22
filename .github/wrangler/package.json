@@ -1,0 +1,11 @@
+{
+  "name": "amiga-pcb-workbench-public-site-deploy",
+  "private": true,
+  "description": "Uploads the public website to Cloudflare Pages. Used only by .github/workflows/deploy-public-site.yml (issue #151).",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "dependencies": {
+    "wrangler": "4.173.1"
+  }
+}

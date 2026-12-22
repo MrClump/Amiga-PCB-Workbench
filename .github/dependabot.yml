@@ -7,6 +7,8 @@
 #   version. A bump also needs docs/development/BUILD_DEPENDENCIES.md and
 #   docs/testing/build_dependencies_test.py updated in the same pull request.
 # - Playwright (package.json, package-lock.json): the browser test runner.
+# - Wrangler (.github/wrangler): uploads the public website. A test deployment
+#   should follow a bump, because no pull request check runs an upload.
 # - GitHub Actions: pinned to full commit SHAs with the release tag in a comment.
 # None of these is in the release ZIP. Merge a Dependabot pull request only
 # after CI passes.
@@ -27,6 +29,15 @@ updates:
       interval: "weekly"
     groups:
       npm:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "npm"
+    directory: "/.github/wrangler"
+    schedule:
+      interval: "weekly"
+    groups:
+      wrangler:
         patterns:
           - "*"
 

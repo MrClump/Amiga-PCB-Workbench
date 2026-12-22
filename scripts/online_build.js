@@ -14,6 +14,16 @@ const { LIST_FILE, parseList, selectFiles, trackedFiles } = require('./package_c
 const SLOT = '<!-- online-only scripts: added by the online build -->';
 const LOADER = 'online-only/online-loader.js';
 const LOADER_TAG = `<script src="${LOADER}"></script>`;
+// The page a host shows for an address that does not exist. The online build puts it at the top level.
+// Without one, Cloudflare Pages answers every such address with index.html, as if it had been found.
+const NOT_FOUND_SOURCE = 'online-only/404.html';
+const NOT_FOUND = '404.html';
+// The content security policy in every page, and what the online build changes it to, in its own copies:
+// the same, plus Cloudflare Web Analytics, which the public website's host adds (issue #151).
+// The owner approved both. The offline application keeps the first.
+const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'";
+const ONLINE_POLICY = POLICY.replace("script-src 'self'", "script-src 'self' https://static.cloudflareinsights.com")
+  .replace("img-src 'self'", "img-src 'self'; connect-src 'self' https://cloudflareinsights.com");
 // Cloudflare Pages refuses a file larger than 25 MiB.
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
@@ -29,6 +39,13 @@ function checkEmptySlot(html) {
 function fillSlot(html) {
   checkEmptySlot(html);
   return html.replace(SLOT, () => LOADER_TAG);
+}
+
+// Returns the page with the online policy in place of the offline one.
+function extendPolicy(file, html) {
+  const found = count(html, `content="${POLICY}"`);
+  if (found !== 1) throw new Error(`${file} must have the approved content security policy exactly once, but has it ${found} times`);
+  return html.replace(`content="${POLICY}"`, () => `content="${ONLINE_POLICY}"`);
 }
 
 // Website-only files: anything in online-only/, and any script named like one wherever it is.
@@ -78,16 +95,21 @@ function offlineContents(root, commit) {
   return contents;
 }
 
-// The files of the online output at a commit: the offline files plus the scripts in online-only/,
-// with the slot filled. Someone hosting their own copy may have deleted online-only/; the slot then
+// The files of the online output at a commit: the offline files plus the scripts in online-only/, with
+// the slot filled, the online policy in every page and the not-found page at the top level. Someone hosting their own copy may have deleted online-only/; the slot then
 // stays empty and the output is the offline application.
 function onlineContents(root, commit) {
   const contents = offlineContents(root, commit);
-  const scripts = trackedFiles(root, commit).filter(file => file.startsWith('online-only/') && file.endsWith('.js'));
+  const tracked = trackedFiles(root, commit);
+  const scripts = tracked.filter(file => file.startsWith('online-only/') && file.endsWith('.js'));
   if (!scripts.length) return contents;
   if (!scripts.includes(LOADER)) throw new Error(`online-only/ has scripts but no ${LOADER}`);
   for (const [file, bytes] of readCommitted(root, commit, scripts)) contents.set(file, bytes);
   contents.set('index.html', Buffer.from(fillSlot(contents.get('index.html').toString('utf8')), 'utf8'));
+  if (tracked.includes(NOT_FOUND_SOURCE)) contents.set(NOT_FOUND, readCommitted(root, commit, [NOT_FOUND_SOURCE]).get(NOT_FOUND_SOURCE));
+  for (const file of [...contents.keys()].filter(name => name.endsWith('.html'))) {
+    contents.set(file, Buffer.from(extendPolicy(file, contents.get(file).toString('utf8')), 'utf8'));
+  }
   return contents;
 }
 
@@ -167,6 +189,6 @@ function writeOutput(out, contents, { limit = MAX_FILE_BYTES } = {}) {
 }
 
 module.exports = {
-  SLOT, LOADER, LOADER_TAG, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
+  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
   offlineContents, onlineContents, listFolder, checkSameFiles, checkSizes, contentsHash, readZip, writeOutput
 };

@@ -40,6 +40,11 @@ assert.deepEqual(approved, ['https://amigapcbworkbench.app', 'https://dev.amigap
 const { developmentOrigin } = start(at('null')).window.PCB_SITE_CONFIG;
 assert.ok(developmentOrigin === null || approved.includes(developmentOrigin), 'developmentOrigin must be null or one of approvedOnlineOrigins');
 
+// --- The same for the site whose host adds analytics (#151). ---
+const { webAnalyticsOrigin } = start(at('null')).window.PCB_SITE_CONFIG;
+assert.ok(webAnalyticsOrigin === null || approved.includes(webAnalyticsOrigin), 'webAnalyticsOrigin must be null or one of approvedOnlineOrigins');
+assert.ok(webAnalyticsOrigin === null || webAnalyticsOrigin !== developmentOrigin, 'the development site has no analytics');
+
 // --- ONLINE ---
 for (const origin of approved) assert.equal(flagAt(origin), 'ONLINE', origin);
 
@@ -99,7 +104,7 @@ assert.equal(forbidden, null, `js/environment.js must consult only the origin an
 // --- The core does not depend on online-only files, and the offline ZIP leaves them out ---
 for (const file of coreScripts) {
   assert.ok(!read(file).includes('online-only'), `${file} mentions online-only; the core must not depend on it`);
-  if (file !== 'js/site-config.js') assert.ok(!read(file).includes('developmentOrigin'), `${file} uses developmentOrigin, which is for online-only code`);
+  if (file !== 'js/site-config.js') assert.doesNotMatch(read(file), /developmentOrigin|webAnalyticsOrigin/, `${file} uses a setting that is for online-only code`);
 }
 for (const page of pages) {
   assert.doesNotMatch(read(page), /<script\b[^>]*\bsrc\s*=\s*["'][^"']*online-only/i, `${page} loads an online-only script; only the online build (#149) adds one`);
