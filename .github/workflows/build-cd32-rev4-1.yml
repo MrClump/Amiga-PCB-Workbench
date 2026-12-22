@@ -5,9 +5,20 @@ on:
   pull_request:
     branches:
       - main
+    # Skipped when only documentation changes: Markdown outside docs/provenance, where builders write.
+    paths:
+      - '**'
+      - '!**.md'
+      - 'docs/provenance/**'
 
 permissions:
   contents: read
+
+# A new push to a pull request cancels the run it replaces. Every other run has a group of its own,
+# so runs on main are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   validate-and-build:
@@ -44,19 +55,7 @@ jobs:
           for file in data/cd32-rev4-1/*.js js/data-quality-cd32-rev4-1.js; do
             node --check "$file"
           done
+      # ci.yml runs the core suite, and browser-tests.yml this board's browser regression, on the
+      # committed package, which the check above has shown matches the rebuild.
       - name: Run CD32 package smoke test
         run: node docs/testing/cd32_rev4_1_package_smoke_test.js .
-      - name: Generate A500 Rev 8A package for shared registered-board tests
-        run: python scripts/build_a500_rev8a.py
-      - name: Run A500 Rev 8A package smoke test
-        run: node docs/testing/a500_rev8a_package_smoke_test.js .
-      - name: Install Playwright
-        run: npm ci
-      - name: Install Chromium and Firefox
-        run: npx playwright install --with-deps chromium firefox
-      # ci.yml runs the complete suite on every pull request; this workflow runs the
-      # shared core suite and the CD32 Rev 4.1 browser regression only (issue #75).
-      - name: Run shared core regression suite
-        run: npm test -- --core-only
-      - name: Run CD32 Rev 4.1 browser regression in Chromium and Firefox
-        run: node docs/testing/cd32_rev4_1_browser_test.js .

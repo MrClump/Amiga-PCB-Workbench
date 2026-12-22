@@ -150,7 +150,7 @@ function reportPadLineIntegrity(stdout) {
 
 // Real-browser regressions. The runner's default is Chromium only; pass --browsers=chromium,firefox for both.
 // Each script also takes --browsers= directly (a script run on its own defaults to both).
-// CI runs them in parallel jobs with --browser-only, --browsers= and --only=/--skip= (see .github/workflows/ci.yml).
+// CI runs them in parallel jobs with --browser-only, --browsers= and --only=/--skip= (see .github/workflows/browser-tests.yml).
 const browserTests = [
   { id: 'a500', label: 'A500 Rev 8A real-browser board-switch regression', file: 'docs/testing/a500_rev8a_browser_test.js' },
   { id: 'storage', label: 'Storage regression', file: 'docs/testing/storage_regression_browser_test.js' },

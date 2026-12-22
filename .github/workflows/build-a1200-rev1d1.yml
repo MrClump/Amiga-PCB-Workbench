@@ -5,9 +5,20 @@ on:
   pull_request:
     branches:
       - main
+    # Skipped when only documentation changes: Markdown outside docs/provenance, where builders write.
+    paths:
+      - '**'
+      - '!**.md'
+      - 'docs/provenance/**'
 
 permissions:
   contents: read
+
+# A new push to a pull request cancels the run it replaces. Every other run has a group of its own,
+# so runs on main are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   validate-and-build:

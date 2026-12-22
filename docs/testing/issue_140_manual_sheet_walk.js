@@ -6,16 +6,18 @@
 //
 // Usage: node docs/testing/issue_140_manual_sheet_walk.js <v0.17.02-dir> [branch-dir]
 //          [--browsers=firefox,chromium] [--json=<file>] [--control]
+//        node docs/testing/issue_140_manual_sheet_walk.js [branch-dir] --current-only [--browsers=...] [--json=<file>]
 // --control puts the release in the branch's slot, to show that the checks tell the versions apart.
+// --current-only walks the branch alone, without a copy of the release. CI uses it.
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
 const {waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
 
 const args=process.argv.slice(2).filter(a=>!a.startsWith('--'));
 const flag=name=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'').split('=').slice(1).join('=');
-if(!args[0]){console.error('Usage: node docs/testing/issue_140_manual_sheet_walk.js <v0.17.02-dir> [branch-dir] [--browsers=firefox,chromium] [--json=file] [--control]');process.exit(2);}
-const control=process.argv.includes('--control');
-const versions={release:path.resolve(args[0]),branch:path.resolve(control?args[0]:(args[1]||'.'))};
+const control=process.argv.includes('--control'),currentOnly=process.argv.includes('--current-only');
+if(currentOnly?control||args.length>1:!args[0]){console.error('Usage: node docs/testing/issue_140_manual_sheet_walk.js <v0.17.02-dir> [branch-dir] [--browsers=firefox,chromium] [--json=file] [--control]\n       node docs/testing/issue_140_manual_sheet_walk.js [branch-dir] --current-only [--browsers=firefox,chromium] [--json=file]');process.exit(2);}
+const versions=currentOnly?{branch:path.resolve(args[0]||'.')}:{release:path.resolve(args[0]),branch:path.resolve(control?args[0]:(args[1]||'.'))};
 const browsers=(flag('browsers')||'firefox,chromium').split(',');
 
 const A600_STATS='586 components · 5,844 pads/vias · 660 trace records';

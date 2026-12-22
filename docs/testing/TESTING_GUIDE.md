@@ -59,7 +59,7 @@ For example, `node scripts/test.js --browser-only --browsers=firefox --only=a200
 
 ### Local browser testing
 
-The full browser suite takes a long time on a development machine, and continuous integration runs all of it, in both browsers, on every pull request (`.github/workflows/ci.yml`). Locally:
+The full browser suite takes a long time on a development machine, and continuous integration runs all of it, in both browsers, on every pull request that changes more than documentation (`.github/workflows/browser-tests.yml`). Locally:
 
 - Run only the browser tests your change affects, in Chromium: `node scripts/test.js --browser-only --browsers=chromium --only=<ids>`. Run the whole browser suite locally only when the change touches Loupe (`js/app.js`), the board loader, storage, or several boards.
 - Chromium is the runner's default. Firefox and the full matrix are covered by CI; run both locally with `--browsers=chromium,firefox` when you need to, for example before a release.
@@ -115,7 +115,7 @@ Some issues have a script that walks the owner's manual test spreadsheet step by
 
 - `docs/testing/issue_130_manual_sheet_walk.js` ([#130](https://github.com/MrClump/Amiga-PCB-Workbench/issues/130)): `node docs/testing/issue_130_manual_sheet_walk.js <v0.17.02 dir> [new version dir]`, after `git archive v0.17.02 | tar -x -C <v0.17.02 dir>`.
 - `docs/testing/issue_137_manual_sheet_walk.js` ([#137](https://github.com/MrClump/Amiga-PCB-Workbench/issues/137)): `node docs/testing/issue_137_manual_sheet_walk.js <v0.17.02 dir> [new version dir]`, set up the same way. A headless browser has no tab strip, so it checks that each page names the icons and that each icon file loads; whether the tab shows the icon is left to the owner. 
-- `docs/testing/issue_140_manual_sheet_walk.js` ([#140](https://github.com/MrClump/Amiga-PCB-Workbench/issues/140)): `node docs/testing/issue_140_manual_sheet_walk.js <v0.17.02 dir> [new version dir]`; it checks the UI changes in Firefox and Chromium on both versions opened from disk.
+- `docs/testing/issue_140_manual_sheet_walk.js` ([#140](https://github.com/MrClump/Amiga-PCB-Workbench/issues/140)): `node docs/testing/issue_140_manual_sheet_walk.js <v0.17.02 dir> [new version dir]`; it checks the UI changes in Firefox and Chromium on both versions opened from disk. With `--current-only` it walks one version, `[new version dir]`, and needs no copy of v0.17.02; CI runs it this way.
 - `docs/testing/issue_93_124_manual_sheet_walk.js` ([#93](https://github.com/MrClump/Amiga-PCB-Workbench/issues/93), [#124](https://github.com/MrClump/Amiga-PCB-Workbench/issues/124)): `node docs/testing/issue_93_124_manual_sheet_walk.js <v0.17.02 dir> [new version dir]`; it walks the search-navigation and keyboard-shortcut checks on the A600 (and one on the A500) in headless Chromium. Each check carries its own sheet wording, and `--json=<file>` writes it out with the results. `--control` puts the release in the new version's slot.
 
 ## Board package build
@@ -136,15 +136,26 @@ The A2000 Remake Rev 1.7 builder uses the owner-supplied archive committed uncha
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request to `main` and every push to `main`. It splits the complete suite into five parallel jobs, which together run everything `npm test -- --browsers=chromium,firefox` runs:
+Two workflows run on pull requests to `main` and on every push to `main`. Together they run everything `npm test -- --browsers=chromium,firefox` runs.
 
-- **Package build and core suite:** rebuilds the A500 package and checks it matches the committed one, runs the A500 smoke test, rebuilds the A2000 package and checks it matches the committed one, runs the A2000 smoke test, then runs `npm test -- --core-only`. No browsers are installed in this job.
-- **Browser tests (chromium, a2000)** and **(firefox, a2000):** the A2000 Remake Rev 1.7 browser test in one browser.
-- **Browser tests (chromium, others)** and **(firefox, others):** every other browser test in one browser.
+`.github/workflows/ci.yml` runs on every pull request, in one job with no browsers installed:
 
-Each browser job rebuilds the A500 package, which the first job has checked matches the committed one, and installs only its own browser.
+- **Package build and core suite:** rebuilds the A500 package and checks it matches the committed one, runs the A500 smoke test, rebuilds the A2000 package and checks it matches the committed one, runs the A2000 smoke test, then runs `npm test -- --core-only`.
 
-The A1200 and CD32 board-build workflows (`build-a1200-rev1d1.yml`, `build-cd32-rev3.yml` and `build-cd32-rev4-1.yml`) run on every pull request to `main` and can also be run by hand. Each rebuilds its board's package and fails if the rebuild differs from the committed files, then runs the board's smoke test. The CD32 workflows also run `npm test -- --core-only`, and the CD32 Rev 4.1 workflow runs its own browser test in both browsers. They do not repeat the complete browser suite, because `ci.yml` runs it.
+`.github/workflows/browser-tests.yml` runs the browser tests in parallel jobs, each installing only its own browser:
+
+- **Browser tests (chromium, a2000)** and **(firefox, a2000):** the A2000 Remake Rev 1.7 browser test.
+- **Browser tests (firefox, cd32):** the CD32 Rev 3 and Rev 4.1 browser tests, the slowest of the rest in Firefox.
+- **Browser tests (chromium, others)** and **(firefox, others):** every browser test that browser's other jobs do not run. A new test joins these without a workflow change.
+- **Interface walk (chromium)** and **(firefox):** the [#140](https://github.com/MrClump/Amiga-PCB-Workbench/issues/140) sheet walk on the version under test (`--current-only`). It does not walk v0.17.02, a published release that cannot change.
+
+The **Browser tests** jobs rebuild the A500 package, which `ci.yml` checks matches the committed one.
+
+The A1200 and CD32 board-build workflows (`build-a1200-rev1d1.yml`, `build-cd32-rev3.yml` and `build-cd32-rev4-1.yml`) run on pull requests to `main` and can also be run by hand. Each rebuilds its board's package and fails if the rebuild differs from the committed files, then runs the board's smoke test. They do not repeat the core suite or any browser test, because the two workflows above run them.
+
+**Documentation-only pull requests** run `ci.yml` alone, which includes the documentation checks. The browser tests and board builds are skipped when every changed file is Markdown outside `docs/provenance/`; any other changed file runs them all. Pushes to `main` always run both `ci.yml` and `browser-tests.yml`.
+
+**Outdated runs are cancelled:** a new push to a pull request cancels that pull request's unfinished runs. Runs on `main` are never cancelled.
 
 No workflow commits or pushes. A rebuild that differs from the committed package fails CI: rerun the builder locally, review the change and commit it in the pull request. The comparison is exact, so on Windows check line endings first: with `core.autocrlf` set, a checkout has CRLF line endings, while the A2000 builder always writes LF.
 
