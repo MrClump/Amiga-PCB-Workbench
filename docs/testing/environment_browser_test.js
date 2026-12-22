@@ -112,17 +112,14 @@ async function run(browserName){
  for(const origin of approved)await expectOnline(browser,origin);
 
  const {host}=new URL(approved[0]);
- const others=[`http://${host}`,`https://www.${host}`,`https://${host}:8443`,`https://${host}.`,
+ // The http:// form of an approved address is checked in environment_test.js only. .app is on the
+ // browsers' HTTPS-only list, so no browser shows it; Firefox's own move to https also escapes
+ // Playwright's routing and reaches the network.
+ const others=[`https://www.${host}`,`https://${host}:8443`,`https://${host}.`,
   `https://${host}.example.com`,'https://amiga-pcb-workbench.pages.dev','http://localhost:8000','http://127.0.0.1:8000'];
  for(const origin of others){
   const tab=await open(browser);
-  if(origin===`http://${host}`){
-   // .app is on the browsers' HTTPS-only list, so a browser may move this address to https before
-   // any page runs. Then it is the approved origin; otherwise it must be OFFLINE.
-   await load(tab,origin+'/index.html');
-   const reached=await tab.page.evaluate(()=>location.origin);
-   assert.equal(await flag(tab.page),reached===approved[0]?'ONLINE':'OFFLINE',origin+' reached '+reached);
-  }else await expectOffline(tab,origin+'/index.html',origin);
+  await expectOffline(tab,origin+'/index.html',origin);
   await tab.context.close();
  }
 
