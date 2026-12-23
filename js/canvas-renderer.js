@@ -579,7 +579,7 @@ function attach({svg,host,view,board,viewScale,mode,onFail}){
   stylesChanged:guard(restyle),
   // For the tests and the speed check.
   drawNow:guard(()=>{const start=performance.now();sharpen();finish();return performance.now()-start;}),
-  describe:()=>({drawnBy:processor?'processor':'graphics',tiles:useTiles,runs:groups.reduce((n,g)=>n+g.runs.length,0),shapes:records.length,draws,cost,waiting:!!frame})
+  describe:()=>({drawnBy:processor?'processor':'graphics',tiles:useTiles,runs:groups.reduce((n,g)=>n+g.runs.length,0),shapes:records.length,draws,cost,waiting:!!frame,overviewReady:!!overviewFit&&!overviewStale})
  };
  }catch(error){destroy();throw error;}
 }

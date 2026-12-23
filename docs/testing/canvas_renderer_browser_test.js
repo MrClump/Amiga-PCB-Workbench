@@ -217,7 +217,11 @@ async function checkBoard(browser,name,board){
  // While moving, a board point is where the moved picture shows it.
  const offsets=await pages[1].evaluate(async()=>{
   const frame=()=>new Promise(requestAnimationFrame),svg=document.getElementById('pcbSvg'),box=svg.getBoundingClientRect(),out=[];
-  document.getElementById('fit').click();await frame();await frame();await new Promise(done=>setTimeout(done,900));
+  document.getElementById('fit').click();await frame();await frame();
+  // The small picture of the whole board is drawn when the browser is idle, which a busy machine delays.
+  const ready=()=>{const now=renderer.describe();return now.overviewReady&&!now.waiting&&!svg.classList.contains('viewport-moving');},limit=performance.now()+15000;
+  while(!ready()&&performance.now()<limit)await new Promise(done=>setTimeout(done,50));
+  if(!ready())return {late:true};
   const fit=()=>{const k=viewScale(vb,box);return {k,x:(box.width-vb.w*k)/2-vb.x*k,y:(box.height-vb.h*k)/2-vb.y*k};},first=fit(),canvases=[...document.querySelectorAll('#svgHost canvas')],draws=renderer.describe().draws;
   for(let i=0;i<4;i++){
    svg.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:box.left+200,clientY:box.top+150,bubbles:true,cancelable:true}));await frame();await frame();
@@ -231,8 +235,10 @@ async function checkBoard(browser,name,board){
   }
   return {out,redrawn:renderer.describe().draws-draws};
  });
- check(offsets.out.every(d=>d<1.5),where('the moving pictures are out of place by '+offsets.out.map(d=>d.toFixed(2)).join(', ')+' px'));
- check(offsets.redrawn===0,where(`the board was redrawn ${offsets.redrawn} times during a short movement`));
+ if(check(!offsets.late,where('the small picture of the whole board was not ready after 15 seconds'))){
+  check(offsets.out.every(d=>d<1.5),where('the moving pictures are out of place by '+offsets.out.map(d=>d.toFixed(2)).join(', ')+' px'));
+  check(offsets.redrawn===0,where(`the board was redrawn ${offsets.redrawn} times during a short movement`));
+ }
  for(const page of pages)check(!page.problems.length,where('page problems: '+page.problems.join('; ')));
  const about=await pages[1].evaluate(()=>renderer?.describe());
  await context.close();
