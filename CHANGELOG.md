@@ -12,6 +12,7 @@
 - Dragging and zooming are much smoother, most of all on phones and tablets ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)). The app now draws the board as a picture, on a canvas, instead of leaving the browser to paint tens of thousands of separate shapes. On an Android phone in Firefox, dragging the Amiga 1200 went from about 7 to over 100 frames a second. The boards look the same, except that a selected net has one glow round the whole of it instead of one round each track. This is in both the website and the offline app.
 - **Settings** has a new **Accelerated rendering** tick box, ticked to begin with ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)). Untick it to draw the board the old way, for example if part of a board looks wrong. The page reloads, your place on the board is kept, and the choice is remembered. If the new drawing cannot be used, the app goes back to the old way by itself and says so. While the new drawing settles in, small text at the foot of the menu says which is in use, and why.
 - Add `?benchmark` to the end of the app's address to time the drawing on your own device ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)). A small panel measures dragging, zooming and selecting on the board in view, and can switch between the old and new drawing to compare them. It does not change your settings, and the results are not sent anywhere. This is in both the website and the offline app.
+- The website now tells returning visitors when it has been updated ([#191](https://github.com/MrClump/Amiga-PCB-Workbench/issues/191)). A small message in the middle of the page names the new version and has **View changelog** and **Dismiss** buttons. It appears once only. Your first visit, and your first visit after this feature arrives, show nothing. The offline app has neither the message nor its code.
 
 ### Fixes
 - The Amiga 500's Settings menu no longer shows a **Data quality report** item ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)). The board has no report, and the item opened the Amiga 600's.
@@ -30,6 +31,7 @@
 - The `distributions` checks cover the new link ([#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)): its place and address on both websites, its absence on `localhost`, and that every item in each website's menu can be reached on a phone, upright and sideways.
 - The `distributions` checks cover the website's description, main address and sitemap, and the development build's request to be left out of search results ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)).
 - The `ui` checks now cover the wrapped toolbar and the sides of the open **Settings** menu at nine window sizes ([#194](https://github.com/MrClump/Amiga-PCB-Workbench/issues/194)).
+- The `distributions` checks cover the message about a new version ([#191](https://github.com/MrClump/Amiga-PCB-Workbench/issues/191)): when it appears, that it appears only once, its two buttons, its place on a phone, unreadable stored values and nothing stored offline.
 
 ## v0.19.00 — Insert Disk 2 (or just visit the website)
 
