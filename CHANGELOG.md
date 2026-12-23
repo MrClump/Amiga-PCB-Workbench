@@ -14,6 +14,7 @@
 ### Fixes
 - The Amiga 500's Settings menu no longer shows a **Data quality report** item ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)). The board has no report, and the item opened the Amiga 600's.
 - Zooming and dragging now follow the pointer when there are black margins beside the board, for example straight after **Fit** ([#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73)). The point under the mouse pointer, or midway between two fingers, used to slide away as you zoomed, and the board lagged behind a drag. This is on every board, in both the website and the offline app.
+- Toolbar controls that do not fit on one row now wrap to the right instead of the left, and stay side by side ([#194](https://github.com/MrClump/Amiga-PCB-Workbench/issues/194)). On many phones held upright, the **Settings** menu opened mostly off the left edge of the screen; its whole width is now on screen. On phones and tablets held upright the icons, colour menu and **Settings** sit together at the right. The toolbar is unchanged where it fits on one row. This is in both the website and the offline app.
 
 ### Tests
 - New `canvas-1` to `canvas-4` browser checks compare canvas drawing with the usual drawing on every board ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)): the picture, the pad or track under the pointer, selections, movement, and the return to the usual drawing when canvas drawing fails.
@@ -22,6 +23,7 @@
 - New `reading` browser checks for the report, README and changelog window on every board, and `documents` checks that the README and changelog shown in the app match the files and contain only safe markup ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)).
 - The `distributions` checks cover the new link ([#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)): its place and address on both websites, its absence on `localhost`, and that every item in each website's menu can be reached on a phone, upright and sideways.
 - The `distributions` checks cover the website's description, main address and sitemap, and the development build's request to be left out of search results ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)).
+- The `ui` checks now cover the wrapped toolbar and the sides of the open **Settings** menu at nine window sizes ([#194](https://github.com/MrClump/Amiga-PCB-Workbench/issues/194)).
 
 ## v0.19.00 — Insert Disk 2 (or just visit the website)
 
