@@ -40,10 +40,10 @@ const steps = [
       'docs/testing/storage_regression_browser_test.js', 'docs/testing/a500_rev8a_browser_test.js',
       'docs/testing/a2000_rev6a_package_smoke_test.js', 'js/data-quality-a2000-rev6a.js', 'docs/testing/a2000_rev6a_browser_test.js',
       'docs/testing/a2000_eatx_r31_package_smoke_test.js', 'js/data-quality-a2000-eatx-r31.js', 'docs/testing/a2000_eatx_r31_browser_test.js',
-      'docs/testing/bottom_side_mirror_browser_test.js', 'scripts/connectivity_before_view.js', 'scripts/connectivity_ab_report.js',
+      'docs/testing/bottom_side_mirror_browser_test.js', 'docs/testing/pointer_anchor_browser_test.js', 'scripts/connectivity_before_view.js', 'scripts/connectivity_ab_report.js',
       'scripts/package_contents.js', 'scripts/build_release_zip.js', 'scripts/online_build.js', 'scripts/build_online.js', 'docs/testing/distributions_test.js', 'docs/testing/distributions_browser_test.js', 'docs/testing/package_contents_test.js', 'scripts/check_public_release.js', 'docs/testing/public_release_test.js',
       'docs/testing/source_text_escaping_test.js', 'docs/testing/storage_corrupt_records_test.js', 'docs/testing/issue_130_manual_sheet_walk.js',
-      'scripts/build_favicons.js', 'docs/testing/favicon_test.js', 'docs/testing/fit_view_margin_test.js', 'docs/testing/issue_137_manual_sheet_walk.js', 'docs/testing/issue_140_manual_sheet_walk.js', 'docs/testing/issue_93_124_manual_sheet_walk.js', 'docs/testing/issue_63_manual_sheet_walk.js', 'docs/testing/issue_64_manual_sheet_walk.js', 'docs/testing/issue_149_manual_sheet_walk.js', 'docs/testing/issue_150_manual_sheet_walk.js', 'docs/testing/issue_151_manual_sheet_walk.js', 'docs/testing/issue_166_manual_sheet_walk.js', 'docs/testing/issue_140_ui_browser_test.js', 'docs/testing/ui_helpers.js', 'js/site-config.js', 'js/environment.js', 'docs/testing/environment_test.js', 'docs/testing/environment_browser_test.js',
+      'scripts/build_favicons.js', 'docs/testing/favicon_test.js', 'docs/testing/fit_view_margin_test.js', 'docs/testing/issue_137_manual_sheet_walk.js', 'docs/testing/issue_140_manual_sheet_walk.js', 'docs/testing/issue_93_124_manual_sheet_walk.js', 'docs/testing/issue_63_manual_sheet_walk.js', 'docs/testing/issue_64_manual_sheet_walk.js', 'docs/testing/issue_149_manual_sheet_walk.js', 'docs/testing/issue_150_manual_sheet_walk.js', 'docs/testing/issue_151_manual_sheet_walk.js', 'docs/testing/issue_166_manual_sheet_walk.js', 'docs/testing/issue_73_manual_sheet_walk.js', 'docs/testing/issue_140_ui_browser_test.js', 'docs/testing/ui_helpers.js', 'js/site-config.js', 'js/environment.js', 'docs/testing/environment_test.js', 'docs/testing/environment_browser_test.js',
       // Read from the folder, which someone hosting their own copy may delete.
       ...onlineOnlyScripts
     ]
@@ -167,6 +167,7 @@ const browserTests = [
   { id: 'a2000', label: 'A2000 Remake Rev 1.7 real-browser connector hover and board-switch regression', file: 'docs/testing/a2000_rev6a_browser_test.js' },
   { id: 'a2000-eatx', label: 'A2000 EATX Rev 3.1 real-browser layer views, connector hover and board-switch regression', file: 'docs/testing/a2000_eatx_r31_browser_test.js' },
   { id: 'mirror', label: 'Mirrored bottom-side view regression, all boards', file: 'docs/testing/bottom_side_mirror_browser_test.js' },
+  { id: 'pointer', label: 'Zoom and drag follow the pointer, all boards (issue #73)', file: 'docs/testing/pointer_anchor_browser_test.js' },
   { id: 'ui', label: 'Issue #140 interface and responsive-layout regression', file: 'docs/testing/issue_140_ui_browser_test.js' },
   { id: 'keyboard', label: 'Keyboard navigation and shortcuts regression (issues #93 and #124)', file: 'docs/testing/keyboard_browser_test.js' },
   { id: 'reading', label: 'Data-quality report, README and changelog window regression (issue #164)', file: 'docs/testing/reading_window_browser_test.js' },

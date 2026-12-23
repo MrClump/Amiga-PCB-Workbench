@@ -167,6 +167,16 @@ function markViewportMoving(){
 }
 function fitBoard(){vb=readBoardViewBox();setViewBox()}
 function zoom(f){const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w*=f;vb.h*=f;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;setViewBox()}
+// The SVG is drawn with preserveAspectRatio="xMidYMid meet": one scale on both axes, with the view
+// centred, so a view that is not the viewer's shape has blank margins on one axis (issue #73). These
+// work from the view passed in, not getScreenCTM(), which is out of date until the next frame's write.
+function viewScale(view,rect){return Math.min(rect.width/view.w,rect.height/view.h)}
+// The view scaled by f, keeping the board point at this screen position where it is.
+function zoomViewAt(view,f,rect,clientX,clientY){
+ const s=viewScale(view,rect);
+ const x=view.x+view.w/2+(clientX-rect.left-rect.width/2)/s,y=view.y+view.h/2+(clientY-rect.top-rect.height/2)/s;
+ return {x:x-(x-view.x)*f,y:y-(y-view.y)*f,w:view.w*f,h:view.h*f};
+}
 // getBBox() is in unmirrored board coordinates; map its centre to the view.
 function viewCentreX(b){const x=b.x+b.width/2;return viewMirrored?mirrorViewX(x):x;}
 function centerOnSvgElement(id,scale=8){const el=svg?.querySelector('#'+CSS.escape(id));if(!el)return;let b;try{b=el.getBBox()}catch{return}if(!b||!Number.isFinite(b.x))return;const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:viewCentreX(b)-w/2,y:b.y+b.height/2-h/2,w,h};setViewBox()}
@@ -507,7 +517,7 @@ function loadSvg(){
   }
  });
  svg.addEventListener('pointerleave',()=>{clearHover();hidePadTooltip();});
- svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14;const rect=svg.getBoundingClientRect();const px=(ev.clientX-rect.left)/rect.width,py=(ev.clientY-rect.top)/rect.height;const x=vb.x+px*vb.w,y=vb.y+py*vb.h;vb.w*=f;vb.h*=f;vb.x=x-px*vb.w;vb.y=y-py*vb.h;markViewportMoving();scheduleViewBox()},{passive:false});
+ svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14;vb=zoomViewAt(vb,f,svg.getBoundingClientRect(),ev.clientX,ev.clientY);markViewportMoving();scheduleViewBox()},{passive:false});
  // Pointer events support mouse drag-pan and two-finger touch pinch. No pointer
  // capture is used: delegated clicks must still see the original pad element.
  const pointDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -534,10 +544,7 @@ function loadSvg(){
    if(!pinch)beginPinch();
    const distance=Math.max(1,pointDistance(pts[0],pts[1]));
    const factor=pinch.distance/distance;
-   const px=(mid.x-rect.left)/rect.width,py=(mid.y-rect.top)/rect.height;
-   const anchorX=pinch.view.x+px*pinch.view.w,anchorY=pinch.view.y+py*pinch.view.h;
-   vb.w=pinch.view.w*factor;vb.h=pinch.view.h*factor;
-   vb.x=anchorX-px*vb.w;vb.y=anchorY-py*vb.h;
+   vb=zoomViewAt(pinch.view,factor,rect,mid.x,mid.y);
    suppressNextClick=true;markViewportMoving();scheduleViewBox();return;
   }
   if(!drag)return;
@@ -545,8 +552,9 @@ function loadSvg(){
   if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
   if(drag.moved){
    svg.classList.add('dragging');
-   vb.x=drag.view.x-dx*drag.view.w/rect.width;
-   vb.y=drag.view.y-dy*drag.view.h/rect.height;
+   const s=viewScale(drag.view,rect);
+   vb.x=drag.view.x-dx/s;
+   vb.y=drag.view.y-dy/s;
    markViewportMoving();scheduleViewBox();
   }
  });

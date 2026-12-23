@@ -12,8 +12,10 @@
 
 ### Fixes
 - The Amiga 500's Settings menu no longer shows a **Data quality report** item ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)). The board has no report, and the item opened the Amiga 600's.
+- Zooming and dragging now follow the pointer when there are black margins beside the board, for example straight after **Fit** ([#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73)). The point under the mouse pointer, or midway between two fingers, used to slide away as you zoomed, and the board lagged behind a drag. This is on every board, in both the website and the offline app.
 
 ### Tests
+- New `pointer` browser checks that wheel zoom, drag and pinch keep the board under the pointer on every board, starting from the fitted view ([#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73)).
 - New checks for the Amiga 2000 EATX ([#166](https://github.com/MrClump/Amiga-PCB-Workbench/issues/166)): a package check, and a browser check of its four views and all 4,715 connector pad records. CI rebuilds its package from the source board file. The all-board side check now accepts boards with inner layers.
 - New `reading` browser checks for the report, README and changelog window on every board, and `documents` checks that the README and changelog shown in the app match the files and contain only safe markup ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)).
 - The `distributions` checks cover the new link ([#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)): its place and address on both websites, its absence on `localhost`, and that every item in each website's menu can be reached on a phone, upright and sideways.
