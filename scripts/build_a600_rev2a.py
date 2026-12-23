@@ -2,8 +2,8 @@
 """Build the Amiga 600 Rev 2A package from the owner-supplied, checksum-pinned SQL source.
 
 Writes board.js, pads.js, traces.js, components.js and qa.js. adapter.js is hand-written and
-is never touched. The output is a like-for-like reproduction of the package first published
-in v0.12 (issue #98). --check compares instead of writing.
+is never touched. The output is the package first published in v0.12 (issue #98), with 26 more
+entries in the component index (issue #193). --check compares instead of writing.
 """
 import argparse
 import collections
@@ -35,7 +35,8 @@ TABLES = {
 }
 EXPECTED_ROWS = {"COMPONENT": 582, "DATA_SVG": 43805, "FULL_SET": 5844, "LINE": 660}
 
-# Reviewed exceptions, applied since v0.10 (AUDIT_CORRECTIONS.csv in tag v0.10).
+# Reviewed exceptions. E588C and the first four supplements date from v0.10 (AUDIT_CORRECTIONS.csv
+# in tag v0.10).
 E588C_WRONG_FINGER = "9ab7720ef1cf859e83447e41722a2406"  # E582C's outline
 E588C_DOTS = ["click_BOT_12196", "click_BOT_12199"]
 # Components in FULL_SET with no COMPONENT row, in the order the QA report lists them. Type and
@@ -47,11 +48,14 @@ SUPPLEMENTS = [
     ("X2", "BOTH", "MODULATOR", "", {"MODULATOR", "PIN"}),
     ("R951F", "BOT", "Resistor  ", "4.7k\u2126", {"Resistor 4.7k\u2126"}),
     ("E524R", "TOP", "Resistor  ", "47\u2126", {"Resistor 47\u2126"}),
+    # Added by issue #193. As in the source's own rows, a one-word part is both type and value; a
+    # mounting hole has no value, as in the A500 Rev 8A index.
+    ("P9A", "TOP", "CONN", "CONN", {"CONN"}),
+    ("P9B", "BOT", "CONN", "CONN", {"CONN"}),
+    *(("MT" + str(n), "BOTH" if n == 5 else "TOP", "Mounting hole", "", {"Mounting hole"})
+      for n in range(1, 8)),
+    *(("V" + str(n), "BOTH", "PIN", "PIN", {"PIN"}) for n in range(1, 18)),
 ]
-# Also in FULL_SET without a COMPONENT row, but never added to the published index. Kept that way:
-# this builder reproduces the package. Adding them is issue #193.
-UNLISTED_REFS = ({"P9A", "P9B"} | {"MT" + str(n) for n in range(1, 8)}
-                 | {"V" + str(n) for n in range(1, 18)})
 # The owner's review against ACE, added in v0.12. Not derivable from the archive.
 ACE_REVIEWED_LINES = ["LINE10", "LINE9"]
 ACE_NOTE = ("Checked by the user against ACE: no connecting trace is shown. "
@@ -61,7 +65,8 @@ SHARED_NOTE = "Unresolved source-database mapping conflict; do not alter automat
 BOARD_COMMENT = "Amiga 600 Rev 2A board data. Classic script; intentionally no ES modules."
 PADS_COMMENT = ("Amiga 600 Rev 2A pad/via and net records. E588C pad fingerprints corrected to its "
                 "COMPONENT fingerprint.")
-COMPONENTS_COMMENT = ("Amiga 600 Rev 2A component index. Four missing component rows were supplemented "
+COMPONENTS_COMMENT = ("Amiga 600 Rev 2A component index. " + str(len(SUPPLEMENTS))
+                      + " missing component rows were supplemented "
                       "from FULL_SET; INDEX_NOTE explains source limitations.")
 QA_COMMENT = "Non-destructive source-database diagnostics for the Amiga 600 Rev 2A dataset."
 
@@ -142,10 +147,10 @@ def correct_pads(rows, component_rows):
 
 
 def supplement_components(component_rows, pads):
-    """Add the four reviewed components that FULL_SET has and COMPONENT lacks."""
+    """Add the reviewed components that FULL_SET has and COMPONENT lacks."""
     known = {row["ID"] for row in component_rows}
     missing = {pad["_NAME"] for pad in pads} - known - {"Via"}
-    require(missing == {entry[0] for entry in SUPPLEMENTS} | UNLISTED_REFS,
+    require(missing == {entry[0] for entry in SUPPLEMENTS},
             "Component index gaps have changed: " + repr(sorted(missing)))
     components, supplements = [dict(row) for row in component_rows], []
     for ref, layer, kind, value, part_values in SUPPLEMENTS:
