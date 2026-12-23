@@ -70,20 +70,20 @@ const checks=[
   release:'The board shrinks with the window, so all of it stays in view.',branch:'The board stays the same size on screen, with the same part in the middle, and its left and right sides go out of view.',
   async run(page,version){const a=await board(page,'cd32-rev3');await page.setViewportSize({width:DESKTOP.width/2,height:850});const b=await look(page);
    return {pass:version==='release'?b.width<a.width*.9&&b.all:near(a.width,b.width)&&!b.all&&b.off<1,detail:`${px(a)} before, ${px(b)} after; all in view: ${b.all}`};}},
- {id:6,name:'Going fullscreen keeps the zoom',yourCheck:true,automatic:false,
+ {id:6,name:'Going fullscreen fits the board to the screen',yourCheck:true,automatic:false,
   steps:'Choose CD32 — Rev 3 and click Fit. Click the Fullscreen button, look at the size of the board, then click the button again.',
-  release:'The board grows to fit the larger area, and shrinks back afterwards.',branch:'The board stays the same size on screen, with more space round it. Afterwards it looks as it did to begin with.'},
+  release:'The board grows to fit the larger area, and shrinks back afterwards.',branch:SAME},
  {id:7,name:'Zooming out in a window that has grown',
   steps:'In a window about half as wide as the screen, choose CD32 — Rev 3 and click Fit. Maximise the window. Click Zoom out 3 times, then click Fit.',
   release:'The board grows with the window. Zoom out makes it smaller. Fit makes it as large as fits.',branch:'The board stays the same size when the window grows, and Zoom out does not change it. Fit makes it as large as fits.',
   viewport:{width:DESKTOP.width/2,height:850},
   async run(page,version){const a=await board(page,'cd32-rev3');await page.setViewportSize(DESKTOP);const b=await look(page);for(let i=0;i<3;i++)await page.locator('#zoomOut').click();const c=await look(page);await page.locator('#fit').click();const d=await look(page);
    return {pass:fitted(d)&&(version==='release'?b.width>a.width*1.1&&c.width<b.width*.6:near(a.width,b.width)&&near(b.width,c.width)&&d.width>c.width*1.1),detail:`${px(a)}, ${px(b)} maximised, ${px(c)} after Zoom out, ${px(d)} after Fit`};}},
- {id:8,name:'Hiding the connection details keeps the zoom',
+ {id:8,name:'Hiding the connection details fits the board to the space',
   steps:'Choose Amiga 1200 — Rev 1D.1 and click Fit. Click the arrow on the left edge of the connection details to hide them.',
-  release:'The board grows into the space.',branch:'The board stays the same size and moves to the middle of the larger area.',
-  async run(page,version){const a=await board(page,'a1200-rev1d1');await page.locator('#panelCollapse').click();const b=await look(page);
-   return {pass:b.off<1&&b.room.width>a.room.width&&(version==='release'?b.width>a.width*1.1:near(a.width,b.width)),detail:`${px(a)} before, ${px(b)} after`};}},
+  release:'The board grows into the space.',branch:SAME,
+  async run(page){const a=await board(page,'a1200-rev1d1');await page.locator('#panelCollapse').click();const b=await look(page);
+   return {pass:fitted(b)&&b.room.width>a.room.width&&b.width>a.width*1.1,detail:`${px(a)} before, ${px(b)} after`};}},
  {id:9,name:'Zooming in is unchanged',
   steps:'Choose Amiga 500 — Rev 8A and click Fit. Click Zoom in 3 times.',
   release:'The board gets larger with every click, about the middle of the screen.',branch:SAME,

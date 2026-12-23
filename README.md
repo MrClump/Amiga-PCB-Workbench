@@ -50,7 +50,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 ### Navigation
 
 - Zoom and pan using the toolbar icons, the mouse wheel, click-and-drag with the mouse, or touch gestures. Use the Fullscreen control to expand the entire application.
-- Zooming out stops when the whole board is in view. Resizing the window, turning a phone or tablet, or going fullscreen does not change the zoom; use Fit to fit the board to the new size.
+- Zooming out stops when the whole board is in view. Resizing the window or turning a phone or tablet does not change the zoom; use Fit to fit the board to the new size. Going fullscreen, or hiding or resizing the connection details, fits the board to the space unless you have zoomed in.
 
 ### Keyboard shortcuts
 

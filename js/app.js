@@ -245,9 +245,15 @@ function zoomViewAt(view,f,rect,clientX,clientY){
  return next;
 }
 // Where the viewer is on the page. When its size has changed since the last look, the views are resized to
-// match about their centres, so the board keeps its size on screen (issue #197). Anything that works from
-// the viewer's size asks here first, because the ResizeObserver only reports a change before the next paint.
-let viewerSize=null;
+// match about their centres, so the board keeps its size on screen (issue #197). Fullscreen and the
+// connection details are the exception: see layoutChanged(). Anything that works from the viewer's size
+// asks here first, because the ResizeObserver only reports a change before the next paint.
+let viewerSize=null,fittedScale=0,refitUntil=0;
+// Whether the board is as Fit left it, also when the window has changed size since then.
+function isAsFitted(rect){
+ const fit=readBoardViewBox(),s=viewScale(vb,rect),is=scale=>Math.abs(s/scale-1)<1e-6;
+ return (is(viewScale(fit,rect))||is(fittedScale))&&Math.hypot(vb.x+vb.w/2-fit.x-fit.w/2,vb.y+vb.h/2-fit.y-fit.h/2)*s<1;
+}
 function viewerRect(){
  const rect=svg.getBoundingClientRect(),was=viewerSize;
  if(!(rect.width>0&&rect.height>0)||(was&&was.width===rect.width&&was.height===rect.height))return rect;
@@ -259,9 +265,25 @@ function viewerRect(){
   return rect;
  }
  const keepScale=view=>{const f=viewScale(view,rect)/viewScale(view,was);return {x:view.x+view.w*(1-f)/2,y:view.y+view.h*(1-f)/2,w:view.w*f,h:view.h*f};};
+ const fitted=isAsFitted(was);fittedScale=fitted?viewScale(vb,was):0;
  vb=keepScale(vb);if(drag)drag.view=keepScale(drag.view);if(pinch)pinch.view=keepScale(pinch.view);
+ if(performance.now()<refitUntil)refit(rect);
  markViewportMoving();setViewBox();
  return rect;
+}
+// Fits a board that was fitted before, or that is now smaller than it could be. One zoomed in on stays put.
+function refit(rect){
+ const fit=readBoardViewBox();
+ if(!isAsFitted(rect)&&viewScale(vb,rect)>=viewScale(fit,rect))return;
+ vb=fit;drag=null;pinch=null;
+}
+// Fullscreen, and hiding, showing or resizing the connection details, are there to give the board more or
+// less room, so the board fills it (issue #197). Browsers differ in whether the viewer changes size before
+// or after they report fullscreen, and may do it in steps, so changes in the next second count as well.
+function layoutChanged(){
+ refitUntil=performance.now()+1000;
+ const rect=viewerRect();
+ if(rect.width>0&&rect.height>0){refit(rect);setViewBox();}
 }
 function watchViewerSize(){
  if(typeof ResizeObserver==='function')new ResizeObserver(()=>viewerRect()).observe(svg);
@@ -722,8 +744,8 @@ function init(){
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('pcbColour').onchange=e=>{applyTheme(e.target.value);persistPreference('pcbColour',e.target.value);};
  $('showOppositeSide').onchange=()=>{refreshOppositeGhosts();persistPreference('showOppositeSide',$('showOppositeSide').checked);};
- $('panelCollapse').onclick=()=>{document.querySelector('main').classList.add('panel-collapsed');persistPreference('panelCollapsed',true);};
- $('panelExpand').onclick=()=>{document.querySelector('main').classList.remove('panel-collapsed');persistPreference('panelCollapsed',false);};
+ $('panelCollapse').onclick=()=>{document.querySelector('main').classList.add('panel-collapsed');layoutChanged();persistPreference('panelCollapsed',true);};
+ $('panelExpand').onclick=()=>{document.querySelector('main').classList.remove('panel-collapsed');layoutChanged();persistPreference('panelCollapsed',false);};
  const settingsToggle=$('settingsToggle'),settingsMenu=$('settingsMenu');
  const closeSettings=restoreFocus=>{settingsMenu.hidden=true;settingsToggle.setAttribute('aria-expanded','false');if(restoreFocus)settingsToggle.focus();};
  settingsToggle.addEventListener('click',()=>{const opening=settingsMenu.hidden;settingsMenu.hidden=!opening;settingsToggle.setAttribute('aria-expanded',String(opening));});
@@ -748,7 +770,9 @@ function init(){
  const updateFullscreenButton=()=>{const active=Boolean(document.fullscreenElement);fullscreenToggle.setAttribute('aria-pressed',String(active));fullscreenToggle.title=active?'Exit fullscreen':fullscreenError||'Enter fullscreen';fullscreenToggle.setAttribute('aria-label',fullscreenToggle.title);fullscreenToggle.classList.toggle('active',active);};
  fullscreenToggle.disabled=!fullscreenAvailable;
  fullscreenToggle.onclick=async()=>{if(!fullscreenAvailable)return;fullscreenError='';try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(error){fullscreenError='Fullscreen could not be enabled in this browser';}updateFullscreenButton();};
- document.addEventListener('fullscreenchange',updateFullscreenButton);
+ document.addEventListener('fullscreenchange',()=>{updateFullscreenButton();layoutChanged();});
+ // The browser's own fullscreen, such as F11, sends no fullscreenchange event.
+ if(typeof window.matchMedia==='function')window.matchMedia('(display-mode: fullscreen)').addEventListener?.('change',layoutChanged);
  if(!fullscreenAvailable)fullscreenError='Fullscreen is not supported by this browser';
  updateFullscreenButton();
  window.addEventListener('resize',sizeSearchResults);
@@ -759,7 +783,7 @@ function init(){
  const finishResize=()=>{if(!resizing)return;resizing=false;const main=document.querySelector('main');if(narrowPanel()){const height=parseFloat(main.style.getPropertyValue('--panel-height'));if(Number.isFinite(height))schedulePreferenceSave('panelHeight',Math.max(180,Math.min(600,height)));}else{const width=parseFloat(main.style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));}};
  const savedPanelHeight=Number(prefs.panelHeight);if(Number.isFinite(savedPanelHeight)&&savedPanelHeight>=180&&savedPanelHeight<=600)mainElement.style.setProperty('--panel-height',savedPanelHeight+'px');
  grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});
- grip.addEventListener('pointermove',e=>{if(!resizing)return;const r=mainElement.getBoundingClientRect();if(narrowPanel())mainElement.style.setProperty('--panel-height',Math.max(180,Math.min(600,r.bottom-e.clientY))+'px');else mainElement.style.setProperty('--panel-width',Math.max(270,Math.min(650,r.right-e.clientX))+'px');});
+ grip.addEventListener('pointermove',e=>{if(!resizing)return;const r=mainElement.getBoundingClientRect();if(narrowPanel())mainElement.style.setProperty('--panel-height',Math.max(180,Math.min(600,r.bottom-e.clientY))+'px');else mainElement.style.setProperty('--panel-width',Math.max(270,Math.min(650,r.right-e.clientX))+'px');layoutChanged();});
  grip.addEventListener('pointerup',finishResize);grip.addEventListener('pointercancel',finishResize);
  const searchInput=$('search');
  searchInput.addEventListener('input',e=>showSearchResults(e.target.value));

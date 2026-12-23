@@ -1,11 +1,15 @@
 'use strict';
-// Issue #197: zooming out stops once the whole board shows, and changing the size of the viewer does not
-// change the zoom. This checks in a real browser, on every registered board, that:
+// Issue #197: zooming out stops once the whole board shows, and changing the size of the window does not
+// change the zoom, but fullscreen and the connection details fit a fitted board again. This checks in a real browser, on every registered board, that:
 // - from the fitted view, the button, the key, the wheel and a pinch all leave the view as it is;
 // - from close in on a corner, each of them ends at exactly the fitted view, never beyond it, and the
 //   board comes back to the middle without a jump;
-// - a window made smaller, larger or turned on its side, and a collapsed panel, leave the board the same
-//   size on screen with the same point in the middle, also during a drag;
+// - a window made smaller, larger or turned on its side leaves the board the same size on screen with the
+//   same point in the middle, also during a drag;
+// - hiding, showing or resizing the connection details, and fullscreen, fit a board that was fitted or is
+//   smaller than it could be, and leave one zoomed in on as it is. Fullscreen is played by the test:
+//   a headless window does not grow, and cannot be resized while it is fullscreen, so the browser's calls
+//   are replaced, and the window is resized just before or just after fullscreen is reported;
 // - zooming out does nothing while the board is smaller than it could be, and Fit fits it to the new size;
 // - a view saved by an earlier version with a tiny board opens fitted, and one saved close in is kept.
 // Sizes and positions come from the browser's own getScreenCTM(), not from Loupe's maths. The wheel, the
@@ -85,9 +89,6 @@ async function checkResize(page,board){
  for(const [name,out] of Object.entries(ways)){await out(page,large.box);assert((await look(page)).view===large.view,`${board}, ${name}: zoomed out although the whole board shows`);}
  await page.locator('#zoomIn').click();assert(same((await look(page)).scale,large.scale/.8),board+': cannot zoom in on a board smaller than it could be');
  await fit(page);isFitted(await look(page),board+', Fit in the larger window');
- await page.locator('#zoomIn').click();
- await keeps(board+', panel collapsed',await look(page),()=>page.locator('#panelCollapse').click());
- await keeps(board+', panel opened',await look(page),()=>page.locator('#panelExpand').click());
  await size(412,915)();const upright=await fit(page);
  await keeps(board+', turned on its side',upright,size(915,412));
  const again=await keeps(board+', turned back',await look(page),size(412,915));isFitted(again,board+', turned back');
@@ -98,6 +99,37 @@ async function checkResize(page,board){
  await page.mouse.move(p.x+60,p.y-30,{steps:3});await page.mouse.up();const after=await look(page);
  assert(same(after.scale,turned.scale)&&Math.abs(apart(turned,after)-20)<TOL,`${board}: a drag of 20 px after a resize moved the board by ${apart(turned,after).toFixed(1)} px`);
  await size(START.width,START.height)();await fit(page);
+}
+async function checkLayout(page,board){
+ const collapse=()=>page.locator('#panelCollapse').click(),expand=()=>page.locator('#panelExpand').click();
+ // Changes of the window within a second of these count as part of them.
+ const settle=()=>page.waitForTimeout(1050),size=(width,height)=>page.setViewportSize({width,height});
+ const narrow=await fit(page);
+ await collapse();const wide=await look(page);isFitted(wide,board+', panel hidden');assert(wide.box.width>narrow.box.width,board+': hiding the panel gave no room');
+ await expand();isFitted(await look(page),board+', panel shown');
+ const grip=await page.locator('#panelResize').boundingBox(),x=grip.x+grip.width/2,y=grip.y+grip.height/4; // The collapse button covers the middle.
+ await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x-150,y,{steps:4});
+ const squeezed=await look(page);assert(squeezed.box.width<narrow.box.width-100,board+': the panel did not grow');isFitted(squeezed,board+', panel made wider');
+ await page.mouse.move(x,y,{steps:4});await page.mouse.up();
+ // Close in, the board fills the space already, so it stays as it is.
+ await corner(page);const close=await look(page);
+ await collapse();let now=await look(page);assert(same(now.scale,close.scale)&&apart(close,now)<TOL,board+': hiding the panel moved a board zoomed in on');
+ await expand();await settle();
+ await page.evaluate(()=>{let on=false;const change=to=>async()=>{on=to;document.dispatchEvent(new Event('fullscreenchange'));};
+  Object.defineProperty(document,'fullscreenElement',{configurable:true,get:()=>on?document.documentElement:null});document.documentElement.requestFullscreen=change(true);document.exitFullscreen=change(false);});
+ const toggle=async(order,width,height)=>{const press=()=>page.locator('#fullscreenToggle').click(),grow=()=>size(width,height);
+  const wanted=!await page.evaluate(()=>Boolean(document.fullscreenElement)),reported=()=>page.waitForFunction(wanted=>Boolean(document.fullscreenElement)===wanted,wanted);
+  if(order==='before'){await grow();await frames(page);await press();await reported();}else{await press();await reported();await grow();}
+  const at=await look(page);await settle();return at;};
+ for(const order of ['before','after']){
+  const where=`${board}, window resized ${order} fullscreen is reported`;await fit(page);
+  isFitted(await toggle(order,1700,1100),where);isFitted(await toggle(order,START.width,START.height),where+', leaving');
+ }
+ await corner(page);const deep=await look(page);now=await toggle('after',1700,1100);
+ assert(same(now.scale,deep.scale)&&apart(deep,now)<TOL,board+': fullscreen moved a board zoomed in on');await toggle('after',START.width,START.height);
+ // A board left smaller than it could be by a larger window is fitted too.
+ await size(1100,700);await fit(page);await size(START.width,START.height);const small=await look(page);assert(small.scale<small.fitScale,board+': the board should be smaller than it could be');
+ await collapse();isFitted(await look(page),board+', panel hidden in a window that has grown');await expand();await settle();await fit(page);
 }
 async function checkSaved(page,board){
  const reopen=async change=>{await page.evaluate(async change=>{const f=readBoardViewBox();vb={x:f.x+f.w*change.x,y:f.y+f.h*change.y,w:f.w*change.size,h:f.h*change.size};setViewBox();await persistBoardViewNow();},change);
@@ -120,7 +152,7 @@ async function checkSaved(page,board){
    const waiting=[...boards];
    await Promise.all([page,await open()].map(async page=>{for(let id;id=waiting.shift();){
     if(await page.evaluate(()=>window.PCB_BOARD.manifest.id)!==id)await switchBoard(page,id);
-    await checkLimit(page,id);await checkResize(page,id);await checkSaved(page,id);
+    await checkLimit(page,id);await checkResize(page,id);await checkLayout(page,id);await checkSaved(page,id);
    }}));
    assert(errors.length===0,name+' page errors: '+errors.join('; '));results.push({browser:name,boards});
   }finally{await browser.close();}
