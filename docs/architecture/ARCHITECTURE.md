@@ -78,7 +78,7 @@ Since issue #140 the shell has one side control (`#sideToggle`), which steps thr
 
 ## Offline and rendering behaviour
 
-The app remains classic-script based and runs by opening `index.html` locally. SVG is intentional: individual pads and trace geometry remain addressable for selection and highlighting. Wheel zoom, drag-pan and pinch zoom batch viewport viewBox writes through `requestAnimationFrame`. During active viewport movement, glow filters and the origin pulse are temporarily suppressed; static appearance returns after 140 ms idle.
+The app remains classic-script based and runs by opening `index.html` locally. SVG is intentional: individual pads and trace geometry remain addressable for selection and highlighting. Wheel zoom, drag-pan and pinch zoom batch viewport viewBox writes through `requestAnimationFrame`. They convert pointer positions with `viewScale()` and `zoomViewAt()`, which allow for the blank margins that `preserveAspectRatio="xMidYMid meet"` leaves when the view is not the viewer's shape (issue #73); a change to that attribute needs a matching change there. During active viewport movement, glow filters and the origin pulse are temporarily suppressed; static appearance returns after 140 ms idle.
 
 A board package must keep the manifest, canonical records, geometry references and SVG IDs internally consistent. The A600-specific verification script under `docs/testing/` is a current-dataset check, not a universal board-package validator.
 

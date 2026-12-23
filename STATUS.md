@@ -7,7 +7,7 @@ The single source of truth for the current release and project status. Per-relea
 - **v0.19.00 — Insert Disk 2 (or just visit the website)**, published 2026-12-22. Tag [v0.19.00](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.19.00) → `ec7b63232565c8b8f74946eed5f0488c82f99beb`. Later commits on `main` must not be assumed to match its ZIP.
 - **Known issues:**
   - [#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71): black areas on A1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1. A fix is in review (PR #120).
-  - [#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73): wheel zoom, pinch and drag-pan drift when the view has blank margins.
+  - [#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73): wheel zoom, pinch and drag-pan drift when the view has blank margins. Fixed on `main` since that release, for the next one.
   - [#65](https://github.com/MrClump/Amiga-PCB-Workbench/issues/65) and [#70](https://github.com/MrClump/Amiga-PCB-Workbench/issues/70): slow ground and large-net selection.
   - Tests only, not the app: [#157](https://github.com/MrClump/Amiga-PCB-Workbench/issues/157), an intermittent Firefox failure in the wheel-zoom step of the `mirror` CI regression.
 
