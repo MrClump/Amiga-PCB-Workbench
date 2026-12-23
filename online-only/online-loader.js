@@ -4,7 +4,7 @@
   'use strict';
   if (window.PCB_ENVIRONMENT !== 'ONLINE') return;
   // Online-only scripts, in load order, relative to the page.
-  const ONLINE_ONLY_SCRIPTS = ['online-only/online-development-notice.js', 'online-only/online-public-site.js'];
+  const ONLINE_ONLY_SCRIPTS = ['online-only/online-development-notice.js', 'online-only/online-public-site.js', 'online-only/online-update-notice.js'];
   for (const path of ONLINE_ONLY_SCRIPTS) {
     const script = document.createElement('script');
     script.src = path;

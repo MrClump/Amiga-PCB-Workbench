@@ -101,6 +101,18 @@ The core test fails if the list and the folder disagree.
 
 It also lets the menu scroll, at every online address, when it is taller than the screen.
 
+### The new version message
+
+`online-only/online-update-notice.js` says once, in the middle of the page, that the website has a newer version than the one this browser last used, with **View changelog** and **Dismiss** buttons ([#191](https://github.com/MrClump/Amiga-PCB-Workbench/issues/191)). It is on every online address.
+
+It compares the release in `js/version.js` with the `lastUsedVersion` preference, number by number; `+dev` is ignored, so on the development site it appears only when the release number goes up. The new version is saved before the message is shown, so it cannot come back, and nothing is shown if saving fails. A first visit and a rollback are stored silently. It waits for the application to start, and is styled in the script so that the offline ZIP holds nothing of it.
+
+To see it again on a website, run this in the browser console and reload:
+
+```js
+PCBStorage.setPreference('lastUsedVersion', '0.18.00')
+```
+
 ### The not-found page
 
 `online-only/404.html` is the page a website shows for an address that does not exist. The online build puts it at the top level as `404.html`. Without it, Cloudflare Pages answers every such address with `index.html` and status 200, so a missing file would look as if it had been found.
@@ -252,3 +264,4 @@ The owner approved both texts, and any change to either needs the owner's approv
 | `online-only/online-loader.js` | `window.PCB_ENVIRONMENT` |
 | `online-only/online-development-notice.js` | `window.PCB_ENVIRONMENT`, `developmentOrigin` in `js/site-config.js`, the `#settingsMenu` element in `index.html` |
 | `online-only/online-public-site.js` | `window.PCB_ENVIRONMENT`, `developmentOrigin` and `webAnalyticsOrigin` in `js/site-config.js`, `window.APP_VERSION` in `js/version.js`, the `#settingsMenu` element and its GitHub project link in `index.html` |
+| `online-only/online-update-notice.js` | `window.PCB_ENVIRONMENT`, `window.APP_VERSION` in `js/version.js`, `window.PCBStorage` in `js/storage.js`, the `.app-header`, `#status` and `#openChangelog` elements in `index.html`, `#pcbSvg` once the app has started |
