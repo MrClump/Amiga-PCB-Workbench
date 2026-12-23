@@ -104,7 +104,8 @@ Publishing an official release starts the **Publish public site** workflow, whic
 
 1. Check that the run for the release's tag succeeded. If it failed, the previous release is still on the site: read the run, fix the cause, then publish the same tag by hand as described under *Rolling back the public site*.
 2. Open the site. **Settings** must show the new version, and **Download offline version** and **Release notes** must open this release's ZIP and page.
-3. Do not mark the site as updated until both are confirmed.
+3. In a browser that last used the previous release, the message about the new version must appear once ([#191](https://github.com/MrClump/Amiga-PCB-Workbench/issues/191)).
+4. Do not mark the site as updated until all are confirmed.
 
 **Owner:** Assistant verifies; user performs any step in Cloudflare.
 

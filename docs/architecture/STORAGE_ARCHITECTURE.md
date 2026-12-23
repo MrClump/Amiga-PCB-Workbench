@@ -27,6 +27,7 @@ The project-related stores include indexes for project, board, trace and timesta
 
 - Global preferences are shared between boards.
 - Viewport state is saved separately under each board ID.
+- On the website only, `online-only/online-update-notice.js` keeps the last used release in the `lastUsedVersion` preference. It writes it at startup when the release has changed, before showing its message ([#191](https://github.com/MrClump/Amiga-PCB-Workbench/issues/191)). **Reset view settings** leaves it alone.
 - Switching boards saves the current view and the selected board, then reloads the app. Reloading naturally clears search results, hover state and trace selections.
 - The current UI uses IndexedDB where available.
 - Where IndexedDB cannot be opened, the service falls back to localStorage, then sessionStorage, then in-memory settings. These reduced modes support only small preferences and board views; structured project data requires IndexedDB.

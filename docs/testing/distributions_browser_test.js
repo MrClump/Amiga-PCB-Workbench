@@ -169,6 +169,43 @@ async function publicSite(browser,folder){
  }
 }
 
+// The message about a new version (#191). The version served changes between loads of one browser context.
+async function updateNotice(browser,folder){
+ const {approvedOnlineOrigins}=valueFrom(folder,'js/site-config.js','PCB_SITE_CONFIG');
+ for(const origin of approvedOnlineOrigins){
+  let release='9.8.0';
+  const tab=await open(browser,{site:folder,answer:route=>asRelease(folder,release)(route),viewport:{width:360,height:640}}),{page}=tab;
+  const stored=()=>page.evaluate(()=>window.PCBStorage.getPreference('lastUsedVersion',null));
+  const waitForStored=value=>page.waitForFunction(async wanted=>await window.PCBStorage.getPreference('lastUsedVersion',null)===wanted,value);
+  const load=async()=>{await page.goto(origin+'/');await waitForApp(page,60000);await page.waitForLoadState('load');};
+  const notice=page.locator('#updateNotice');
+  await load();await waitForStored('9.8.0');assert.equal(await notice.count(),0,origin+': no message on a first visit');
+  release='9.10.0';await load();await notice.waitFor(); // 9.10 is newer than 9.8, though not as text.
+  assert.equal(await notice.locator('[role=status]').innerText(),'Amiga PCB Workbench has been updated to v9.10.0.');
+  const box=await notice.evaluate(element=>{const r=element.getBoundingClientRect();return {inside:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,centred:Math.abs(r.left+r.right-innerWidth)<=2&&Math.abs(r.top+r.bottom-innerHeight)<=2,sideways:document.documentElement.scrollWidth>innerWidth};});
+  assert.deepEqual(box,{inside:true,centred:true,sideways:false},origin+': the message fits a phone and is centred');
+  assert.equal(await stored(),'9.10.0',origin+': recorded as soon as the message is shown');
+  await page.locator('#updateNoticeChangelog').click();
+  await page.waitForFunction(()=>document.getElementById('changelogDocument').childElementCount>1);
+  assert.equal(await notice.count(),0,origin+': opening the changelog closes the message');
+  release='9.9.0';await load();await waitForStored('9.9.0');assert.equal(await notice.count(),0,origin+': no message after a rollback');
+  release='9.10.0';await load();await notice.waitFor();await page.locator('#updateNoticeDismiss').click();assert.equal(await notice.count(),0);
+  // Shown once only: unanswered, it does not come back when choosing another board reloads the page.
+  release='9.11.0';await load();await notice.waitFor();
+  await switchBoard(page,'cd32-rev3');await page.waitForLoadState('load');
+  await page.waitForTimeout(500);assert.equal(await notice.count(),0,origin+': the message is shown once only');
+  for(const bad of ['9.0.0 or not',{release:'9.0.0'},9]){
+   await page.evaluate(value=>window.PCBStorage.setPreference('lastUsedVersion',value),bad);
+   await load();await waitForStored('9.11.0');assert.equal(await notice.count(),0,origin+': unreadable stored version');
+  }
+  await close(tab,origin+': new version message');
+ }
+ const local=await open(browser,{site:folder});
+ await local.page.goto('http://localhost:8000/');await waitForApp(local.page,60000);await local.page.waitForLoadState('load');
+ assert.equal(await local.page.evaluate(()=>window.PCBStorage.getPreference('lastUsedVersion',null)),null,'OFFLINE: nothing stored');
+ await close(local,'localhost: new version message');
+}
+
 // Stands in for Cloudflare: adds its script tag to the page as served, and answers for its two hosts.
 const BEACON='https://static.cloudflareinsights.com/beacon.min.js',REPORT='https://cloudflareinsights.com/cdn-cgi/rum';
 async function analytics(browser,{offline,online}){
@@ -331,6 +368,7 @@ async function run(browserName,{offline,online}){
   await offlineReports(browser,offline);
   await onlineAddresses(browser,online,fs.existsSync(path.join(online,LOADER)));
   if(fs.existsSync(path.join(online,'online-only/online-public-site.js'))){await publicSite(browser,online);await analytics(browser,{offline,online});}
+  if(fs.existsSync(path.join(online,'online-only/online-update-notice.js')))await updateNotice(browser,online);
   const [fromDisk,fromSite]=await Promise.all([journey(browser,{networkOff:true},disk),journey(browser,{site:online},site)]);
   assert.deepEqual(fromSite,fromDisk,'the same steps must give the same results in both');
   await blocked(browser,{},disk);
