@@ -187,6 +187,8 @@ async function run(browserName){
  const panelBox=await viewBox(page);await page.keyboard.press('f');assert.equal(await viewBox(page),panelBox);
  await page.keyboard.press('Escape');
  assert.equal(await dialog.evaluate(d=>d.open),false,'Esc must close the panel');
+ // The app puts the focus back when the browser reports the panel closed, which can be a moment later.
+ await page.waitForFunction(()=>document.activeElement?.id==='settingsToggle',null,{timeout:5000}).catch(()=>{});
  assert.equal(await activeId(page),'settingsToggle','focus must return to Settings');
  assert.equal(await selectedDot(page),only,'Esc that closes the panel must not also clear the selection');
  // ? opens it; the close button and a click outside close it.

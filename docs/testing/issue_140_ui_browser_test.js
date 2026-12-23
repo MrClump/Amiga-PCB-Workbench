@@ -73,6 +73,8 @@ async function run(browserName){
  assert.equal(await page.locator('#pcbColour').inputValue(),'green');assert.equal(await page.locator('#showOppositeSide').isChecked(),false);
  assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),false);
  assert.equal(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--panel-width')),'');assert.equal(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--panel-height')),'');
+ // The reset saves as it goes. It ends by clearing the selection and moving the focus to Settings.
+ await page.waitForFunction(()=>document.activeElement?.id==='settingsToggle',null,{timeout:10000}).catch(()=>{throw new Error('Reset view settings did not finish with the focus on Settings');});
  await clickShape(page,'click_BOT_10051',{force:true});
  await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('_CC_CD_1'),null,{timeout:10000});
  assert.notEqual((await page.locator('#connectedPads').innerText()).trim(),'No connection selected.');
