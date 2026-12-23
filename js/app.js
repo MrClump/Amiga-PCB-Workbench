@@ -123,6 +123,33 @@ async function switchBoard(nextBoardId){
  window.location.href=url.toString();
 }
 
+// The board is drawn by the browser as live SVG or, with the renderer in js/canvas-renderer.js, on a
+// canvas (issue #189). With the renderer the artwork is kept in memory, out of the page, so everything
+// that finds, measures or points at a shape goes through these.
+let renderer=null,rendererNotice='';
+function artworkElement(id){return renderer?renderer.element(id):svg?.querySelector?.('#'+CSS.escape(id))||null;}
+function artworkBounds(el){return renderer?renderer.bounds(el):el.getBBox();}
+// A browser goes on reporting the shape a finger first touched, wherever the finger moves; so does this,
+// or a pinch would light up every net the fingers cross.
+const touchTargets=new Map();
+function artworkTarget(ev){
+ if(!renderer)return ev.target;
+ if(ev.type==='click'||ev.pointerType!=='touch')return renderer.elementAt(ev.clientX,ev.clientY);
+ if(!touchTargets.has(ev.pointerId))touchTargets.set(ev.pointerId,renderer.elementAt(ev.clientX,ev.clientY));
+ return touchTargets.get(ev.pointerId);
+}
+function startRenderer(){
+ if(!window.PCBCanvasRenderer)return;
+ // Temporary address options until the work on issue #189 is finished: ?renderer=canvas turns it on, and
+ // &canvas=gpu or &canvas=cpu chooses what draws the lines.
+ const options=new URLSearchParams(window.location?.search||'');
+ if(options.get('renderer')!=='canvas')return;
+ const useSvg=()=>{renderer=null;rendererNotice='Canvas drawing failed, so the board is drawn as SVG';if(svg)svg.style.backgroundColor='#000';writeViewBox();};
+ const v=readBoardViewBox();
+ try{renderer=window.PCBCanvasRenderer.attach({svg,host:$('svgHost'),view:()=>vb,board:v,viewScale,mode:options.get('canvas'),onFail:()=>{useSvg();const status=$('status');if(status)status.textContent=rendererNotice;}});}
+ catch(error){console.error('Canvas drawing could not start; drawing the board as SVG.',error);useSvg();}
+}
+
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
 const THEMES={
  // Green is the former "Current" palette and remains the default.
@@ -141,9 +168,10 @@ function applyTheme(name){
  root.style.setProperty('--highlight-glow',t.highlightGlow);
  // Explicitly pin both the page and the viewer backdrop to black.
  document.body.style.backgroundColor='#000';document.querySelector('.boardarea').style.backgroundColor='#000';
- if(svg)svg.style.backgroundColor='#000';
+ if(svg)svg.style.backgroundColor=renderer?'transparent':'#000';
+ renderer?.stylesChanged();
 }
-function writeViewBox(){if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
+function writeViewBox(){if(renderer)renderer.viewChanged();else if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
 // Keep immediate updates for discrete actions (selection, fit and toolbar zoom),
 // but collapse bursts of wheel/pointer movement into one SVG update per frame.
 function setViewBox(){
@@ -163,6 +191,7 @@ function markViewportMoving(){
  viewportMotionTimer=setTimeout(()=>{
   viewportMotionTimer=null;
   svg?.classList.remove('viewport-moving');
+  renderer?.settled();
  },140);
 }
 function fitBoard(){vb=readBoardViewBox();setViewBox()}
@@ -179,9 +208,9 @@ function zoomViewAt(view,f,rect,clientX,clientY){
 }
 // getBBox() is in unmirrored board coordinates; map its centre to the view.
 function viewCentreX(b){const x=b.x+b.width/2;return viewMirrored?mirrorViewX(x):x;}
-function centerOnSvgElement(id,scale=8){const el=svg?.querySelector('#'+CSS.escape(id));if(!el)return;let b;try{b=el.getBBox()}catch{return}if(!b||!Number.isFinite(b.x))return;const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:viewCentreX(b)-w/2,y:b.y+b.height/2-h/2,w,h};setViewBox()}
+function centerOnSvgElement(id,scale=8){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:viewCentreX(b)-w/2,y:b.y+b.height/2-h/2,w,h};setViewBox()}
 // Re-centre a target while preserving the user's current zoom level.
-function panCenterOnSvgElement(id){const el=svg?.querySelector('#'+CSS.escape(id));if(!el)return;let b;try{b=el.getBBox()}catch{return}if(!b||!Number.isFinite(b.x))return;vb.x=viewCentreX(b)-vb.w/2;vb.y=b.y+b.height/2-vb.h/2;setViewBox()}
+function panCenterOnSvgElement(id){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;vb.x=viewCentreX(b)-vb.w/2;vb.y=b.y+b.height/2-vb.h/2;setViewBox()}
 const ELEMENT_SIDE_CACHE=new WeakMap();
 function getElementSide(el){
  if(ELEMENT_SIDE_CACHE.has(el))return ELEMENT_SIDE_CACHE.get(el);
@@ -217,8 +246,8 @@ function updateOppositeGhost(el,mode='lock'){
 // The displayed x of the selected pad, if it is inside the current view. When
 // the board is flipped, this point is kept at the same place on screen.
 function sideFlipAnchorX(){
- const el=selectedDot&&svg?.querySelector?.('#'+CSS.escape(selectedDot));if(!el)return null;
- let b;try{b=el.getBBox()}catch{return null}if(!b||!Number.isFinite(b.x))return null;
+ const el=selectedDot&&artworkElement(selectedDot);if(!el)return null;
+ let b;try{b=artworkBounds(el)}catch{return null}if(!b||!Number.isFinite(b.x))return null;
  const x=viewCentreX(b),y=b.y+b.height/2;
  return x>=vb.x&&x<=vb.x+vb.w&&y>=vb.y&&y<=vb.y+vb.h?x:null;
 }
@@ -229,7 +258,7 @@ function sideFlipAnchorX(){
 // beyond the board's left or right edge than the plain mirrored view would, so
 // a fitted view stays fitted and the board is not pushed off screen.
 function applySideMirror(sideKey){
- const drawbox=svg?.querySelector?.('#svg_drawbox');if(!drawbox)return;
+ const drawbox=artworkElement('svg_drawbox');if(!drawbox)return;
  if(drawboxBaseTransform===null)drawboxBaseTransform=drawbox.getAttribute('transform')||'';
  const mirrored=sideIsMirrored(sideKey);
  if(viewMirrored!==null&&mirrored!==viewMirrored){
@@ -247,7 +276,7 @@ function applySideMirror(sideKey){
  if(transform)drawbox.setAttribute('transform',transform);else drawbox.removeAttribute('transform');
  svg.classList?.toggle('pcb-side-mirrored',mirrored);
 }
-function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;const changed=side!==next;side=next;applySideMirror(next);for(const [id,on] of Object.entries(config.groups||{})){const e=svg.querySelector('#'+CSS.escape(id));if(e)e.setAttribute('visibility',on?'visible':'hidden');}
+function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;const changed=side!==next;side=next;applySideMirror(next);for(const [id,on] of Object.entries(config.groups||{})){const e=artworkElement(id);if(e)e.setAttribute('visibility',on?'visible':'hidden');}
  updateSideToggle();
  refreshOppositeGhosts();if(changed)scheduleBoardViewSave();
 }
@@ -267,13 +296,14 @@ function updateSideToggle(){
 function cancelPendingHoverRender(){hoverRenderGeneration++;if(pendingHoverFrame){cancelAnimationFrame(pendingHoverFrame);pendingHoverFrame=0;}}
 function clearHover(){cancelPendingHoverRender();for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
 function clearTrace(){clearHover();if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lastSelectedPadForPersistence=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;scheduleBoardViewSave();}
-function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el,mode)}}
+function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=renderer?renderer.element(id):document.getElementById(id);if(el&&(renderer||svg.contains(el))){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el,mode)}}
 const HOVER_BATCH_THRESHOLD=300,HOVER_BATCH_SIZE=600;
 function scheduleHoverElements(ids){
  const generation=++hoverRenderGeneration;let offset=0;
  const addChunk=()=>{
   if(generation!==hoverRenderGeneration){pendingHoverFrame=0;return;}
-  const end=Math.min(offset+HOVER_BATCH_SIZE,ids.length);
+  // Every change means a full redraw on a canvas, so there the whole net is marked at once.
+  const end=Math.min(offset+(renderer?ids.length:HOVER_BATCH_SIZE),ids.length);
   for(;offset<end;offset++)markElement(ids[offset],'hover');
   if(offset<ids.length)pendingHoverFrame=requestAnimationFrame(addChunk);
   else pendingHoverFrame=0;
@@ -338,7 +368,7 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
  const effectiveLine=BOARD.canonicalTraceId(lineId);
  const relatedLineIds=BOARD.relatedTraceIds(lineId);
  const line=LINE_BY_ID[effectiveLine];if(!line){$('selectedInfo').innerHTML=`<strong>Connection unavailable</strong><p>No geometry entry was found for ${esc(effectiveLine)}.</p>`;return}
- if(mode==='lock'){if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=effectiveLine;selectedDot=clickedDot;lastSelectedPadForPersistence=clickedDot||null;const originId=clickedDot||originElementId;selectedOriginElement=originId?svg.querySelector('#'+CSS.escape(originId)):null;if(selectedOriginElement)selectedOriginElement.classList.add('origin-pulse');scheduleBoardViewSave();}
+ if(mode==='lock'){if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=effectiveLine;selectedDot=clickedDot;lastSelectedPadForPersistence=clickedDot||null;const originId=clickedDot||originElementId;selectedOriginElement=originId?artworkElement(originId):null;if(selectedOriginElement)selectedOriginElement.classList.add('origin-pulse');scheduleBoardViewSave();}
  // Draw the geometry groups declared by the board adapter. Large hover nets
  // are deferred in cancellable animation-frame batches so the hovered pad can
  // paint immediately rather than waiting for thousands of DOM mutations.
@@ -482,13 +512,14 @@ function loadSvg(){
  applyBoardViewportClip();applyBoardBackdropClip();
  // The backdrop outside the board is black regardless of PCB palette.
  setSide(side);applyTheme($('pcbColour').value||BOARD.manifest.defaultTheme);
+ startRenderer();
  // A click can be on a transparent pad target or on a copper track itself.
  svg.addEventListener('click',ev=>{
   // Do not let a drag gesture turn into a pad/track selection.
   if(suppressNextClick){suppressNextClick=false;return;}
   // Do not rely on Element.closest() for SVG click targets; walk to the
   // nearest identified SVG object explicitly.
-  let target=ev.target;
+  let target=artworkTarget(ev);
   while(target && target!==svg && !target.id) target=target.parentNode;
   if(!target || !target.id)return;
   const id=target.id;
@@ -500,7 +531,7 @@ function loadSvg(){
  // pad-shaped copper paths. Ordinary copper-track hover remains disabled.
  svg.addEventListener('pointermove',ev=>{
   if(drag?.moved){hidePadTooltip();return;}
-  let t=ev.target;while(t&&t!==svg&&!t.id)t=t.parentNode;
+  let t=artworkTarget(ev);while(t&&t!==svg&&!t.id)t=t.parentNode;
   const id=t?.id||'';
   const padId=id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)?id:null;
   const row=padId?DOT_MAP.get(padId):null;
@@ -531,6 +562,7 @@ function loadSvg(){
  svg.addEventListener('pointerdown',ev=>{
   if(ev.pointerType==='mouse'&&ev.button!==0)return;
   pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  if(renderer&&ev.pointerType==='touch')artworkTarget(ev); // Notes the shape touched.
   if(pointers.size>=2){beginPinch();return;}
   suppressNextClick=false;
   drag={x:ev.clientX,y:ev.clientY,view:{...vb},moved:false};
@@ -559,6 +591,7 @@ function loadSvg(){
   }
  });
  const endPointer=ev=>{
+  touchTargets.delete(ev.pointerId);
   if(!pointers.has(ev.pointerId))return;
   pointers.delete(ev.pointerId);
   if(pinch){pinch=null;suppressNextClick=true;}
@@ -620,7 +653,7 @@ function init(){
  // #status is empty, and so hidden, unless there is something to report: the loaders write startup
  // errors there, and here it says when browser storage is limited or unavailable.
  const storageMode=APP_SETTINGS.storage?.mode;
- const statusElement=$('status');if(statusElement)statusElement.textContent=storageMode==='indexeddb'?'':storageMode==='localStorage'?'Settings-only storage':storageMode==='sessionStorage'?'Session-only storage':'Browser storage unavailable';
+ const statusElement=$('status');if(statusElement)statusElement.textContent=rendererNotice||(storageMode==='indexeddb'?'':storageMode==='localStorage'?'Settings-only storage':storageMode==='sessionStorage'?'Session-only storage':'Browser storage unavailable');
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('pcbColour').onchange=e=>{applyTheme(e.target.value);persistPreference('pcbColour',e.target.value);};
  $('showOppositeSide').onchange=()=>{refreshOppositeGhosts();persistPreference('showOppositeSide',$('showOppositeSide').checked);};
@@ -800,3 +833,5 @@ init();
 // stay selected after the user flips to the other side (issue #66).
 const lastSelectedPad=APP_SETTINGS.boardView?.lastSelectedPad;
 if(lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false,false,true);
+// Temporary: the speed check for issue #189, only when the address has ?speedcheck=1.
+if(/[?&]speedcheck=1(&|$)/.test(window.location?.search||'')){const script=document.createElement('script');script.src='js/speed-check.js';document.body.appendChild(script);}

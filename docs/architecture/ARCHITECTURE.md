@@ -80,6 +80,21 @@ Since issue #140 the shell has one side control (`#sideToggle`), which steps thr
 
 The app remains classic-script based and runs by opening `index.html` locally. SVG is intentional: individual pads and trace geometry remain addressable for selection and highlighting. Wheel zoom, drag-pan and pinch zoom batch viewport viewBox writes through `requestAnimationFrame`. They convert pointer positions with `viewScale()` and `zoomViewAt()`, which allow for the blank margins that `preserveAspectRatio="xMidYMid meet"` leaves when the view is not the viewer's shape (issue #73); a change to that attribute needs a matching change there. During active viewport movement, glow filters and the origin pulse are temporarily suppressed; static appearance returns after 140 ms idle.
 
+### Canvas drawing
+
+`js/canvas-renderer.js` can draw the board with Canvas 2D instead ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)). It is not the default yet: `?renderer=canvas` turns it on, and `&canvas=gpu` or `&canvas=cpu` overrides its choice of what draws the lines. That choice is the graphics chip where the browser uses it, but the processor in Firefox on Android, including its desktop site mode, which put parts of the board in the wrong place.
+
+- **The SVG remains the source.** The renderer reads `#svg_drawbox` once, draws it, and only then takes it out of the page. Loupe keeps the group in memory and goes on setting classes, `visibility` and `transform` on it; a `MutationObserver` turns those into redraws. The `<svg>` element stays on top, transparent, to receive pointer events.
+- **In Loupe**, find, measure and point at a shape through `artworkElement()`, `artworkBounds()` and `artworkTarget()`. `document.getElementById()`, `getBBox()` and `event.target` do not work on artwork that is out of the page.
+- **Styles come from the stylesheet**, through a small hidden sampler SVG, so there is no second list of colours or widths. After changing a style from a script, call `renderer.stylesChanged()`.
+- **Movement moves pictures.** While `viewport-moving` is set, two finished pictures (the sharp view and a small one of the whole board) are moved with CSS transforms. The board is redrawn when movement stops, or during it when the sharp picture no longer covers half of the viewer.
+- **Order is kept.** Shapes that look alike are joined into long paths, but only where nothing between them overlaps. Shapes with a fill and an outline, see-through shapes and filled areas are drawn in separate sets where they overlap one another.
+- **Faulty path data is not repaired.** A path a browser would draw only up to a fault is drawn by itself, with the same result; joined to others it would hide them. The A2000 Remake has three.
+- **Any error puts the SVG back**, at startup or later, with a message in `#status`.
+- **It supports what the boards use:** `path`, `circle` and `rect` in unnested, untransformed groups. Anything else, such as `text` or `line`, is refused, so that board is drawn as SVG. Its board-independent comparison test fails if that happens.
+
+One glow is drawn round the whole selected net, instead of one for each track; the owner accepted this difference. `js/speed-check.js`, loaded only with `?speedcheck=1`, times both renderers on a real device. It and the address options are temporary, until the work on the issue is finished.
+
 A board package must keep the manifest, canonical records, geometry references and SVG IDs internally consistent. The A600-specific verification script under `docs/testing/` is a current-dataset check, not a universal board-package validator.
 
 
