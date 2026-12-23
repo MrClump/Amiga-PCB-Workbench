@@ -85,7 +85,7 @@ The board shortcuts work when the search box, the board menu and the colour menu
 
 ![Seven board data packs, each with its own translator, feed one common format that the single Loupe viewer shows in your browser; the packs are built once, ahead of time, from the original board data](assets/readme/how-it-fits-together.svg)
 
-*Each board's original data comes in its own format. Each board's datapack is prepared in advance from that original data; most are built by a reproducible script in `scripts/`. Inside each pack, a translator (the board's adapter) turns that board's data into one common format, so a single viewer, Loupe, works the same way for every board.*
+*Each board's original data comes in its own format. Each board's datapack is prepared in advance from that original data; all are built by a reproducible script in `scripts/`. Inside each pack, a translator (the board's adapter) turns that board's data into one common format, so a single viewer, Loupe, works the same way for every board.*
 
 ## Documentation
 
@@ -104,7 +104,7 @@ These are for people working on the project. They are not in the release ZIP and
 - [AI development guide](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/AI_DEVELOPMENT_GUIDE.md) — short entry point directing contributors to the current project context.
 - [Reconstructed version history](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/history/VERSION_HISTORY.md) — release-by-release snapshot history.
 - [History reconstruction notes](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/history/RECONSTRUCTION_NOTES.md) — import method, archive counts and limitations.
-- [Source-data provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/SOURCE_DATA_PROVENANCE.md) — A600 Rev 2A source and electrical-data caveats.
+- [Source-data provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/SOURCE_DATA_PROVENANCE.md) — A600 Rev 2A source archive, reproducible package builder and electrical-data caveats.
 - [A1200 Rev 1D.1 provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/A1200_REV1D1_SOURCE.md) — pinned database archive, import details and board-specific data limitations.
 - [CD32 Rev 3 provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/cd32-rev3.md) — pinned source archive, connector mapping and source-data limitations.
 - [CD32 Rev 4.1 provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/cd32-rev4-1.md) — pinned source archive, out-of-bounds artwork audit, connector mapping and source-data limitations.
@@ -152,7 +152,7 @@ Each board has a datapack in `data/<board-id>/` with the same six files: `board.
 | Board | Datapack | Builder | Data-quality report |
 | --- | --- | --- | --- |
 | Amiga 500 Rev 8A | `data/a500-rev8a/` | `scripts/build_a500_rev8a.py` | None |
-| Amiga 600 Rev 2A | `data/a600-rev2a/` | None yet; see [#98](https://github.com/MrClump/Amiga-PCB-Workbench/issues/98) | `js/data-quality.js` |
+| Amiga 600 Rev 2A | `data/a600-rev2a/` | `scripts/build_a600_rev2a.py` | `js/data-quality.js` |
 | Amiga 1200 Rev 1D.1 | `data/a1200-rev1d1/` | `scripts/build_a1200_rev1d1.py` | `js/data-quality-a1200.js` |
 | Amiga 2000 Remake Rev 1.7 | `data/a2000-rev6a/` | `scripts/build_a2000_rev6a.py` | `js/data-quality-a2000-rev6a.js` |
 | Amiga 2000 EATX Rev 3.1 | `data/a2000-eatx-r31/` | `scripts/build_a2000_eatx_r31.py` | `js/data-quality-a2000-eatx-r31.js` |

@@ -51,6 +51,7 @@ The 40 files in the v0.14.14 release ZIP match the files in the original v0.14.1
 ## Source archive and test evidence
 
 - `docs/provenance/Amiga-600-Rev-2A-master.zip` retains one copy of the original Gerber/Excellon board-source archive.
+- **Added 2026-12-23:** the A600 Rev 2A SQL source archive, `A600_REV2A.7z`, which was not among the reconstruction uploads, was later found and is kept at `docs/provenance/A600_REV2A.7z` ([#98](https://github.com/MrClump/Amiga-PCB-Workbench/issues/98)). Its SHA-256 matches the one in `source_manifest.json` of tag `v0.7`.
 - `docs/testing/historical/v0.8/` retains the v0.8 modular test-results report and raw ZIP archive.
 - `docs/history/ARCHIVE_INVENTORY.csv` records source archive names, sizes, SHA-256 hashes, types and duplicate relationships.
 
