@@ -157,7 +157,7 @@ const checks=[
   const title=await sideLabel(page.locator('#sideToggle')),d=await page.locator('#sideToggle .side-direction').getAttribute('d');
   return {pass:bot&&title==='Bottom view (switch side)'&&/^M12 5v14/.test(d),detail:`chose "${text}": bottom shown, side button "${title}", arrow down`};}},
  {id:14,name:'Show opposite',async run(page,v){
-  await choosePin36(page);const ghosts=()=>page.locator('.opposite-side-ghost').count();const before=await ghosts();
+  await choosePin36(page);const ghosts=()=>page.evaluate(()=>(typeof renderer!=='undefined'&&renderer?renderer.element('svg_drawbox'):document).querySelectorAll('.opposite-side-ghost').length);const before=await ghosts();
   if(v==='release'){await page.locator('#showOppositeSide').check();await sleep(200);const on=await ghosts();await page.locator('#showOppositeSide').uncheck();await sleep(200);const off=await ghosts();return {pass:before===0&&on>0&&off===0,detail:`faint top-side pieces: ${before} → ticked ${on} → unticked ${off}`};}
   const c=page.locator('.opposite-control');await c.click();await sleep(200);const on=await ghosts(),bg=await c.evaluate(e=>getComputedStyle(e).backgroundColor);await c.click();await sleep(200);const off=await ghosts(),bgOff=await c.evaluate(e=>getComputedStyle(e).backgroundColor);
   return {pass:before===0&&on>0&&off===0&&bg==='rgb(18, 63, 112)'&&bgOff!==bg,detail:`faint top-side pieces: ${before} → on ${on} (button ${bg}) → off ${off} (button ${bgOff})`};}},
