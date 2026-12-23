@@ -3,7 +3,8 @@
 // board has blank margins on two sides. Zooming and dragging must follow the pointer there too.
 // From the fitted view, with the pointer a quarter of the way in from a corner, this checks in a real
 // browser that:
-// - wheel zoom, in and out, keeps the board point under the pointer where it is;
+// - wheel zoom, in and back out, keeps the board point under the pointer where it is (zooming out stops at
+//   the fitted view: see zoom_limits_browser_test.js, issue #197);
 // - so does a burst of wheel events sent before the next animation frame, when the viewBox on the
 //   page is behind the view Loupe has worked out;
 // - a drag moves the board as far as the pointer, on both axes;
@@ -93,8 +94,6 @@ async function checkView(page,where){
  let l=await fit(page);const margin=l.margin;
  await check('wheel in',l.near,l.near,()=>wheel(page,l.near,4,-1));
  await check('wheel out',l.near,l.near,()=>wheel(page,l.near,2,1));
- l=await fit(page);
- await check('wheel out from the fitted view',l.far,l.far,()=>wheel(page,l.far,2,1));
  l=await fit(page);
  await check('burst of wheel events',l.far,l.far,()=>burst(page,l.far));
  l=await fit(page);const to={x:l.near.x+110,y:l.near.y+90};
