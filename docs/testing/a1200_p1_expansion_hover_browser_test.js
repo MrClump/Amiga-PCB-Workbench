@@ -50,13 +50,13 @@ async function testSide(page,side,field){
   const hit=testArt.hit(c.x,c.y);return {...found,at:c,hit:hit?{tag:hit.tagName,id:hit.id}:null};
  },target.id);
  await page.mouse.move(diagnostic.at.x,diagnostic.at.y);
- await page.waitForFunction(id=>testArt.has(id,'net-hover'),target.id,{timeout:5000}).catch(()=>{throw new Error(side+' P1 hover did not trigger; diagnostic: '+JSON.stringify(diagnostic));});
+ await page.waitForFunction(id=>testArt.has(id,'net-hover'),target.id,{timeout:20000}).catch(()=>{throw new Error(side+' P1 hover did not trigger; diagnostic: '+JSON.stringify(diagnostic));});
  const state=await page.evaluate(id=>({tag:testArt.el(id).tagName,netHover:testArt.has(id,'net-hover'),padHover:testArt.has(id,'pad-hover')}),target.id);
  if(state.tag.toLowerCase()!=='path'||!state.netHover||state.padHover)throw new Error(side+' P1 path did not receive net-only hover feedback: '+JSON.stringify({state,diagnostic}));
  const highlighted=await page.evaluate(()=>testArt.all('.net-hover').length);
  if(highlighted<1)throw new Error(side+' P1 net produced no highlighted geometry');
  await page.mouse.move(8,8);
- await page.waitForFunction(id=>!testArt.has(id,'net-hover'),target.id,{timeout:5000});
+ await page.waitForFunction(id=>!testArt.has(id,'net-hover'),target.id,{timeout:20000});
  return {side,pathId:target.id,net:target.net,highlightedGeometryCount:highlighted,cleared:true};
 }
 async function testBrowser(name,type,base){

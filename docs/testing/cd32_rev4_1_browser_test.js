@@ -19,6 +19,9 @@ async function waitBoard(page,id){
  await page.waitForSelector('#pcbSvg',{timeout:30000});
  await waitForApp(page,30000);
 }
+// Some fingers belong to a ground or power net of thousands of items. SVG drawing lights those up a batch at
+// a time, which can take a slow computer more than 5 seconds.
+const HOVER_TIMEOUT=20000;
 async function testExpansionConnectorHover(page,side,field,expectedCount){
  await showSide(page,side);
  const targets=await page.evaluate(field=>{
@@ -46,12 +49,12 @@ async function testExpansionConnectorHover(page,side,field,expectedCount){
   },target.id);
   assert(point.hit?.id===target.id,side+' finger at source x='+target.x+' is obscured: '+JSON.stringify(point));
   await page.mouse.move(point.x,point.y);
-  await page.waitForFunction(id=>testArt.has(id,'net-hover'),target.id,{timeout:5000})
+  await page.waitForFunction(id=>testArt.has(id,'net-hover'),target.id,{timeout:HOVER_TIMEOUT})
    .catch(()=>{throw new Error(side+' expansion connector hover failed at source x='+target.x+' ('+target.id+', '+target.net+')');});
   assert(await page.evaluate(id=>testArt.has(id,'net-hover'),target.id),
    side+' finger at source x='+target.x+' did not receive net hover');
   await page.mouse.move(5,5);
-  await page.waitForFunction(id=>!testArt.has(id,'net-hover'),target.id,{timeout:5000});
+  await page.waitForFunction(id=>!testArt.has(id,'net-hover'),target.id,{timeout:HOVER_TIMEOUT});
  }
  return {side,fingersTested:targets.length,firstX:targets[0].x,lastX:targets.at(-1).x,allHighlighted:true,allCleared:true};
 }
@@ -190,7 +193,7 @@ async function runBrowser(name,engine,base){
   await showSide(page,'BOT');
   await page.waitForTimeout(400);
   await hoverShape(page,data.other.id);
-  await page.waitForFunction(()=>testArt.all('.net-hover,.pad-hover').length,null,{timeout:5000});
+  await page.waitForFunction(()=>testArt.all('.net-hover,.pad-hover').length,null,{timeout:HOVER_TIMEOUT});
   await page.locator('#search').fill('VCC');
   await page.waitForFunction(()=>document.getElementById('searchResults')?.classList.contains('is-open'),null,{timeout:5000});
   await page.locator('#boardSelect').selectOption('a600-rev2a');

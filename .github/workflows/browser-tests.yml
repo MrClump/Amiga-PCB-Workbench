@@ -54,7 +54,8 @@ jobs:
           - { browser: firefox, part: canvas-3-4, select: '--only=canvas-3,canvas-4' }
           - { browser: firefox, part: svg-a2000, select: '--drawing=svg --only=a2000' }
           - { browser: firefox, part: svg-a2000-eatx, select: '--drawing=svg --only=a2000-eatx' }
-          - { browser: firefox, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,canvas-1,canvas-2,canvas-3,canvas-4,rendering,storage,environment' }
+          - { browser: firefox, part: svg-cd32, select: '--drawing=svg --only=cd32-rev3,cd32-rev4-1' }
+          - { browser: firefox, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,rendering,storage,environment' }
           - { browser: firefox, part: others, select: '--skip=a2000,a2000-eatx,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4' }
     steps:
       - name: Check out source
