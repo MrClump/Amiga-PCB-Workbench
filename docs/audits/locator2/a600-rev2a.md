@@ -96,44 +96,22 @@ None.
 
 ## Components
 
-- Workbench: 586; Locator2: 610; in both: 586.
-- Only in the Workbench: 0. Only in Locator2: 24.
-- Of those in both: Locator2 gives no value 31; value differs 0; side differs 0 (1 Workbench components are listed as `BOTH` and not compared); pin count differs 0; pins more than 0.35 mm from Locator2's 0.
+- Workbench: 612; Locator2: 610; in both: 610.
+- Only in the Workbench: 2. Only in Locator2: 0.
+- Of those in both: Locator2 gives no value 55; value differs 0; side differs 0 (19 Workbench components are listed as `BOTH` and not compared); pin count differs 0; pins more than 0.35 mm from Locator2's 0.
 
 Values are compared ignoring case, spaces and Ω, where Locator2 gives one. Pin counts are the distinct pin numbers in each source.
 
 ### Only in the Workbench
 
-None.
+| Reference | Type | Value | Side | Pins |
+|---|---|---|---|---|
+| P9A | CONN | CONN | TOP | 40 |
+| P9B | CONN | CONN | BOT | 39 |
 
 ### Only in Locator2
 
-| Reference | Package | Value | Side | Pins |
-|---|---|---|---|---|
-| MT1 |  |  | t | 1 |
-| MT2 |  |  | t | 1 |
-| MT3 |  |  | t | 1 |
-| MT4 |  |  | t | 1 |
-| MT5 |  |  | t | 1 |
-| MT6 |  |  | t | 1 |
-| MT7 |  |  | t | 1 |
-| V1 |  |  | t | 1 |
-| V10 |  |  | t | 1 |
-| V11 |  |  | t | 1 |
-| V12 |  |  | t | 1 |
-| V13 |  |  | t | 1 |
-| V14 |  |  | t | 1 |
-| V15 |  |  | t | 1 |
-| V16 |  |  | t | 1 |
-| V17 |  |  | t | 1 |
-| V2 |  |  | t | 1 |
-| V3 |  |  | t | 1 |
-| V4 |  |  | t | 1 |
-| V5 |  |  | t | 1 |
-| V6 |  |  | t | 1 |
-| V7 |  |  | t | 1 |
-| V8 |  |  | t | 1 |
-| V9 |  |  | t | 1 |
+None.
 
 ### Value differs
 
