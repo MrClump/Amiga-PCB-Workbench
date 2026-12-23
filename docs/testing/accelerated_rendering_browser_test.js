@@ -88,6 +88,7 @@ async function benchmark(browser,errors){
  assert.equal(await page.locator('script[src*="benchmark"]').count(),0,'benchmark: its code is not loaded either');
  await page.goto(address+'?benchmark');await waitForApp(page,60000);await panel.waitFor();
  await drawnAs(page,'canvas','plain ?benchmark');
+ assert.equal(await panel.locator('div').first().textContent(),(await page.locator('#boardSelect option:checked').textContent())+'. Now drawn with: Canvas, GPU.','benchmark: names the board');
  await page.evaluate(()=>selectDot(BOARD.pads.find(p=>p.name!=='Via'&&BOARD.manifest.layerToSide[p.layer]===side).id,true));
  const before=(await state(page)).place;
  await page.locator('#benchmarkStart').click();await page.getByRole('button',{name:'Start again'}).waitFor({timeout:120000});

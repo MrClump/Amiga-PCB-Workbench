@@ -60,7 +60,7 @@ async function measure(progress){
 
 const panel=element('section','','position:fixed;left:8px;bottom:8px;z-index:50;max-width:calc(100vw - 16px);max-height:70vh;overflow:auto;padding:10px;background:#171d25;color:#e8edf2;border:1px solid #7ed7b1;border-radius:7px;font-size:12px;user-select:text');
 panel.id='benchmark';panel.setAttribute('aria-label','Benchmark');
-const heading=element('strong','Benchmark'),line=element('div',`${BOARD.manifest.headerTitle||board}. Now drawn with: ${MODES[mode()]}.`,'margin:4px 0'),table=element('table'),buttons=element('div','','display:flex;flex-wrap:wrap;gap:6px;margin-top:8px'),device=element('div',`${navigator.userAgent} · ${innerWidth} × ${innerHeight} · density ${devicePixelRatio}`,'margin-top:8px;opacity:.7');
+const heading=element('strong','Benchmark'),line=element('div',`${$('boardSelect').selectedOptions[0]?.textContent||board}. Now drawn with: ${MODES[mode()]}.`,'margin:4px 0'),table=element('table'),buttons=element('div','','display:flex;flex-wrap:wrap;gap:6px;margin-top:8px'),device=element('div',`${navigator.userAgent} · ${innerWidth} × ${innerHeight} · density ${devicePixelRatio}`,'margin-top:8px;opacity:.7');
 const start=element('button','Start');start.type='button';start.id='benchmarkStart';
 function fill(){
  table.textContent='';const head=element('tr');head.append(element('th','Test'),...Object.values(MODES).map(name=>element('th',name)));table.append(head);
