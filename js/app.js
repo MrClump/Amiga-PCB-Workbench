@@ -64,8 +64,9 @@ let vb=readSavedBoardViewBox(),drag=null,pointers=new Map(),pinch=null,suppressN
 if(sideIsMirrored(side))vb=mirrorViewBox(vb);
 let viewMirrored=null,drawboxBaseTransform=null;
 let viewBoxFrame=0,viewportMotionTimer=null;
+let overlayOpacity=readSavedOverlayOpacity();
 let boardViewSaveTimer=null,preferenceSaveTimers=new Map();
-function currentBoardView(){const v=sideIsMirrored(side)?mirrorViewBox(vb):vb;return {viewBox:{x:v.x,y:v.y,w:v.w,h:v.h},side,viewBoxRevision:BOARD.manifest.viewBoxRevision||1,lastSelectedPad:lastSelectedPadForPersistence};}
+function currentBoardView(){const v=sideIsMirrored(side)?mirrorViewBox(vb):vb;return {viewBox:{x:v.x,y:v.y,w:v.w,h:v.h},side,viewBoxRevision:BOARD.manifest.viewBoxRevision||1,lastSelectedPad:lastSelectedPadForPersistence,oppositeLayerOpacity:overlayOpacity};}
 async function persistBoardViewNow(){
  if(!window.PCBStorage)return;
  try{await window.PCBStorage.setBoardView(BOARD.manifest.id,currentBoardView());}
@@ -156,7 +157,7 @@ function startRenderer(){
  if(benchmarkDrawing==='svg'){noteRendering('SVG','benchmark');return;}
  if(!benchmarkDrawing&&APP_PREFERENCES.acceleratedRendering===false){noteRendering('SVG','accelerated off');return;}
  if(!window.PCBCanvasRenderer){noteRendering('SVG','Canvas is not available');return;}
- const useSvg=()=>{renderer=null;noteRendering('SVG','Canvas failed');rendererNotice='Canvas drawing failed, so the board is drawn as SVG';if(svg)svg.style.backgroundColor='#000';writeViewBox();};
+ const useSvg=()=>{renderer=null;noteRendering('SVG','Canvas failed');rendererNotice='Canvas drawing failed, so the board is drawn as SVG';if(svg)svg.style.backgroundColor='#000';writeViewBox();showOverlayValue();};
  const v=readBoardViewBox();
  try{renderer=window.PCBCanvasRenderer.attach({svg,host:$('svgHost'),view:()=>vb,board:v,viewScale,mode:benchmarkDrawing,onFail:()=>{useSvg();const status=$('status');if(status)status.textContent=rendererNotice;}});}
  catch(error){console.error('Canvas drawing could not start; drawing the board as SVG.',error);useSvg();return;}
@@ -308,6 +309,51 @@ function getElementSide(el){
 // "Show opposite" ghosts every other side, unless the side in view names its own: a board with inner
 // layers would otherwise ghost those over the side in view as well.
 function isOppositeSide(owner){const named=BOARD.manifest.sides[side]?.opposite;return !!owner&&owner!==side&&(!named||named.includes(owner));}
+// ---- Opposite layer overlay (issue #58) ----
+// A stored value is untrusted: anything but a number from 0 to 1 means off.
+function readSavedOverlayOpacity(){
+ const v=APP_SETTINGS.boardView?.oppositeLayerOpacity;
+ return typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=1?v:0;
+}
+// The groups drawn on an opposite side and not on this one. Groups shared by both, such as holes,
+// are already in view. Which sides count as opposite is the rule that "Show opposite" uses.
+function overlayGroupIds(){
+ const sides=BOARD.manifest.sides||{},here=sides[side]?.groups||{},ids=new Set();
+ for(const [key,config] of Object.entries(sides))if(isOppositeSide(key))for(const [id,on] of Object.entries(config.groups||{}))if(on&&!here[id])ids.add(id);
+ return [...ids];
+}
+// The overlay goes just before this group: over the copper and silkscreen of the side in view, and
+// under the holes and the pad highlights. The holes are the first group that every side shows.
+function overlayAnchorId(){
+ const configs=Object.values(BOARD.manifest.sides||{}),shared=id=>configs.every(config=>config.groups?.[id]);
+ return Object.keys(configs[0]?.groups||{}).filter(shared).map(artworkElement).filter(el=>el?.childElementCount)
+  .sort((a,b)=>a.compareDocumentPosition(b)&4?-1:1)[0]?.id||null;
+}
+// Drawn by the canvas renderer only: with live SVG it would double the shapes the browser paints. The
+// saved opacity is kept while the board is drawn as SVG, and is used again when canvas drawing is back.
+function refreshOverlay(){
+ if(renderer)renderer.setOverlay(overlayOpacity>0?overlayGroupIds():[],overlayOpacity,overlayAnchorId());
+}
+// With live SVG, or on a one-sided board, there is no overlay to control, so the button is not shown.
+function showOverlayValue(){
+ const button=$('overlayToggle');if(!button)return;
+ const percent=Math.round(overlayOpacity*100),text=percent?percent+'%':'Off',available=!!renderer&&Object.keys(BOARD.manifest.sides||{}).length>1;
+ button.parentElement.hidden=!available;
+ if(!available){$('overlayPanel').hidden=true;button.setAttribute('aria-expanded','false');}
+ $('overlayOpacity').value=String(percent);$('overlayOpacity').setAttribute('aria-valuetext',text);$('overlayValue').textContent=text;
+ button.classList.toggle('is-on',percent>0);button.title='Opposite Transparency: '+text.toLowerCase();button.setAttribute('aria-label',button.title);
+}
+function setOverlayOpacity(value){overlayOpacity=Math.max(0,Math.min(1,Number(value)||0));showOverlayValue();refreshOverlay();scheduleBoardViewSave();}
+function setupOverlayControl(){
+ const button=$('overlayToggle'),panel=$('overlayPanel'),slider=$('overlayOpacity');if(!button||!panel||!slider)return;
+ const close=restoreFocus=>{if(panel.hidden)return;panel.hidden=true;button.setAttribute('aria-expanded','false');if(restoreFocus)button.focus();};
+ button.addEventListener('click',()=>{const opening=panel.hidden;panel.hidden=!opening;button.setAttribute('aria-expanded',String(opening));if(opening)slider.focus();});
+ slider.addEventListener('input',()=>setOverlayOpacity(slider.value/100));
+ slider.addEventListener('change',persistBoardViewNow);
+ document.addEventListener('pointerdown',event=>{if(!event.target.closest('.overlay-wrap'))close(false);});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){event.preventDefault();close(true);}});
+ showOverlayValue();
+}
 function refreshOppositeGhosts(){
  const enabled=!!$('showOppositeSide')?.checked;
  for(const [elements,isGround] of [[selectedElements,!!selectedLine&&BOARD.isGroundLine(selectedLine)],[hoverElements,!!hoverLine&&BOARD.isGroundLine(hoverLine)]]){
@@ -361,7 +407,7 @@ function applySideMirror(sideKey){
 }
 function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;const changed=side!==next;side=next;applySideMirror(next);for(const [id,on] of Object.entries(config.groups||{})){const e=artworkElement(id);if(e)e.setAttribute('visibility',on?'visible':'hidden');}
  updateSideToggle();
- refreshOppositeGhosts();if(changed)scheduleBoardViewSave();
+ refreshOppositeGhosts();refreshOverlay();if(changed)scheduleBoardViewSave();
 }
 // The single side control shows the side in view. It is updated here, in setSide(), so it stays
 // correct however the side changes (the control, a search result, a connected-pad jump or reset).
@@ -598,6 +644,7 @@ function loadSvg(){
  // Before the canvas starts watching its size, so that it always redraws with the view already resized.
  watchViewerSize();
  startRenderer();
+ refreshOverlay();
  // A click can be on a transparent pad target or on a copper track itself.
  svg.addEventListener('click',ev=>{
   // Do not let a drag gesture turn into a pad/track selection.
@@ -736,7 +783,7 @@ function init(){
  const savedPanelWidth=Number(prefs.panelWidth);
  if(Number.isFinite(savedPanelWidth)&&savedPanelWidth>=270&&savedPanelWidth<=650)mainElement.style.setProperty('--panel-width',savedPanelWidth+'px');
  if(prefs.panelCollapsed===true)mainElement.classList.add('panel-collapsed');
- loadSvg();
+ loadSvg();setupOverlayControl();
  // #status is empty, and so hidden, unless there is something to report: the loaders write startup
  // errors there, and here it says when browser storage is limited or unavailable.
  const storageMode=APP_SETTINGS.storage?.mode;
@@ -751,14 +798,14 @@ function init(){
  settingsToggle.addEventListener('click',()=>{const opening=settingsMenu.hidden;settingsMenu.hidden=!opening;settingsToggle.setAttribute('aria-expanded',String(opening));});
   const resetViewSettings=$('resetViewSettings');
   if(resetViewSettings)resetViewSettings.addEventListener('click',async()=>{
-   if(!window.confirm('Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout.'))return;
+   if(!window.confirm('Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout, and turn off this board\'s opposite transparency.'))return;
    closeSettings();await flushPreferenceSaves();
    for(const key of ['panelWidth','panelHeight','panelCollapsed','pcbColour','showOppositeSide']){
     try{await window.PCBStorage.remove('preferences',key);}catch(error){console.warn('Unable to reset view preference '+key,error);}
    }
    mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');
    $('pcbColour').value=meta.defaultTheme;applyTheme(meta.defaultTheme);$('showOppositeSide').checked=false;
-   setSide(meta.defaultSide);
+   setSide(meta.defaultSide);setOverlayOpacity(0);
    fitBoard();clearTrace();await persistBoardViewNow();settingsToggle.focus();
   });
  settingsMenu.addEventListener('click',event=>{if(event.target.closest('a'))closeSettings();});

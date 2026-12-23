@@ -217,13 +217,14 @@ function attach({svg,host,view,board,viewScale,mode,onFail}){
  let styles=new Map(),samples=new Map();
  const shallow=el=>{const copy=el.cloneNode(false);copy.removeAttribute('id');copy.removeAttribute('clip-path');copy.removeAttribute('d');return copy;};
  function styleOf(r){
-  const group=r.group,key=group.index+'|'+(group.el.getAttribute('visibility')||'')+'|'+r.tag+'|'+r.cls+'|'+r.width+'|'+r.style+'|'+r.vis;
+  const group=r.group,shown=r.overlay?'visible':group.el.getAttribute('visibility'),key=(r.overlay?'overlay|':'')+group.index+'|'+(shown||'')+'|'+r.tag+'|'+r.cls+'|'+r.width+'|'+r.style+'|'+r.vis;
   let s=styles.get(key);if(s)return s;
-  let holder=samples.get(group);
-  if(!holder){holder=shallow(group.el);sampler.appendChild(holder);samples.set(group,holder);}
+  const sampleKey=r.overlay?group.index:group;
+  let holder=samples.get(sampleKey);
+  if(!holder){holder=shallow(group.el);if(r.overlay)holder.setAttribute('class','opposite-layer-overlay');sampler.appendChild(holder);samples.set(sampleKey,holder);}
   // The class and width may be ones to ask about, not the element's own at this moment.
   const copy=shallow(r.el);copy.setAttribute('class',r.cls);if(r.width)copy.setAttribute('stroke-width',r.width);else copy.removeAttribute('stroke-width');
-  if(group.el.hasAttribute('visibility'))holder.setAttribute('visibility',group.el.getAttribute('visibility'));else holder.removeAttribute('visibility');
+  if(shown!==null)holder.setAttribute('visibility',shown);else holder.removeAttribute('visibility');
   holder.appendChild(copy);
   const css=getComputedStyle(copy),opacity=parseFloat(css.opacity);
   const paint=value=>value&&value!=='none'?value:null,fill=paint(css.fill),stroke=paint(css.stroke),width=parseFloat(css.strokeWidth)||0;
@@ -367,8 +368,10 @@ function attach({svg,host,view,board,viewScale,mode,onFail}){
   const area=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
   const shown=Math.max(0,Math.min(area[2],board.x+board.w)-Math.max(area[0],board.x))*Math.max(0,Math.min(area[3],board.y+board.h)-Math.max(area[1],board.y));
   const byTile=useTiles&&shown<TILE_VIEW*board.w*board.h;
+  let pending=overlay.opacity>0&&overlay.groups.size>0;
   c.setTransform(scale*m.a,scale*m.b,scale*m.c,scale*m.d,scale*m.e+left,scale*m.f+top);
   for(const group of groups){
+   if(pending&&group.el.id===overlay.before){pending=false;drawOverlay(c,width,height,area);}
    let open=false;
    const begin=()=>{if(!open){open=true;c.save();if(group.clip)c.clip(group.clip);}};
    for(const run of group.runs){
@@ -380,6 +383,39 @@ function attach({svg,host,view,board,viewScale,mode,onFail}){
    }
    if(open)c.restore();
   }
+  if(pending)drawOverlay(c,width,height,area);
+ }
+
+ // -- The opposite layer overlay (issue #58) --
+ // Drawn whole on a canvas of its own, then laid on the board with one opacity, so shapes that overlap
+ // do not build up. It uses each shape's ordinary look and takes no notice of highlights.
+ const overlay={groups:new Set(),opacity:0,before:null};
+ let overlayCanvas=null,overlayContext=null;
+ function drawOverlay(c,width,height,area){
+  if(!overlayCanvas){overlayCanvas=document.createElement('canvas');overlayContext=overlayCanvas.getContext('2d',processor?{willReadFrequently:true}:undefined);if(!overlayContext)throw new Error('Canvas 2D is not available.');}
+  const o=overlayContext;
+  if(overlayCanvas.width!==width||overlayCanvas.height!==height){overlayCanvas.width=width;overlayCanvas.height=height;}
+  else{o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,width,height);}
+  o.setTransform(c.getTransform());
+  for(const group of groups){
+   if(!overlay.groups.has(group.el.id))continue;
+   o.save();if(group.clip)o.clip(group.clip);
+   for(const run of group.runs)for(const batch of run.batches.values()){
+    const s=styleOf({...batch.recs[0],cls:batch.recs[0].base,overlay:true});if(!paints(s))continue;
+    if(!batch.box)batch.box=unionBox(batch.recs);
+    if(!overlaps(batch.box,widen(area,s.strokeAlpha>0?s.width/2:0)))continue;
+    if(!batch.every)batch.every=(mustSeparate(s,batch)?separate(batch.recs,s.strokeAlpha>0?s.width/2:0,outlined(s)):[batch.recs]).map(recs=>buildPath(recs));
+    for(const path of batch.every)paint(o,s,path,path);
+   }
+   o.restore();
+  }
+  c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=overlay.opacity;c.drawImage(overlayCanvas,0,0);c.restore();
+ }
+ function setOverlay(ids,opacity,before){
+  overlay.before=before;
+  overlay.groups=new Set(ids);overlay.opacity=ids.length?opacity:0;
+  if(!overlay.opacity&&overlayCanvas){overlayCanvas.width=overlayCanvas.height=0;overlayCanvas=overlayContext=null;}
+  changed();
  }
 
  // -- The view --
@@ -422,7 +458,7 @@ function attach({svg,host,view,board,viewScale,mode,onFail}){
  }
  // A small picture of the whole board, shown behind the sharp one while the board moves.
  let theme=0;
- const sideNow=()=>theme+'|'+(drawbox.getAttribute('transform')||'')+'|'+groups.map(g=>g.el.getAttribute('visibility')||'').join();
+ const sideNow=()=>theme+'|'+(drawbox.getAttribute('transform')||'')+'|'+groups.map(g=>g.el.getAttribute('visibility')||'').join()+'|'+overlay.opacity+'|'+[...overlay.groups].join();
  function scheduleOverview(){
   clearTimeout(timer);
   timer=later(()=>{
@@ -475,7 +511,7 @@ function attach({svg,host,view,board,viewScale,mode,onFail}){
   }
   if(pulsing){pulse.classList.toggle('viewport-moving',moving());pulse.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);}
  }
- function restyle(){styles=new Map();samples=new Map();sampler.textContent='';for(const group of groups)for(const run of group.runs){run.litBatches=null;for(const batch of run.batches.values())batch.sets=null;}theme++;changed();}
+ function restyle(){styles=new Map();samples=new Map();sampler.textContent='';for(const group of groups)for(const run of group.runs){run.litBatches=null;for(const batch of run.batches.values()){batch.sets=null;batch.every=null;}}theme++;changed();}
 
  // -- Pointer --
  const index=new Array(cellsX*cellsY),large=[];
@@ -578,6 +614,7 @@ function attach({svg,host,view,board,viewScale,mode,onFail}){
   viewChanged:guard(()=>{if(moving()&&drawn)place();else request();}),
   settled:guard(request),
   stylesChanged:guard(restyle),
+  setOverlay:guard(setOverlay),
   // For the benchmark.
   drawNow:guard(()=>{const start=performance.now();sharpen();finish();return performance.now()-start;}),
   // For the Settings menu, the benchmark and the tests.

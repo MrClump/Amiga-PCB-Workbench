@@ -121,6 +121,11 @@ main.panel-collapsed .panel-expand{display:block}
 .toolbar-check input[type="checkbox"]{appearance:auto;width:14px;height:14px;margin:0;padding:0;accent-color:var(--accent);cursor:pointer}
 .pcb-board-svg .opposite-side-ghost{visibility:visible!important;opacity:.45!important;pointer-events:none!important}
 
+/* Issue #58: the whole opposite layer, seen through the side in view. js/app.js sets the opacity. */
+/* Its copper has a colour of its own, or it could not be told from the copper it lies over. */
+.pcb-board-svg .opposite-layer-overlay{--trace:var(--overlay-trace,#ff9a3c)}
+.pcb-board-svg .opposite-layer-overlay,.pcb-board-svg .opposite-layer-overlay *{pointer-events:none!important}
+
 /* v0.14.4: when GND is highlighted, make reverse-side geometry cut through
    the large ground-plane highlight instead of using the usual subdued ghost. */
 .pcb-board-svg .opposite-side-ground-ghost{opacity:.38!important;filter:drop-shadow(0 0 1px #ffffff)!important}
@@ -244,10 +249,19 @@ main{height:auto;flex:1 1 0;min-height:0}
 .app-header .opposite-control{position:relative;cursor:pointer}
 .app-header .opposite-control input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .app-header .opposite-control svg{stroke:none}
-.app-header .opposite-control .layer-back{fill:#596b7a;stroke:#9eacb8;stroke-width:.8}
-.app-header .opposite-control .layer-front{fill:#cdd6de;stroke:#f4f7fa;stroke-width:.8}
+.app-header .opposite-control .opposite-plane{fill:#cdd6de;stroke:#f4f7fa;stroke-width:.8}
+.app-header .opposite-control .opposite-trace{stroke:currentColor;stroke-width:1.8;stroke-dasharray:2.2 2.8}
+.app-header .opposite-control .opposite-pad{fill:currentColor}
 .app-header .opposite-control:has(input:checked){background:#123f70;border-color:#368de0;color:#fff;box-shadow:0 0 0 1px #368de0}
 .app-header .opposite-control:focus-within{outline:2px solid #8dc5ff;outline-offset:2px}
+.app-header .overlay-wrap{position:relative;flex:0 0 auto}
+.app-header .overlay-button.is-on{background:#123f70;border-color:#368de0;color:#fff;box-shadow:0 0 0 1px #368de0}
+.overlay-panel{position:absolute;right:0;top:48px;width:250px;max-width:calc(100vw - 16px);padding:10px 12px;background:#17212b;border:1px solid #435363;border-radius:8px;box-shadow:0 12px 32px #000c;z-index:50}
+.overlay-panel[hidden]{display:none}
+.overlay-head{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.overlay-head output{color:var(--accent);font-variant-numeric:tabular-nums}
+.overlay-panel input{width:100%;height:36px;margin:0;padding:0;border:0;background:transparent;accent-color:var(--accent)}
+.overlay-panel input:focus-visible{outline:2px solid #8dc5ff;outline-offset:-4px}
 .app-header .settings-wrap{position:relative;flex:0 0 auto;align-self:center}
 .settings-toggle{width:42px!important;height:42px!important}
 .settings-menu{position:absolute;right:0;top:48px;width:230px;padding:6px;background:#17212b;border:1px solid #435363;border-radius:8px;box-shadow:0 12px 32px #000c;z-index:50}
@@ -394,3 +408,8 @@ main{height:auto;flex:1 1 0;min-height:0}
 .document-body blockquote{margin:12px 0;padding:2px 14px;border-left:3px solid var(--line);color:var(--muted)}
 .document-body .tablewrap{max-height:none}
 @media(max-width:650px){.report-dialog{width:calc(100vw - 16px);height:calc(100vh - 16px)}.report-body{padding:10px}}
+
+/* Issue #58: room for the overlay button on one row; the logo gives up the space. */
+@media(min-width:901px) and (max-width:1240px){.app-header .header-brand img{height:auto;width:clamp(191px,calc(100vw - 880px),317px)}}
+/* In narrow and short windows the panel lines up with the toolbar, so it stays on the screen. */
+@media(max-width:900px){.app-header .overlay-wrap{position:static}.overlay-panel{top:100%;margin-top:6px}}

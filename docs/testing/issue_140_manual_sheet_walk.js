@@ -22,7 +22,7 @@ const browsers=(flag('browsers')||'firefox,chromium').split(',');
 
 const A600_STATS='586 components · 5,844 pads/vias · 660 trace records';
 const PIN36='click_BOT_10051'; // A600 CN15 pin 36, bottom side.
-const RESET_PROMPT='Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout.';
+const RESET_PROMPT='Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout, and turn off this board\'s opposite transparency.';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const visible=(page,sel)=>page.locator(sel).first().isVisible().catch(()=>false);
 const count=(page,sel)=>page.locator(sel).count();
