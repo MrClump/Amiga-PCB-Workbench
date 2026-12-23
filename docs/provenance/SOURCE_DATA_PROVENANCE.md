@@ -34,18 +34,19 @@ Important distinction: the `Amiga-600-Rev-2A-master.zip` retained here is the Ge
 | Rows | `COMPONENT` 582, `DATA_SVG` 43,805, `FULL_SET` 5,844, `LINE` 660 |
 
 - **Where this copy came from:** `db/A600_REV2A.7z` in the owner's fork, [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom), at commit `99438780fec17db029e924e88ed57f86008120b5`. On 2026-12-23 the same path in the repository it was forked from, [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom), held an identical file.
-- **Why it is the right archive:** its SHA-256 and row counts match those recorded in `source_manifest.json` of tag `v0.7`, the first build made from it, and the builder reproduces the published package from it byte for byte.
+- **Why it is the right archive:** its SHA-256 and row counts match those recorded in `source_manifest.json` of tag `v0.7`, the first build made from it, and the builder reproduced the package published in v0.19.00 from it byte for byte.
 - **Licence:** GitHub reports no licence for either repository.
 
 ### How the package is built
 
-`scripts/build_a600_rev2a.py` writes `board.js`, `pads.js`, `traces.js`, `components.js` and `qa.js`. `adapter.js` is hand-written and the builder never touches it. The [testing guide](../testing/TESTING_GUIDE.md#board-package-build) says how to run it. Everything comes straight from the archive except these reviewed exceptions, which the package has had since v0.10 and v0.12:
+`scripts/build_a600_rev2a.py` writes `board.js`, `pads.js`, `traces.js`, `components.js` and `qa.js`. `adapter.js` is hand-written and the builder never touches it. The [testing guide](../testing/TESTING_GUIDE.md#board-package-build) says how to run it. Everything comes straight from the archive except these reviewed exceptions. All but the 26 added index entries date from v0.10 and v0.12:
 
 - **E588C:** the source gives its two pads, `click_BOT_12196` and `click_BOT_12199`, the outline ID of E582C. They get E588C's own, from its `COMPONENT` row.
 - **U7, X2, R951F and E524R:** they have pads in `FULL_SET` but no `COMPONENT` row, so their component entries are recorded by hand and checked against their pads. U7 and X2 each have two different part values in the source, so no general rule gives the published entry.
+- **P9A, P9B, MT1 to MT7 and V1 to V17:** these 26 also have pads in `FULL_SET` but no `COMPONENT` row. Their entries were added later ([#193](https://github.com/MrClump/Amiga-PCB-Workbench/issues/193)). The type is their part value in `FULL_SET`, and the side is that of their pads: `BOTH` for MT5 and V1 to V17. The source gives no body outline for any of them, so the outline is blank.
 - **LINE9 and LINE10:** the owner checked these single-pad nets against ACE, which shows no connecting trace. That review is not in the archive.
 
-The builder stops if the source no longer matches any of these. 26 more references have pads but no `COMPONENT` row, and are not in the component index: P9A, P9B, MT1 to MT7 and V1 to V17. Adding them is [#193](https://github.com/MrClump/Amiga-PCB-Workbench/issues/193).
+The builder stops if the source no longer matches any of these. The component index therefore has 612 entries: 582 from the source and 30 added. Every reference with a pad is in it, except the vias.
 
 ## Adapter-specific data handling
 

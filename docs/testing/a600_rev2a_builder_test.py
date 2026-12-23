@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Core check for the A600 Rev 2A builder (issue #98).
+"""Core check for the A600 Rev 2A builder (issues #98 and #193).
 
 Always: components.js and qa.js are re-derived from the committed package and must match it,
-and the SQL parser must keep spaces, quotes and escapes exactly.
+every reference with a pad must be in the component index, and the SQL parser must keep spaces, quotes and escapes exactly.
 With the pinned py7zr: the whole package is rebuilt from docs/provenance/A600_REV2A.7z and must
 match the committed files. Without py7zr that part is skipped with a notice, except under CI.
 
@@ -33,6 +33,9 @@ def main():
         {"A": "Capacitor  ", "B": 'a"b'}, {"A": "it's", "B": "(1), x;"}], "SQL parser changed a value"
 
     pads, lines, components = (load(root, name) for name in ("pads.js", "traces.js", "components.js"))
+    assert len(components) == 612, "Unexpected component-index count: " + str(len(components))
+    gaps = {pad["_NAME"] for pad in pads} - {row["ID"] for row in components}
+    assert gaps == {"Via"}, "References with pads but no component-index entry: " + repr(sorted(gaps))
     source = [row for row in components if "INDEX_NOTE" not in row]
     rebuilt, supplements = builder.supplement_components(source, pads)
     assert rebuilt == components, "components.js supplements do not match the builder"
