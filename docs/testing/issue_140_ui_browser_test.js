@@ -23,7 +23,7 @@ async function assertToolbarOnRight(page,width,height){
  await page.setViewportSize({width,height});
  await page.locator('#settingsToggle').click();await page.locator('#settingsMenu').waitFor();
  const s=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),bar=r(document.getElementById('toolbar')),menu=r(document.getElementById('settingsMenu')),rows=[];
-  for(const box of [...document.getElementById('toolbar').children].map(e=>r(e.classList.contains('toolbar-colour')?e.querySelector('select'):e))){const middle=(box.top+box.bottom)/2,row=rows.find(row=>Math.abs(row.middle-middle)<12);if(row)row.boxes.push(box);else rows.push({middle,boxes:[box]});}
+  for(const box of [...document.getElementById('toolbar').children].map(e=>r(e.classList.contains('toolbar-colour')?e.querySelector('select'):e)).filter(box=>box.width)){const middle=(box.top+box.bottom)/2,row=rows.find(row=>Math.abs(row.middle-middle)<12);if(row)row.boxes.push(box);else rows.push({middle,boxes:[box]});}
   return {bar:bar.right,ends:rows.map(row=>Math.max(...row.boxes.map(b=>b.right))),gap:Math.max(0,...rows.flatMap(row=>row.boxes.slice(1).map((b,i)=>b.left-row.boxes[i].right))),left:menu.left,right:menu.right,window:innerWidth};});
  for(const end of s.ends)assert(Math.abs(s.bar-end)<=1,`${where}: every toolbar row must reach the right edge (${Math.round(end)} of ${Math.round(s.bar)} px)`);
  assert(s.gap<=10,`${where}: controls in a toolbar row must sit together (${Math.round(s.gap)} px gap)`);
