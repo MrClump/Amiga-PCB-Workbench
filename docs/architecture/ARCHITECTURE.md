@@ -99,6 +99,15 @@ While Canvas drawing is new, `noteRendering()` writes what draws the board, and 
 - **Any error puts the SVG back**, at startup or later, with a message in `#status`.
 - **It supports what the boards use:** `path`, `circle` and `rect` in unnested, untransformed groups. Anything else, such as `text` or `line`, is refused, so that board is drawn as SVG. Its board-independent comparison test fails if that happens.
 
+### Opposite Transparency
+
+The toolbar's **Opposite Transparency** slider draws the whole opposite layer over the side in view ([#58](https://github.com/MrClump/Amiga-PCB-Workbench/issues/58)). It is separate from **Show opposite**, which ghosts only the selected or hovered net; neither changes the other.
+
+- **What is drawn:** every group shown on an opposite side and not on this one, found from the manifest by `overlayGroupIds()`. Which sides are opposite is the rule that **Show opposite** uses, so an inner view gets both faces. Every shape has its ordinary look, highlighted or not, except that `.opposite-layer-overlay` in the stylesheet makes the copper orange.
+- **Where:** over the copper and silkscreen of the side in view and under the first group that every side shows, normally the holes (`overlayAnchorId()`). Underneath, the side in view would hide most of it.
+- **How:** `renderer.setOverlay()` draws it on a canvas of its own, then lays that on the board with one opacity, so overlapping shapes do not build up. The extra canvas is freed when the overlay is off.
+- **Canvas only.** As live SVG it about halved the speed of dragging, so the button is hidden when the board is drawn as SVG. The saved value is kept.
+
 One glow is drawn round the whole selected net, instead of one for each track; the owner accepted this difference.
 
 A board package must keep the manifest, canonical records, geometry references and SVG IDs internally consistent. The A600-specific verification script under `docs/testing/` is a current-dataset check, not a universal board-package validator.
@@ -108,7 +117,7 @@ A board package must keep the manifest, canonical records, geometry references a
 
 The toolbar selector is populated from `js/board-registry.js`. The last-used board is stored as a global preference, defaulting to `a600-rev2a` when no preference exists.
 
-The storage service persists each board's `viewBox` and side separately, keyed by board ID. Shared preferences store PCB colour, opposite-side visibility, accelerated rendering, panel width / height and panel collapse. The toolbar no longer has a collapse preference. Switching board saves pending settings, then reloads the page. A reload deliberately clears temporary selection, hover and search state; trace identities are not transferable between unrelated PCB revisions.
+The storage service persists each board's `viewBox`, side and opposite layer opacity separately, keyed by board ID. Shared preferences store PCB colour, opposite-side visibility, accelerated rendering, panel width / height and panel collapse. The toolbar no longer has a collapse preference. Switching board saves pending settings, then reloads the page. A reload deliberately clears temporary selection, hover and search state; trace identities are not transferable between unrelated PCB revisions.
 
 ## Persistent storage boundary
 

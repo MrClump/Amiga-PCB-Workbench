@@ -15,7 +15,7 @@ The initial object stores are:
 | Store | Key | Intended content |
 |---|---|---|
 | `preferences` | `key` | Shared interface settings and last-used board |
-| `boardViews` | `boardId` | Per-board viewport and selected PCB side |
+| `boardViews` | `boardId` | Per-board viewport, selected PCB side and opposite layer opacity |
 | `projects` | `id` | Saved diagnostic projects |
 | `projectEvents` | `id` | Append-only project activity and notes |
 | `verifiedTraces` | `id` | User verification records for a specific board and trace |
@@ -27,6 +27,7 @@ The project-related stores include indexes for project, board, trace and timesta
 
 - Global preferences are shared between boards.
 - Viewport state is saved separately under each board ID.
+- `oppositeLayerOpacity`, in the same `boardViews` record, is the board's **Opposite Transparency**: a number from 0 (off) to 1 ([#58](https://github.com/MrClump/Amiga-PCB-Workbench/issues/58)). Anything else is read as off. A changed `viewBoxRevision` does not discard it. Every save replaces the whole record, so `currentBoardView()` must include every field.
 - On the website only, `online-only/online-update-notice.js` keeps the last used release in the `lastUsedVersion` preference. It writes it at startup when the release has changed, before showing its message ([#191](https://github.com/MrClump/Amiga-PCB-Workbench/issues/191)). **Reset view settings** leaves it alone.
 - Switching boards saves the current view and the selected board, then reloads the app. Reloading naturally clears search results, hover state and trace selections.
 - The current UI uses IndexedDB where available.
