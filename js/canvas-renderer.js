@@ -403,7 +403,8 @@ function attach({svg,host,view,board,viewScale,mode,onFail}){
   showPulse(v);
   lastDraw=performance.now();cost=lastDraw-start;draws++;
   // The browser may put the real work off until it next paints, which then delays the next frame.
-  requestAnimationFrame(()=>{cost=Math.max(cost,performance.now()-start-17);});
+  // A page in the background gets no frames, so the wait is counted as a second at most.
+  requestAnimationFrame(()=>{cost=Math.max(cost,Math.min(1000,performance.now()-start-17));});
   if(overviewStale&&!moving())scheduleOverview();
  }
  // While the board moves, draw nothing: the browser moves the finished pictures.
