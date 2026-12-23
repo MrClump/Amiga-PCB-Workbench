@@ -226,7 +226,9 @@ main{height:auto;flex:1 1 0;min-height:0}
 .app-header{height:auto;min-height:68px;display:flex;align-items:center;gap:12px;justify-content:space-between;padding:7px 12px;background:#111820;border-bottom:1px solid var(--line);position:relative;z-index:10}
 .app-header .header-brand{flex:0 0 190px;width:190px;grid-column:auto;height:48px;align-self:center;display:flex;align-items:center;justify-content:flex-start}
 .app-header .header-brand img{display:block;height:42px;width:100%;object-fit:contain;object-position:left center}
-.app-header .toolbar{flex:1 1 auto;min-width:0;height:auto;min-height:48px;padding:0;gap:6px;display:flex;align-items:center;flex-wrap:wrap;overflow:visible;background:transparent;border:0;position:relative;z-index:1}
+/* Issue #194: rows that wrap line up on the right, under the controls above them. The Settings menu
+   opens leftwards from its button, so it needs the button at the right to stay on screen. */
+.app-header .toolbar{flex:1 1 auto;min-width:0;height:auto;min-height:48px;padding:0;gap:6px;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;overflow:visible;background:transparent;border:0;position:relative;z-index:1}
 .app-header .toolbar-board-select{flex:0 1 210px;min-width:145px;font-size:12px}
 .app-header #boardSelect{width:100%;min-width:0;max-width:none}
 .app-header .search-wrap{position:relative;flex:1 1 190px;min-width:150px}
@@ -281,7 +283,6 @@ main{height:auto;flex:1 1 0;min-height:0}
  .app-header #boardSelect{flex:1 1 auto}
  .app-header .search-wrap{flex:1 1 100%;min-width:0}
  .app-header #search{min-height:42px}
- .app-header .toolbar-colour{flex:1 1 120px}
  .app-header .toolbar-colour span{display:inline}
  .app-header .toolbar>button,.app-header .toolbar>.icon-button{min-height:42px}
  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(180px,1fr) minmax(180px,var(--panel-height,42vh))}
@@ -295,7 +296,7 @@ main{height:auto;flex:1 1 0;min-height:0}
  .connection-card>.body{padding-top:15px}
  #selectedInfo{max-height:22vh}
 }
-@media(max-width:420px){.app-header .header-brand{max-width:165px}.app-header .header-brand img{height:36px}.app-header .toolbar{gap:5px}.app-header .icon-button{width:38px;height:38px;min-width:38px;min-height:38px}.app-header .toolbar-colour{flex:1 1 105px}.settings-menu{width:min(230px,calc(100vw - 16px))}}
+@media(max-width:420px){.app-header .header-brand{max-width:165px}.app-header .header-brand img{height:36px}.app-header .toolbar{gap:5px}.app-header .icon-button{width:38px;height:38px;min-width:38px;min-height:38px}.settings-menu{width:min(230px,calc(100vw - 16px))}}
 :fullscreen{background:#000}
 :fullscreen .app-header{padding-top:8px}
 

@@ -16,6 +16,20 @@ async function assertBoardFillsMain(page,where){
  }
  return s;
 }
+// Issue #194: toolbar controls that wrap go to the right, with no gap between them, so the Settings menu,
+// which lines up with its button's right edge, stays on screen. The menu's bottom edge is not checked.
+async function assertToolbarOnRight(page,width,height){
+ const where=`${width} × ${height}`;
+ await page.setViewportSize({width,height});
+ await page.locator('#settingsToggle').click();await page.locator('#settingsMenu').waitFor();
+ const s=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),bar=r(document.getElementById('toolbar')),menu=r(document.getElementById('settingsMenu')),rows=[];
+  for(const box of [...document.getElementById('toolbar').children].map(e=>r(e.classList.contains('toolbar-colour')?e.querySelector('select'):e))){const middle=(box.top+box.bottom)/2,row=rows.find(row=>Math.abs(row.middle-middle)<12);if(row)row.boxes.push(box);else rows.push({middle,boxes:[box]});}
+  return {bar:bar.right,ends:rows.map(row=>Math.max(...row.boxes.map(b=>b.right))),gap:Math.max(0,...rows.flatMap(row=>row.boxes.slice(1).map((b,i)=>b.left-row.boxes[i].right))),left:menu.left,right:menu.right,window:innerWidth};});
+ for(const end of s.ends)assert(Math.abs(s.bar-end)<=1,`${where}: every toolbar row must reach the right edge (${Math.round(end)} of ${Math.round(s.bar)} px)`);
+ assert(s.gap<=10,`${where}: controls in a toolbar row must sit together (${Math.round(s.gap)} px gap)`);
+ assert(s.left>=0&&s.right<=s.window,`${where}: the Settings menu must be on screen across the window (${Math.round(s.left)} to ${Math.round(s.right)} of ${s.window} px)`);
+ await page.keyboard.press('Escape');
+}
 async function run(browserName){
  const browser=await playwright[browserName].launch({headless:true});
  // Close the browser on failure too, or the process never exits and the CI job hangs.
@@ -126,6 +140,7 @@ async function run(browserName){
  await page.locator('#panelCollapse').click();
  await assertBoardFillsMain(page,'sideways phone 844 × 390');
  await page.locator('#panelExpand').click();
+ for(const [width,height] of [[360,800],[390,844],[412,915],[430,932],[600,960],[820,1180],[901,700],[940,700],[808,271]])await assertToolbarOnRight(page,width,height);
  assert.equal(errors.length,0,'page errors: '+errors.join('; '));
  return browserName;
  }finally{await browser.close();}
