@@ -19,7 +19,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
-const {waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {pageTools,drawing,clickShape,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
 const {LOADER,readZip}=require('../../scripts/online_build.js');
 const {buildOnline}=require('../../scripts/build_online.js');
 const {buildReleaseZip}=require('../../scripts/build_release_zip.js');
@@ -46,6 +46,7 @@ function valueFrom(folder,file,name){
 // `answer` may deal with a request first, by returning true. `viewport` is the window size.
 async function open(browser,{site,networkOff=false,answer,viewport={width:1440,height:900}}={}){
  const context=await browser.newContext({viewport}),requests=[],errors=[],violations=[];
+ await context.addInitScript(pageTools,drawing);
  await context.exposeBinding('__violation',(source,text)=>{violations.push(text);});
  await context.addInitScript(()=>document.addEventListener('securitypolicyviolation',event=>window.__violation(event.effectiveDirective+' '+event.blockedURI)));
  if(!networkOff)await context.route(/^https?:\/\//,async route=>{
@@ -195,7 +196,7 @@ async function analytics(browser,{offline,online}){
 }
 
 // When a policy blocks style="…", the attribute stays but its declarations are empty.
-const inlineStyles=page=>page.evaluate(()=>{
+const inlineStyles=page=>page.evaluate(()=>testArt.inPage(()=>{
  const styled=[...document.querySelectorAll('#pcbSvg[style],#pcbSvg [style]')].filter(element=>element.getAttribute('style').trim());
  const wrong=[];let checked=0;
  for(const element of styled){
@@ -207,7 +208,7 @@ const inlineStyles=page=>page.evaluate(()=>{
   }
  }
  return {count:styled.length,checked,wrong};
-});
+}));
 
 async function offlineBoards(browser,folder){
  const tab=await open(browser,{networkOff:true});
@@ -276,14 +277,14 @@ async function journey(browser,options,url){
  const tab=await open(browser,options),{page}=tab,seen={};
  const settle=async()=>{await page.mouse.move(2,2);await page.waitForTimeout(400);};
  const record=async name=>{await settle();seen[name]=await page.evaluate(()=>{
-  const svg=document.getElementById('pcbSvg'),classes={};
-  for(const element of svg.querySelectorAll('[class]'))for(const token of element.classList)classes[token]=(classes[token]||0)+1;
+  const classes={};
+  for(const element of testArt.all('[class]'))for(const token of element.classList)classes[token]=(classes[token]||0)+1;
   return {board:window.PCB_BOARD.manifest.id,side:document.getElementById('sideToggle').dataset.side,colour:document.getElementById('pcbColour').value,
-   view:svg.getAttribute('viewBox'),selected:document.getElementById('selectedInfo').textContent,status:document.getElementById('status').textContent,classes};
+   view:testArt.viewText(),selected:document.getElementById('selectedInfo').textContent,status:document.getElementById('status').textContent,classes};
  });};
  await page.goto(url);await waitForApp(page,60000);await record('start');
- const pad=await page.evaluate(()=>window.PCB_BOARD.pads.find(p=>p.layer==='TOP'&&p.name!=='Via'&&p.traceId!=='LINE1'&&document.getElementById(p.id)&&window.PCB_BOARD.traces[p.traceId]?.topCopper?.length).id);
- await page.locator(`[id="${pad}"]`).click();
+ const pad=await page.evaluate(()=>window.PCB_BOARD.pads.find(p=>p.layer==='TOP'&&p.name!=='Via'&&p.traceId!=='LINE1'&&testArt.el(p.id)&&window.PCB_BOARD.traces[p.traceId]?.topCopper?.length).id);
+ await clickShape(page,pad);
  await page.waitForFunction(()=>document.getElementById('selectedInfo').textContent.includes('PCB net:'));await record('pad selected');
  await page.locator('#search').fill('C1');
  await page.waitForFunction(()=>document.querySelectorAll('#searchResults button[data-dot]').length>1);

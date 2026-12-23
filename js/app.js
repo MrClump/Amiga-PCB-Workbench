@@ -97,6 +97,17 @@ async function flushPreferenceSaves(){
  preferenceSaveTimers.clear();
  await Promise.allSettled(pending);
 }
+// With no browser storage, carry the board, the shared panel dimensions and the drawing choice across
+// a navigation. js/bootstrap.js reads them. This is session continuity, not persistent storage.
+function carrySettings(url,boardId,accelerated){
+ const main=document.querySelector('main');
+ const width=parseFloat(main.style.getPropertyValue('--panel-width'));
+ const height=parseFloat(main.style.getPropertyValue('--panel-height'));
+ if(Number.isFinite(width))url.searchParams.set('panelWidth',String(Math.max(270,Math.min(650,width))));
+ if(Number.isFinite(height))url.searchParams.set('panelHeight',String(Math.max(180,Math.min(600,height))));
+ if(!accelerated)url.searchParams.set('acceleratedRendering','0');
+ url.searchParams.set('board',boardId);
+}
 async function switchBoard(nextBoardId){
  if(!window.PCB_BOARD_REGISTRY?.some(board=>board.id===nextBoardId))return;
  if(nextBoardId===BOARD.manifest.id)return;
@@ -105,14 +116,7 @@ async function switchBoard(nextBoardId){
  await persistBoardViewNow();
  const url=new URL(window.location.href);
  if(APP_SETTINGS.storage?.mode==='memory'){
-  // With no browser storage, carry the shared panel dimensions across this
-  // board-switch navigation. This is session continuity, not persistent storage.
-  const main=document.querySelector('main');
-  const width=parseFloat(main.style.getPropertyValue('--panel-width'));
-  const height=parseFloat(main.style.getPropertyValue('--panel-height'));
-  if(Number.isFinite(width))url.searchParams.set('panelWidth',String(Math.max(270,Math.min(650,width))));
-  if(Number.isFinite(height))url.searchParams.set('panelHeight',String(Math.max(180,Math.min(600,height))));
-  url.searchParams.set('board',nextBoardId);
+  carrySettings(url,nextBoardId,APP_PREFERENCES.acceleratedRendering!==false);
   url.searchParams.set('boardSwitch','1');
   window.location.href=url.toString();
   return;
@@ -123,31 +127,51 @@ async function switchBoard(nextBoardId){
  window.location.href=url.toString();
 }
 
-// The board is drawn by the browser as live SVG or, with the renderer in js/canvas-renderer.js, on a
-// canvas (issue #189). With the renderer the artwork is kept in memory, out of the page, so everything
-// that finds, measures or points at a shape goes through these.
+// The board is drawn on a canvas by js/canvas-renderer.js (issue #189) or, with "Accelerated rendering"
+// off or if that fails, by the browser as live SVG. With the renderer the artwork is kept in memory, out
+// of the page, so everything that finds, measures or points at a shape goes through these.
 let renderer=null,rendererNotice='';
 function artworkElement(id){return renderer?renderer.element(id):svg?.querySelector?.('#'+CSS.escape(id))||null;}
 function artworkBounds(el){return renderer?renderer.bounds(el):el.getBBox();}
 // A browser goes on reporting the shape a finger first touched, wherever the finger moves; so does this,
 // or a pinch would light up every net the fingers cross.
 const touchTargets=new Map();
+// Some browsers round a click down to whole pixels, enough to miss a thin track, so a click uses the exact
+// place where the button was released.
+let releasedAt=null;
 function artworkTarget(ev){
  if(!renderer)return ev.target;
- if(ev.type==='click'||ev.pointerType!=='touch')return renderer.elementAt(ev.clientX,ev.clientY);
+ if(ev.type==='click'){const exact=releasedAt&&Math.abs(releasedAt.x-ev.clientX)<1&&Math.abs(releasedAt.y-ev.clientY)<1?releasedAt:{x:ev.clientX,y:ev.clientY};return renderer.elementAt(exact.x,exact.y);}
+ if(ev.pointerType!=='touch')return renderer.elementAt(ev.clientX,ev.clientY);
  if(!touchTargets.has(ev.pointerId))touchTargets.set(ev.pointerId,renderer.elementAt(ev.clientX,ev.clientY));
  return touchTargets.get(ev.pointerId);
 }
+// The benchmark, js/benchmark.js, is opened by ?benchmark in the address. With =svg, =gpu or =cpu it also
+// chooses the drawing, for this page only.
+const BENCHMARK=/[?&]benchmark(?:=([^&]*))?(?:&|$)/.exec(window.location?.search||'');
+const benchmarkDrawing=['svg','gpu','cpu'].includes(BENCHMARK?.[1])?BENCHMARK[1]:null;
+// While Canvas drawing is new, the foot of the Settings menu says what draws the board, and why.
+function noteRendering(what,why){const note=$('renderingNote');if(note)note.textContent=`Rendering: ${what} (${why})`;}
 function startRenderer(){
- if(!window.PCBCanvasRenderer)return;
- // Temporary address options until the work on issue #189 is finished: ?renderer=canvas turns it on, and
- // &canvas=gpu or &canvas=cpu chooses what draws the lines.
- const options=new URLSearchParams(window.location?.search||'');
- if(options.get('renderer')!=='canvas')return;
- const useSvg=()=>{renderer=null;rendererNotice='Canvas drawing failed, so the board is drawn as SVG';if(svg)svg.style.backgroundColor='#000';writeViewBox();};
+ if(benchmarkDrawing==='svg'){noteRendering('SVG','benchmark');return;}
+ if(!benchmarkDrawing&&APP_PREFERENCES.acceleratedRendering===false){noteRendering('SVG','accelerated off');return;}
+ if(!window.PCBCanvasRenderer){noteRendering('SVG','Canvas is not available');return;}
+ const useSvg=()=>{renderer=null;noteRendering('SVG','Canvas failed');rendererNotice='Canvas drawing failed, so the board is drawn as SVG';if(svg)svg.style.backgroundColor='#000';writeViewBox();};
  const v=readBoardViewBox();
- try{renderer=window.PCBCanvasRenderer.attach({svg,host:$('svgHost'),view:()=>vb,board:v,viewScale,mode:options.get('canvas'),onFail:()=>{useSvg();const status=$('status');if(status)status.textContent=rendererNotice;}});}
- catch(error){console.error('Canvas drawing could not start; drawing the board as SVG.',error);useSvg();}
+ try{renderer=window.PCBCanvasRenderer.attach({svg,host:$('svgHost'),view:()=>vb,board:v,viewScale,mode:benchmarkDrawing,onFail:()=>{useSvg();const status=$('status');if(status)status.textContent=rendererNotice;}});}
+ catch(error){console.error('Canvas drawing could not start; drawing the board as SVG.',error);useSvg();return;}
+ if(benchmarkDrawing)noteRendering('Canvas, '+benchmarkDrawing.toUpperCase(),'benchmark');
+ else if(renderer.describe().drawnBy==='processor')noteRendering('Canvas, CPU',/Android/.test(navigator.userAgent)?'Firefox on Android':'Firefox on Linux with a touch screen');else noteRendering('Canvas, GPU','default');
+}
+// Changing the drawing reloads the page: with Canvas the artwork is out of the page, so starting again is
+// safer than swapping. Everything is saved first, so the board, side, view and selected pad come back.
+async function setAcceleratedRendering(on){
+ const box=$('acceleratedRendering');box.disabled=true;
+ await flushPreferenceSaves();await persistBoardViewNow();
+ if(APP_SETTINGS.storage?.mode==='memory'){const url=new URL(window.location.href);carrySettings(url,BOARD.manifest.id,on);url.searchParams.set('boardSwitch','1');window.location.href=url.toString();return;}
+ try{await window.PCBStorage.setPreference('acceleratedRendering',on);}
+ catch(error){console.warn('Unable to save the drawing choice.',error);box.checked=!on;box.disabled=false;$('status').textContent='Unable to save the Accelerated rendering setting';return;}
+ window.location.reload();
 }
 
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
@@ -591,7 +615,7 @@ function loadSvg(){
   }
  });
  const endPointer=ev=>{
-  touchTargets.delete(ev.pointerId);
+  touchTargets.delete(ev.pointerId);releasedAt={x:ev.clientX,y:ev.clientY};
   if(!pointers.has(ev.pointerId))return;
   pointers.delete(ev.pointerId);
   if(pinch){pinch=null;suppressNextClick=true;}
@@ -645,6 +669,8 @@ function init(){
  const requestedTheme=prefs.pcbColour;
  $('pcbColour').value=Object.prototype.hasOwnProperty.call(THEMES,requestedTheme)?requestedTheme:meta.defaultTheme;
  $('showOppositeSide').checked=prefs.showOppositeSide===true;
+ const acceleratedRendering=$('acceleratedRendering');
+ if(acceleratedRendering){acceleratedRendering.checked=prefs.acceleratedRendering!==false;acceleratedRendering.disabled=!!benchmarkDrawing;acceleratedRendering.addEventListener('change',()=>setAcceleratedRendering(acceleratedRendering.checked));}
  const mainElement=document.querySelector('main');
  const savedPanelWidth=Number(prefs.panelWidth);
  if(Number.isFinite(savedPanelWidth)&&savedPanelWidth>=270&&savedPanelWidth<=650)mainElement.style.setProperty('--panel-width',savedPanelWidth+'px');
@@ -833,5 +859,4 @@ init();
 // stay selected after the user flips to the other side (issue #66).
 const lastSelectedPad=APP_SETTINGS.boardView?.lastSelectedPad;
 if(lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false,false,true);
-// Temporary: the speed check for issue #189, only when the address has ?speedcheck=1.
-if(/[?&]speedcheck=1(&|$)/.test(window.location?.search||'')){const script=document.createElement('script');script.src='js/speed-check.js';document.body.appendChild(script);}
+if(BENCHMARK){const script=document.createElement('script');script.src='js/benchmark.js';document.body.appendChild(script);}

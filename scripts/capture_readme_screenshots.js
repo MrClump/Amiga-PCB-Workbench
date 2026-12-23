@@ -7,7 +7,7 @@
 // use this script. Check every picture by eye before committing it; the captions are in README.md.
 const fs=require('node:fs');const path=require('node:path');const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
-const {waitForApp,showSide,switchBoard}=require('../docs/testing/ui_helpers.js');
+const {boardContext,waitForApp,showSide,switchBoard}=require('../docs/testing/ui_helpers.js');
 
 const root=path.resolve(__dirname,'..');
 const out=path.resolve((process.argv.find(a=>a.startsWith('--out='))||'').slice(6)||path.join(root,'assets','readme'));
@@ -16,7 +16,7 @@ const settle=page=>page.waitForTimeout(600); // longer than the viewport's movin
 
 // Every picture starts from a new browser profile, so no saved view or preference carries over.
 async function openBoard(browser,board,{width,height,scale=1}){
- const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:scale});
+ const context=await boardContext(browser,{viewport:{width,height},deviceScaleFactor:scale});
  const page=await context.newPage();
  await page.goto(pathToFileURL(path.join(root,'index.html')).href);
  await waitForApp(page);
@@ -65,8 +65,7 @@ const pictures={
   await searchAndSelect(page,'U16','click_TOP_698');
   await zoomOut(page);
   await page.locator('#clearTrace').click();
-  const pad=await page.locator('#click_TOP_698').boundingBox();
-  const x=pad.x+pad.width/2,y=pad.y+pad.height/2;
+  const {x,y}=await page.evaluate(()=>testArt.centre('click_TOP_698'));
   await page.mouse.move(x,y,{steps:3});
   await page.locator('#padTooltip').waitFor({state:'visible'});
   await save(page,name,{clip:{x:Math.round(x)-360,y:Math.round(y)-200,width:720,height:400}});

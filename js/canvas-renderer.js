@@ -170,8 +170,9 @@ function isFirefoxOnAndroid(nav=navigator){
 
 // svg: the board's <svg>, with its classes, clips and side set. host: its parent. view(): the current
 // view {x,y,w,h}. board: the fitted view. viewScale(view,rect): Loupe's own fit (issue #73).
-// mode: 'gpu' or 'cpu' to override the choice above. onFail(error): called after the page has been
-// put back, if drawing fails later on. Throws, with the page unchanged, if it cannot start.
+// mode: 'gpu' or 'cpu' to override the choice above, for the benchmark; the graphics chip then draws no
+// tiles in Firefox on Android. onFail(error): called after the page has been put back, if drawing fails
+// later on. Throws, with the page unchanged, if it cannot start.
 function attach({svg,host,view,board,viewScale,mode,onFail}){
  const android=isFirefoxOnAndroid(),processor=mode==='cpu'||(mode!=='gpu'&&android),useTiles=processor||!android;
  const drawbox=svg.querySelector('#svg_drawbox');if(!drawbox)throw new Error('The artwork has no #svg_drawbox group.');
@@ -577,9 +578,10 @@ function attach({svg,host,view,board,viewScale,mode,onFail}){
   viewChanged:guard(()=>{if(moving()&&drawn)place();else request();}),
   settled:guard(request),
   stylesChanged:guard(restyle),
-  // For the tests and the speed check.
+  // For the benchmark.
   drawNow:guard(()=>{const start=performance.now();sharpen();finish();return performance.now()-start;}),
-  describe:()=>({drawnBy:processor?'processor':'graphics',tiles:useTiles,runs:groups.reduce((n,g)=>n+g.runs.length,0),shapes:records.length,draws,cost,waiting:!!frame,overviewReady:!!overviewFit&&!overviewStale})
+  // For the Settings menu, the benchmark and the tests.
+  describe:()=>({drawnBy:processor?'processor':'graphics',runs:groups.reduce((n,g)=>n+g.runs.length,0),shapes:records.length,draws,cost,waiting:!!frame,overviewReady:!!overviewFit&&!overviewStale})
  };
  }catch(error){destroy();throw error;}
 }

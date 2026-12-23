@@ -9,11 +9,13 @@
 //   within the pages stay in the window.
 const assert=require('node:assert/strict');const path=require('node:path');const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
-const {waitForApp,switchBoard}=require('./ui_helpers.js');
+const {boardContext,waitForApp,switchBoard}=require('./ui_helpers.js');
 
 const isOpen=page=>page.locator('#reportDialog').evaluate(d=>d.open);
-const state=page=>page.evaluate(()=>JSON.stringify([document.getElementById('pcbSvg').getAttribute('viewBox'),selectedDot,document.getElementById('sideToggle').dataset.side,location.href]));
+const state=page=>page.evaluate(()=>JSON.stringify([testArt.viewText(),selectedDot,document.getElementById('sideToggle').dataset.side,location.href]));
 const settled=async page=>{let last;for(let i=0;i<40;i++){const now=await state(page);if(now===last)return now;last=now;await page.waitForTimeout(150);}throw new Error('the view did not settle');};
+// The browser reports that a window has closed, and focus moves, just after it has gone.
+const focusReturns=(page,id,where)=>page.waitForFunction(id=>document.activeElement.id===id,id,{timeout:5000}).catch(()=>{throw new Error(where+': focus does not return to #'+id);});
 async function openItem(page,item,body){
  await page.locator('#settingsToggle').click();await page.locator(item).click();
  await page.waitForFunction(id=>document.getElementById(id).childElementCount>1,body);
@@ -27,7 +29,7 @@ async function openItem(page,item,body){
 async function run(name){
  const browser=await playwright[name].launch({headless:true});
  try{
-  const context=await browser.newContext({viewport:{width:1440,height:900}});await context.setOffline(true);
+  const context=await boardContext(browser,{viewport:{width:1440,height:900}});await context.setOffline(true);
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(pathToFileURL(path.resolve('index.html')).href);await waitForApp(page,60000);
   const boards=await page.evaluate(()=>window.PCB_BOARD_REGISTRY.map(b=>b.id));let reports=0;
@@ -43,7 +45,7 @@ async function run(name){
    assert.match(await page.locator('#reportTitle').innerText(),/— Data Quality Report$/);
    assert.doesNotMatch(await page.locator('#reportDialog').innerText(),/PCB Explorer|the Explorer/,id+': old application name');
    await page.keyboard.press('Escape');assert.equal(await isOpen(page),false,id+': Esc closes');
-   assert.equal(await page.evaluate(()=>document.activeElement.id),'settingsToggle',id+': focus returns to Settings');
+   await focusReturns(page,'settingsToggle',id);
    // A net whose note has its own row in the report.
    const net=await page.evaluate(()=>{const seen=new Set();for(const [dot,row] of DOT_MAP){const line=canonicalLineId(row.traceId);if(seen.has(line))continue;seen.add(line);
     if(document.getElementById('line-'+line)&&window.PCB_BOARD.traceWarnings(line,[line]).length)return {dot,line};}return null;});

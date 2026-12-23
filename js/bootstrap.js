@@ -24,10 +24,10 @@
       const preferences = await storage.getPreferences();
       const storageInfo = storage.describe();
       // Memory-only contexts cannot retain preferences through a document
-      // navigation. Accept the panel dimensions carried by switchBoard() so
+      // navigation. Accept the panel dimensions carried by carrySettings() so
       // the shared layout remains stable while changing boards.
       if(storageInfo.mode === 'memory'){
-        let carriedPanelSize = false;
+        let carried = false;
         for(const [queryKey, preferenceKey, min, max] of [
           ['panelWidth', 'panelWidth', 270, 650],
           ['panelHeight', 'panelHeight', 180, 600]
@@ -35,11 +35,17 @@
           const value = Number(params.get(queryKey));
           if(params.has(queryKey) && Number.isFinite(value) && value >= min && value <= max){
             preferences[preferenceKey] = value;
-            carriedPanelSize = true;
+            carried = true;
           }
           params.delete(queryKey);
         }
-        if(carriedPanelSize){
+        // Likewise "Accelerated rendering", when it was turned off.
+        if(params.has('acceleratedRendering')){
+          if(params.get('acceleratedRendering') === '0') preferences.acceleratedRendering = false;
+          params.delete('acceleratedRendering');
+          carried = true;
+        }
+        if(carried){
           const cleanUrl = new URL(window.location.href);
           cleanUrl.search = params.toString();
           window.history.replaceState(window.history.state, '', cleanUrl.toString());

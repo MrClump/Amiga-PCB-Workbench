@@ -4,7 +4,7 @@
 // on every layer, copper-area selection, which layers "Show opposite" ghosts, isolated pads, the bridged
 // solder jumper note, saved state across a board switch, and the data-quality report.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {boardContext,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]||'.'),ID='a2000-eatx-r31',SIDES=['TOP','IN1','IN2','BOT'];
 // 1,177 through-hole pins, plus surface-mount jumpers J503 and J900 (Top) and J102 (Bottom).
@@ -27,16 +27,16 @@ async function checkConnectorPads(page,side){
  await showSide(page,side);await page.locator('#fit').click();await page.mouse.move(2,2);
  const result=await page.evaluate(side=>{
   const b=window.PCB_BOARD,names=new Set(b.qa.connectors.map(c=>c.id)),failures=[],targets=[];
-  const svg=document.getElementById('pcbSvg'),padHover=document.getElementsByClassName('pad-hover'),panel=document.getElementById('selectedInfo');
+  const svg=document.getElementById('pcbSvg'),padHover=testArt.el('svg_drawbox').getElementsByClassName('pad-hover'),panel=document.getElementById('selectedInfo');
   for(const p of b.pads){
    if(p.layer!==side||!names.has(p.name))continue;
-   const el=document.getElementById(p.id),r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
+   const el=testArt.el(p.id),{x,y}=testArt.centre(p.id),hit=testArt.hit(x,y);
    if(hit!==el)failures.push(p.name+' '+p.id+' is not topmost at its centre (found '+(hit?.id||null)+')');
    targets.push({id:p.id,name:p.name,x,y});
   }
   for(const t of targets){
-   const el=document.getElementById(t.id);
-   el.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,cancelable:true,clientX:t.x,clientY:t.y,pointerType:'mouse'}));
+   const el=testArt.el(t.id);
+   testArt.receiver(el).dispatchEvent(new PointerEvent('pointermove',{bubbles:true,cancelable:true,clientX:t.x,clientY:t.y,pointerType:'mouse'}));
    if(padHover.length!==1||padHover[0]!==el)failures.push('hover on '+t.id+' did not highlight that pad only');
    if(!panel.textContent.includes(t.name))failures.push('hover on '+t.id+' did not show its connection details');
    if(failures.length>20)break;
@@ -51,15 +51,15 @@ async function checkConnectorPads(page,side){
  let hovered=0;
  for(const list of sample.values())for(const t of new Set([list[0],list[list.length-1]])){
   await page.mouse.move(t.x,t.y);
-  const ok=await page.evaluate(id=>{const h=document.querySelectorAll('.pad-hover');return h.length===1&&h[0].id===id;},t.id);
+  const ok=await page.evaluate(id=>{const h=testArt.all('.pad-hover');return h.length===1&&h[0].id===id;},t.id);
   assert(ok,side+' '+t.name+' pad '+t.id+' did not activate hover with the real pointer');hovered++;
  }
  await page.mouse.move(2,2);
- await page.waitForFunction(()=>document.querySelectorAll('.pad-hover,.net-hover').length===0,null,{timeout:5000});
+ await page.waitForFunction(()=>testArt.all('.pad-hover,.net-hover').length===0,null,{timeout:5000});
  return {padsChecked:result.targets.length,realPointer:hovered};
 }
 // Counts the selected elements by the group they are drawn in, and which of them are ghosts.
-const ghosts=page=>page.evaluate(()=>{const out={};for(const el of document.querySelectorAll('#pcbSvg .net-selected.opposite-side-ghost')){const g=el.parentNode.id.split('_')[1];out[g]=(out[g]||0)+1;}return out;});
+const ghosts=page=>page.evaluate(()=>{const out={};for(const el of testArt.all('.net-selected.opposite-side-ghost')){const g=el.parentNode.id.split('_')[1];out[g]=(out[g]||0)+1;}return out;});
 async function selectPad(page,name,pin,layer){
  const id=await page.evaluate(([n,p,l])=>window.PCB_BOARD.pads.find(x=>x.name===n&&x.pinInfo.split(' ')[0]===p&&x.layer===l).id,[name,pin,layer]);
  await page.locator('#search').fill(name);
@@ -69,7 +69,7 @@ async function selectPad(page,name,pin,layer){
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
  try{
-  const context=await browser.newContext({viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
+  const context=await boardContext(browser,{viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html',{waitUntil:'load'});await waitForApp(page);
   await switchBoard(page,ID);
@@ -80,7 +80,7 @@ async function runBrowser(name,engine,base){
   for(const [i,label] of ['Top','Inner 1','Inner 2','Bottom'].entries()){
    assert(await toggle.getAttribute('data-side')===SIDES[i]&&await toggle.getAttribute('aria-label')===label+' view (switch side)','View '+(i+1)+' is not '+label);
    icons.push(await toggle.locator('.side-direction').getAttribute('d'));
-   const drawn=await page.evaluate(()=>[...document.querySelectorAll('#svg_drawbox>g')].filter(g=>g.id!=='pcb_board'&&g.getAttribute('visibility')==='visible').map(g=>g.id).sort().join());
+   const drawn=await page.evaluate(()=>[...testArt.el('svg_drawbox').children].filter(g=>g.id!=='pcb_board'&&g.getAttribute('visibility')==='visible').map(g=>g.id).sort().join());
    assert(drawn===['copper_','pads_','targets_'].map(g=>g+SIDES[i]).concat('holes',i===0||i===3?['silk_'+SIDES[i]]:[]).sort().join(),label+' view draws '+drawn);
    await toggle.click();
   }
@@ -90,7 +90,7 @@ async function runBrowser(name,engine,base){
   // The layers do not depend on each other, so each is checked on a page of its own. Two run at a time:
   // four starved the tests beside this one on CI.
   const connectors={},waiting=[...SIDES],checkLayer=async side=>{
-   const own=await browser.newContext({viewport:{width:1500,height:1000}}),tab=await own.newPage();
+   const own=await boardContext(browser,{viewport:{width:1500,height:1000}}),tab=await own.newPage();
    tab.on('pageerror',e=>errors.push(side+': '+e.message));
    await tab.goto(base+'/index.html',{waitUntil:'load'});await waitForApp(tab);await switchBoard(tab,ID);
    connectors[side]=await checkConnectorPads(tab,side);await own.close();
@@ -101,7 +101,7 @@ async function runBrowser(name,engine,base){
   const planes={};
   for(const [side,expected] of [['IN1','GROUND'],['IN2','+5V']]){
    await showSide(page,side);await page.locator('#fit').click();
-   const at=await page.evaluate(()=>{const s=document.getElementById('pcbSvg').getBoundingClientRect();for(let y=.3;y<.7;y+=.02)for(let x=.4;x<.6;x+=.02){const px=s.left+s.width*x,py=s.top+s.height*y;if(document.elementFromPoint(px,py)?.classList.contains('zone'))return {px,py};}return null;});
+   const at=await page.evaluate(()=>{const s=document.getElementById('pcbSvg').getBoundingClientRect();for(let y=.3;y<.7;y+=.02)for(let x=.4;x<.6;x+=.02){const px=s.left+s.width*x,py=s.top+s.height*y;if(testArt.hit(px,py)?.classList.contains('zone'))return {px,py};}return null;});
    assert(at,side+': no plane copper found');
    await page.mouse.click(at.px,at.py);
    const text=await info(page);assert(text.includes('PCB net: '+expected),side+' plane click selected: '+text.slice(0,120));planes[side]=expected;
@@ -130,7 +130,7 @@ async function runBrowser(name,engine,base){
   await switchBoard(page,'a2000-rev6a');
   assert(await toggle.getAttribute('data-side')!=='IN2'&&!(await info(page)).includes('CN601'),'EATX state leaked into the A2000 Remake');
   await switchBoard(page,ID);
-  const restored={side:await toggle.getAttribute('data-side'),search:await page.locator('#search').inputValue(),hover:await page.locator('.net-hover,.pad-hover').count()};
+  const restored={side:await toggle.getAttribute('data-side'),search:await page.locator('#search').inputValue(),hover:await page.evaluate(()=>testArt.all('.net-hover,.pad-hover').length)};
   assert(restored.side==='IN2'&&await info(page)===selected&&restored.search===''&&restored.hover===0,'State was not restored correctly: '+JSON.stringify(restored));
 
   await page.locator('#settingsToggle').click();await page.locator('#qualityReportLink').click();

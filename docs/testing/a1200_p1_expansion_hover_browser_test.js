@@ -1,6 +1,6 @@
 'use strict';
 const http=require('node:http');
-const {waitForApp,showSide}=require('./ui_helpers.js');
+const {boardContext,waitForApp,showSide}=require('./ui_helpers.js');
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium,firefox}=require('playwright');
@@ -26,7 +26,7 @@ async function testSide(page,side,field){
   const board=window.PCB_BOARD,geometry=board.manifest.hoverablePadGeometry;
   for(const [net,row] of Object.entries(board.traces)){
    for(const id of row[field]||[]){
-    const el=document.getElementById(id);
+    const el=testArt.el(id);
     if(!el||el.tagName.toLowerCase()!=='path')continue;
     const values=(el.getAttribute('d')||'').match(/[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g);
     if(!values||values.length!==4)continue;
@@ -41,30 +41,32 @@ async function testSide(page,side,field){
   return null;
  },field);
  if(!target)throw new Error('No P1 finger path found for '+side);
- const locator=page.locator('[id="'+target.id+'"]');
- const diagnostic=await locator.evaluate(el=>{
+ const diagnostic=await page.evaluate(id=>{
+  const el=testArt.el(id),c=testArt.centre(id);
+  const found=testArt.inPage(()=>{
   const r=el.getBoundingClientRect(),svg=el.ownerSVGElement,group=el.parentElement;
-  const x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
-  return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},computed:{display:getComputedStyle(el).display,visibility:getComputedStyle(el).visibility,pointerEvents:getComputedStyle(el).pointerEvents,stroke:getComputedStyle(el).stroke,opacity:getComputedStyle(el).opacity},parent:{id:group?.id,visibility:group?getComputedStyle(group).visibility:null},svgRect:svg?.getBoundingClientRect().toJSON(),viewBox:svg?.getAttribute('viewBox'),hit:hit?{tag:hit.tagName,id:hit.id}:null};
- });
- await page.mouse.move(diagnostic.rect.x+diagnostic.rect.width/2,diagnostic.rect.y+diagnostic.rect.height/2);
- await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('net-hover'),target.id,{timeout:5000}).catch(()=>{throw new Error(side+' P1 hover did not trigger; diagnostic: '+JSON.stringify(diagnostic));});
- const state=await locator.evaluate(el=>({tag:el.tagName,netHover:el.classList.contains('net-hover'),padHover:el.classList.contains('pad-hover')}));
+  return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},computed:{display:getComputedStyle(el).display,visibility:getComputedStyle(el).visibility,pointerEvents:getComputedStyle(el).pointerEvents,stroke:getComputedStyle(el).stroke,opacity:getComputedStyle(el).opacity},parent:{id:group?.id,visibility:group?getComputedStyle(group).visibility:null},svgRect:svg?.getBoundingClientRect().toJSON(),viewBox:svg?.getAttribute('viewBox')};
+  });
+  const hit=testArt.hit(c.x,c.y);return {...found,at:c,hit:hit?{tag:hit.tagName,id:hit.id}:null};
+ },target.id);
+ await page.mouse.move(diagnostic.at.x,diagnostic.at.y);
+ await page.waitForFunction(id=>testArt.has(id,'net-hover'),target.id,{timeout:20000}).catch(()=>{throw new Error(side+' P1 hover did not trigger; diagnostic: '+JSON.stringify(diagnostic));});
+ const state=await page.evaluate(id=>({tag:testArt.el(id).tagName,netHover:testArt.has(id,'net-hover'),padHover:testArt.has(id,'pad-hover')}),target.id);
  if(state.tag.toLowerCase()!=='path'||!state.netHover||state.padHover)throw new Error(side+' P1 path did not receive net-only hover feedback: '+JSON.stringify({state,diagnostic}));
- const highlighted=await page.evaluate(()=>document.querySelectorAll('.net-hover').length);
+ const highlighted=await page.evaluate(()=>testArt.all('.net-hover').length);
  if(highlighted<1)throw new Error(side+' P1 net produced no highlighted geometry');
  await page.mouse.move(8,8);
- await page.waitForFunction(id=>!document.getElementById(id)?.classList.contains('net-hover'),target.id,{timeout:5000});
+ await page.waitForFunction(id=>!testArt.has(id,'net-hover'),target.id,{timeout:20000});
  return {side,pathId:target.id,net:target.net,highlightedGeometryCount:highlighted,cleared:true};
 }
 async function testBrowser(name,type,base){
  const browser=await type.launch({headless:true});
  try{
-  const context=await browser.newContext({viewport:{width:1500,height:1000}});
+  const context=await boardContext(browser,{viewport:{width:1500,height:1000}});
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html?board=a1200-rev1d1',{waitUntil:'load'});
-  await page.waitForSelector('#pcbSvg',{timeout:30000});
+  await page.waitForSelector('#pcbSvg',{timeout:30000});await waitForApp(page);
   await page.waitForFunction(()=>window.PCB_BOARD?.manifest?.hoverablePadGeometry,{timeout:30000});
   const top=await testSide(page,'TOP','topCopper');
   const bottom=await testSide(page,'BOT','bottomCopper');

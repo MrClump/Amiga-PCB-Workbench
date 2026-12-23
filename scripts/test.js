@@ -16,6 +16,7 @@ function listOption(name) {
 const browsers = listOption('browsers') || ['chromium'];
 const onlyTests = listOption('only');
 const skipTests = listOption('skip') || [];
+const drawing = (listOption('drawing') || ['canvas'])[0];
 const jobsOption = listOption('jobs');
 const cpuCount = typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length;
 const jobs = jobsOption ? Number(jobsOption[0]) : Math.max(1, Math.min(4, cpuCount));
@@ -40,10 +41,10 @@ const steps = [
       'docs/testing/storage_regression_browser_test.js', 'docs/testing/a500_rev8a_browser_test.js',
       'docs/testing/a2000_rev6a_package_smoke_test.js', 'js/data-quality-a2000-rev6a.js', 'docs/testing/a2000_rev6a_browser_test.js',
       'docs/testing/a2000_eatx_r31_package_smoke_test.js', 'js/data-quality-a2000-eatx-r31.js', 'docs/testing/a2000_eatx_r31_browser_test.js',
-      'docs/testing/bottom_side_mirror_browser_test.js', 'docs/testing/pointer_anchor_browser_test.js', 'js/canvas-renderer.js', 'js/speed-check.js', 'docs/testing/canvas_renderer_browser_test.js', 'scripts/connectivity_before_view.js', 'scripts/connectivity_ab_report.js',
+      'docs/testing/bottom_side_mirror_browser_test.js', 'docs/testing/pointer_anchor_browser_test.js', 'js/canvas-renderer.js', 'js/benchmark.js', 'docs/testing/canvas_renderer_browser_test.js', 'docs/testing/accelerated_rendering_browser_test.js', 'docs/testing/ui_helpers.js', 'scripts/connectivity_before_view.js', 'scripts/connectivity_ab_report.js',
       'scripts/package_contents.js', 'scripts/build_release_zip.js', 'scripts/online_build.js', 'scripts/build_online.js', 'docs/testing/distributions_test.js', 'docs/testing/distributions_browser_test.js', 'docs/testing/package_contents_test.js', 'scripts/check_public_release.js', 'docs/testing/public_release_test.js',
       'docs/testing/source_text_escaping_test.js', 'docs/testing/storage_corrupt_records_test.js', 'docs/testing/issue_130_manual_sheet_walk.js',
-      'scripts/build_favicons.js', 'docs/testing/favicon_test.js', 'docs/testing/fit_view_margin_test.js', 'docs/testing/issue_137_manual_sheet_walk.js', 'docs/testing/issue_140_manual_sheet_walk.js', 'docs/testing/issue_93_124_manual_sheet_walk.js', 'docs/testing/issue_63_manual_sheet_walk.js', 'docs/testing/issue_64_manual_sheet_walk.js', 'docs/testing/issue_149_manual_sheet_walk.js', 'docs/testing/issue_150_manual_sheet_walk.js', 'docs/testing/issue_151_manual_sheet_walk.js', 'docs/testing/issue_166_manual_sheet_walk.js', 'docs/testing/issue_73_manual_sheet_walk.js', 'docs/testing/issue_194_manual_sheet_walk.js', 'docs/testing/issue_140_ui_browser_test.js', 'docs/testing/ui_helpers.js', 'js/site-config.js', 'js/environment.js', 'docs/testing/environment_test.js', 'docs/testing/environment_browser_test.js',
+      'scripts/build_favicons.js', 'docs/testing/favicon_test.js', 'docs/testing/fit_view_margin_test.js', 'docs/testing/issue_137_manual_sheet_walk.js', 'docs/testing/issue_140_manual_sheet_walk.js', 'docs/testing/issue_189_manual_sheet_walk.js', 'docs/testing/issue_93_124_manual_sheet_walk.js', 'docs/testing/issue_63_manual_sheet_walk.js', 'docs/testing/issue_64_manual_sheet_walk.js', 'docs/testing/issue_149_manual_sheet_walk.js', 'docs/testing/issue_150_manual_sheet_walk.js', 'docs/testing/issue_151_manual_sheet_walk.js', 'docs/testing/issue_166_manual_sheet_walk.js', 'docs/testing/issue_73_manual_sheet_walk.js', 'docs/testing/issue_194_manual_sheet_walk.js', 'docs/testing/issue_140_ui_browser_test.js', 'docs/testing/ui_helpers.js', 'js/site-config.js', 'js/environment.js', 'docs/testing/environment_test.js', 'docs/testing/environment_browser_test.js',
       // Read from the folder, which someone hosting their own copy may delete.
       ...onlineOnlyScripts
     ]
@@ -155,6 +156,7 @@ function reportPadLineIntegrity(stdout) {
 
 // Real-browser regressions. The runner's default is Chromium only; pass --browsers=chromium,firefox for both.
 // Each script also takes --browsers= directly (a script run on its own defaults to both).
+// --drawing=svg runs the tests with "Accelerated rendering" off, so the board is live SVG (issue #189).
 // CI runs them in parallel jobs with --browser-only, --browsers= and --only=/--skip= (see .github/workflows/browser-tests.yml).
 const browserTests = [
   { id: 'a500', label: 'A500 Rev 8A real-browser board-switch regression', file: 'docs/testing/a500_rev8a_browser_test.js' },
@@ -170,6 +172,7 @@ const browserTests = [
   { id: 'pointer', label: 'Zoom and drag follow the pointer, all boards (issue #73)', file: 'docs/testing/pointer_anchor_browser_test.js' },
   // Every board drawn both ways takes minutes, so it is in parts that can run at the same time.
   ...[1, 2, 3, 4].map(part => ({ id: 'canvas-' + part, label: 'Canvas and SVG drawing compared, part ' + part + ' of 4 (issue #189)', file: 'docs/testing/canvas_renderer_browser_test.js', args: ['--part=' + part + '/4'] })),
+  { id: 'rendering', label: 'Accelerated rendering setting (issue #189)', file: 'docs/testing/accelerated_rendering_browser_test.js' },
   { id: 'ui', label: 'Issue #140 interface and responsive-layout regression', file: 'docs/testing/issue_140_ui_browser_test.js' },
   { id: 'keyboard', label: 'Keyboard navigation and shortcuts regression (issues #93 and #124)', file: 'docs/testing/keyboard_browser_test.js' },
   { id: 'reading', label: 'Data-quality report, README and changelog window regression (issue #164)', file: 'docs/testing/reading_window_browser_test.js' },
@@ -183,6 +186,7 @@ function checkOptions() {
   if (coreOnly && browserOnly) fail('--core-only and --browser-only cannot be combined.');
   if (!browsers.length) fail('--browsers= needs at least one browser.');
   if (!Number.isInteger(jobs) || jobs < 1) fail('--jobs= needs a whole number of 1 or more.');
+  if (!['canvas', 'svg'].includes(drawing)) fail('--drawing= is canvas or svg.');
   for (const name of browsers) if (!browserNames[name]) fail('Unknown browser: ' + name);
   const ids = new Set(browserTests.map(test => test.id));
   for (const id of (onlyTests || []).concat(skipTests)) if (!ids.has(id)) fail('Unknown browser test: ' + id + ' (known: ' + [...ids].join(', ') + ')');
@@ -199,11 +203,11 @@ async function main() {
   if (!coreOnly) {
     const selected = browserTests.filter(test => (!onlyTests || onlyTests.includes(test.id)) && !skipTests.includes(test.id));
     if (!selected.length) { process.stderr.write('No browser tests selected.\n'); process.exit(2); }
-    const browserLabel = browsers.map(name => browserNames[name]).join(' and ');
+    const browserLabel = browsers.map(name => browserNames[name]).join(' and ') + (drawing === 'svg' ? ', drawn as SVG' : '');
     const items = selected.map(test => ({
       label: test.label + ' — ' + browserLabel,
       command: process.execPath,
-      args: [test.file, '.', '--browsers=' + browsers.join(','), ...(test.args || [])]
+      args: [test.file, '.', '--browsers=' + browsers.join(','), ...(test.args || []), ...(drawing === 'svg' ? ['--drawing=svg'] : [])]
     }));
     if (jobs === 1) for (const item of items) execute(item.label, item.command, item.args);
     else await runConcurrently(items, jobs);

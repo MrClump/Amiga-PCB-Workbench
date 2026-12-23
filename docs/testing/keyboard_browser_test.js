@@ -15,9 +15,9 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
-const {waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {boardContext,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
 
-const viewBox=page=>page.evaluate(()=>document.getElementById('pcbSvg').getAttribute('viewBox'));
+const viewBox=page=>page.evaluate(()=>testArt.viewText());
 const activeId=page=>page.evaluate(()=>document.activeElement?.id||document.activeElement?.tagName||'');
 const selectedDot=page=>page.evaluate(()=>typeof selectedDot==='undefined'?null:selectedDot);
 const resultsOpen=page=>page.locator('#searchResults').evaluate(e=>e.classList.contains('is-open'));
@@ -38,7 +38,7 @@ async function typeSearch(page,text){await page.locator('#search').fill(text);aw
 async function run(browserName){
  const browser=await playwright[browserName].launch({headless:true});
  try{
- const page=await browser.newPage({viewport:{width:1440,height:900}});
+ const page=await(await boardContext(browser,{viewport:{width:1440,height:900}})).newPage();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto(pathToFileURL(path.resolve('index.html')).href);
  await waitForApp(page,60000);

@@ -20,7 +20,7 @@ Then inspect live state before changing anything: the current branch, `main`, an
 - After a pull request is merged, delete its branch on GitHub and locally when it is safe to: fully merged into `main` (`git branch -d`, never forced), not used by another open pull request or branch, and not a `release/...`, `archive/...` or documented branch. Otherwise ask. See "Deleting branches that are no longer needed" in [`docs/development/GIT_WORKFLOW.md`](docs/development/GIT_WORKFLOW.md).
 - Keep each change focused. Do not change PCB artwork, electrical or connectivity data, board revisions, appearance or application behaviour unless the task explicitly requires it.
 - Missing source geometry is reported, never invented. Imported connectivity and QA warnings are source evidence, not proof of physical continuity or faults.
-- Keep the app offline: it must work when `index.html` is opened from disk, with no server or network. Do not add runtime network dependencies. It does this with classic scripts and SVG artwork; moving away from either needs the user's prior approval.
+- Keep the app offline: it must work when `index.html` is opened from disk, with no server or network. Do not add runtime network dependencies. It does this with classic scripts and SVG artwork, normally drawn on a canvas; moving away from either needs the user's prior approval.
 - Before starting an enhancement, check its `enhancement (offline)` or `enhancement (online)` label. If it is missing or the scope is unclear, ask.
 - Assess the security of every change and record the assessment in the pull request, including whether the change affects offline operation.
 - Keep board-specific conventions in that board's adapter, not in Loupe, the shared viewer engine (`js/app.js`).

@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {waitForApp,switchBoard}=require('./ui_helpers.js');
+const {boardContext,clickShape,waitForApp,switchBoard}=require('./ui_helpers.js');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
@@ -34,7 +34,7 @@ async function run(browserName){
  const browser=await playwright[browserName].launch({headless:true});
  // Close the browser on failure too, or the process never exits and the CI job hangs.
  try{
- const page=await browser.newPage({viewport:{width:1440,height:900}});
+ const page=await(await boardContext(browser,{viewport:{width:1440,height:900}})).newPage();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto(pathToFileURL(path.resolve('index.html')).href);
  await waitForApp(page,60000);
@@ -42,7 +42,7 @@ async function run(browserName){
  assert.equal(await page.locator('#boardVersion').count(),0);
  assert.equal(await page.locator('#infoPanel .card').count(),1);
  assert.equal(await page.locator('#appVersion').evaluate(e=>e.closest('#settingsMenu')!==null),true);
- assert.equal(await page.locator('#settingsMenu .settings-link').count(),6);assert.equal(await page.locator('#resetViewSettings').count(),1);
+ assert.equal(await page.locator('#settingsMenu .settings-link').count(),7);assert.equal(await page.locator('#resetViewSettings').count(),1);
  await page.locator('#settingsToggle').click();assert.equal(await page.locator('#settingsMenu').isVisible(),true);
  await page.locator('#search').click();assert.equal(await page.locator('#settingsMenu').isHidden(),true);
  await page.locator('#settingsToggle').click();await page.keyboard.press('Escape');assert.equal(await page.locator('#settingsMenu').isHidden(),true);
@@ -56,9 +56,9 @@ async function run(browserName){
  assert.equal(await sideToggle.isVisible(),true);
  assert.equal(await sideToggle.locator('svg path').count(),1,'side control must contain only a simple arrow, not a PCB/layer graphic');
  const topArrow=await sideArrow.getAttribute('d');assert.match(topArrow,/M12 19V5/,'Top view arrow must point up');
- await sideToggle.click();await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+ await sideToggle.click();await page.waitForFunction(()=>testArt.el('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
  const bottomArrow=await sideArrow.getAttribute('d');assert.match(bottomArrow,/M12 5v14/,'Bottom view arrow must point down');assert.notEqual(bottomArrow,topArrow,'arrow must reverse to indicate switching back to Top');
- await sideToggle.click();await page.waitForFunction(()=>document.getElementById('layer_top')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+ await sideToggle.click();await page.waitForFunction(()=>testArt.el('layer_top')?.getAttribute('visibility')==='visible',null,{timeout:5000});
  assert.equal(await sideArrow.getAttribute('d'),topArrow,'arrow must reverse again when Top is restored');
  // The control must follow side changes made elsewhere (a search result or connected-pad jump calls setSide()).
  await page.evaluate(()=>setSide('BOT'));
@@ -73,7 +73,7 @@ async function run(browserName){
  assert.equal(await page.locator('#pcbColour').inputValue(),'green');assert.equal(await page.locator('#showOppositeSide').isChecked(),false);
  assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),false);
  assert.equal(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--panel-width')),'');assert.equal(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--panel-height')),'');
- await page.locator('#click_BOT_10051').click({force:true});
+ await clickShape(page,'click_BOT_10051',{force:true});
  await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('_CC_CD_1'),null,{timeout:10000});
  assert.notEqual((await page.locator('#connectedPads').innerText()).trim(),'No connection selected.');
  await page.locator('#clearTrace').click();
@@ -114,6 +114,7 @@ async function run(browserName){
  const tabletCollapsed=await assertBoardFillsMain(page,'portrait tablet 820 × 1180');
  assert(tabletCollapsed.board.height>stackedBoardHeight+150,'collapsing the stacked panel must make the board taller');
  // A saved collapsed panel applies the same layout on load.
+ await page.waitForFunction(()=>window.PCBStorage.getPreference('panelCollapsed',false),null,{timeout:5000}); // Saving is not instant.
  await page.reload();await waitForApp(page,60000);
  assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),true,'collapsed panel must be restored on reload');
  await assertBoardFillsMain(page,'portrait tablet 820 × 1180 after reload');

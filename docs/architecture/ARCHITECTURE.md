@@ -78,14 +78,20 @@ Since issue #140 the shell has one side control (`#sideToggle`), which steps thr
 
 ## Offline and rendering behaviour
 
-The app remains classic-script based and runs by opening `index.html` locally. SVG is intentional: individual pads and trace geometry remain addressable for selection and highlighting. Wheel zoom, drag-pan and pinch zoom batch viewport viewBox writes through `requestAnimationFrame`. They convert pointer positions with `viewScale()` and `zoomViewAt()`, which allow for the blank margins that `preserveAspectRatio="xMidYMid meet"` leaves when the view is not the viewer's shape (issue #73); a change to that attribute needs a matching change there. During active viewport movement, glow filters and the origin pulse are temporarily suppressed; static appearance returns after 140 ms idle.
+The app remains classic-script based and runs by opening `index.html` locally. The artwork is supplied as SVG, so individual pads and trace geometry remain addressable for selection and highlighting; it is normally drawn on a canvas, as described below. Wheel zoom, drag-pan and pinch zoom batch viewport viewBox writes through `requestAnimationFrame`. They convert pointer positions with `viewScale()` and `zoomViewAt()`, which allow for the blank margins that `preserveAspectRatio="xMidYMid meet"` leaves when the view is not the viewer's shape (issue #73); a change to that attribute needs a matching change there. During active viewport movement, glow filters and the origin pulse are temporarily suppressed; static appearance returns after 140 ms idle.
 
 ### Canvas drawing
 
-`js/canvas-renderer.js` can draw the board with Canvas 2D instead ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)). It is not the default yet: `?renderer=canvas` turns it on, and `&canvas=gpu` or `&canvas=cpu` overrides its choice of what draws the lines. That choice is the graphics chip where the browser uses it, but the processor in Firefox on Android, including its desktop site mode, which put parts of the board in the wrong place.
+`js/canvas-renderer.js` draws the board with Canvas 2D ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)), because browsers are slow to move tens of thousands of live SVG elements. The lines are drawn by the graphics chip where the browser uses it, but by the processor in Firefox on Android, including its desktop site mode, whose graphics drawing put parts of the board in the wrong place.
+
+The browser draws the board as live SVG instead when **Accelerated rendering** is unticked in Settings, or when Canvas fails. The setting is the shared preference `acceleratedRendering`; anything but `false` means on. Changing it saves everything and reloads the page. Without browser storage, `carrySettings()` puts `acceleratedRendering=0` in the address and `js/bootstrap.js` takes it out again. **Reset view settings** leaves it alone, and an automatic return to SVG does not change it. Every change to drawing must work both ways.
+
+Adding `?benchmark` to the address opens the benchmark, `js/benchmark.js`, in the offline app and on the websites. Nothing in the app links to it, and its code is loaded only then. It times dragging, zooming, selecting ground and redrawing on the board in view, and its buttons reload the page with `?benchmark=svg`, `gpu` or `cpu` to compare the three ways of drawing. That choice applies to the page only: the saved setting is not changed, and its tick box is disabled meanwhile. Results are kept in `sessionStorage` and are not sent anywhere.
+
+While Canvas drawing is new, `noteRendering()` writes what draws the board, and why, in `#renderingNote` at the foot of the Settings menu. To remove it later, delete that function and its calls, the element in `index.html`, the `.settings-rendering` rules, and the checks of it in the `rendering` and `canvas` browser tests.
 
 - **The SVG remains the source.** The renderer reads `#svg_drawbox` once, draws it, and only then takes it out of the page. Loupe keeps the group in memory and goes on setting classes, `visibility` and `transform` on it; a `MutationObserver` turns those into redraws. The `<svg>` element stays on top, transparent, to receive pointer events.
-- **In Loupe**, find, measure and point at a shape through `artworkElement()`, `artworkBounds()` and `artworkTarget()`. `document.getElementById()`, `getBBox()` and `event.target` do not work on artwork that is out of the page.
+- **In Loupe**, find, measure and point at a shape through `artworkElement()`, `artworkBounds()` and `artworkTarget()`. `document.getElementById()`, `getBBox()` and `event.target` do not work on artwork that is out of the page. Browser tests use `window.testArt`, from `docs/testing/ui_helpers.js`, for the same reason. A click uses the exact place where the button was released, because browsers report a click at whole pixels.
 - **Styles come from the stylesheet**, through a small hidden sampler SVG, so there is no second list of colours or widths. After changing a style from a script, call `renderer.stylesChanged()`.
 - **Movement moves pictures.** While `viewport-moving` is set, two finished pictures (the sharp view and a small one of the whole board) are moved with CSS transforms. The board is redrawn when movement stops, or during it when the sharp picture no longer covers half of the viewer.
 - **Order is kept.** Shapes that look alike are joined into long paths, but only where nothing between them overlaps. Shapes with a fill and an outline, see-through shapes and filled areas are drawn in separate sets where they overlap one another.
@@ -93,7 +99,7 @@ The app remains classic-script based and runs by opening `index.html` locally. S
 - **Any error puts the SVG back**, at startup or later, with a message in `#status`.
 - **It supports what the boards use:** `path`, `circle` and `rect` in unnested, untransformed groups. Anything else, such as `text` or `line`, is refused, so that board is drawn as SVG. Its board-independent comparison test fails if that happens.
 
-One glow is drawn round the whole selected net, instead of one for each track; the owner accepted this difference. `js/speed-check.js`, loaded only with `?speedcheck=1`, times both renderers on a real device. It and the address options are temporary, until the work on the issue is finished.
+One glow is drawn round the whole selected net, instead of one for each track; the owner accepted this difference.
 
 A board package must keep the manifest, canonical records, geometry references and SVG IDs internally consistent. The A600-specific verification script under `docs/testing/` is a current-dataset check, not a universal board-package validator.
 
@@ -102,7 +108,7 @@ A board package must keep the manifest, canonical records, geometry references a
 
 The toolbar selector is populated from `js/board-registry.js`. The last-used board is stored as a global preference, defaulting to `a600-rev2a` when no preference exists.
 
-The storage service persists each board's `viewBox` and side separately, keyed by board ID. Shared preferences store PCB colour, opposite-side visibility, panel width / height and panel collapse. The toolbar no longer has a collapse preference. Switching board saves pending settings, then reloads the page. A reload deliberately clears temporary selection, hover and search state; trace identities are not transferable between unrelated PCB revisions.
+The storage service persists each board's `viewBox` and side separately, keyed by board ID. Shared preferences store PCB colour, opposite-side visibility, accelerated rendering, panel width / height and panel collapse. The toolbar no longer has a collapse preference. Switching board saves pending settings, then reloads the page. A reload deliberately clears temporary selection, hover and search state; trace identities are not transferable between unrelated PCB revisions.
 
 ## Persistent storage boundary
 

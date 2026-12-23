@@ -35,19 +35,27 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The slowest tests have jobs of their own. "others" skips what the same browser's other jobs
+        # The slowest tests have jobs of their own. The "svg" jobs run the board tests again with
+        # "Accelerated rendering" off (issue #189). "others" skips what the same browser's other jobs
         # run, so a new test is picked up without a change here.
         include:
           - { browser: chromium, part: a2000, select: '--only=a2000' }
           - { browser: chromium, part: a2000-eatx, select: '--only=a2000-eatx' }
           - { browser: chromium, part: canvas-1-2, select: '--only=canvas-1,canvas-2' }
           - { browser: chromium, part: canvas-3-4, select: '--only=canvas-3,canvas-4' }
+          - { browser: chromium, part: svg-a2000, select: '--drawing=svg --only=a2000' }
+          - { browser: chromium, part: svg-a2000-eatx, select: '--drawing=svg --only=a2000-eatx' }
+          - { browser: chromium, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,canvas-1,canvas-2,canvas-3,canvas-4,rendering,storage,environment' }
           - { browser: chromium, part: others, select: '--skip=a2000,a2000-eatx,canvas-1,canvas-2,canvas-3,canvas-4' }
           - { browser: firefox, part: a2000, select: '--only=a2000' }
           - { browser: firefox, part: a2000-eatx, select: '--only=a2000-eatx' }
           - { browser: firefox, part: cd32, select: '--only=cd32-rev3,cd32-rev4-1' }
           - { browser: firefox, part: canvas-1-2, select: '--only=canvas-1,canvas-2' }
           - { browser: firefox, part: canvas-3-4, select: '--only=canvas-3,canvas-4' }
+          - { browser: firefox, part: svg-a2000, select: '--drawing=svg --only=a2000' }
+          - { browser: firefox, part: svg-a2000-eatx, select: '--drawing=svg --only=a2000-eatx' }
+          - { browser: firefox, part: svg-cd32, select: '--drawing=svg --only=cd32-rev3,cd32-rev4-1' }
+          - { browser: firefox, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,rendering,storage,environment' }
           - { browser: firefox, part: others, select: '--skip=a2000,a2000-eatx,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4' }
     steps:
       - name: Check out source

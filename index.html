@@ -25,6 +25,7 @@
   <button id="settingsToggle" class="icon-button settings-toggle" type="button" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="settingsMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="M19.4 13.5a7.8 7.8 0 0 0 0-3l2-1.5-2-3.5-2.4 1a7.8 7.8 0 0 0-2.6-1.5L14 2h-4l-.4 3a7.8 7.8 0 0 0-2.6 1.5l-2.4-1-2 3.5 2 1.5a7.8 7.8 0 0 0 0 3l-2 1.5 2 3.5 2.4-1a7.8 7.8 0 0 0 2.6 1.5L10 22h4l.4-3a7.8 7.8 0 0 0 2.6-1.5l2.4 1 2-3.5-2-1.5z"/></svg></button>
   <div id="settingsMenu" class="settings-menu" aria-label="Settings" hidden>
    <button class="settings-link settings-action" id="resetViewSettings" type="button">Reset view settings</button>
+   <label class="settings-link settings-check">Accelerated rendering<input id="acceleratedRendering" type="checkbox" checked></label>
    <div class="settings-divider" role="separator"></div>
    <button class="settings-link settings-action" id="openShortcuts" type="button" aria-haspopup="dialog" aria-keyshortcuts="?">Keyboard shortcuts <kbd aria-hidden="true">?</kbd></button>
    <button class="settings-link settings-action" id="openReadme" type="button" aria-haspopup="dialog">README</button>
@@ -32,6 +33,7 @@
    <button class="settings-link settings-action" id="qualityReportLink" type="button" aria-haspopup="dialog">Data quality report</button>
    <a class="settings-link" href="https://github.com/MrClump/Amiga-PCB-Workbench" target="_blank" rel="noopener noreferrer">GitHub project <span aria-hidden="true">↗</span></a>
    <div class="settings-version"><span>Application version</span><span class="app-version" id="appVersion"></span></div>
+   <div class="settings-rendering" id="renderingNote"></div>
   </div>
  </div>
 

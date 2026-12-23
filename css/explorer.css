@@ -259,6 +259,10 @@ main{height:auto;flex:1 1 0;min-height:0}
 .settings-link[hidden]{display:none}
 .settings-link span{color:#91a4b5}
 .settings-version{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:5px;padding:10px 11px 7px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.settings-check{cursor:pointer}
+.settings-check input{flex:0 0 auto;width:18px;height:18px;margin:0;accent-color:var(--accent,#7ed7b1);cursor:pointer}
+.settings-rendering{padding:0 11px 5px;color:var(--muted);font-size:10px;line-height:1.35}
+.settings-rendering:empty{display:none}
 .settings-version .app-version{margin:0;color:#dce5ed}
 .settings-version .app-version.development{color:#e5bd72}
 .connection-card{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
