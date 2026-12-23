@@ -91,7 +91,19 @@ const checks=[
   async run(page,version,{seen}){
    await choose(page,'a500-rev8a');await showSide(page,'TOP');await page.locator('#fit').click();await find(page,'LINE321',/^\s*U6\b/);
    const s=await state(page),named=['U6 · pin 13','_ROMEN · LINE321'].filter(part=>s.text.includes(part));seen[version]=JSON.stringify([s.text,s.lit,s.place]);
-   return {pass:named.length===2&&s.lit>0&&(version==='release'||seen.branch===seen.release),detail:`panel shows ${named.join(', ')||'none of the expected text'}; ${s.lit} items highlighted; drawn as ${s.drawing}`+(version==='branch'?`; same text, items and view as v0.19.00: ${seen.branch===seen.release}`:'')};}}
+   return {pass:named.length===2&&s.lit>0&&(version==='release'||seen.branch===seen.release),detail:`panel shows ${named.join(', ')||'none of the expected text'}; ${s.lit} items highlighted; drawn as ${s.drawing}`+(version==='branch'?`; same text, items and view as v0.19.00: ${seen.branch===seen.release}`:'')};}},
+ {id:12,name:'The benchmark',
+  steps:'In Firefox on the desktop, open index.html. Click at the end of the address, type ?benchmark and press Enter. If a Benchmark panel opens, click Start and wait until the button says Start again. Then click Close.',
+  release:'The app opens as usual, with no Benchmark panel.',
+  branch:'A Benchmark panel opens at the bottom left. After Start, the Canvas, GPU column fills in. After Close, the panel is gone and the board is as it was.',
+  async run(page,version){
+   await page.goto(page.url()+'?benchmark');await waitForApp(page,60000);const panel=page.locator('#benchmark');
+   if(!await panel.waitFor({timeout:3000}).then(()=>true,()=>false))return {pass:version==='release',detail:'no Benchmark panel'};
+   const before=await state(page);await page.locator('#benchmarkStart').click();await page.getByRole('button',{name:'Start again'}).waitFor({timeout:120000});
+   const results=await panel.locator('tr td:nth-child(3)').allTextContents(),filled=results.filter(text=>/^\d+ (fps|ms)/.test(text)).length;
+   await Promise.all([page.waitForEvent('load',{timeout:60000}),panel.getByRole('button',{name:'Close'}).click()]);await waitForApp(page,60000);
+   const gone=await panel.count()===0,same=(await state(page)).place===before.place;
+   return {pass:version==='branch'&&results.length===7&&filled===7&&gone&&same,detail:`${filled} of ${results.length} results in the Canvas, GPU column; panel gone after Close: ${gone}; board as it was: ${same}`};}}
 ];
 
 async function runCheck(type,browserName,check,version,shared){
