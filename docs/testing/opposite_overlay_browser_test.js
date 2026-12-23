@@ -138,7 +138,9 @@ async function eachBoard(browser,name,errors){
  assert.equal(await page.evaluate(()=>window.PCBStorage.describe().mode),'indexeddb');assert.equal(await page.evaluate(async()=>(await window.PCBStorage.getBoardView('cd32-rev3')).oppositeLayerOpacity),.4,'saved in IndexedDB');
  // The reset asks first, and is for the board in view only.
  let asked='',answer=false;page.on('dialog',dialog=>{asked=dialog.message();return answer?dialog.accept():dialog.dismiss();});
- const reset=async()=>{await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();if(answer)await page.waitForFunction(()=>document.activeElement.id==='settingsToggle');};
+ const reset=async()=>{await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();
+  // Both are true only once the reset has finished. The focus alone can still be there from before the click.
+  if(answer)await page.waitForFunction(()=>overlayOpacity===0&&document.activeElement.id==='settingsToggle');};
  await reset();await shows(page,40,'reset refused');assert.equal(asked,'Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout, and turn off this board\'s opposite transparency.');
  await page.keyboard.press('Escape');answer=true;await reset();await shows(page,0,'reset');
  await page.reload();await waitForApp(page);await shows(page,0,'reset, then reloaded');
