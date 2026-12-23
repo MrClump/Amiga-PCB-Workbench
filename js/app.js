@@ -218,23 +218,82 @@ function markViewportMoving(){
   renderer?.settled();
  },140);
 }
-function fitBoard(){vb=readBoardViewBox();setViewBox()}
-function zoom(f){const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w*=f;vb.h*=f;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;setViewBox()}
+function fitBoard(){viewerRect();vb=readBoardViewBox();setViewBox()}
+function zoom(f){const r=viewerRect();vb=zoomViewAt(vb,f,r,r.left+r.width/2,r.top+r.height/2);setViewBox()}
 // The SVG is drawn with preserveAspectRatio="xMidYMid meet": one scale on both axes, with the view
 // centred, so a view that is not the viewer's shape has blank margins on one axis (issue #73). These
 // work from the view passed in, not getScreenCTM(), which is out of date until the next frame's write.
 function viewScale(view,rect){return Math.min(rect.width/view.w,rect.height/view.h)}
-// The view scaled by f, keeping the board point at this screen position where it is.
+// The view scaled by f, keeping the board point at this screen position where it is. Zooming out stops at
+// the fit view, where the whole board shows (issue #197). A board already smaller than that, because the
+// viewer has grown since, stays as it is.
 function zoomViewAt(view,f,rect,clientX,clientY){
- const s=viewScale(view,rect);
+ const fit=readBoardViewBox(),s=viewScale(view,rect),least=viewScale(fit,rect);
+ if(!(s>0))return {...view};
+ if(f>1){if(s<=least*(1+1e-9))return {...view};if(s/f<=least)return fit;}
  const x=view.x+view.w/2+(clientX-rect.left-rect.width/2)/s,y=view.y+view.h/2+(clientY-rect.top-rect.height/2)/s;
- return {x:x-(x-view.x)*f,y:y-(y-view.y)*f,w:view.w*f,h:view.h*f};
+ const next={x:x-(x-view.x)*f,y:y-(y-view.y)*f,w:view.w*f,h:view.h*f};
+ if(f>1){
+  // Zooming in from the fit view takes the centre at most `reach` from the fit view's centre, less and
+  // less towards the limit. A view dragged or centred beyond that comes back gradually, by the share of
+  // the way to the limit just covered, so the last step does not make the board jump.
+  const room=1/least-f/s,moved=1-room/(1/least-1/s);
+  const back=(centre,middle,length)=>{const reach=length/2*room,off=centre-middle;return moved*(off-Math.max(-reach,Math.min(reach,off)));};
+  next.x-=back(next.x+next.w/2,fit.x+fit.w/2,rect.width);
+  next.y-=back(next.y+next.h/2,fit.y+fit.h/2,rect.height);
+ }
+ return next;
+}
+// Where the viewer is on the page. When its size has changed since the last look, the views are resized to
+// match about their centres, so the board keeps its size on screen (issue #197). Fullscreen and the
+// connection details are the exception: see layoutChanged(). Anything that works from the viewer's size
+// asks here first, because the ResizeObserver only reports a change before the next paint.
+let viewerSize=null,fittedScale=0,refitUntil=0;
+// Whether the board is as Fit left it, also when the window has changed size since then.
+function isAsFitted(rect){
+ const fit=readBoardViewBox(),s=viewScale(vb,rect),is=scale=>Math.abs(s/scale-1)<1e-6;
+ return (is(viewScale(fit,rect))||is(fittedScale))&&Math.hypot(vb.x+vb.w/2-fit.x-fit.w/2,vb.y+vb.h/2-fit.y-fit.h/2)*s<1;
+}
+function viewerRect(){
+ const rect=svg.getBoundingClientRect(),was=viewerSize;
+ if(!(rect.width>0&&rect.height>0)||(was&&was.width===rect.width&&was.height===rect.height))return rect;
+ viewerSize={width:rect.width,height:rect.height};
+ if(!was){
+  // The first look, once the page is laid out. A view saved with the board smaller than it now fits opens fitted.
+  const fit=readBoardViewBox();
+  if(viewScale(vb,rect)<viewScale(fit,rect)){vb=fit;writeViewBox();}
+  return rect;
+ }
+ const keepScale=view=>{const f=viewScale(view,rect)/viewScale(view,was);return {x:view.x+view.w*(1-f)/2,y:view.y+view.h*(1-f)/2,w:view.w*f,h:view.h*f};};
+ const fitted=isAsFitted(was);fittedScale=fitted?viewScale(vb,was):0;
+ vb=keepScale(vb);if(drag)drag.view=keepScale(drag.view);if(pinch)pinch.view=keepScale(pinch.view);
+ if(performance.now()<refitUntil)refit(rect);
+ markViewportMoving();setViewBox();
+ return rect;
+}
+// Fits a board that was fitted before, or that is now smaller than it could be. One zoomed in on stays put.
+function refit(rect){
+ const fit=readBoardViewBox();
+ if(!isAsFitted(rect)&&viewScale(vb,rect)>=viewScale(fit,rect))return;
+ vb=fit;drag=null;pinch=null;
+}
+// Fullscreen, and hiding, showing or resizing the connection details, are there to give the board more or
+// less room, so the board fills it (issue #197). Browsers differ in whether the viewer changes size before
+// or after they report fullscreen, and may do it in steps, so changes in the next second count as well.
+function layoutChanged(){
+ refitUntil=performance.now()+1000;
+ const rect=viewerRect();
+ if(rect.width>0&&rect.height>0){refit(rect);setViewBox();}
+}
+function watchViewerSize(){
+ if(typeof ResizeObserver==='function')new ResizeObserver(()=>viewerRect()).observe(svg);
+ else window.addEventListener('resize',()=>viewerRect());
 }
 // getBBox() is in unmirrored board coordinates; map its centre to the view.
 function viewCentreX(b){const x=b.x+b.width/2;return viewMirrored?mirrorViewX(x):x;}
-function centerOnSvgElement(id,scale=8){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:viewCentreX(b)-w/2,y:b.y+b.height/2-h/2,w,h};setViewBox()}
+function centerOnSvgElement(id,scale=8){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;viewerRect();const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:viewCentreX(b)-w/2,y:b.y+b.height/2-h/2,w,h};setViewBox()}
 // Re-centre a target while preserving the user's current zoom level.
-function panCenterOnSvgElement(id){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;vb.x=viewCentreX(b)-vb.w/2;vb.y=b.y+b.height/2-vb.h/2;setViewBox()}
+function panCenterOnSvgElement(id){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;viewerRect();vb.x=viewCentreX(b)-vb.w/2;vb.y=b.y+b.height/2-vb.h/2;setViewBox()}
 const ELEMENT_SIDE_CACHE=new WeakMap();
 function getElementSide(el){
  if(ELEMENT_SIDE_CACHE.has(el))return ELEMENT_SIDE_CACHE.get(el);
@@ -536,6 +595,8 @@ function loadSvg(){
  applyBoardViewportClip();applyBoardBackdropClip();
  // The backdrop outside the board is black regardless of PCB palette.
  setSide(side);applyTheme($('pcbColour').value||BOARD.manifest.defaultTheme);
+ // Before the canvas starts watching its size, so that it always redraws with the view already resized.
+ watchViewerSize();
  startRenderer();
  // A click can be on a transparent pad target or on a copper track itself.
  svg.addEventListener('click',ev=>{
@@ -572,7 +633,7 @@ function loadSvg(){
   }
  });
  svg.addEventListener('pointerleave',()=>{clearHover();hidePadTooltip();});
- svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14;vb=zoomViewAt(vb,f,svg.getBoundingClientRect(),ev.clientX,ev.clientY);markViewportMoving();scheduleViewBox()},{passive:false});
+ svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14,rect=viewerRect();vb=zoomViewAt(vb,f,rect,ev.clientX,ev.clientY);markViewportMoving();scheduleViewBox()},{passive:false});
  // Pointer events support mouse drag-pan and two-finger touch pinch. No pointer
  // capture is used: delegated clicks must still see the original pad element.
  const pointDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -594,7 +655,7 @@ function loadSvg(){
  window.addEventListener('pointermove',ev=>{
   if(!pointers.has(ev.pointerId))return;
   pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
-  const rect=svg.getBoundingClientRect();
+  const rect=viewerRect();
   if(pointers.size>=2){
    const pts=[...pointers.values()].slice(0,2),mid=pointMid(pts[0],pts[1]);
    if(!pinch)beginPinch();
@@ -683,8 +744,8 @@ function init(){
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('pcbColour').onchange=e=>{applyTheme(e.target.value);persistPreference('pcbColour',e.target.value);};
  $('showOppositeSide').onchange=()=>{refreshOppositeGhosts();persistPreference('showOppositeSide',$('showOppositeSide').checked);};
- $('panelCollapse').onclick=()=>{document.querySelector('main').classList.add('panel-collapsed');persistPreference('panelCollapsed',true);};
- $('panelExpand').onclick=()=>{document.querySelector('main').classList.remove('panel-collapsed');persistPreference('panelCollapsed',false);};
+ $('panelCollapse').onclick=()=>{document.querySelector('main').classList.add('panel-collapsed');layoutChanged();persistPreference('panelCollapsed',true);};
+ $('panelExpand').onclick=()=>{document.querySelector('main').classList.remove('panel-collapsed');layoutChanged();persistPreference('panelCollapsed',false);};
  const settingsToggle=$('settingsToggle'),settingsMenu=$('settingsMenu');
  const closeSettings=restoreFocus=>{settingsMenu.hidden=true;settingsToggle.setAttribute('aria-expanded','false');if(restoreFocus)settingsToggle.focus();};
  settingsToggle.addEventListener('click',()=>{const opening=settingsMenu.hidden;settingsMenu.hidden=!opening;settingsToggle.setAttribute('aria-expanded',String(opening));});
@@ -709,7 +770,9 @@ function init(){
  const updateFullscreenButton=()=>{const active=Boolean(document.fullscreenElement);fullscreenToggle.setAttribute('aria-pressed',String(active));fullscreenToggle.title=active?'Exit fullscreen':fullscreenError||'Enter fullscreen';fullscreenToggle.setAttribute('aria-label',fullscreenToggle.title);fullscreenToggle.classList.toggle('active',active);};
  fullscreenToggle.disabled=!fullscreenAvailable;
  fullscreenToggle.onclick=async()=>{if(!fullscreenAvailable)return;fullscreenError='';try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(error){fullscreenError='Fullscreen could not be enabled in this browser';}updateFullscreenButton();};
- document.addEventListener('fullscreenchange',updateFullscreenButton);
+ document.addEventListener('fullscreenchange',()=>{updateFullscreenButton();layoutChanged();});
+ // The browser's own fullscreen, such as F11, sends no fullscreenchange event.
+ if(typeof window.matchMedia==='function')window.matchMedia('(display-mode: fullscreen)').addEventListener?.('change',layoutChanged);
  if(!fullscreenAvailable)fullscreenError='Fullscreen is not supported by this browser';
  updateFullscreenButton();
  window.addEventListener('resize',sizeSearchResults);
@@ -720,7 +783,7 @@ function init(){
  const finishResize=()=>{if(!resizing)return;resizing=false;const main=document.querySelector('main');if(narrowPanel()){const height=parseFloat(main.style.getPropertyValue('--panel-height'));if(Number.isFinite(height))schedulePreferenceSave('panelHeight',Math.max(180,Math.min(600,height)));}else{const width=parseFloat(main.style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));}};
  const savedPanelHeight=Number(prefs.panelHeight);if(Number.isFinite(savedPanelHeight)&&savedPanelHeight>=180&&savedPanelHeight<=600)mainElement.style.setProperty('--panel-height',savedPanelHeight+'px');
  grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});
- grip.addEventListener('pointermove',e=>{if(!resizing)return;const r=mainElement.getBoundingClientRect();if(narrowPanel())mainElement.style.setProperty('--panel-height',Math.max(180,Math.min(600,r.bottom-e.clientY))+'px');else mainElement.style.setProperty('--panel-width',Math.max(270,Math.min(650,r.right-e.clientX))+'px');});
+ grip.addEventListener('pointermove',e=>{if(!resizing)return;const r=mainElement.getBoundingClientRect();if(narrowPanel())mainElement.style.setProperty('--panel-height',Math.max(180,Math.min(600,r.bottom-e.clientY))+'px');else mainElement.style.setProperty('--panel-width',Math.max(270,Math.min(650,r.right-e.clientX))+'px');layoutChanged();});
  grip.addEventListener('pointerup',finishResize);grip.addEventListener('pointercancel',finishResize);
  const searchInput=$('search');
  searchInput.addEventListener('input',e=>showSearchResults(e.target.value));
