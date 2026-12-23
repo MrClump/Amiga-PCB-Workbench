@@ -18,7 +18,7 @@ const flag=name=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'').split('
 const control=process.argv.includes('--control');
 if(!args.length||args.length>2){console.error('Usage: node docs/testing/issue_189_manual_sheet_walk.js <v0.19.00 dir> [new version dir] [--browsers=chromium] [--json=file] [--control]');process.exit(2);}
 const release=path.resolve(args[0]),versions={release,branch:control?release:path.resolve(args[1]||'.')};
-const SAME='The same as v0.19.00.',NO_BOX='There is no Accelerated rendering item in the Settings menu, so there is nothing to change. Choose Pass if that is so.';
+const SAME='The same as v0.19.00.',NO_BOX='There is no Accelerated rendering item in the Settings menu, so there is nothing to change.';
 const ANDROID='Mozilla/5.0 (Android 16; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0';
 
 // What draws the board, what the menu says, and where on which board the person is.
@@ -53,7 +53,7 @@ const checks=[
   steps:'In Firefox on your phone or tablet, open the website for each version (see Setup). Choose each board in turn. For each one zoom in close, make a long drag, change side, then tap a ground pad. Put the name of any board that looks wrong in Notes.',
   release:'Nothing is out of place. Dragging is slow and jerky.',branch:'Nothing is out of place, at any zoom, on either side or with ground selected. Dragging is smooth.',run:manual},
  {id:5,name:'The note in Firefox on Android',yourCheck:true,userAgent:ANDROID,viewport:{width:378,height:728},
-  steps:'In Firefox on your phone or tablet, open the website for each version and tap Settings. Look at the small text at the bottom of the menu.',
+  steps:'In Firefox on your phone or tablet, open the website for the new version (see Setup) and tap Settings. Look at the small text at the bottom of the menu.',
   release:'There is nothing below Application version.',branch:'It says Rendering: Canvas, CPU (Firefox on Android). Accelerated rendering is still ticked.',
   async run(page,version){const s=await state(page);return {pass:version==='release'?noBox(s):isOn(s,'CPU (Firefox on Android)'),detail:say(s)};}},
  {id:6,name:'The glow round a large net',yourCheck:true,

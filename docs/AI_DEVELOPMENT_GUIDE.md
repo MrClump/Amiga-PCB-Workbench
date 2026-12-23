@@ -123,7 +123,7 @@ Keep the detail in the plan and point the prompt at it, rather than repeating it
 Any change the owner can see in the app needs a manual test spreadsheet: application behaviour, board connectivity, artwork or packages, and new boards. The owner completes the spreadsheet to record the results. Issue [#56](https://github.com/MrClump/Amiga-PCB-Workbench/issues/56#issuecomment-7816487989) has an example.
 
 - **Form:** make it a Claude Sheet (a private Claude artifact), as for #56. If the session can't create one, make an `.xlsx` workbook instead and give it to the owner; don't commit it to the repository.
-- **Result columns:** for each version compared, give the owner a result column with a Pass / Fail / Not tested dropdown, and give the assistant an Automated column with a Pass / Fail / Not automatable dropdown. Add a "Your check" column (Needed / Not needed) and a Notes column, and show pass/fail counts for the owner's columns and the automated ones separately.
+- **Result columns:** for each version compared, give the owner a result column with a Pass / Fail / Not tested dropdown (for the comparison version, only in the rows that need it; see "Who fills in what" below), and give the assistant an Automated column with a Pass / Fail / Not automatable dropdown. Add a "Your check" column (Needed / Not needed) and a Notes column, and show pass/fail counts for the owner's columns and the automated ones separately.
 - **Column order:** use the same columns, names and order in every spreadsheet, and in the table on the issue (which leaves out Your result and Notes):
 
   | # | Your check | Check | What to do | Expected: A | Your result: A | Expected: B | Your result: B | Notes | Automated: A | Automated: B |
@@ -159,6 +159,8 @@ The spreadsheet must be right first time: a wrong or unclear check slows the own
 **Who fills in what.** Where a check can be proven by that script in a headless browser, the assistant fills in the Automated columns from the script's own pass/fail result, never by judgement. The spreadsheet's setup names the script, the browser engines and versions, the date, and a control showing the script tells the versions apart: for example, the comparison version run in the new version's slot fails the checks for the fix. The owner's columns belong to the owner alone. Never write in them, and never mark a check as passed in them.
 
 Mark "Your check" as Needed only for what a headless browser cannot prove: how the app looks, the owner's own browser with its settings and extensions, touch and tablet use, anything that needs judgement, and one or two spot checks of the reported case in the owner's own browser, so the owner has seen the bug and the fix. Mark every other row Not needed. It stays in the spreadsheet to read, or to repeat if a result looks wrong.
+
+**Don't ask the owner for obvious results on the comparison version**, such as that a new feature is not there. Ask for a comparison-version result only where comparing the two tells the owner something: how smooth it is, how it looks, or a bug being fixed. The script still runs every check on the comparison version and fills in its Automated column. In the other rows, leave the owner's comparison-version cell empty, grey and without a dropdown, leave it out of any count of results still to fill in, and say in the setup which checks need both versions.
 
 When the owner has finished the Needed checks, copy both the automated and the owner's results onto the issue and summarise them in the work record, saying which were automated.
 
