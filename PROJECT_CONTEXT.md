@@ -26,11 +26,11 @@ Board-specific source conventions, plane nets, connector geometry and the mandat
 - `js/keyboard.js`: the keyboard rules, shared by every board: the one list of board shortcuts (Space, F, +, −, Esc, /, ?) that the tooltips and the Keyboard shortcuts panel are built from, which shortcut a key press asks for given the focused control, and the search-result arrow and Enter rules (issues #93 and #124).
 - `js/version.js`: the app version shown beside the logo (`v<release>`, or `v<release>+dev` while `CHANGELOG.md` has Unreleased entries); see the release process.
 - `scripts/build_documents.js`: writes `js/document-readme.js` and `js/document-changelog.js`, the README and changelog as the app shows them. Run it after changing `README.md` or `CHANGELOG.md` (issue #164).
-- `js/app.js`: Loupe, the shared SVG viewer and interaction engine.
-- `js/canvas-renderer.js`: draws the board's SVG with Canvas 2D, for speed; off unless the address has `?renderer=canvas` (issue #189). `js/speed-check.js` is its temporary speed check.
+- `js/app.js`: Loupe, the shared viewer and interaction engine.
+- `js/canvas-renderer.js`: draws the board's SVG with Canvas 2D, for speed. The browser draws the SVG itself when **Accelerated rendering** is off in Settings, or if Canvas fails (issue #189).
 - `data/<board-id>/`: board artwork, source-derived records, QA and board-specific adapter.
 
-Loupe consumes the canonical `window.PCB_BOARD` adapter contract. Keep board-specific source conventions and SVG identifiers in the relevant adapter, not Loupe conditionals. The application remains offline, classic-script based and SVG driven. Board switching saves state and reloads the page; it is not an in-place package swap.
+Loupe consumes the canonical `window.PCB_BOARD` adapter contract. Keep board-specific source conventions and SVG identifiers in the relevant adapter, not Loupe conditionals. The application remains offline, classic-script based and driven by SVG artwork. Board switching saves state and reloads the page; it is not an in-place package swap.
 
 Detailed loading sequence, adapter contract, SVG requirements and rendering design are in [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
 

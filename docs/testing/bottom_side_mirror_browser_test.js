@@ -22,7 +22,7 @@
 // Fit the band of board colour round the outline is the same width on all four sides
 // on screen (boards with a source outline), with black beyond it.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {waitForApp,showSide}=require('./ui_helpers.js');
+const {boardContext,waitForApp,showSide}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const browserArg=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium,firefox').slice('--browsers='.length).split(',').filter(Boolean);
@@ -45,21 +45,21 @@ async function waitBoard(page,id){
  await page.waitForSelector('#pcbSvg',{timeout:60000});
  await waitForApp(page,60000);
 }
-const readViewBox=page=>page.evaluate(()=>document.getElementById('pcbSvg').getAttribute('viewBox').split(/\s+/).map(Number));
+const readViewBox=page=>page.evaluate(()=>testArt.view());
 // Screen centre of an element, and the centre of its unmirrored bounding box
 // mapped into the root SVG's view coordinates.
 const padGeometry=(page,id)=>page.evaluate(id=>{
- const el=document.getElementById(id),svg=document.getElementById('pcbSvg');
- const r=el.getBoundingClientRect(),b=el.getBBox();
- const inv=svg.getScreenCTM().inverse(),pt=svg.createSVGPoint();pt.x=r.x+r.width/2;pt.y=r.y+r.height/2;const view=pt.matrixTransform(inv);
- let hit=document.elementFromPoint(pt.x,pt.y);while(hit&&!hit.id)hit=hit.parentNode;
+ const el=testArt.el(id),svg=document.getElementById('pcbSvg');
+ // The browser's own position for the shape, with the artwork in the page.
+ const {pt,b,view}=testArt.inPage(()=>{const r=el.getBoundingClientRect(),pt=new DOMPoint(r.x+r.width/2,r.y+r.height/2);return {pt,b:el.getBBox(),view:pt.matrixTransform(svg.getScreenCTM().inverse())};});
+ let hit=testArt.hit(pt.x,pt.y);while(hit&&!hit.id)hit=hit.parentNode;
  const sr=svg.getBoundingClientRect();
  return {svgCentre:{x:sr.x+sr.width/2,y:sr.y+sr.height/2},screen:{x:pt.x,y:pt.y},view:{x:view.x,y:view.y},board:{x:b.x+b.width/2,y:b.y+b.height/2},hitId:hit?.id||null};
 },id);
 // Issue #63. Counts, for the side in view, the drawn descendants of hidden and
 // shown side groups. An opposite-side ghost is meant to be drawn on the hidden
 // side, so it is counted apart.
-const sideVisibility=page=>page.evaluate(()=>{
+const sideVisibility=page=>page.evaluate(()=>testArt.inPage(()=>{
  const out={hiddenDrawn:0,hiddenGhosts:0,shownDrawn:0,examples:[],topSilkDrawn:null,hiddenGroups:[]};
  for(const group of document.querySelectorAll('#pcbSvg .pcb-side-layer')){
   const hidden=group.getAttribute('visibility')==='hidden';
@@ -74,7 +74,7 @@ const sideVisibility=page=>page.evaluate(()=>{
  const top=document.getElementById('layer_top');
  if(top)out.topSilkDrawn=Array.from(top.querySelectorAll('.silk')).filter(el=>getComputedStyle(el).visibility==='visible').length;
  return out;
-});
+}));
 async function checkHiddenSides(page,boardId){
  const keys=await page.evaluate(()=>Object.keys(window.PCB_BOARD.manifest.sides||{}));
  // Two sides, or four on a board with inner copper layers (issue #166).
@@ -98,7 +98,7 @@ async function checkHiddenSides(page,boardId){
  const first=keys[0],second=keys[keys.length-1];
  await showSide(page,first);
  await page.locator('#fit').click();
- const candidates=await page.evaluate(side=>{const b=window.PCB_BOARD;return b.pads.filter(p=>(b.manifest.layerToSide[p.layer]||b.manifest.defaultSide)===side&&p.name&&p.name!=='Via'&&document.getElementById(p.id)).filter((p,i)=>i%97===0).slice(0,12).map(p=>({id:p.id,name:p.name}));},first);
+ const candidates=await page.evaluate(side=>{const b=window.PCB_BOARD;return b.pads.filter(p=>(b.manifest.layerToSide[p.layer]||b.manifest.defaultSide)===side&&p.name&&p.name!=='Via'&&testArt.el(p.id)).filter((p,i)=>i%97===0).slice(0,12).map(p=>({id:p.id,name:p.name}));},first);
  const opposite=page.locator('#showOppositeSide');
  if(!await opposite.isChecked())await page.locator('label.opposite-control').click();
  assert(await opposite.isChecked(),boardId+': could not turn on Show opposite');
@@ -113,7 +113,7 @@ async function checkHiddenSides(page,boardId){
    await showSide(page,second);
    const v=await sideVisibility(page);
    if(v.hiddenGhosts===0)continue;
-   const ghosts=await page.evaluate(()=>{const all=Array.from(document.querySelectorAll('#pcbSvg .opposite-side-ghost'));return {total:all.length,drawn:all.filter(el=>getComputedStyle(el).visibility==='visible').length};});
+   const ghosts=await page.evaluate(()=>testArt.inPage(()=>{const all=testArt.all('.opposite-side-ghost');return {total:all.length,drawn:all.filter(el=>getComputedStyle(el).visibility==='visible').length};}));
    assert(v.hiddenDrawn===0,boardId+': with Show opposite on, '+v.hiddenDrawn+' non-ghost element(s) drawn inside a hidden side group, e.g. '+v.examples.join('; '));
    assert(ghosts.drawn===ghosts.total,boardId+': only '+ghosts.drawn+' of '+ghosts.total+' opposite-side ghosts are drawn');
    ghost={pad:pad.id,ghosts:ghosts.total};
@@ -135,7 +135,7 @@ async function checkBackdrop(page,boardId){
   await page.setViewportSize(size);
   for(const key of await page.evaluate(()=>Object.keys(window.PCB_BOARD.manifest.sides))){
    await showSide(page,key);await page.locator('#fit').click();await page.waitForTimeout(150);
-   const m=await page.evaluate(()=>{
+   const m=await page.evaluate(()=>testArt.inPage(()=>{
     const b=window.PCB_BOARD.manifest,svg=document.getElementById('pcbSvg'),outline=svg.querySelector('#'+CSS.escape(b.svg.outlineId));
     const clipId=(outline.getAttribute('clip-path')||'').match(/^url\(#(.+)\)$/)?.[1],rect=clipId&&document.getElementById(clipId)?.querySelector('rect');
     const r=rect?['x','y','width','height'].map(a=>Number(rect.getAttribute(a))):null,v=b.viewBox;
@@ -147,7 +147,7 @@ async function checkBackdrop(page,boardId){
     let band=null;
     if(b.viewportClip){const g=pathBox(b.viewportClip.d),o=box(g.x,g.y,g.width,g.height);band=[o.t-paint.t,o.l-paint.l,paint.r-o.r,paint.b-o.b];}
     return {clipMatchesFit:Boolean(r)&&r[0]===v.x&&r[1]===v.y&&r[2]===v.width&&r[3]===v.height,band};
-   });
+   }));
    assert(m.clipMatchesFit,boardId+': the board-colour backdrop is not clipped to the fit viewBox');
    if(m.band){
     assert(Math.max(...m.band)-Math.min(...m.band)<=1&&Math.min(...m.band)>0,boardId+' '+key+' at '+size.width+'x'+size.height+': board-colour band round the board is uneven (top, left, right, bottom px): '+m.band.map(x=>x.toFixed(1)).join(', '));
@@ -168,20 +168,20 @@ async function checkBoard(page,boardId){
  assert(info.plainKey,boardId+': expected one unmirrored side');
  await showSide(page,info.plainKey);
  await page.locator('#fit').click();
- const plainTransform=await page.evaluate(()=>document.getElementById('svg_drawbox').getAttribute('transform')||'');
+ const plainTransform=await page.evaluate(()=>testArt.el('svg_drawbox').getAttribute('transform')||'');
  assert(!/matrix\(-1/.test(plainTransform),boardId+': unmirrored side has a mirror transform: '+plainTransform);
  await showSide(page,info.mirroredKey);
- const mirrored=await page.evaluate(()=>({t:document.getElementById('svg_drawbox').getAttribute('transform')||'',cls:document.getElementById('pcbSvg').classList.contains('pcb-side-mirrored')}));
+ const mirrored=await page.evaluate(()=>({t:testArt.el('svg_drawbox').getAttribute('transform')||'',cls:document.getElementById('pcbSvg').classList.contains('pcb-side-mirrored')}));
  assert(/matrix\(-1 0 0 1 /.test(mirrored.t)&&mirrored.cls,boardId+': mirrored side is not flipped: '+mirrored.t);
  // Pick a pad target on the mirrored side that sits inside the visible area,
  // away from the edges, and that is the topmost element at its centre.
  const padId=await page.evaluate(side=>{
   const svg=document.getElementById('pcbSvg'),s=svg.getBoundingClientRect(),board=window.PCB_BOARD;
   const rows=board.pads.filter(p=>(board.manifest.layerToSide[p.layer]||board.manifest.defaultSide)===side&&p.name!=='Via');
-  const candidates=[];
-  for(const p of rows){const el=document.getElementById(p.id);if(!el)continue;const r=el.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;
-   if(r.width<2||x<s.x+s.width*.3||x>s.x+s.width*.7||y<s.y+s.height*.3||y>s.y+s.height*.7)continue;
-   let hit=document.elementFromPoint(x,y);while(hit&&!hit.id)hit=hit.parentNode;if(hit===el)candidates.push(p.id);if(candidates.length>40)break;}
+  const candidates=[],m=testArt.shapeMatrix();
+  for(const p of rows){const el=testArt.el(p.id);if(!el)continue;const {x,y}=testArt.centre(p.id),width=testArt.bounds(el).width*Math.abs(m.a);
+   if(width<2||x<s.x+s.width*.3||x>s.x+s.width*.7||y<s.y+s.height*.3||y>s.y+s.height*.7)continue;
+   let hit=testArt.hit(x,y);while(hit&&!hit.id)hit=hit.parentNode;if(hit===el)candidates.push(p.id);if(candidates.length>40)break;}
   return candidates[Math.floor(candidates.length/2)]||null;
  },info.mirroredKey);
  assert(padId,boardId+': no hit-testable pad found on the mirrored side');
@@ -189,7 +189,7 @@ async function checkBoard(page,boardId){
  assert(near(fitted.view.x,info.axis-fitted.board.x)&&near(fitted.view.y,fitted.board.y),boardId+': pad '+padId+' is not drawn at its mirrored position: '+JSON.stringify(fitted));
  assert(fitted.hitId===padId,boardId+': pad '+padId+' is not the hit-test target at its drawn position (got '+fitted.hitId+')');
  await page.mouse.move(fitted.screen.x,fitted.screen.y);
- await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('pad-hover'),padId,{timeout:5000});
+ await page.waitForFunction(id=>testArt.has(id,'pad-hover'),padId,{timeout:5000});
  // In the fitted view, flipping with a pad selected keeps the whole board in
  // view: the board must not be pushed sideways to hold the pad in place.
  await page.mouse.click(fitted.screen.x,fitted.screen.y);
@@ -222,7 +222,7 @@ async function checkBoard(page,boardId){
   const width=(await readViewBox(page))[2];
   await page.mouse.wheel(0,-120);
   await page.waitForFunction(n=>window.__wheelTicks>=n,i+1,{timeout:5000}).catch(()=>{throw new Error(boardId+': wheel tick '+(i+1)+' never reached the board view');});
-  await page.waitForFunction(w=>Number(document.getElementById('pcbSvg').getAttribute('viewBox').split(/\s+/)[2])<=w*0.88*1.001,width,{timeout:5000}).catch(()=>{throw new Error(boardId+': the app received wheel tick '+(i+1)+' but the view did not zoom');});
+  await page.waitForFunction(w=>testArt.view()[2]<=w*0.88*1.001,width,{timeout:5000}).catch(()=>{throw new Error(boardId+': the app received wheel tick '+(i+1)+' but the view did not zoom');});
  }
  const anchor={x:centred.screen.x+70,y:centred.screen.y+40};
  const zoomed=await padGeometry(page,padId);
@@ -262,7 +262,7 @@ async function checkBoard(page,boardId){
  await page.waitForTimeout(800);
  await page.reload({waitUntil:'load'});
  await waitBoard(page,boardId);
- const reloaded=await page.evaluate(()=>({t:document.getElementById('svg_drawbox').getAttribute('transform')||''}));
+ const reloaded=await page.evaluate(()=>({t:testArt.el('svg_drawbox').getAttribute('transform')||''}));
  assert(/matrix\(-1 0 0 1 /.test(reloaded.t),boardId+': mirrored side was not restored after reload');
  const reloadedView=await readViewBox(page);
  assert(reloadedView.every((v,i)=>near(v,mirroredView[i],0.01)),boardId+': view was not restored after reload: '+JSON.stringify({mirroredView,reloadedView}));
@@ -271,7 +271,7 @@ async function checkBoard(page,boardId){
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
  try{
-  const context=await browser.newContext({viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
+  const context=await boardContext(browser,{viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html',{waitUntil:'load'});
   await page.waitForSelector('#boardSelect option',{state:'attached',timeout:30000});

@@ -1,6 +1,6 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {waitForApp,showSide}=require('./ui_helpers.js');
+const {boardContext,hoverShape,clickShape,waitForApp,showSide}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]||'.');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.md':'text/markdown; charset=utf-8'};
@@ -22,7 +22,7 @@ async function waitBoard(page,id){
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
  try{
-  const context=await browser.newContext({viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
+  const context=await boardContext(browser,{viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html',{waitUntil:'load'});
   await waitBoard(page,'a600-rev2a');
@@ -31,19 +31,19 @@ async function runBrowser(name,engine,base){
   const source=await page.evaluate(()=>{
    const b=window.PCB_BOARD;
    const pad=b.pads.find(p=>p.layer==='TOP'&&p.name!=='Via'&&p.traceId!=='LINE1'&&
-    document.getElementById(p.id)&&((b.traces[p.traceId]?.topCopper?.length||0)+(b.traces[p.traceId]?.bottomCopper?.length||0)>0));
-   const hoverPad=b.pads.find(p=>p.layer==='BOT'&&p.name!=='Via'&&p.traceId!=='LINE1'&&document.getElementById(p.id));
+    testArt.el(p.id)&&((b.traces[p.traceId]?.topCopper?.length||0)+(b.traces[p.traceId]?.bottomCopper?.length||0)>0));
+   const hoverPad=b.pads.find(p=>p.layer==='BOT'&&p.name!=='Via'&&p.traceId!=='LINE1'&&testArt.el(p.id));
    return {id:pad?.id,name:pad?.name,traceId:pad?.traceId,hoverId:hoverPad?.id,selector:Array.from(document.querySelectorAll('#boardSelect option')).map(o=>({value:o.value,label:o.textContent}))};
   });
   assert(source.id,'Could not find a selectable A500 top-side pad with source copper geometry');
   assert(source.selector.some(o=>o.value==='a500-rev8a'&&o.label==='Amiga 500 — Rev 8A'),'A500 Rev 8A selector label is incorrect');
-  await page.locator('[id="'+source.id+'"]').click();
+  await clickShape(page,source.id);
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB net:'),null,{timeout:10000});
   await showSide(page,'BOT');
-  await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+  await page.waitForFunction(()=>testArt.el('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
   assert(source.hoverId,'Could not find a bottom-side A500 pad target for hover-state testing');
-  await page.locator('#'+source.hoverId).hover();
-  await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('pad-hover'),source.hoverId,{timeout:5000});
+  await hoverShape(page,source.hoverId);
+  await page.waitForFunction(id=>testArt.has(id,'pad-hover'),source.hoverId,{timeout:5000});
   await page.locator('#search').fill('C1');
   await page.waitForFunction(()=>document.getElementById('searchResults')?.classList.contains('is-open'),null,{timeout:5000});
   await page.locator('#boardSelect').selectOption('a600-rev2a');
@@ -51,7 +51,7 @@ async function runBrowser(name,engine,base){
   const cleared=await page.evaluate(()=>({
    search:document.getElementById('search').value,
    searchOpen:document.getElementById('searchResults').classList.contains('is-open'),
-   hoverCount:document.querySelectorAll('.net-hover,.pad-hover').length,
+   hoverCount:testArt.all('.net-hover,.pad-hover').length,
    selected:document.getElementById('selectedInfo').textContent
   }));
   assert(cleared.search===''&&!cleared.searchOpen,'Search state survived switching away from A500');
@@ -60,11 +60,11 @@ async function runBrowser(name,engine,base){
   await page.locator('#boardSelect').selectOption('a500-rev8a');
   await waitBoard(page,'a500-rev8a');
   const restored=await page.evaluate(()=>({
-   bottomVisible:document.getElementById('layer_bot').getAttribute('visibility')==='visible',
-   topHidden:document.getElementById('layer_top').getAttribute('visibility')==='hidden',
+   bottomVisible:testArt.el('layer_bot').getAttribute('visibility')==='visible',
+   topHidden:testArt.el('layer_top').getAttribute('visibility')==='hidden',
    selected:document.getElementById('selectedInfo').textContent,
    search:document.getElementById('search').value,
-   hoverCount:document.querySelectorAll('.net-hover,.pad-hover').length
+   hoverCount:testArt.all('.net-hover,.pad-hover').length
   }));
   assert(restored.bottomVisible&&restored.topHidden,'A500 bottom-side view was not restored after switching back');
   assert(restored.selected.includes(source.name),'A500 saved pad selection was not restored');

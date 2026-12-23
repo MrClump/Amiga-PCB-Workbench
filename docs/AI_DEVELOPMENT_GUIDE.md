@@ -39,7 +39,7 @@ These requirements apply to every change: features, board integrations, fixes, r
 - The offline application must work when `index.html` is opened directly from disk (a `file://` address), with no local server and no network connection.
 - Today this is met by two design choices, described in [ARCHITECTURE.md](architecture/ARCHITECTURE.md):
   - **Classic scripts.** Every script is loaded with a plain `<script src>` tag, in order, and scripts share data through globals such as `window.PCB_BOARD`. Board data is stored as `.js` files rather than `.json`. ES modules, `fetch` of local files and service workers are blocked or unreliable from disk.
-  - **SVG artwork.** Each pad and trace is a separate SVG element, which is what makes selection, hover and highlighting work.
+  - **SVG artwork.** Each pad and trace is a separate SVG element, which is what makes selection, hover and highlighting work. The artwork is normally drawn on a canvas, and by the browser as live SVG when that is turned off or fails ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)).
 - Changing either needs the owner's prior approval. A proposal to change them must show how the offline application still works when opened from disk.
 
 ### Offline compatibility

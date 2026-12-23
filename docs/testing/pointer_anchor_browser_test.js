@@ -17,7 +17,7 @@
 // Every drift found is reported, not only the first. --boards=<ids> checks only those boards, so that
 // boards can be run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {boardContext,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const browserArg=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium,firefox').slice('--browsers='.length).split(',').filter(Boolean);
@@ -39,13 +39,13 @@ function startServer(){
 // The blank margins, and whole-pixel pointer positions a quarter of the way into the drawn view from
 // its top-left and bottom-right corners.
 const layout=page=>page.evaluate(()=>{
- const svg=document.getElementById('pcbSvg'),r=svg.getBoundingClientRect(),m=svg.getScreenCTM(),[x,y,w,h]=svg.getAttribute('viewBox').split(/\s+/).map(Number);
+ const svg=document.getElementById('pcbSvg'),r=svg.getBoundingClientRect(),m=testArt.matrix(),[x,y,w,h]=testArt.view();
  const a=new DOMPoint(x,y).matrixTransform(m),b=new DOMPoint(x+w,y+h).matrixTransform(m),at=t=>({x:Math.round(a.x+(b.x-a.x)*t),y:Math.round(a.y+(b.y-a.y)*t)});
  return {margin:{x:a.x-r.left,y:a.y-r.top},near:at(.25),far:at(.75)};
 });
-const toView=(page,p)=>page.evaluate(p=>{const q=new DOMPoint(p.x,p.y).matrixTransform(document.getElementById('pcbSvg').getScreenCTM().inverse());return {x:q.x,y:q.y};},p);
-const toScreen=(page,p)=>page.evaluate(p=>{const q=new DOMPoint(p.x,p.y).matrixTransform(document.getElementById('pcbSvg').getScreenCTM());return {x:q.x,y:q.y};},p);
-const viewWidth=page=>page.evaluate(()=>Number(document.getElementById('pcbSvg').getAttribute('viewBox').split(/\s+/)[2]));
+const toView=(page,p)=>page.evaluate(p=>{const q=new DOMPoint(p.x,p.y).matrixTransform(testArt.matrix().inverse());return {x:q.x,y:q.y};},p);
+const toScreen=(page,p)=>page.evaluate(p=>{const q=new DOMPoint(p.x,p.y).matrixTransform(testArt.matrix());return {x:q.x,y:q.y};},p);
+const viewWidth=page=>page.evaluate(()=>testArt.view()[2]);
 const nextFrames=page=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
 async function fit(page){await page.locator('#fit').click();await nextFrames(page);return layout(page);}
 // Runs an action and checks that the board point at `from` has ended up at `to`.
@@ -61,13 +61,13 @@ async function wheel(page,at,ticks,direction){
  for(let i=0;i<ticks;i++){
   const width=await viewWidth(page);
   await page.mouse.wheel(0,direction*120);
-  await page.waitForFunction(({width,direction})=>{const w=Number(document.getElementById('pcbSvg').getAttribute('viewBox').split(/\s+/)[2]);return direction<0?w<width*.9:w>width*1.1;},{width,direction},{timeout:5000}).catch(()=>{throw new Error('wheel tick '+(i+1)+' did not zoom the view');});
+  await page.waitForFunction(({width,direction})=>{const w=testArt.view()[2];return direction<0?w<width*.9:w>width*1.1;},{width,direction},{timeout:5000}).catch(()=>{throw new Error('wheel tick '+(i+1)+' did not zoom the view');});
  }
 }
 async function burst(page,at){
  const before=await viewWidth(page);
- const during=await page.evaluate(at=>{const svg=document.getElementById('pcbSvg');for(let i=0;i<5;i++)svg.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:at.x,clientY:at.y,bubbles:true,cancelable:true}));return Number(svg.getAttribute('viewBox').split(/\s+/)[2]);},at);
- assert(during===before,'the burst of wheel events was not sent within one frame');
+ const during=await page.evaluate(at=>{const svg=document.getElementById('pcbSvg'),drawn=()=>testArt.drawnAs()==='canvas'?renderer.describe().draws:svg.getAttribute('viewBox'),was=drawn();for(let i=0;i<5;i++)svg.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:at.x,clientY:at.y,bubbles:true,cancelable:true}));return drawn()===was;},at);
+ assert(during,'the burst of wheel events was not sent within one frame');
  await nextFrames(page);
  assert(Math.abs(await viewWidth(page)/before-.88**5)<1e-6,'the burst did not zoom by five steps');
 }
@@ -106,7 +106,7 @@ async function checkView(page,where){
 // A search selection makes the view the viewer's shape. Changing the window's shape brings margins back.
 async function checkResized(page,board){
  await page.setViewportSize(LANDSCAPE);await fit(page);
- const pad=await page.evaluate(()=>{const b=window.PCB_BOARD,side=document.getElementById('sideToggle').dataset.side;return b.pads.find(p=>p.name&&p.name!=='Via'&&b.manifest.layerToSide[p.layer]===side&&document.getElementById(p.id));});
+ const pad=await page.evaluate(()=>{const b=window.PCB_BOARD,side=document.getElementById('sideToggle').dataset.side;return b.pads.find(p=>p.name&&p.name!=='Via'&&b.manifest.layerToSide[p.layer]===side&&testArt.el(p.id));});
  await page.locator('#search').fill(pad.name);
  await page.locator('#searchResults button[data-dot]').first().click();await nextFrames(page);
  const filled=(await layout(page)).margin;
@@ -122,7 +122,7 @@ async function checkResized(page,board){
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
  try{
-  const page=await(await browser.newContext({viewport:LANDSCAPE})).newPage(),errors=[],views=[];
+  const page=await(await boardContext(browser,{viewport:LANDSCAPE})).newPage(),errors=[],views=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html',{waitUntil:'load'});await waitForApp(page,60000);
   const registered=await page.evaluate(()=>Array.from(document.querySelectorAll('#boardSelect option')).map(o=>o.value));

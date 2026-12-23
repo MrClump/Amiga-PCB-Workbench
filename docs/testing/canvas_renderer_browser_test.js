@@ -10,7 +10,8 @@
 // - the view after wheel zoom, drag, pinch, Fit, search and a side change;
 // - that the moved pictures line up with the view while the board is moving.
 // Once for each browser it also checks that the board falls back to SVG when Canvas is unavailable, fails
-// in its first drawing or fails later; the Firefox on Android rule; and the path reader.
+// in its first drawing or fails later; the Firefox on Android rule; a click between whole pixels; and the
+// path reader.
 //
 // The browsers here have no graphics chip, so this cannot catch the misplaced tiles seen in Firefox on
 // Android. The pinch is dispatched events, not a touch screen. One glow round a whole net, instead of one
@@ -22,7 +23,7 @@
 // only those boards, and --no-fallback leaves out the once-for-each-browser checks. --save=<folder>
 // keeps the pictures of every view that differs too much.
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
-const {waitForApp,showSide}=require('./ui_helpers.js');
+const {pageTools,waitForApp,showSide}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,fallback='')=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+fallback).slice(name.length+3);
@@ -38,8 +39,8 @@ const failures=[];
 const check=(ok,message)=>{if(!ok)failures.push(message);return ok;};
 const address=query=>pathToFileURL(path.join(root,'index.html')).href+'?'+query;
 
-async function open(context,query){
- const page=await context.newPage(),problems=[];
+async function open(context,query,drawing='canvas'){
+ const page=await context.newPage(),problems=[];if(drawing==='svg')await page.addInitScript(pageTools,'svg');
  page.on('pageerror',error=>problems.push(String(error)));
  page.on('console',message=>{if(message.type()==='error')problems.push(message.text());});
  page.on('request',request=>{if(!/^(file|data|blob|about):/.test(request.url()))problems.push('network request '+request.url());});
@@ -127,7 +128,7 @@ async function checkBoard(browser,name,board){
  // Reduced motion holds the pulsing pad still, so that pictures can be compared.
  const context=await browser.newContext({viewport:VIEWPORT,reducedMotion:'reduce'});
  const judge=await context.newPage();await judge.goto('about:blank');await context.setOffline(true);
- const pages=[await open(context,'board='+board),await open(context,'board='+board+'&renderer=canvas')];
+ const pages=[await open(context,'board='+board,'svg'),await open(context,'board='+board)];
  check(await pages[0].evaluate(()=>renderer===null&&!!document.getElementById('svg_drawbox')),where('the SVG page is not drawn as SVG'));
  if(!check(await pages[1].evaluate(()=>!!renderer&&!document.getElementById('svg_drawbox')),where('Canvas drawing did not start: '+pages[1].problems.join('; ')))){await context.close();return;}
  // One net of a middling size and one pad of it for each side, spread out, and the ground net.
@@ -255,13 +256,16 @@ async function checkFallback(browser,name){
  await Promise.all(Object.entries(breakages).map(async([what,{init,later}])=>{
   const where=text=>`${name} fallback, ${what}: ${text}`,context=await browser.newContext({viewport:VIEWPORT,reducedMotion:'reduce'});
   const judge=await context.newPage();await judge.goto('about:blank');
-  const plain=await open(context,'board=cd32-rev3');if(init)await context.addInitScript(init);
-  const page=await open(context,'board=cd32-rev3&renderer=canvas');
+  const plain=await open(context,'board=cd32-rev3','svg');if(init)await context.addInitScript(init);
+  const page=await open(context,'board=cd32-rev3');
   if(later){check(await page.evaluate(()=>!!renderer),where('Canvas was not in use to begin with'));await page.evaluate(later);await plain.locator('#zoomIn').click();}
   await both([plain,page],settle);
-  const after=await page.evaluate(()=>({off:renderer===null,artwork:document.getElementById('svg_drawbox')?.parentNode===document.getElementById('pcbSvg'),canvases:document.querySelectorAll('#svgHost canvas').length,svgs:document.querySelectorAll('body>svg').length,status:document.getElementById('status').textContent}));
+  const after=await page.evaluate(()=>({off:renderer===null,artwork:document.getElementById('svg_drawbox')?.parentNode===document.getElementById('pcbSvg'),canvases:document.querySelectorAll('#svgHost canvas').length,note:document.getElementById('renderingNote').textContent,ticked:document.getElementById('acceleratedRendering').checked,svgs:document.querySelectorAll('body>svg').length,status:document.getElementById('status').textContent}));
   check(after.off&&after.artwork&&after.canvases===0&&after.svgs===0,where('the page was not put back: '+JSON.stringify(after)));
   check(/drawn as SVG/.test(after.status),where('no message: '+after.status));
+  check(after.note==='Rendering: SVG (Canvas failed)',where('the Settings menu says: '+after.note));
+  // A failure must not change the person's choice, or Canvas would never be tried again.
+  check(after.ticked&&await page.evaluate(async()=>(await window.PCBStorage.getPreference('acceleratedRendering',null))===null),where('the saved choice was changed'));
   // The message takes room from the board, so it goes before the pictures are compared.
   await page.evaluate(()=>{document.getElementById('status').textContent='';});
   const pages=[plain,page],pad=await plain.evaluate(()=>BOARD.pads.find(p=>p.name!=='Via'&&BOARD.manifest.layerToSide[p.layer]===side&&(PADS_BY_LINE.get(p.traceId)||[]).length>6).id);
@@ -274,7 +278,7 @@ async function checkFallback(browser,name){
  }));
 }
 async function checkRules(browser,name){
- const context=await browser.newContext({viewport:VIEWPORT}),page=await open(context,'board=cd32-rev3&renderer=canvas');
+ const context=await browser.newContext({viewport:VIEWPORT}),page=await open(context,'board=cd32-rev3');
  const result=await page.evaluate(async()=>{
   const {isFirefoxOnAndroid:android,readPath}=window.PCBCanvasRenderer,frame=()=>new Promise(requestAnimationFrame);
   const agents=[['Mozilla/5.0 (Android 15; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0',5,true],['Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0',5,true],['Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0',0,false],['Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0) Gecko/20100101 Firefox/162.0',10,false],['Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.0.0 Safari/537.36',5,false]];
@@ -294,17 +298,31 @@ async function checkRules(browser,name){
   const copy=document.querySelector('#svgHost div .origin-pulse');out.pulse=copy?getComputedStyle(copy).animationName:'no pulsing copy';
   const box=copy?.getBoundingClientRect(),host=document.getElementById('svgHost').getBoundingClientRect();out.pulseOffset=box?Math.hypot(box.x+box.width/2-host.x-host.width/2,box.y+box.height/2-host.y-host.height/2):-1;
   clearTrace();await frame();await frame();out.pulseGone=!document.querySelector('#svgHost div .origin-pulse');
-  out.drawnBy=renderer.describe().drawnBy;
+  out.drawnBy=renderer.describe().drawnBy;out.note=document.getElementById('renderingNote').textContent;
   return out;
  });
  check(!result.agents.length,`${name}: Firefox on Android is recognised wrongly for ${result.agents.join('; ')}`);
  check(!result.paths.length,`${name}: the path reader is wrong for ${result.paths.join('; ')}`);
  check(result.pulse==='originTargetPulse'&&result.pulseOffset<3&&result.pulseGone,`${name}: the pulsing pad is wrong: ${JSON.stringify(result)}`);
  check(result.drawnBy==='graphics',`${name}: a desktop browser draws on the ${result.drawnBy}`);
+ check(result.note==='Rendering: Canvas, GPU (default)',`${name}: the Settings menu says ${result.note}`);
+ // A click is reported at whole pixels, which can miss a thin track that the pointer is on. Firefox reports
+ // every position at whole pixels, so there is nothing to tell apart there.
+ if(name==='Chromium'){
+  const at=await page.evaluate(()=>{
+   fitBoard();const area=document.getElementById('pcbSvg').getBoundingClientRect();
+   for(let i=0;i<40000;i++){const x=area.left+area.width*(.2+.6*((i*.61803)%1))+.9,y=area.top+area.height*(.2+.6*((i*.75488)%1))+.9,on=renderer.elementAt(x,y);if(on&&ELEMENT_TO_LINE.has(on.id)&&!DOT_MAP.has(on.id)&&renderer.elementAt(Math.floor(x),Math.floor(y))!==on)return {x,y,id:on.id};}
+   return null;});
+  if(check(at,'no thin track to click')){await page.mouse.click(at.x,at.y);check(await page.evaluate(id=>renderer.element(id).classList.contains('net-selected'),at.id),name+': a click between whole pixels missed the track under it');}
+ }
  check(!page.problems.length,`${name}: page problems: ${page.problems.join('; ')}`);
- const forced=await open(context,'board=cd32-rev3&renderer=canvas&canvas=cpu');
- check(await forced.evaluate(()=>renderer?.describe().drawnBy)==='processor',`${name}: ?canvas=cpu does not draw on the processor`);
  await context.close();
+ // A browser that calls itself Firefox on Android draws on the processor, and says so.
+ const phone=await browser.newContext({viewport:VIEWPORT,userAgent:'Mozilla/5.0 (Android 16; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0'}),android=await open(phone,'board=cd32-rev3');
+ const seen=await android.evaluate(()=>({by:renderer?.describe().drawnBy,note:document.getElementById('renderingNote').textContent}));
+ check(seen.by==='processor'&&seen.note==='Rendering: Canvas, CPU (Firefox on Android)',`${name}: Firefox on Android is drawn wrongly: ${JSON.stringify(seen)}`);
+ check(!android.problems.length,`${name}: page problems on Android: ${android.problems.join('; ')}`);
+ await phone.close();
 }
 (async()=>{
  global.window={};require(path.join(root,'js/board-registry.js'));

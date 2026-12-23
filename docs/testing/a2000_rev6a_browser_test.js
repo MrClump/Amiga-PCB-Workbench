@@ -4,7 +4,7 @@
 // real pointer hover on a sample; see checkConnectorPads), then clipping, isolated
 // blank-LINE endpoints, the LINE1 ground convention and board-switch state.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {waitForApp,showSide}=require('./ui_helpers.js');
+const {boardContext,hoverShape,clickShape,waitForApp,showSide}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]||'.');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.md':'text/markdown; charset=utf-8','.png':'image/png'};
@@ -37,21 +37,21 @@ async function waitBoard(page,id){
 // fingers use board-specific geometry (A1200 P1 and the CD32 adapters).
 async function checkConnectorPads(page,side){
  await showSide(page,side);
- await page.waitForFunction(side=>document.getElementById(side==='TOP'?'layer_CLT':'layer_CLB')?.getAttribute('visibility')==='visible',side,{timeout:5000});
+ await page.waitForFunction(side=>testArt.el(side==='TOP'?'layer_CLT':'layer_CLB')?.getAttribute('visibility')==='visible',side,{timeout:5000});
  await page.mouse.move(2,2);
  const t0=Date.now();
  const inPage=await page.evaluate(side=>{
   const b=window.PCB_BOARD,connectorIds=new Set(b.qa.connectors.map(c=>c.id)),svg=document.getElementById('pcbSvg');
   const pads=b.pads.filter(p=>p.layer===side&&connectorIds.has(p.name));
   // Live class collections avoid a full-document selector scan per pad.
-  const padHover=document.getElementsByClassName('pad-hover'),netHover=document.getElementsByClassName('net-hover'),info=document.getElementById('selectedInfo');
+  const padHover=testArt.el('svg_drawbox').getElementsByClassName('pad-hover'),netHover=testArt.el('svg_drawbox').getElementsByClassName('net-hover'),info=document.getElementById('selectedInfo');
   const failures=[],targets=[];let previous=null;
   // Pass 1: geometry and hit-testing for every pad, before any hover changes
   // the DOM (each change would force a style and layout recalculation).
   const hits=new Map();
   for(const p of pads){
-   const el=document.getElementById(p.id),r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
-   const hit=document.elementFromPoint(x,y);
+   const el=testArt.el(p.id),{x,y}=testArt.centre(p.id);
+   const hit=testArt.hit(x,y);
    const isolated=b.isUnconnectedTrace(p.traceId),ground=!isolated&&b.isGroundLine(p.traceId);
    targets.push({id:p.id,name:p.name,traceId:p.traceId,isolated,ground,x,y});
    hits.set(p.id,hit===el);
@@ -60,8 +60,8 @@ async function checkConnectorPads(page,side){
   // Pass 2: run the app's hover code on every pad.
   for(const t of targets){
    if(!hits.get(t.id))continue;
-   const p=t,el=document.getElementById(p.id),x=t.x,y=t.y,isolated=t.isolated;
-   el.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerType:'mouse'}));
+   const p=t,el=testArt.el(p.id),x=t.x,y=t.y,isolated=t.isolated;
+   testArt.receiver(el).dispatchEvent(new PointerEvent('pointermove',{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerType:'mouse'}));
    if(!el.classList.contains('pad-hover'))failures.push(p.name+' pad '+p.id+' ('+p.traceId+') did not activate hover');
    if(previous&&previous!==el&&previous.classList.contains('pad-hover'))failures.push('hover from '+previous.id+' did not clear when moving to '+p.id);
    if(padHover.length!==1)failures.push('more than one pad highlighted while hovering '+p.id);
@@ -75,7 +75,7 @@ async function checkConnectorPads(page,side){
  },side);
  assert(inPage.targets.length===1290,side+': expected 1290 connector pads, found '+inPage.targets.length);
  assert(inPage.failures.length===0,side+' connector pad check failed: '+inPage.failures.slice(0,10).join('; '));
- await page.waitForFunction(()=>document.querySelectorAll('.pad-hover,.net-hover').length===0,null,{timeout:5000})
+ await page.waitForFunction(()=>testArt.all('.pad-hover,.net-hover').length===0,null,{timeout:5000})
   .catch(()=>{throw new Error(side+' hover did not clear after the in-page connector check');});
  const inPageMs=Date.now()-t0,t1=Date.now();
  // Real pointer hover on a sample.
@@ -91,10 +91,10 @@ async function checkConnectorPads(page,side){
  for(const target of sample.values()){
   await page.mouse.move(target.x,target.y);
   const state=await page.evaluate(([id,prev,name])=>({
-   hovered:document.getElementById(id).classList.contains('pad-hover'),
-   prevCleared:!prev||prev===id||!document.getElementById(prev).classList.contains('pad-hover'),
-   padHoverCount:document.querySelectorAll('.pad-hover').length,
-   netHoverCount:document.querySelectorAll('.net-hover').length,
+   hovered:testArt.has(id,'pad-hover'),
+   prevCleared:!prev||prev===id||!testArt.has(prev,'pad-hover'),
+   padHoverCount:testArt.all('.pad-hover').length,
+   netHoverCount:testArt.all('.net-hover').length,
    info:document.getElementById('selectedInfo').textContent.includes(name)
   }),[target.id,previous,target.name]);
   assert(state.hovered,side+' '+target.name+' pad '+target.id+' ('+target.traceId+') did not activate hover with the real pointer');
@@ -104,14 +104,14 @@ async function checkConnectorPads(page,side){
   previous=target.id;
  }
  await page.mouse.move(2,2);
- await page.waitForFunction(()=>document.querySelectorAll('.pad-hover,.net-hover').length===0,null,{timeout:5000})
+ await page.waitForFunction(()=>testArt.all('.pad-hover,.net-hover').length===0,null,{timeout:5000})
   .catch(()=>{throw new Error(side+' hover did not clear after leaving the last connector pad');});
  return {side,padsChecked:inPage.targets.length,connectors:inPage.connectors,isolatedConnectorPads:inPage.targets.filter(t=>t.isolated).length,realPointerSample:sample.size,inPageMs,realPointerMs:Date.now()-t1,allActivated:true,allCleared:true};
 }
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
  try{
-  const context=await browser.newContext({viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
+  const context=await boardContext(browser,{viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html',{waitUntil:'load'});
   await waitBoard(page,'a600-rev2a');
@@ -119,17 +119,17 @@ async function runBrowser(name,engine,base){
   await waitBoard(page,'a2000-rev6a');
 
   const setup=await page.evaluate(()=>{
-   const b=window.PCB_BOARD,svg=document.getElementById('pcbSvg'),drawbox=svg.querySelector('#svg_drawbox');
+   const b=window.PCB_BOARD,svg=document.getElementById('pcbSvg'),drawbox=testArt.el('svg_drawbox');
    const clip=svg.querySelector('#pcb-viewport-clip-a2000-rev6a');
    const groups=Array.from(drawbox.children).filter(e=>e.localName==='g'&&e.id!=='pcb_board');
-   const offCanvas=b.qa.offCanvasArtwork.ids.slice(0,5).concat(b.qa.offCanvasArtwork.ids.slice(-5)).map(id=>{const r=document.getElementById(id).getBBox();return r.y+r.height;});
+   const offCanvas=b.qa.offCanvasArtwork.ids.slice(0,5).concat(b.qa.offCanvasArtwork.ids.slice(-5)).map(id=>{const r=testArt.bounds(testArt.el(id));return r.y+r.height;});
    const isolated=b.pads.filter(p=>p.layer==='TOP'&&b.isUnconnectedTrace(p.traceId)&&p.name==='CN305').slice(0,2).map(p=>({id:p.id,name:p.name}));
    const ground=b.pads.find(p=>p.layer==='TOP'&&p.traceId==='LINE1'&&p.name!=='Via');
    const normal=b.pads.find(p=>p.layer==='BOT'&&p.name==='CN601'&&!b.isUnconnectedTrace(p.traceId)&&p.traceId!=='LINE1');
    const hoverPad=b.pads.find(p=>p.layer==='BOT'&&p.name==='U100'&&p.traceId!=='LINE1');
    return {
     selector:Array.from(document.querySelectorAll('#boardSelect option')).map(o=>({value:o.value,label:o.textContent})),
-    title:document.title,versionBadgePresent:Boolean(document.getElementById('boardVersion')),viewBox:svg.getAttribute('viewBox'),
+    title:document.title,versionBadgePresent:Boolean(document.getElementById('boardVersion')),viewBox:testArt.viewText(),
     clipD:clip?.querySelector('path')?.getAttribute('d'),expectedClip:b.manifest.viewportClip.d,
     clipped:groups.length>0&&groups.every(g=>g.getAttribute('clip-path')==='url(#pcb-viewport-clip-a2000-rev6a)'),
     offCanvasMaxBottom:Math.max(...offCanvas),isolated,
@@ -150,39 +150,39 @@ async function runBrowser(name,engine,base){
   const bottom=await checkConnectorPads(page,'BOT');
   // The crop is centred on the outline, so the mirrored Bottom view fits to exactly the same box (issue #64).
   await page.locator('#fit').click();
-  const bottomFit=await page.evaluate(()=>document.getElementById('pcbSvg').getAttribute('viewBox'));
+  const bottomFit=await page.evaluate(()=>testArt.viewText());
   assert(bottomFit===FIT_VIEWBOX,'Fitted Bottom view does not match the Top view: '+bottomFit);
 
   await showSide(page,'TOP');
   for(const pad of setup.isolated){
-   await page.locator('[id="'+pad.id+'"]').click({force:true});
+   await clickShape(page,pad.id,{force:true});
    await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('Source label (not a PCB net)'),null,{timeout:5000});
    const text=await page.locator('#selectedInfo').innerText();
    assert(text.includes('No LINE record · isolated endpoint')&&!text.includes('LINE0'),'Isolated endpoint is labelled incorrectly: '+text.slice(0,200));
    assert(text.includes('1 source endpoint record(s)'),'Blank-LINE pad '+pad.id+' was merged with other pads');
   }
-  await page.locator('[id="'+setup.ground.id+'"]').click({force:true});
+  await clickShape(page,setup.ground.id,{force:true});
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('GROUND'),null,{timeout:10000});
 
   // Board switch: saved side and selection are per board; transient state is cleared.
   // The saved pad is on the bottom side: the engine restores a saved pad on its own side.
   await showSide(page,'BOT');
-  await page.waitForFunction(()=>document.getElementById('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
-  await page.locator('[id="'+setup.normal.id+'"]').click({force:true});
+  await page.waitForFunction(()=>testArt.el('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+  await clickShape(page,setup.normal.id,{force:true});
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB net:'),null,{timeout:10000});
-  await page.locator('[id="'+setup.hoverPad.id+'"]').hover({force:true});
-  await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('pad-hover'),setup.hoverPad.id,{timeout:5000});
+  await hoverShape(page,setup.hoverPad.id,{force:true});
+  await page.waitForFunction(id=>testArt.has(id,'pad-hover'),setup.hoverPad.id,{timeout:5000});
   await page.locator('#search').fill('CN601');
   await page.waitForFunction(()=>document.getElementById('searchResults')?.classList.contains('is-open'),null,{timeout:5000});
   await page.locator('#boardSelect').selectOption('a500-rev8a');
   await waitBoard(page,'a500-rev8a');
-  const cleared=await page.evaluate(()=>({search:document.getElementById('search').value,searchOpen:document.getElementById('searchResults').classList.contains('is-open'),hoverCount:document.querySelectorAll('.net-hover,.pad-hover').length,selected:document.getElementById('selectedInfo').textContent}));
+  const cleared=await page.evaluate(()=>({search:document.getElementById('search').value,searchOpen:document.getElementById('searchResults').classList.contains('is-open'),hoverCount:testArt.all('.net-hover,.pad-hover').length,selected:document.getElementById('selectedInfo').textContent}));
   assert(cleared.search===''&&!cleared.searchOpen,'Search state survived switching away from A2000');
   assert(cleared.hoverCount===0,'Hover state survived switching away from A2000');
   assert(!cleared.selected.includes('CN601'),'A2000 selection leaked into A500');
   await page.locator('#boardSelect').selectOption('a2000-rev6a');
   await waitBoard(page,'a2000-rev6a');
-  const restored=await page.evaluate(()=>({bottomVisible:document.getElementById('layer_bot').getAttribute('visibility')==='visible',topHidden:document.getElementById('layer_top').getAttribute('visibility')==='hidden',selected:document.getElementById('selectedInfo').textContent,search:document.getElementById('search').value,hoverCount:document.querySelectorAll('.net-hover,.pad-hover').length}));
+  const restored=await page.evaluate(()=>({bottomVisible:testArt.el('layer_bot').getAttribute('visibility')==='visible',topHidden:testArt.el('layer_top').getAttribute('visibility')==='hidden',selected:document.getElementById('selectedInfo').textContent,search:document.getElementById('search').value,hoverCount:testArt.all('.net-hover,.pad-hover').length}));
   assert(restored.bottomVisible&&restored.topHidden,'A2000 bottom-side view was not restored');
   assert(restored.selected.includes(setup.normal.name),'A2000 saved pad selection was not restored');
   assert(restored.search===''&&restored.hoverCount===0,'Transient search/hover state was restored on A2000');

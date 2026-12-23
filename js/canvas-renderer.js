@@ -170,10 +170,10 @@ function isFirefoxOnAndroid(nav=navigator){
 
 // svg: the board's <svg>, with its classes, clips and side set. host: its parent. view(): the current
 // view {x,y,w,h}. board: the fitted view. viewScale(view,rect): Loupe's own fit (issue #73).
-// mode: 'gpu' or 'cpu' to override the choice above. onFail(error): called after the page has been
-// put back, if drawing fails later on. Throws, with the page unchanged, if it cannot start.
-function attach({svg,host,view,board,viewScale,mode,onFail}){
- const android=isFirefoxOnAndroid(),processor=mode==='cpu'||(mode!=='gpu'&&android),useTiles=processor||!android;
+// onFail(error): called after the page has been put back, if drawing fails later on.
+// Throws, with the page unchanged, if it cannot start.
+function attach({svg,host,view,board,viewScale,onFail}){
+ const processor=isFirefoxOnAndroid();
  const drawbox=svg.querySelector('#svg_drawbox');if(!drawbox)throw new Error('The artwork has no #svg_drawbox group.');
  const undo=[];
  let live=true;
@@ -365,7 +365,7 @@ function attach({svg,host,view,board,viewScale,mode,onFail}){
   const m=artwork.m,a=toArtwork(-left/scale,-top/scale),b=toArtwork((width-left)/scale,(height-top)/scale);
   const area=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
   const shown=Math.max(0,Math.min(area[2],board.x+board.w)-Math.max(area[0],board.x))*Math.max(0,Math.min(area[3],board.y+board.h)-Math.max(area[1],board.y));
-  const byTile=useTiles&&shown<TILE_VIEW*board.w*board.h;
+  const byTile=shown<TILE_VIEW*board.w*board.h;
   c.setTransform(scale*m.a,scale*m.b,scale*m.c,scale*m.d,scale*m.e+left,scale*m.f+top);
   for(const group of groups){
    let open=false;
@@ -531,12 +531,12 @@ function attach({svg,host,view,board,viewScale,mode,onFail}){
  // A double click must not select the canvas as page content, or the next drag could pick it up.
  host.style.userSelect='none';
  sharpen();
- // Waits for the main canvas to be drawn, by reading one pixel of a copy: reading the canvas itself
+ // Checks that the main canvas was drawn, by reading one pixel of a copy: reading the canvas itself
  // could make the browser stop using the graphics chip for it. A lost canvas reads back as nothing.
  const probe=document.createElement('canvas');probe.width=probe.height=1;
  const probeContext=probe.getContext('2d',{willReadFrequently:true});
- const finish=()=>{probeContext.clearRect(0,0,1,1);probeContext.drawImage(main,0,0,1,1);return probeContext.getImageData(0,0,1,1).data[3]===255;};
- if(!finish())throw new Error('The canvas holds no picture.');
+ probeContext.drawImage(main,0,0,1,1);
+ if(probeContext.getImageData(0,0,1,1).data[3]!==255)throw new Error('The canvas holds no picture.');
  observer.observe(drawbox,{subtree:true,attributes:true,attributeFilter:['class','visibility','transform']});
  undo.push(()=>{observer.disconnect();cancelAnimationFrame(frame);clearTimeout(timer);if(idle&&typeof cancelIdleCallback==='function')cancelIdleCallback(idle);});
 
@@ -577,9 +577,8 @@ function attach({svg,host,view,board,viewScale,mode,onFail}){
   viewChanged:guard(()=>{if(moving()&&drawn)place();else request();}),
   settled:guard(request),
   stylesChanged:guard(restyle),
-  // For the tests and the speed check.
-  drawNow:guard(()=>{const start=performance.now();sharpen();finish();return performance.now()-start;}),
-  describe:()=>({drawnBy:processor?'processor':'graphics',tiles:useTiles,runs:groups.reduce((n,g)=>n+g.runs.length,0),shapes:records.length,draws,cost,waiting:!!frame,overviewReady:!!overviewFit&&!overviewStale})
+  // For the Settings menu and the tests.
+  describe:()=>({drawnBy:processor?'processor':'graphics',runs:groups.reduce((n,g)=>n+g.runs.length,0),shapes:records.length,draws,cost,waiting:!!frame,overviewReady:!!overviewFit&&!overviewStale})
  };
  }catch(error){destroy();throw error;}
 }
