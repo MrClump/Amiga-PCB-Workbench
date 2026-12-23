@@ -7,6 +7,8 @@
 // - Where the browser has no storage, the choice is carried through the address, which is then tidied.
 // - The note at the foot of the menu says what draws the board and why. It is there while Canvas is new.
 // - The tick box can be reached and pressed on a phone.
+// - ?benchmark in the address opens the benchmark, and nothing else does. It fills in its table, switches
+//   between the three ways of drawing without changing the saved choice, and closes.
 // What happens when Canvas fails, and the Firefox on Android rule, are in canvas_renderer_browser_test.js.
 const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const playwright=require('playwright');
@@ -79,12 +81,37 @@ async function onPhone(browser,name,errors){
  await waitForApp(page,60000);await drawnAs(page,'svg','phone, pressed on its label');
  await context.close();
 }
+async function benchmark(browser,errors){
+ const context=await browser.newContext({viewport:{width:1300,height:900}});await context.setOffline(true);
+ const page=await open(context,errors),panel=page.locator('#benchmark'),search=()=>page.evaluate(()=>location.search);
+ assert.equal(await panel.count(),0,'benchmark: not there without the address option');
+ assert.equal(await page.locator('script[src*="benchmark"]').count(),0,'benchmark: its code is not loaded either');
+ await page.goto(address+'?benchmark');await waitForApp(page,60000);await panel.waitFor();
+ await drawnAs(page,'canvas','plain ?benchmark');
+ await page.evaluate(()=>selectDot(BOARD.pads.find(p=>p.name!=='Via'&&BOARD.manifest.layerToSide[p.layer]===side).id,true));
+ const before=(await state(page)).place;
+ await page.locator('#benchmarkStart').click();await page.getByRole('button',{name:'Start again'}).waitFor({timeout:120000});
+ const column=index=>panel.locator('tr td:nth-child('+index+')').allTextContents(),results=await column(3);
+ assert.equal(results.length,7);for(const [i,text] of results.entries())assert.match(text,i<4?/^\d+ fps \(worst \d+ ms\)$/:/^\d+ ms$/,'benchmark: result '+i);
+ assert.deepEqual((await state(page)).place,before,'benchmark: the view and the selected pad come back');
+ const press=async name=>{await Promise.all([page.waitForEvent('load',{timeout:60000}),panel.getByRole('button',{name}).click()]);await waitForApp(page,60000);};
+ for(const [name,drawing,note] of [['Switch to SVG','svg','SVG (benchmark)'],['Switch to Canvas, CPU','canvas','Canvas, CPU (benchmark)'],['Switch to Canvas, GPU','canvas','Canvas, GPU (benchmark)']]){
+  await press(name);await panel.waitFor();const s=await state(page);
+  assert.equal(s.drawing,drawing,name);assert.equal(s.note,'Rendering: '+note,name);assert.equal(s.ticked,true,name+': the saved choice is not changed');
+  assert.equal(await page.locator('#acceleratedRendering').isDisabled(),true,name+': the tick box waits');
+  assert.deepEqual(s.place,before,name+': the place on the board is kept');assert.deepEqual(await column(3),results,name+': the results are kept');
+ }
+ await press('Switch to SVG');await press('Close');
+ assert.equal(await panel.count(),0,'benchmark: closed');assert.doesNotMatch(await search(),/benchmark/);await drawnAs(page,'canvas','benchmark closed');
+ await page.goto(address+'?benchmark=other');await waitForApp(page,60000);await panel.waitFor();await drawnAs(page,'canvas','an unknown choice');
+ await context.close();
+}
 (async()=>{
  const wanted=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium,firefox').slice(11).split(',').filter(Boolean);
  for(const name of wanted){
   if(!['chromium','firefox'].includes(name))throw new Error('Unknown browser: '+name);
   const browser=await playwright[name].launch({headless:true}),errors=[];
-  try{for(const run of [()=>saved(browser,errors),()=>withoutStorage(browser,errors),()=>onPhone(browser,name,errors)])await run();}finally{await browser.close();}
+  try{for(const run of [()=>saved(browser,errors),()=>withoutStorage(browser,errors),()=>onPhone(browser,name,errors),()=>benchmark(browser,errors)])await run();}finally{await browser.close();}
   assert.deepEqual(errors,[],name+': page errors');
   console.log('PASS Accelerated rendering setting (#189) — '+name);
  }

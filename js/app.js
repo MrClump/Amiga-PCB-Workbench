@@ -146,16 +146,22 @@ function artworkTarget(ev){
  if(!touchTargets.has(ev.pointerId))touchTargets.set(ev.pointerId,renderer.elementAt(ev.clientX,ev.clientY));
  return touchTargets.get(ev.pointerId);
 }
+// The benchmark, js/benchmark.js, is opened by ?benchmark in the address. With =svg, =gpu or =cpu it also
+// chooses the drawing, for this page only.
+const BENCHMARK=/[?&]benchmark(?:=([^&]*))?(?:&|$)/.exec(window.location?.search||'');
+const benchmarkDrawing=['svg','gpu','cpu'].includes(BENCHMARK?.[1])?BENCHMARK[1]:null;
 // While Canvas drawing is new, the foot of the Settings menu says what draws the board, and why.
 function noteRendering(what,why){const note=$('renderingNote');if(note)note.textContent=`Rendering: ${what} (${why})`;}
 function startRenderer(){
- if(APP_PREFERENCES.acceleratedRendering===false){noteRendering('SVG','accelerated off');return;}
+ if(benchmarkDrawing==='svg'){noteRendering('SVG','benchmark');return;}
+ if(!benchmarkDrawing&&APP_PREFERENCES.acceleratedRendering===false){noteRendering('SVG','accelerated off');return;}
  if(!window.PCBCanvasRenderer){noteRendering('SVG','Canvas is not available');return;}
  const useSvg=()=>{renderer=null;noteRendering('SVG','Canvas failed');rendererNotice='Canvas drawing failed, so the board is drawn as SVG';if(svg)svg.style.backgroundColor='#000';writeViewBox();};
  const v=readBoardViewBox();
- try{renderer=window.PCBCanvasRenderer.attach({svg,host:$('svgHost'),view:()=>vb,board:v,viewScale,onFail:()=>{useSvg();const status=$('status');if(status)status.textContent=rendererNotice;}});}
+ try{renderer=window.PCBCanvasRenderer.attach({svg,host:$('svgHost'),view:()=>vb,board:v,viewScale,mode:benchmarkDrawing,onFail:()=>{useSvg();const status=$('status');if(status)status.textContent=rendererNotice;}});}
  catch(error){console.error('Canvas drawing could not start; drawing the board as SVG.',error);useSvg();return;}
- if(renderer.describe().drawnBy==='processor')noteRendering('Canvas, CPU',/Android/.test(navigator.userAgent)?'Firefox on Android':'Firefox on Linux with a touch screen');else noteRendering('Canvas, GPU','default');
+ if(benchmarkDrawing)noteRendering('Canvas, '+benchmarkDrawing.toUpperCase(),'benchmark');
+ else if(renderer.describe().drawnBy==='processor')noteRendering('Canvas, CPU',/Android/.test(navigator.userAgent)?'Firefox on Android':'Firefox on Linux with a touch screen');else noteRendering('Canvas, GPU','default');
 }
 // Changing the drawing reloads the page: with Canvas the artwork is out of the page, so starting again is
 // safer than swapping. Everything is saved first, so the board, side, view and selected pad come back.
@@ -664,7 +670,7 @@ function init(){
  $('pcbColour').value=Object.prototype.hasOwnProperty.call(THEMES,requestedTheme)?requestedTheme:meta.defaultTheme;
  $('showOppositeSide').checked=prefs.showOppositeSide===true;
  const acceleratedRendering=$('acceleratedRendering');
- if(acceleratedRendering){acceleratedRendering.checked=prefs.acceleratedRendering!==false;acceleratedRendering.addEventListener('change',()=>setAcceleratedRendering(acceleratedRendering.checked));}
+ if(acceleratedRendering){acceleratedRendering.checked=prefs.acceleratedRendering!==false;acceleratedRendering.disabled=!!benchmarkDrawing;acceleratedRendering.addEventListener('change',()=>setAcceleratedRendering(acceleratedRendering.checked));}
  const mainElement=document.querySelector('main');
  const savedPanelWidth=Number(prefs.panelWidth);
  if(Number.isFinite(savedPanelWidth)&&savedPanelWidth>=270&&savedPanelWidth<=650)mainElement.style.setProperty('--panel-width',savedPanelWidth+'px');
@@ -853,3 +859,4 @@ init();
 // stay selected after the user flips to the other side (issue #66).
 const lastSelectedPad=APP_SETTINGS.boardView?.lastSelectedPad;
 if(lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false,false,true);
+if(BENCHMARK){const script=document.createElement('script');script.src='js/benchmark.js';document.body.appendChild(script);}
