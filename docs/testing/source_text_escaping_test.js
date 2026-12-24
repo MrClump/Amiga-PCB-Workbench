@@ -4,7 +4,7 @@
 // no browser: board packages run in a Node VM and the generated HTML is scanned for tags.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.resolve(process.argv[2] || '.');
-const BOARDS = ['a600-rev2a', 'a1200-rev1d1', 'a1200-rev2b', 'cd32-rev3', 'cd32-rev4-1', 'a500-rev8a', 'a2000-rev6a', 'a2000-eatx-r31'];
+const BOARDS = ['a600-rev2a', 'a1200-rev1d1', 'a1200-rev2b', 'cd32-rev3', 'cd32-rev4-1', 'a500-rev8a', 'a2000-rev6a', 'a2000-eatx-r31', 'a4000d-rev2'];
 const PACKAGE_FILES = ['board.js', 'pads.js', 'traces.js', 'components.js', 'qa.js', 'adapter.js'];
 let checks = 0;
 function assert(ok, message) { checks++; if (!ok) throw new Error(message); }
@@ -87,6 +87,12 @@ const mutations = {
     inject(s, 'qa.js', /"net":"LINE768","title":"([^"]*)","text":"[^"]*"/, `"net":"LINE768","title":"$1","text":${inJson('noteText')}`, 'noteText');
     return ['noteTitle', 'noteText'];
   },
+  'a4000d-rev2': s => {
+    inject(s, 'qa.js', /"title":"This single pad has no track\."/, `"title":${inJson('noteTitle')}`, 'noteTitle');
+    inject(s, 'qa.js', /("net":"PLANE:AUDIO","title":"[^"]*","text":)"[^"]*"/, `$1${inJson('noteText')}`, 'noteText');
+    inject(s, 'qa.js', '"sourceSignal":"_ECS"', `"sourceSignal":${inJson('sourceSignal')}`, 'sourceSignal');
+    return ['noteTitle', 'noteText', 'sourceSignal'];
+  },
   'a600-rev2a': s => {
     renameEverywhere(s, 'LINE659', 'conflictLine');
     return ['conflictLine'];
@@ -111,6 +117,7 @@ const PAGES = {
   'a600 report': ['a600-rev2a', 'data-quality.js'],
   'a1200 report': ['a1200-rev1d1', 'data-quality-a1200.js'],
   'a1200-rev2b report': ['a1200-rev2b', 'data-quality-a1200-rev2b.js'],
+  'a4000d-rev2 report': ['a4000d-rev2', 'data-quality-a4000d-rev2.js'],
   'cd32-rev3 report': ['cd32-rev3', 'data-quality-cd32-rev3.js'],
   'cd32-rev4-1 report': ['cd32-rev4-1', 'data-quality-cd32-rev4-1.js'],
   'a2000 report': ['a2000-rev6a', 'data-quality-a2000-rev6a.js'],
@@ -137,6 +144,7 @@ const appendEverywhere = `(function(){
 // The specific values the audit found unescaped, including numbers, set to markup.
 const targeted = {
   'a1200-rev2b report': `QA_DATA.pinWithoutRecord.pin=${inJson('missingPin')};for(const x of QA_DATA.locator2.split)x.pieces=${inJson('pieces')};for(const x of QA_DATA.componentSupplements)x.padRecords=${inJson('padRecords')};`,
+  'a4000d-rev2 report': `for(const x of QA_DATA.locator2.split)x.pieces=${inJson('pieces')};for(const x of QA_DATA.componentSupplements)x.padRecords=${inJson('padRecords')};QA_DATA.locator2.furthestMatchMm=${inJson('distance')};`,
   'a1200 report': `for(const p of Object.values(QA_DATA.planeNets.planes))p.locator2Net=${inJson('locator2Net')};QA_DATA.locator2Evidence.groundNet=${inJson('groundNet')};`,
   'cd32-rev3 report': `for(const p of Object.values(QA_DATA.planeNets.planes))p.locator2Net=${inJson('locator2Net')};`,
   'cd32-rev4-1 report': `for(const p of Object.values(QA_DATA.planeNets.planes))p.locator2Net=${inJson('locator2Net')};`,
@@ -146,6 +154,7 @@ const targeted = {
 };
 const targetedFields = {
   'a1200-rev2b report': ['missingPin', 'pieces', 'padRecords'],
+  'a4000d-rev2 report': ['pieces', 'padRecords', 'distance'],
   'a1200 report': ['locator2Net', 'groundNet'],
   'cd32-rev3 report': ['locator2Net'],
   'cd32-rev4-1 report': ['locator2Net'],

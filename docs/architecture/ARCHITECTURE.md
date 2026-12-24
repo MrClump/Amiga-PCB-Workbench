@@ -134,6 +134,8 @@ The generated A1200 QA data records missing source LINE rows, copper-free nets, 
 
 The A1200 Rev 2B has a package and adapter of its own, with its own report, `js/data-quality-a1200-rev2b.js`. Its trapdoor connector pins are ordinary pad records, so it declares no `hoverablePadGeometry`. See `docs/provenance/A1200_REV2B_SOURCE.md`.
 
+The A4000D Rev 2 also has its own package, adapter and report, `js/data-quality-a4000d-rev2.js`. Its adapter joins ground lines and three plane nets through `canonicalTraceId` and `relatedTraceIds`, and declares no `hoverablePadGeometry`. See `docs/provenance/A4000D_REV2_SOURCE.md`.
+
 ## A1200 connector-specific hover behaviour
 
 The A1200 Rev 1D.1 adapter declares a narrowly scoped `hoverablePadGeometry` signature for the P1 150-pin trapdoor expansion connector. P1 contacts are not ordinary FULL_SET/COMPONENT pad records in the pinned source database; matching edge-finger copper paths are associated with their source trace IDs. The shared engine allows hover preview only when a path matches this manifest signature. Ordinary copper-track hover remains disabled.
