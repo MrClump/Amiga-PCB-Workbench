@@ -39,9 +39,14 @@ npm run test:core      # syntax, simulated-DOM, package, SVG/data and documentat
 npm run test:browser   # Playwright regressions in Chromium; add -- --browsers=chromium,firefox for both
 ```
 
-Locally, run only the browser tests the change affects, in Chromium, and leave the full matrix to CI; see "Local browser testing" in [`docs/testing/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md).
+Keep test runs on the owner's laptop small; CI runs both suites in full on every pull request that changes more than documentation, and the core suite on every pull request. Full rules: "Local testing" in [`docs/testing/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md).
 
-Run the tests relevant to the change and report exactly what ran, what passed, what failed and what was not run. Distinguish simulated-DOM tests, real-browser tests and manual testing. Read [`docs/testing/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md) before changing tests. Do not weaken coverage to shorten output.
+- While working, run only the one or two checks that cover the change: the test's own script, or `node scripts/test.js --browser-only --only=<id>` in Chromium. Do not run any test for a change it cannot detect.
+- Do not run `npm test`, the whole core suite or a wide set of browser tests locally unless the owner asks, it is a release, or a project document requires it for the task. Push and let CI run them.
+- After a fix, rerun only the check that failed.
+- Run one test command at a time on the laptop, counting other sessions' runs that you know of.
+
+Before saying the work is ready, check that CI passed on the last commit. Report exactly what ran, what passed, what failed and what was not run. Distinguish simulated-DOM tests, real-browser tests and manual testing. Read [`docs/testing/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md) before changing tests. Do not weaken coverage to shorten output.
 
 For any change the owner can see in the app, make a manual test spreadsheet for the owner to fill in and link it from the issue. It compares the latest release with the new version, check by check. See "Manual test spreadsheet for the owner" in [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md). Fill in only its Automated columns, from a committed script that walks the checks in a headless browser; never write in the owner's result columns. Mark as Needed for the owner only the checks a headless browser cannot prove.
 

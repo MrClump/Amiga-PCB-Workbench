@@ -16,7 +16,7 @@ Use this guide for working rules and for the application requirements that every
 - **Board builders, source archives or their Python dependency (py7zr):** read [`BUILD_DEPENDENCIES.md`](development/BUILD_DEPENDENCIES.md). The version is pinned only in `requirements-build.txt`, and builders extract through `scripts/source_archive.py`.
 - **A1200 P1/CN15:** read `docs/provenance/A1200_REV1D1_SOURCE.md` and the relevant P1/CN15 tests before changing connector behaviour. CN15 is PCMCIA; P1 is the trapdoor expansion connector.
 - **Storage/persistence:** inspect `js/storage.js` and read `STORAGE_ARCHITECTURE.md`.
-- **Tests/CI:** read `docs/testing/TESTING_GUIDE.md`, use `npm test` for the standard suite, and inspect the specific test/workflow being changed. Read historical reports only when investigating the behaviour they cover.
+- **Tests/CI:** read `docs/testing/TESTING_GUIDE.md`, follow its "Local testing" section for what to run, and inspect the specific test/workflow being changed. Read historical reports only when investigating the behaviour they cover.
 - **Git/release operations:** read `GIT_WORKFLOW.md` and inspect live branch, PR, tag and check state.
 - **New feature or enhancement:** check its label and the offline impact first; see [Enhancement labels](#enhancement-labels) and [Offline compatibility](#offline-compatibility) below.
 - **Research and a plan for later work:** read [Planning work on an issue for later](#planning-work-on-an-issue-for-later) below.
@@ -85,7 +85,7 @@ For every enhancement:
 ### Testing and quality
 
 - Test rendering, interaction, data loading and local storage. Assess browser differences and handle unsupported capabilities appropriately.
-- GitHub CI runs the full browser suite on every pull request (Chromium and Firefox today). Locally, run only the browser tests the change affects, in Chromium; see "Local browser testing" in [TESTING_GUIDE.md](testing/TESTING_GUIDE.md).
+- GitHub CI runs the core suite on every pull request, and the full browser suite (Chromium and Firefox today) on every one that changes more than documentation. Locally, run only the one or two checks that cover the change; see [Local testing](testing/TESTING_GUIDE.md#local-testing).
 - A feature is not complete until its browser compatibility has been assessed through CI.
 - Report exactly what ran, passed, failed and was not run, and distinguish simulated-DOM tests, real-browser tests and manual testing (see [Test context and reporting](#test-context-and-reporting)).
 - Manual desktop and tablet acceptance is performed and recorded by the owner. Never mark it as complete yourself.

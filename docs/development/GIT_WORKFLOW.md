@@ -12,7 +12,7 @@
 1. Inspect the current `main` head, open pull requests/issues and relevant files before starting.
 2. Create a descriptive branch from the current `main`, for example `fix/...`, `feature/...` or `docs/...`.
 3. Keep each branch focused on one coherent change.
-4. Run syntax checks and the relevant regression tests. Record any tests not run and why.
+4. Run the one or two checks that cover the change, and leave the full suites to CI; see [Local testing](../testing/TESTING_GUIDE.md#local-testing). Record what ran locally and what was left to CI.
 5. Commit changes with descriptive messages. Do not amend shared commits or rewrite/delete release tags.
 6. Open a pull request targeting `main`, summarising scope, implementation, tests and limitations.
    When a change needs the owner's tablet or phone, add the label `test on dev site` to its pull request, and tell the owner when the development site shows it. See [Showing a branch](ONLINE_OFFLINE_CONFIGURATION.md#showing-a-branch).
