@@ -78,6 +78,7 @@ if(sideIsMirrored(side))vb=mirrorViewBox(vb);
 let viewMirrored=null,drawboxBaseTransform=null;
 let viewBoxFrame=0,viewportMotionTimer=null;
 let overlayOpacity=readSavedOverlayOpacity();
+let ghostOpposite=false,ghostInner=false; // What "Show opposite" shows. Inner layers only on a board that has them.
 let boardViewSaveTimer=null,preferenceSaveTimers=new Map();
 function currentBoardView(){const v=sideIsMirrored(side)?mirrorViewBox(vb):vb;return {viewBox:{x:v.x,y:v.y,w:v.w,h:v.h},side,viewBoxRevision:BOARD.manifest.viewBoxRevision||1,lastSelectedPad:lastSelectedPadForPersistence,oppositeLayerOpacity:overlayOpacity};}
 async function persistBoardViewNow(){
@@ -328,6 +329,26 @@ function getElementSide(el){
 // "Show opposite" ghosts every other side, unless the side in view names its own: a board with inner
 // layers would otherwise ghost those over the side in view as well.
 function isOppositeSide(owner){const named=BOARD.manifest.sides[side]?.opposite;return !!owner&&owner!==side&&(!named||named.includes(owner));}
+// The sides that a side's own list leaves out are the board's other inner layers (issue #27).
+function isInnerSide(owner){const named=BOARD.manifest.sides[side]?.opposite;return !!owner&&owner!==side&&!!named&&!named.includes(owner);}
+function boardHasInnerSides(){const sides=BOARD.manifest.sides||{};return Object.entries(sides).some(([key,config])=>config.opposite&&Object.keys(sides).some(other=>other!==key&&!config.opposite.includes(other)));}
+function isGhostSide(owner){return ghostOpposite&&isOppositeSide(owner)||ghostInner&&isInnerSide(owner);}
+// On a board with inner layers the button steps through off, opposite, inner and both, and its name says
+// which layers are shown. One of the two alone is the tick box's mixed state. Other boards keep a plain tick box.
+function showGhostControl(){
+ const box=$('showOppositeSide');box.checked=ghostOpposite||ghostInner;
+ if(!boardHasInnerSides())return;
+ box.indeterminate=ghostOpposite!==ghostInner;
+ const sides=BOARD.manifest.sides,shown=[isOppositeSide,isInnerSide].flatMap((is,i)=>[ghostOpposite,ghostInner][i]?Object.keys(sides).filter(is).map(key=>sides[key].label||key):[]);
+ const name='Show opposite and inner traces/pads: '+(shown.length?shown.join(', ').replace(/, ([^,]*)$/,' and $1'):'off'),control=box.closest('label');
+ control.classList.add('has-inner');control.classList.toggle('shows-opposite',ghostOpposite);control.classList.toggle('shows-inner',ghostInner);
+ control.title=name;control.setAttribute('aria-label',name);box.setAttribute('aria-label',name);
+}
+function stepGhosts(){
+ if(!boardHasInnerSides())ghostOpposite=$('showOppositeSide').checked;
+ else{[ghostOpposite,ghostInner]=[ghostOpposite===ghostInner?!ghostOpposite:ghostInner,ghostOpposite!==ghostInner];persistPreference('showInnerSides',ghostInner);}
+ showGhostControl();refreshOppositeGhosts();persistPreference('showOppositeSide',ghostOpposite);
+}
 // ---- Opposite layer overlay (issue #58) ----
 // A stored value is untrusted: anything but a number from 0 to 1 means off.
 function readSavedOverlayOpacity(){
@@ -374,19 +395,19 @@ function setupOverlayControl(){
  showOverlayValue();
 }
 function refreshOppositeGhosts(){
- const enabled=!!$('showOppositeSide')?.checked;
+ const enabled=ghostOpposite||ghostInner;
  for(const [elements,isGround] of [[selectedElements,!!selectedLine&&BOARD.isGroundLine(selectedLine)],[hoverElements,!!hoverLine&&BOARD.isGroundLine(hoverLine)]]){
   for(const el of elements){
    if(!enabled){el.classList.remove('opposite-side-ghost','opposite-side-ground-ghost');continue;}
-   const ghost=isOppositeSide(getElementSide(el));
+   const ghost=isGhostSide(getElementSide(el));
    el.classList.toggle('opposite-side-ghost',ghost);
    el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
   }
  }
 }
 function updateOppositeGhost(el,mode='lock'){
- if(!$('showOppositeSide')?.checked){el.classList.remove('opposite-side-ghost','opposite-side-ground-ghost');return;}
- const ghost=isOppositeSide(getElementSide(el));
+ if(!ghostOpposite&&!ghostInner){el.classList.remove('opposite-side-ghost','opposite-side-ground-ghost');return;}
+ const ghost=isGhostSide(getElementSide(el));
  const isGround=mode==='hover'?!!hoverLine&&BOARD.isGroundLine(hoverLine):!!selectedLine&&BOARD.isGroundLine(selectedLine);
  el.classList.toggle('opposite-side-ghost',ghost);
  el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
@@ -426,7 +447,7 @@ function applySideMirror(sideKey){
  svg.classList?.toggle('pcb-side-mirrored',mirrored);
 }
 function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;const changed=side!==next;side=next;applySideMirror(next);for(const [id,on] of Object.entries(config.groups||{})){const e=artworkElement(id);if(e)e.setAttribute('visibility',on?'visible':'hidden');}
- updateSideToggle();
+ updateSideToggle();showGhostControl();
  refreshOppositeGhosts();refreshOverlay();if(changed)scheduleBoardViewSave();
 }
 // The single side control shows the side in view. It is updated here, in setSide(), so it stays
@@ -796,7 +817,7 @@ function init(){
  }
  const requestedTheme=prefs.pcbColour;
  $('pcbColour').value=Object.prototype.hasOwnProperty.call(THEMES,requestedTheme)?requestedTheme:meta.defaultTheme;
- $('showOppositeSide').checked=prefs.showOppositeSide===true;
+ ghostOpposite=prefs.showOppositeSide===true;ghostInner=prefs.showInnerSides===true&&boardHasInnerSides();showGhostControl();
  const acceleratedRendering=$('acceleratedRendering');
  if(acceleratedRendering){acceleratedRendering.checked=prefs.acceleratedRendering!==false;acceleratedRendering.disabled=!!benchmarkDrawing;acceleratedRendering.addEventListener('change',()=>setAcceleratedRendering(acceleratedRendering.checked));}
  const mainElement=document.querySelector('main');
@@ -810,7 +831,7 @@ function init(){
  const statusElement=$('status');if(statusElement)statusElement.textContent=rendererNotice||(storageMode==='indexeddb'?'':storageMode==='localStorage'?'Settings-only storage':storageMode==='sessionStorage'?'Session-only storage':'Browser storage unavailable');
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('pcbColour').onchange=e=>{applyTheme(e.target.value);persistPreference('pcbColour',e.target.value);};
- $('showOppositeSide').onchange=()=>{refreshOppositeGhosts();persistPreference('showOppositeSide',$('showOppositeSide').checked);};
+ $('showOppositeSide').onchange=stepGhosts;
  $('panelCollapse').onclick=()=>{document.querySelector('main').classList.add('panel-collapsed');layoutChanged();persistPreference('panelCollapsed',true);};
  $('panelExpand').onclick=()=>{document.querySelector('main').classList.remove('panel-collapsed');layoutChanged();persistPreference('panelCollapsed',false);};
  const settingsToggle=$('settingsToggle'),settingsMenu=$('settingsMenu');
@@ -820,11 +841,11 @@ function init(){
   if(resetViewSettings)resetViewSettings.addEventListener('click',async()=>{
    if(!window.confirm('Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout, and turn off this board\'s opposite transparency.'))return;
    closeSettings();await flushPreferenceSaves();
-   for(const key of ['panelWidth','panelHeight','panelCollapsed','pcbColour','showOppositeSide']){
+   for(const key of ['panelWidth','panelHeight','panelCollapsed','pcbColour','showOppositeSide','showInnerSides']){
     try{await window.PCBStorage.remove('preferences',key);}catch(error){console.warn('Unable to reset view preference '+key,error);}
    }
    mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');
-   $('pcbColour').value=meta.defaultTheme;applyTheme(meta.defaultTheme);$('showOppositeSide').checked=false;
+   $('pcbColour').value=meta.defaultTheme;applyTheme(meta.defaultTheme);ghostOpposite=ghostInner=false;showGhostControl();
    setSide(meta.defaultSide);setOverlayOpacity(0);
    fitBoard();clearTrace();await persistBoardViewNow();settingsToggle.focus();
   });

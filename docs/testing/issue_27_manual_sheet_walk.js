@@ -116,8 +116,8 @@ const checks=[
   run:onBoard('TOP',async page=>{const counts={};let bad=0;for(const side of SIDES){await showSide(page,side);await page.locator('#fit').click();const at=await page.evaluate(side=>PCB_BOARD.pads.filter(p=>p.name==='CN755'&&p.layer===side).map(p=>({id:p.id,...testArt.centre(p.id)})),side);counts[side]=at.length;
     for(const p of at){await page.mouse.move(p.x,p.y);if(await page.evaluate(()=>testArt.all('.pad-hover').map(e=>e.id).join())!==p.id)bad++;}await page.mouse.move(3,3);await page.waitForTimeout(200);if(await page.evaluate(()=>testArt.all('.pad-hover,.net-hover').length))bad++;}
    return {pass:!bad&&SIDES.every(s=>counts[s]===100),detail:`pins hovered with a real pointer: ${JSON.stringify(counts)}; ${bad} failed`};})},
- {id:15,name:'Show opposite traces/pads and Opposite Transparency',
-  steps:`Choose ${B} and show Inner 1. Click Show opposite traces/pads. Type CN160 in the search box and click the result CN160 · TOP · pin 12, then show Inner 1 again. Then click the button with a solid square in front of a dashed one and drag its slider to 100%.`,
+ {id:15,name:'Show opposite and Opposite Transparency on an inner layer',
+  steps:`Choose ${B} and show Inner 1. Click Show opposite and inner traces/pads once. Type CN160 in the search box and click the result CN160 · TOP · pin 12, then show Inner 1 again. Then click the button with a solid square in front of a dashed one and drag its slider to 100%.`,
   release:ABSENT,branch:'The +5V pads of the Top and Bottom sides show faintly, then the copper of both sides shows in orange. No black patches either way.',
   run:onBoard('IN1',async page=>{await page.locator('.opposite-control').click();await pick(page,'CN160','click_TOP_11679','CN160 · TOP · pin 12');await showSide(page,'IN1');const ghosts=await page.evaluate(()=>[...new Set(testArt.all('.opposite-side-ghost').map(e=>e.parentNode.id))].sort().join());await page.locator('#overlayToggle').click();await page.locator('#overlayOpacity').focus();await page.keyboard.press('End');const value=await page.locator('#overlayValue').textContent();await page.keyboard.press('Escape');await page.locator('#fit').click();const share=await blackShare(page);return {pass:/layer_CLB/.test(ghosts)&&/layer_CLT/.test(ghosts)&&value==='100%'&&share<LIMIT,detail:`faint items on ${ghosts}; slider at ${value}; ${share.toFixed(2)}% black (holes)`};})},
  {id:16,name:'Accelerated rendering off',
@@ -140,7 +140,13 @@ const checks=[
  {id:20,name:'An ordinary signal on another board',
   steps:'Choose Amiga 500 — Rev 8A, show the Top side and click Fit. Type LINE321 in the search box and click the result that starts with U6.',
   release:'The panel shows U6 · pin 13 and PCB net: _ROMEN · LINE321, and the net is highlighted.',branch:SAME,
-  async run(page){await switchBoard(page,'a500-rev8a');await showSide(page,'TOP');await page.locator('#fit').click();await page.locator('#search').fill('LINE321');const result=page.locator('#searchResults button[data-dot]').filter({hasText:/^\s*U6\b/}).first();await result.waitFor();await result.click();await page.waitForFunction(()=>document.getElementById('selectedInfo').textContent.includes('PCB net:'));return expectPanel(page,['U6 · pin 13','PCB net: _ROMEN · LINE321']);}}
+  async run(page){await switchBoard(page,'a500-rev8a');await showSide(page,'TOP');await page.locator('#fit').click();await page.locator('#search').fill('LINE321');const result=page.locator('#searchResults button[data-dot]').filter({hasText:/^\s*U6\b/}).first();await result.waitFor();await result.click();await page.waitForFunction(()=>document.getElementById('selectedInfo').textContent.includes('PCB net:'));return expectPanel(page,['U6 · pin 13','PCB net: _ROMEN · LINE321']);}},
+ {id:21,name:'Show opposite and inner traces/pads, step by step',
+  steps:`Choose ${B} and show the Bottom side. Type CN761 in the search box and click the result CN761 · BOT · pin 59. Click Show opposite and inner traces/pads four times, and look at the four slots after each click.`,
+  release:ABSENT,branch:'The tooltip names the layers shown: Top, then Inner 1 and Inner 2, then Top, Inner 1 and Inner 2, then off. After the second and third clicks, faint tracks join the lit pins of the four slots. After the first and fourth there are none.',
+  run:onBoard('BOT',async page=>{const id=await page.evaluate(()=>PCB_BOARD.pads.find(p=>p.name==='CN761'&&p.layer==='BOT'&&p.pinInfo.startsWith('59 ')).id);await pick(page,'CN761',id,'CN761 · BOT · pin 59');const seen=[];
+   for(let i=0;i<4;i++){await page.locator('.opposite-control').click();seen.push((await page.locator('.opposite-control').getAttribute('title')).split(': ')[1]+' = '+await page.evaluate(()=>testArt.all('.net-selected.opposite-side-ghost').filter(e=>e.localName==='path'&&/^layer_IN/.test(e.parentNode.id)).length));}
+   return {pass:seen.join('; ')==='Top = 0; Inner 1 and Inner 2 = 2; Top, Inner 1 and Inner 2 = 2; off = 0',detail:'layers named = inner tracks shown: '+seen.join('; ')};})}
 ];
 
 async function runCheck(browser,browserName,check,version){

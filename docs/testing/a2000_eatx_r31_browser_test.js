@@ -107,12 +107,18 @@ async function runBrowser(name,engine,base){
    const text=await info(page);assert(text.includes('PCB net: '+expected),side+' plane click selected: '+text.slice(0,120));planes[side]=expected;
   }
 
-  // "Show opposite" on Top ghosts Bottom only; on an inner view it ghosts both faces.
+  // The first click of "Show opposite" ghosts Bottom on Top, and both faces on an inner view. The next shows the
+  // inner layers, whichever has the net, the next all of them, and the last turns it off (issue #27).
   await selectPad(page,'CN600','36','TOP');
   assert((await info(page)).includes('PCB net: A11'),'CN600 pin 36 is not A11');
   await page.locator('label.opposite-control').click();
   const onTop=await ghosts(page);await showSide(page,'IN1');const onInner=await ghosts(page);await showSide(page,'BOT');const onBottom=await ghosts(page);
   assert(Object.keys(onTop).join()==='BOT'&&Object.keys(onBottom).join()==='TOP'&&Object.keys(onInner).sort().join()==='BOT,TOP','Wrong layers ghosted: '+JSON.stringify({onTop,onInner,onBottom}));
+  await page.locator('label.opposite-control').click();
+  const inner=await ghosts(page);assert(Object.keys(inner).length&&Object.keys(inner).every(k=>/^IN[12]$/.test(k)),'Inner layers not ghosted on Bottom: '+JSON.stringify(inner));
+  await page.locator('label.opposite-control').click();
+  const all=await ghosts(page),sorted=o=>Object.entries(o).sort().join(';');
+  assert(sorted(all)===sorted({...onBottom,...inner}),'Not every layer is ghosted: '+JSON.stringify(all));
   await page.locator('label.opposite-control').click();
   assert(Object.keys(await ghosts(page)).length===0,'Ghosts remain with Show opposite off');
 

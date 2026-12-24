@@ -5,7 +5,8 @@
 // - every connector pad is topmost, hovers and clears on all four layers; the real pointer hovers a sample;
 // - ground, +5V, AUDIO, the swapped capacitor pads and a via that nothing joins each select exactly their net, with its note;
 // - a click on an inner track selects its net, and a click on the ground copper that no source line lists selects ground;
-// - "Show opposite" ghosts the right layers, and nothing the source draws outside the board edge shows;
+// - "Show opposite" steps through opposite, inner and both, ghosts those layers, and is kept across a reload, a board
+//   switch and a reset; a slot pin joined only on Inner 1 shows its tracks from the bottom; and nothing the source draws outside the board edge shows;
 // - state is kept across a board switch, and the panel's link opens the net's row in the report.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {boardContext,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
@@ -76,6 +77,40 @@ async function select(page,id,...rest){
 }
 // Counts the ghosts of the selected net by layer.
 const ghosts=page=>page.evaluate(()=>{const layer={layer_top:'TOP',layer_CLT:'TOP',layer_IN1:'IN1',layer_CLIN1:'IN1',layer_IN2:'IN2',layer_CLIN2:'IN2',layer_bot:'BOT',layer_CLB:'BOT'};return [...new Set(testArt.all('.net-selected.opposite-side-ghost').map(e=>layer[e.parentNode.id]))].sort().join();});
+// Each click on "Show opposite" shows the next choice of layers, on every side. The button names them.
+const control=page=>page.locator('label.opposite-control');
+const NAME='Show opposite and inner traces/pads: ';
+async function checkShowOpposite(page){
+ const steps=[
+  {TOP:['BOT','Bottom'],IN1:['BOT,TOP','Top and Bottom'],IN2:['BOT,TOP','Top and Bottom'],BOT:['TOP','Top']},
+  {TOP:['IN1,IN2','Inner 1 and Inner 2'],IN1:['IN2','Inner 2'],IN2:['IN1','Inner 1'],BOT:['IN1,IN2','Inner 1 and Inner 2']},
+  {TOP:['BOT,IN1,IN2','Bottom, Inner 1 and Inner 2'],IN1:['BOT,IN2,TOP','Top, Bottom and Inner 2'],IN2:['BOT,IN1,TOP','Top, Bottom and Inner 1'],BOT:['IN1,IN2,TOP','Top, Inner 1 and Inner 2']},
+  {TOP:['','off'],IN1:['','off'],IN2:['','off'],BOT:['','off']}];
+ assert.equal(await control(page).getAttribute('title'),NAME+'off');
+ for(const step of steps){
+  await control(page).click();
+  for(const side of SIDES){await showSide(page,side);assert.deepEqual([await ghosts(page),await control(page).getAttribute('title')],[step[side][0],NAME+step[side][1]],side);}
+ }
+ // Pin 59 of the slots: its tracks between them are on Inner 1 only, and must be drawn, not just marked.
+ await select(page,await pad(page,'CN761',59,'BOT'),'LINE1525',16,['PCB net:']);await showSide(page,'BOT');
+ const drawn=()=>page.evaluate(()=>testArt.inPage(()=>PCB_BOARD.traces.LINE1525.inner1Copper.filter(id=>getComputedStyle(testArt.el(id)).visibility==='visible').length));
+ const seen=[];for(let i=0;i<4;i++){seen.push(await drawn());await control(page).click();}
+ assert.deepEqual(seen,[0,0,2,2],'inner tracks drawn when off, opposite, inner and both');
+}
+// The choice is kept across a reload. A two-sided board shows only its own part of it, and leaves the rest alone.
+async function checkShowOppositeKept(page){
+ const box=()=>page.locator('#showOppositeSide').evaluate(b=>[b.checked,b.indeterminate]);
+ await control(page).click();await control(page).click();assert.deepEqual(await box(),[true,true]);
+ await page.waitForTimeout(600);await page.reload();await waitForApp(page,ID);
+ assert((await control(page).getAttribute('title')).includes('Inner'),'inner is kept across a reload');
+ await switchBoard(page,'cd32-rev3');
+ assert.deepEqual([await control(page).getAttribute('title'),...await box()],['Show opposite traces/pads',false,false]);
+ await control(page).click();assert.deepEqual(await box(),[true,false]);await page.waitForTimeout(600);
+ await switchBoard(page,ID);assert.deepEqual(await box(),[true,false],'both, after opposite was turned on elsewhere');
+ page.once('dialog',d=>d.accept());await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();
+ await page.waitForFunction(()=>!document.getElementById('showOppositeSide').checked);
+ assert.equal(await control(page).getAttribute('title'),NAME+'off','reset turns it off');
+}
 // Colours in the band between the board edge and the edge of the view. The source draws crop marks and frame lines there.
 async function coloursOutside(page){
  const box=await page.evaluate(()=>testArt.inPage(()=>{const m=testArt.shapeMatrix(),a=new DOMPoint(300,3).matrixTransform(m),b=new DOMPoint(2400,38).matrixTransform(m);return {x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:Math.abs(b.x-a.x),height:Math.abs(b.y-a.y)};}));
@@ -137,10 +172,7 @@ async function runBrowser(name,engine,base){
 
   // A selection made on an inner layer, and which layers "Show opposite" ghosts.
   await select(page,await pad(page,'U300',6,'TOP'),'LINE1466',32,['PCB net: _DSACK0','on no line in the source']);
-  await page.locator('label.opposite-control').click();
-  const seen={};for(const side of SIDES){await showSide(page,side);seen[side]=await ghosts(page);}
-  assert.deepEqual(seen,{TOP:'BOT',IN1:'BOT,TOP',IN2:'BOT,TOP',BOT:'TOP'});
-  await page.locator('label.opposite-control').click();
+  await checkShowOpposite(page);
   const inner={};
   for(const [side,field] of [['IN1','inner1Copper'],['IN2','inner2Copper']]){
    await page.locator('#clearTrace').click();await showSide(page,side);await page.locator('#fit').click();await page.waitForTimeout(400);
@@ -168,6 +200,7 @@ async function runBrowser(name,engine,base){
   await page.waitForFunction(()=>document.querySelectorAll('#report .summary-card').length===8,null,{timeout:10000});
   assert.equal(await page.locator('#report [id="line-LINE768"]').count(),1,'the report has no row for LINE768');
   assert.equal(await page.evaluate(()=>{const ids=[...document.querySelectorAll('#report [id]')].map(e=>e.id);return ids.length-new Set(ids).size;}),0,'duplicate row IDs in the report');
+  await page.locator('#reportClose').click();await checkShowOppositeKept(page);
   assert.deepEqual(errors,[],name+' page errors');
   await context.close();
   return {browser:name,status:'PASS',connectors,inner};

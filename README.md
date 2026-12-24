@@ -41,7 +41,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 ### Sides and appearance
 
 - Switch between top and bottom PCB sides.
-- **Show opposite traces/pads** also shows the selected connection's tracks and pads on the opposite side.
+- **Show opposite traces/pads** also shows the selected connection's tracks and pads on the opposite side. On a board with inner layers, each click steps through off, the opposite side, the inner layers, and both; the tooltip names the layers shown.
 - **Opposite Transparency**, the button beside it, shows the whole opposite layer over the side in view, with its copper in orange. Set how strongly it shows with the slider, from Off to 100%. It is off to begin with, and is not available with **Accelerated rendering** off in Settings.
 
 ![CD32 Rev 4.1 bottom side with the black PCB colour](assets/readme/cd32-bottom-black.png)
@@ -69,7 +69,7 @@ The board shortcuts work when the search box, the board menu and the colour menu
 ### Boards and saved views
 
 - Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 2000 Remake Rev 1.7, CD32 Rev 3 and CD32 Rev 4.1 in the toolbar.
-- The application remembers the last-used board. Each board retains its own zoom, position, selected side and opposite transparency; PCB colour, opposite-side visibility and panel layout are shared.
+- The application remembers the last-used board. Each board retains its own zoom, position, selected side and opposite transparency; PCB colour, the **Show opposite** choice and panel layout are shared.
 
 ### Settings
 
