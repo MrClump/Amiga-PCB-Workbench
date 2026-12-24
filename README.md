@@ -1,6 +1,6 @@
 # Amiga PCB Workbench
 
-An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. The current release contains six bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 2000 Remake Rev 1.7** (listed as Amiga 2000 Rev 6A up to v0.17.01), **CD32 Rev 3** and **CD32 Rev 4.1**. The next release adds **Amiga 2000 EATX Rev 3.1**, jasonsbeer's open-source motherboard, with views of its two inner copper layers, **Amiga 1200 Rev 2B**, **Amiga 4000D Rev 2** and **Amiga 4000T Rev 4**, also with two inner copper layers.
+An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. It contains ten bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 1200 Rev 2B**, **Amiga 2000 Remake Rev 1.7** (listed as Amiga 2000 Rev 6A up to v0.17.01), **Amiga 2000 EATX Rev 3.1**, jasonsbeer's open-source motherboard, **Amiga 4000D Rev 2**, **Amiga 4000T Rev 4**, **CD32 Rev 3** and **CD32 Rev 4.1**. The Amiga 2000 EATX and Amiga 4000T also have views of their two inner copper layers.
 
 ![Amiga PCB Workbench showing the Amiga 1200 Rev 1D.1 with the CCK clock net traced across the board](assets/readme/a1200-overview.png)
 
@@ -41,7 +41,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 ### Sides and appearance
 
-- Switch between top and bottom PCB sides.
+- Switch between top and bottom PCB sides. On the Amiga 2000 EATX and Amiga 4000T, the same control also steps through the two inner copper layers.
 - **Show opposite traces/pads** also shows the selected connection's tracks and pads on the opposite side. On a board with inner layers, each click steps through off, the opposite side, the inner layers, and both; the tooltip names the layers shown.
 - **Opposite Transparency**, the button beside it, shows the whole opposite layer over the side in view, with its copper in orange. Set how strongly it shows with the slider, from Off to 100%. It is off to begin with, and is not available with **Accelerated rendering** off in Settings.
 
@@ -69,7 +69,7 @@ The board shortcuts work when the search box, the board menu and the colour menu
 
 ### Boards and saved views
 
-- Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 2000 Remake Rev 1.7, CD32 Rev 3 and CD32 Rev 4.1 in the toolbar.
+- Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 1200 Rev 2B, Amiga 2000 Remake Rev 1.7, Amiga 2000 EATX Rev 3.1, Amiga 4000D Rev 2, Amiga 4000T Rev 4, CD32 Rev 3 and CD32 Rev 4.1 in the toolbar.
 - The application remembers the last-used board. Each board retains its own zoom, position, selected side and opposite transparency; PCB colour, the **Show opposite** choice and panel layout are shared.
 
 ### Settings
@@ -236,4 +236,4 @@ Everything is provided without warranty. The [licence table](https://github.com/
 >
 > **PCB source data attribution:** Chris (Scrat), author of the original Amiga PCB Explorer at amigapcb.org: board artwork and connections of the eight Commodore boards, published by Stefan Skotte in [stefanskotte/amigapcb-data](https://github.com/stefanskotte/amigapcb-data) under CC BY-SA 4.0 · [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom): the databases made from them, with additions, and the Amiga 2000 Remake's · [Locator2](https://locator2.reamiga.info/) by John Hertell: some ground and power connections, and checks, used with permission · [aliastra/Amiga-4000D-Rev-B](https://github.com/aliastra/Amiga-4000D-Rev-B): files used for the Amiga 4000D's inner planes · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A): files used by the earliest versions · [Floppie209/Amiga2000-remake](https://github.com/Floppie209/Amiga2000-remake) (Amiga 2000 Remake Rev 1.7 by Floppie209, a re-trace of the Commodore B2000 Rev 6.2, dedicated to the public domain under CC0-1.0) · [jasonsbeer/Amiga-2000-EATX](https://github.com/jasonsbeer/Amiga-2000-EATX) (Amiga 2000 EATX Rev 3.1 by jasonsbeer; design and board data licensed under GPL-3.0)
 
-> **Latest published release:** [v0.19.00 — Insert Disk 2 (or just visit the website)](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.19.00), published 2026-12-22: the first release with a website version, at [amigapcbworkbench.app](https://amigapcbworkbench.app), published from the same source as the offline app, which gains a stricter security policy and is otherwise unchanged. See [project status](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/STATUS.md) for the authoritative release and development baseline.
+> **Latest published release:** [v0.19.00 — Insert Disk 2 (or just visit the website)](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.19.00), published 2026-12-22: the first release with a website version, at [amigapcbworkbench.app](https://amigapcbworkbench.app), published from the same source as the offline app, which gains a stricter security policy and is otherwise unchanged. **In preparation:** v0.20.00 — Ten boards and a LOAD more: four more boards, two of them with their inner copper layers, much smoother dragging and zooming, the opposite layer shown through the board, and licences for the application and board data; it is not yet published. See [project status](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/STATUS.md) for the authoritative release and development baseline.

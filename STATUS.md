@@ -8,8 +8,15 @@ The single source of truth for the current release and project status. Per-relea
 - **Known issues:**
   - [#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71): black areas on A1200 Rev 1D.1, CD32 Rev 3 and CD32 Rev 4.1. Fixed on `main` since that release, for the next one.
   - [#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73): wheel zoom, pinch and drag-pan drift when the view has blank margins. Fixed on `main` since that release, for the next one.
-  - [#65](https://github.com/MrClump/Amiga-PCB-Workbench/issues/65) and [#70](https://github.com/MrClump/Amiga-PCB-Workbench/issues/70): slow ground and large-net selection.
-  - Tests only, not the app: [#157](https://github.com/MrClump/Amiga-PCB-Workbench/issues/157), an intermittent Firefox failure in the wheel-zoom step of the `mirror` CI regression.
+  - [#65](https://github.com/MrClump/Amiga-PCB-Workbench/issues/65) and [#70](https://github.com/MrClump/Amiga-PCB-Workbench/issues/70): slow ground and large-net selection. Much faster on `main` since that release, for the next one ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)).
+  - Tests only, not the app: [#227](https://github.com/MrClump/Amiga-PCB-Workbench/issues/227), a Firefox browser-test job in CI that sometimes runs past its 15-minute limit and is cancelled.
+
+## Release in preparation
+
+- **v0.20.00 — Ten boards and a LOAD more**: everything on `main` since v0.19.00, with ten boards instead of six.
+- **Scope:** four new boards, listed below, two of them with their inner copper layers; Canvas drawing, on by default ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)); **Opposite Transparency** ([#58](https://github.com/MrClump/Amiga-PCB-Workbench/issues/58)); zoom to a whole connection ([#219](https://github.com/MrClump/Amiga-PCB-Workbench/issues/219)); the data-quality report, README and changelog in a window over the app ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)); licences for the application and board data ([#60](https://github.com/MrClump/Amiga-PCB-Workbench/issues/60)); and the fixes for [#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71), [#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73), [#194](https://github.com/MrClump/Amiga-PCB-Workbench/issues/194), [#197](https://github.com/MrClump/Amiga-PCB-Workbench/issues/197), [#199](https://github.com/MrClump/Amiga-PCB-Workbench/issues/199), [#214](https://github.com/MrClump/Amiga-PCB-Workbench/issues/214) and [#217](https://github.com/MrClump/Amiga-PCB-Workbench/issues/217). `CHANGELOG.md` has the full list.
+- **Known issues to be listed with the release:** [#113](https://github.com/MrClump/Amiga-PCB-Workbench/issues/113), two Amiga 1200 vias to check on real boards.
+- **Next steps:** merge this change; build `Amiga_PCB_Workbench_v0.20.00.zip` from the resulting `main` commit and verify it; obtain the owner's manual acceptance and publication approval; tag and publish, which also publishes the public website; then check the live site.
 
 ## Project
 
