@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [both, limits]
-        n: [1, 2, 3]
+        what: [one, two, twomove, twobusy, twoidle, twobrowsers]
+        n: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,13 +25,8 @@ jobs:
       - uses: ./.github/actions/install-browser
         with:
           browser: firefox
-      - name: Run with the probe
-        shell: bash
+      - name: Wheel stress
         env:
-          WHAT: ${{ matrix.what }}
-        run: |
-          set -o pipefail
-          if [ "$WHAT" = both ]; then
-            (node -r ./diag/probe.js docs/testing/zoom_to_selection_browser_test.js . --browsers=firefox --drawing=svg 2>&1 | sed -u 's/^/SEL /') &
-          fi
-          node -r ./diag/probe.js docs/testing/zoom_limits_browser_test.js . --browsers=firefox --drawing=svg 2>&1 | sed -u 's/^/LIM /'
+          MODE: ${{ matrix.what }}
+          SECONDS: 420
+        run: node diag/wheel_stress.js
