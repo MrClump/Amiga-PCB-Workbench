@@ -124,6 +124,8 @@ async function switchBoard(nextBoardId){
  }
  try{await window.PCBStorage.setPreference('lastBoardId',nextBoardId);}
  catch(error){console.warn('Unable to save the last-used board.',error);}
+ // A board named in the address wins over the saved one, so it must name the new board (issue #199).
+ if(url.searchParams.has('board'))url.searchParams.set('board',nextBoardId);
  url.searchParams.set('boardSwitch','1');
  window.location.href=url.toString();
 }
