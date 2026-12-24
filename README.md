@@ -34,6 +34,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 ![Pad tooltip on the Amiga 500 Rev 8A, with the hovered net previewed](assets/readme/a500-pad-tooltip.png)
 
 - Select a pad or copper track to highlight its complete connected route and list connected pads and vias.
+- Middle-click a pad or copper track, or press and hold it on a touch screen, to select it and zoom to its whole connection on every side. This also turns on **Show opposite traces/pads**, with the inner layers on a board that has them. On a connection that is already selected, it only zooms.
 - Click a connected pad in the right-hand list to centre it in the viewport without changing zoom; the viewer switches PCB side when necessary.
 
 ![The /CAS net traced through the Amiga 500 Rev 8A RAM bank, with its connected pads listed](assets/readme/a500-net-trace.png)
