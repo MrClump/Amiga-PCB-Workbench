@@ -45,7 +45,7 @@
 - The `distributions` checks cover the new link ([#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)): its place and address on both websites, its absence on `localhost`, and that every item in each website's menu can be reached on a phone, upright and sideways.
 - The `distributions` checks cover the website's description, main address and sitemap, and the development build's request to be left out of search results ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)).
 - The `ui` checks now cover the wrapped toolbar and the sides of the open **Settings** menu at nine window sizes ([#194](https://github.com/MrClump/Amiga-PCB-Workbench/issues/194)).
-- The `ui` checks now cover the logo's place beside the toolbar at eight window sizes ([#214](https://github.com/MrClump/Amiga-PCB-Workbench/issues/214)).
+- The `ui` checks now cover the logo's place beside the toolbar at seven window sizes ([#214](https://github.com/MrClump/Amiga-PCB-Workbench/issues/214)).
 - The `distributions` checks cover the message about a new version ([#191](https://github.com/MrClump/Amiga-PCB-Workbench/issues/191)): when it appears, that it appears only once, its two buttons, its place on a phone, unreadable stored values and nothing stored offline.
 
 ## v0.19.00 — Insert Disk 2 (or just visit the website)

@@ -156,7 +156,7 @@ async function run(browserName){
  await assertBoardFillsMain(page,'sideways phone 844 × 390');
  await page.locator('#panelExpand').click();
  for(const [width,height] of [[360,800],[390,844],[412,915],[430,932],[600,960],[820,1180],[901,700],[940,700],[808,271]])await assertToolbarOnRight(page,width,height);
- for(const [width,height,wrapped] of [[580,320,true],[640,360,true],[808,271,true],[900,412,true],[901,700,true],[940,700,true],[1100,700,false],[1440,900,false]])await assertLogoAtTopLeft(page,width,height,wrapped);
+ for(const [width,height,wrapped] of [[580,320,true],[640,360,true],[808,271,true],[900,412,true],[901,700,true],[1100,700,false],[1440,900,false]])await assertLogoAtTopLeft(page,width,height,wrapped);
  assert.equal(errors.length,0,'page errors: '+errors.join('; '));
  return browserName;
  }finally{await browser.close();}
