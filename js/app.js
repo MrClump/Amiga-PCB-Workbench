@@ -424,7 +424,7 @@ function setupOverlayControl(){
 }
 // Turns on "Show opposite", and its inner layers on a board that has them, and saves the choice as the
 // button does. The tick box only displays ghostOpposite and ghostInner, so set those, not the box.
-function showOppositeSide(){
+function turnOnGhosts(){
  const inner=boardHasInnerSides();if(ghostOpposite&&(ghostInner||!inner))return;
  ghostOpposite=true;persistPreference('showOppositeSide',true);
  if(inner){ghostInner=true;persistPreference('showInnerSides',true);}
@@ -749,7 +749,7 @@ function loadSvg(){
   const line=isPad?DOT_MAP.get(id).traceId:ELEMENT_TO_LINE.get(id);
   if(!line)return false;
   const isSelected=()=>selectedElementIds.has(id)||isLockedNet(line);
-  hidePadTooltip();showOppositeSide();
+  hidePadTooltip();turnOnGhosts();
   if(isSelected())clearHover();else if(isPad)selectDot(id,false);else selectSvgTrack(id);
   return isSelected()&&zoomToSelection();
  };
