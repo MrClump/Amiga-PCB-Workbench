@@ -9,14 +9,21 @@ concurrency:
   cancel-in-progress: true
 jobs:
   loop:
-    name: Reset loop (${{ matrix.copies }} at once, ${{ matrix.n }})
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        copies: [1, 3]
-        n: [1, 2, 3]
+        include:
+          - { name: base loaded, app: base, run: 'node diag/reset_loop.js --minutes=5' }
+          - { name: base unloaded, app: base, run: 'node diag/reset_loop.js --minutes=5 --load=none' }
+          - { name: base unloaded sweep, app: base, run: 'node diag/reset_loop.js --minutes=5 --load=none --sweep=150' }
+          - { name: base headed sweep, app: base, run: 'xvfb-run -a node diag/reset_loop.js --minutes=5 --load=none --sweep=150 --headed=1' }
+          - { name: early loaded, app: early, run: 'node diag/reset_loop.js --minutes=5' }
+          - { name: early unloaded sweep, app: early, run: 'node diag/reset_loop.js --minutes=5 --load=none --sweep=150' }
+          - { name: stock Firefox sweep, app: base, run: 'xvfb-run -a node diag/stock_firefox.js 200 150' }
+          - { name: stock Firefox early, app: early, run: 'xvfb-run -a node diag/stock_firefox.js 200 150' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,8 +35,9 @@ jobs:
       - uses: ./.github/actions/install-browser
         with:
           browser: firefox
-      - name: Repeat the reset
+      - name: Apply the candidate change
+        if: matrix.app == 'early'
         run: |
-          for i in $(seq ${{ matrix.copies }}); do node diag/reset_loop.js --minutes=9 > out-$i.txt 2>&1 & done
-          wait
-          for i in $(seq ${{ matrix.copies }}); do echo "##### copy $i"; cat out-$i.txt; done
+          sed -i "s/   closeSettings();await flushPreferenceSaves();/   closeSettings(true);await flushPreferenceSaves();/; s/await persistBoardViewNow();settingsToggle.focus();/await persistBoardViewNow();/" js/app.js
+          git diff js/app.js
+      - run: ${{ matrix.run }}
