@@ -20,6 +20,7 @@ const http=require('node:http');
 const fs=require('node:fs');
 const path=require('node:path');
 const {spawnSync}=require('node:child_process');
+const {boardContext,waitForApp,showSide,sendClick}=require('../docs/testing/ui_helpers.js');
 
 const root=path.resolve(__dirname,'..');
 const args=process.argv.slice(2);
@@ -54,7 +55,7 @@ function startServer(){
 }
 
 async function openView(browser,base,view){
- const context=await browser.newContext({viewport:{width:1400,height:900},deviceScaleFactor:2});
+ const context=await boardContext(browser,{viewport:{width:1400,height:900},deviceScaleFactor:2});
  if(view==='before'){
   await context.route('**/data/'+boardId+'/adapter.js',async route=>{
    const response=await route.fetch();
@@ -64,7 +65,8 @@ async function openView(browser,base,view){
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base+'/index.html?board='+encodeURIComponent(boardId),{waitUntil:'load'});
- await page.waitForFunction(id=>window.PCB_BOARD?.manifest?.id===id&&document.querySelector('#svgHost svg'),boardId,{timeout:60000});
+ await waitForApp(page,60000);
+ const shown=await page.evaluate(()=>window.PCB_BOARD.manifest.id);if(shown!==boardId)throw new Error('The app opened '+shown);
  const isBefore=await page.evaluate(()=>window.PCB_BOARD.connectivityView==='before');
  if(isBefore!==(view==='before'))throw new Error(view+' view: the before-view shim was '+(isBefore?'applied':'not applied'));
  return {context,page,errors};
@@ -73,13 +75,12 @@ async function openView(browser,base,view){
 async function probe(page,p,shotBase){
  // Clear any selection: clicking a pad of the selected net would clear it instead of selecting.
  if(await page.locator('#clearTrace').isEnabled())await page.locator('#clearTrace').click();
- const button=await page.evaluate(layer=>{const m=window.PCB_BOARD.manifest;return m.sides[m.layerToSide[layer]]?.button;},p.side);
- if(button)await page.locator('#'+button).click();
- await page.locator('[id="'+p.pad+'"]').evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window})));
- await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('net-selected'),p.pad,{timeout:60000});
+ await showSide(page,p.side);
+ await sendClick(page,p.pad);
+ await page.waitForFunction(id=>testArt.has(id,'net-selected'),p.pad,{timeout:60000});
  const state=await page.evaluate(()=>{
   const ids=new Set(window.PCB_BOARD.pads.map(x=>x.id));
-  const selected=[...document.querySelectorAll('.net-selected')].filter(e=>ids.has(e.id)).length;
+  const selected=testArt.all('.net-selected').filter(e=>ids.has(e.id)).length;
   return {highlighted:selected,info:document.getElementById('selectedInfo').innerText.replace(/\s+/g,' ').trim().slice(0,400)};
  });
  await page.locator('#svgHost').screenshot({path:shotBase+'-board.png'});
