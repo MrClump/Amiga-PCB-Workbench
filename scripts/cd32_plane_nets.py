@@ -406,3 +406,26 @@ def attach_orphan_copper(svg_root, traces, pads, connectivity, snapshot, transfo
         v["topCopper"].sort(); v["bottomCopper"].sort()
     return {"attached": attached, "orphanPaths": len(paths), "left": dict(sorted(left.items())),
             "leftByLocator2Net": dict(left_nets.most_common()), "contactConflicts": contact_conflicts}
+
+
+def inner_layer_artwork(svg_root, line_data, expected_lines):
+    """Inner-layer artwork, class draw2, that the source stores with an outer side (issue #71).
+
+    The app hides it, so the nets that use it carry a note. The lines come from the source's own LINE
+    records; a shape that no LINE lists is counted, never given a net.
+    """
+    shapes = {e.attrib["id"]: e.tag.rsplit("}", 1)[-1] for e in svg_root.iter()
+              if "draw2" in e.attrib.get("class", "").split() and "id" in e.attrib}
+    lines = {}
+    for line, fields in line_data.items():
+        count = len({i for ids in fields.values() for i in ids if i in shapes})
+        if count:
+            lines[line] = count
+    if len(lines) != expected_lines:
+        raise RuntimeError("Unexpected lines with inner-layer artwork: %d" % len(lines))
+    kinds = list(shapes.values())
+    return {"note": "The source stores some inner-layer artwork (class draw2) with the outer sides. It is not on the "
+                    "surface, so the app hides it. These lines use it, so part of each is not shown. Their pads, vias "
+                    "and surface copper are unaffected.",
+            "paths": kinds.count("path"), "circles": kinds.count("circle"),
+            "lines": dict(sorted(lines.items(), key=lambda x: int(x[0].removeprefix("LINE"))))}

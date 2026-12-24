@@ -7,6 +7,8 @@
 //   an opposite-side ghost (ground too), as the origin of a selection, and in the opposite layer overlay;
 // - in the picture, the places those shapes would fill are not black;
 // - ordinary `draw` copper is shown, and lights up when a net that also has `draw2` shapes is selected;
+// - the connection details of a net that uses `draw2` say that part of it is not shown, and link to its entry
+//   in the data quality report; a net without it has no such note;
 // - the boards known to have `draw2` still do, so the checks do not pass on nothing.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {drawing,boardContext,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
@@ -78,8 +80,20 @@ async function checkBoard(page,judge,boardId){
  await page.evaluate(line=>traceLine(line),line);
  await page.waitForFunction(()=>testArt.all('path.draw.net-selected').length>0,null,{timeout:5000});
  await page.waitForTimeout(300);
+ // The connection details say that part of it is not shown, and the report has an entry for it.
+ const note='Part of this connection is on an inner layer, which is not shown.',details=()=>page.locator('#selectedInfo').innerText();
+ assert((await details()).includes(note),boardId+': no inner-layer note with '+line+' selected');
+ const target=await page.evaluate(()=>document.querySelector('#selectedInfo [data-report-line]').dataset.reportLine);
+ await page.locator('#selectedInfo [data-report-line]').click();await page.locator('#line-'+target.replace(/[^\w-]/g,'\\$&')).waitFor({state:'visible',timeout:5000});
+ const twice=await page.evaluate(()=>{const ids=[...document.querySelectorAll('#report [id]')].map(el=>el.id);return ids.filter((id,i)=>ids.indexOf(id)!==i);});
+ assert(!twice.length,boardId+': repeated ids in the report: '+twice.slice(0,3).join(', '));
+ await page.locator('#reportClose').click();
  const lit=await page.evaluate(()=>testArt.inPage(()=>testArt.all('.draw2').filter(el=>getComputedStyle(el).visibility!=='hidden').length));
  assert(!lit,boardId+': '+lit+' draw2 shapes shown with '+line+' selected');
+ // A net with none of it has no such note.
+ const plain=await page.evaluate(()=>{const inner=new Set(testArt.all('.draw2').map(el=>el.id));return Object.keys(BOARD.traces).find(id=>BOARD.canonicalTraceId(id)===id&&!BOARD.isGroundLine(id)&&BOARD.traces[id].topCopper.length&&!BOARD.relatedTraceIds(id).some(l=>Object.values(BOARD.traces[l]).some(ids=>ids.some(x=>inner.has(x)))));});
+ await page.evaluate(line=>traceLine(line),plain);await page.waitForFunction(id=>selectedLine===id,plain,{timeout:5000});
+ assert(!(await details()).includes(note),boardId+': inner-layer note on '+plain+', which has none');
  await page.locator('#clearTrace').click();
  return {board:boardId,status:'PASS',draw2:count,black:pictures,line};
 }

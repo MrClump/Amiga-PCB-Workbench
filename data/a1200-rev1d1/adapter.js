@@ -78,5 +78,7 @@ const CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{"LINE166:click_TOP_4880":"
   if(absent.length)out.push('<li><strong>'+absent.length+' pad record(s) have no SVG click target.</strong></li>');
   return out;
  }
- window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings};
+ // Issue #71: the app hides inner-layer artwork, so a net that uses it says so. The builder lists the lines.
+ const innerLayerNote=id=>relatedTraceIds(id).some(line=>QA_DATA.innerLayerArtwork.lines[line])?['<li>Part of this connection is on an inner layer, which is not shown.</li>']:[];
+ window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings:id=>[...innerLayerNote(id),...traceWarnings(id)]};
 })();

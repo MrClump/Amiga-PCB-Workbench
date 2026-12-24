@@ -47,6 +47,8 @@ LOCATOR2_SNAPSHOT = "docs/provenance/locator2/a1200-rev-1d1.geometry.json.xz"
 LOCATOR2_JSON_SHA256 = "f0e4e7079d12d4a8027272b132a8fb63dfc312cd11705070eb2a94101058f596"
 GROUND_LINE = "LINE1"
 EXPECTED_GROUND_VIAS = 19
+# Lines that use hidden inner-layer artwork (issue #71).
+EXPECTED_INNER_LAYER_LINES = 28
 # Issue #81: the A1200 is a four-layer board. VCC and +12V reach many of their pads only through
 # inner-layer copper, which the AmigaPCB source does not contain, so each net is split into LINE
 # fragments. Plane groups join them for selection and highlighting (owner decisions on issue #81):
@@ -342,7 +344,8 @@ def main():
       "orphanPadArrayIdsByLine":dict(sorted(orphan_by_line.items(),key=lambda x:line_sort(x[0]))),
       "missingSvgPadIdsByLine":dict(sorted(missing_svg_by_line.items(),key=lambda x:line_sort(x[0]))),
       "sharedCopperGeometryConflicts":shared,"duplicateGeometryIdsWithinLineFields":duplicate_geom,
-      "catchAllLines":catch_all,"locator2Evidence":locator2_evidence,"planeNets":plane_nets
+      "catchAllLines":catch_all,"locator2Evidence":locator2_evidence,"planeNets":plane_nets,
+      "innerLayerArtwork":matcher.inner_layer_artwork(root_svg,line_data,EXPECTED_INNER_LAYER_LINES)
     }
 
     out=root/"data"/"a1200-rev1d1"; out.mkdir(parents=True,exist_ok=True)
@@ -432,7 +435,9 @@ const CONNECTIVITY_ALLOWANCES = """+json.dumps(CONNECTIVITY_ALLOWANCES,separator
   if(absent.length)out.push('<li><strong>'+absent.length+' pad record(s) have no SVG click target.</strong></li>');
   return out;
  }
- window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings};
+ // Issue #71: the app hides inner-layer artwork, so a net that uses it says so. The builder lists the lines.
+ const innerLayerNote=id=>relatedTraceIds(id).some(line=>QA_DATA.innerLayerArtwork.lines[line])?['<li>Part of this connection is on an inner layer, which is not shown.</li>']:[];
+ window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings:id=>[...innerLayerNote(id),...traceWarnings(id)]};
 })();
 """
     (out/"adapter.js").write_text(adapter,encoding="utf-8")
@@ -460,6 +465,7 @@ const ground='<p>LINE1 contains '+c.groundLinePadRecords.toLocaleString()+' endp
 reportA.innerHTML='<section class="intro">This report records source-data limitations and Workbench handling. Missing line records and copper strokes are not proof of a physical electrical fault. Verify critical connections with suitable test equipment.</section>'+summary+
 '<section class="section"><h2>Ground handling</h2>'+ground+'</section>'+
 planes+
+'<section class="section"><h2>Hidden inner-layer artwork</h2><p>'+escA(QA_DATA.innerLayerArtwork.note)+'</p>'+tableA(['Line','Hidden tracks'],Object.entries(QA_DATA.innerLayerArtwork.lines).map(([id,n])=>'<tr id="line-'+escA(id)+'"><td>'+escA(id)+'</td><td>'+escA(n)+'</td></tr>'))+'</section>'+
 '<section class="section"><h2>Source catch-all lines</h2><p class="note">These source lines have an empty LINE row, and their via records belong to many different nets. Workbench does not treat them as nets. Vias that a Locator2 netlist snapshot places on its GND net join GROUND (LINE1), and vias it places on a plane net join that plane net; every other record is shown as an isolated endpoint, and no other connection is inferred. Locator2 is second-source evidence, not proof of physical continuity.</p>'+tableA(['Line','Via records','Source signal labels','Workbench handling'],catchAll)+'<h3>Vias joined to GROUND or a plane net</h3>'+evidence+tableA(['Pad ID','Layer','Source line','Viewer trace','Locator2 net'],joinedRows)+'</section>'+
 '<section class="section"><h2>Missing LINE records</h2><p class="note">Empty placeholders preserve endpoints without inventing geometry.</p>'+tableA(['Line','Pad records','Components / pins'],missing)+'</section>'+
 '<section class="section"><h2>Connections without copper strokes</h2><p class="note">Source exceptions, not automatic no-connect classifications.</p>'+tableA(['Line','Pads','Components','Pins','Source status'],noCopper)+'</section>'+
@@ -513,7 +519,9 @@ Three small A1200 lines without copper also have pads that Locator2 places on mo
 
 ## Inner-layer plane nets (issue #81)
 
-The A1200 Rev 1D.1 is a four-layer board. Locator2 shows inner1 as GND and inner2 as mostly VCC, with areas for the FB401 output side of VCC, +12V and -12V. The AmigaPCB source contains only the top and bottom copper, so on `main` before this change the main VCC net was split into 173 Workbench nets, the FB401 output side into 3 and +12V into 4. Ground is not affected, because source `LINE1` already holds it.
+The A1200 Rev 1D.1 is a four-layer board. Locator2 shows inner1 as GND and inner2 as mostly VCC, with areas for the FB401 output side of VCC, +12V and -12V. The AmigaPCB source contains the top and bottom copper and only a little of the inner copper (see below), so on `main` before this change the main VCC net was split into 173 Workbench nets, the FB401 output side into 3 and +12V into 4. Ground is not affected, because source `LINE1` already holds it.
+
+**Inner-layer copper in the source (issue #71).** The source's Top and Bottom groups also hold 435 shapes with the class `draw2` (316 paths and 119 circles). They are not surface copper. All 44 of the longer Top paths that belong to a net lie on Locator2's inner2, among them the long -12V (`LINE902`) and +12V (`LINE552`) tracks, and ground copper on the Top side crosses over 90% of the length of those two. The shapes in no net were not matched to a layer. The original viewer drew this class in a darker colour and had an Inner layer option. The app hides it, because it is not on the surface; the source artwork and `LINE_DATA` are unchanged. 28 lines use 68 of the paths; no line lists the circles or the other paths. Each of those 28 has a note in the connection details that part of it is not shown.
 
 The builder joins the fragments into virtual plane groups through the adapter's `canonicalTraceId` / `relatedTraceIds` hooks, as on the CD32 boards. It uses the shared resolver `scripts/cd32_plane_nets.py` and the committed Locator2 snapshot. Source records are not rewritten: every pad keeps its source line, and each member line keeps its own geometry. The owner decided the evidence on issue #81: source labels first, checked against Locator2, with Locator2 used only where a label cannot decide.
 

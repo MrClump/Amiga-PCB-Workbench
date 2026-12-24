@@ -18,6 +18,7 @@ const flag=name=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'').split('
 const control=process.argv.includes('--control');
 if(!args.length||args.length>2){console.error('Usage: node docs/testing/issue_71_manual_sheet_walk.js <v0.19.00 dir> [new version dir] [--browsers=chromium] [--json=file] [--control]');process.exit(2);}
 const release=path.resolve(args[0]),versions={release,branch:control?release:path.resolve(args[1]||'.')};
+const NOTE='Part of this connection is on an inner layer, which is not shown.';
 const SAME='The same as v0.19.00.',A1200='Amiga 1200 — Rev 1D.1',NAMES={'a1200-rev1d1':A1200,'cd32-rev3':'CD32 — Rev 3','cd32-rev4-1':'CD32 — Rev 4.1','a500-rev8a':'Amiga 500 — Rev 8A'};
 
 const board=async(page,id)=>{
@@ -65,10 +66,10 @@ const checks=[
   async run(page,version){await fitted(page,'cd32-rev3','TOP');return patches(version,await black(page));}},
  {id:3,name:'-12V selected (this replaces old check 9, which you failed)',yourCheck:true,
   steps:`Choose ${A1200} and show the Top side. Type LF1 in the search box and click the result LF1 · TOP · pin 6. Click Fit and look along the top edge.`,
-  release:'Separate yellow pads, vias and tracks, with black patches along the top edge.',branch:'The same separate yellow pads, vias and tracks, with no black patches. The copper between them stays green, and that is a pass: it is ground copper on the surface. The track that joins the yellow parts is on an inner layer, so it is not shown.',
+  release:'Separate yellow pads, vias and tracks, with black patches along the top edge.',branch:'The same separate yellow pads, vias and tracks, with no black patches. The copper between them stays green, and that is a pass: it is ground copper on the surface. The track that joins the yellow parts is on an inner layer, so it is not shown. The connection panel says: '+NOTE,
   async run(page,version){await board(page,'a1200-rev1d1');await showSide(page,'TOP');await pick(page,'LF1','click_TOP_5394','LF1 · TOP · pin 6');await page.locator('#fit').click();
-   const seen=await black(page),r=patches(version,seen),lit=await page.evaluate(()=>testArt.all('#layer_top path.draw.net-selected').length),shown=await inner(page,'.net-selected');
-   return {pass:r.pass&&lit>0&&(version==='release'?shown===1:shown===0),detail:`${seen.text}; ${lit} surface tracks highlighted; inner tracks showing: ${shown}`};}},
+   const seen=await black(page),r=patches(version,seen),lit=await page.evaluate(()=>testArt.all('#layer_top path.draw.net-selected').length),shown=await inner(page,'.net-selected'),note=(await panel(page)).includes(NOTE);
+   return {pass:r.pass&&lit>0&&(version==='release'?shown===1&&!note:shown===0&&note),detail:`${seen.text}; ${lit} surface tracks highlighted; inner tracks showing: ${shown}; inner-layer note: ${note?'yes':'no'}`};}},
  {id:4,name:'Amiga 1200, Bottom side',
   steps:`Choose ${A1200}, show the Bottom side and click Fit. Look over the whole board.`,
   release:'Some black patches.',branch:'No black patches.',
@@ -79,9 +80,9 @@ const checks=[
   async run(page,version){await fitted(page,'cd32-rev4-1','TOP');return patches(version,await black(page));}},
  {id:6,name:'The panel still lists the whole net',
   steps:`Choose ${A1200} and show the Top side. Type U30 in the search box and click the result U30 · TOP · pin 35. Read the connection panel.`,
-  release:'The panel says PCB net: N$23921 · LINE914, 3 connected component pads and 8 vias.',branch:SAME,
-  async run(page){await board(page,'a1200-rev1d1');await showSide(page,'TOP');await pick(page,'U30','click_TOP_6154','U30 · TOP · pin 35');const text=await panel(page),wanted=['PCB net: N$23921 · LINE914','3 connected component pads','8 vias'],found=wanted.filter(w=>text.includes(w));
-   return {pass:found.length===3,detail:'panel shows '+(found.join(', ')||'none of the expected text')};}},
+  release:'The panel says PCB net: N$23921 · LINE914, 3 connected component pads and 8 vias.',branch:'The same as v0.19.00, with a note under it: '+NOTE,
+  async run(page,version){await board(page,'a1200-rev1d1');await showSide(page,'TOP');await pick(page,'U30','click_TOP_6154','U30 · TOP · pin 35');const text=await panel(page),wanted=['PCB net: N$23921 · LINE914','3 connected component pads','8 vias'],found=wanted.filter(w=>text.includes(w));
+   const note=text.includes(NOTE);return {pass:found.length===3&&note===(version==='branch'),detail:'panel shows '+(found.join(', ')||'none of the expected text')+'; inner-layer note: '+(note?'yes':'no')};}},
  {id:7,name:'Hovering a pad',
   steps:`Choose ${A1200} and show the Top side. Type U30 in the search box and click the result U30 · TOP · pin 35. Click Clear selection, then hold the mouse pointer over that same pad without clicking.`,
   release:'The net\'s pads, vias and surface tracks light up. Black patches stay beside them.',branch:'The net\'s pads, vias and surface tracks light up. There are no black patches.',
@@ -123,7 +124,14 @@ const checks=[
   release:'The panel shows U6 · pin 13 and PCB net: _ROMEN · LINE321, and the net is highlighted.',branch:SAME,
   async run(page){await fitted(page,'a500-rev8a','TOP');await page.locator('#search').fill('LINE321');const result=page.locator('#searchResults button[data-dot]').filter({hasText:/^\s*U6\b/}).first();await result.waitFor();await result.click();
    await page.waitForFunction(()=>document.getElementById('selectedInfo').textContent.includes('PCB net:'));const text=await panel(page),lit=await page.evaluate(()=>selectedElements.length),named=['U6 · pin 13','PCB net: _ROMEN · LINE321'].filter(part=>text.includes(part));
-   return {pass:named.length===2&&lit>0,detail:`panel shows ${named.join(', ')||'none of the expected text'}; ${lit} items highlighted`};}}
+   return {pass:named.length===2&&lit>0,detail:`panel shows ${named.join(', ')||'none of the expected text'}; ${lit} items highlighted`};}},
+ {id:13,name:'The note\'s link to the report',
+  steps:`Choose ${A1200} and show the Top side. Type LF1 in the search box and click the result LF1 · TOP · pin 6. In the connection panel, click View details in data quality report.`,
+  release:'There is no note and no such link.',branch:'The report opens at LINE902, in the list headed Hidden inner-layer artwork.',
+  async run(page,version){await board(page,'a1200-rev1d1');await showSide(page,'TOP');await pick(page,'LF1','click_TOP_5394','LF1 · TOP · pin 6');const link=page.locator('#selectedInfo .report-link');
+   if(version==='release'||!await link.count()){const n=await link.count();return {pass:version==='release'&&!n,detail:n?'the link is there':'no such link'};}
+   await link.click();const entry=page.locator('#line-LINE902');await entry.waitFor();await page.waitForTimeout(400);const heading=await entry.evaluate(el=>el.closest('section').querySelector('h2').textContent),box=await entry.boundingBox();
+   return {pass:heading==='Hidden inner-layer artwork'&&box.y>0&&box.y<900,detail:`the report shows ${(await entry.innerText()).replace(/\s+/g,' ')} under ${heading}`};}}
 ];
 
 async function runCheck(browser,browserName,check,version){
