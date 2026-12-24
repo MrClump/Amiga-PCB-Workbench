@@ -158,7 +158,7 @@ const touchTargets=new Map();
 let releasedAt=null;
 function artworkTarget(ev){
  if(!renderer)return ev.target;
- if(ev.type==='click'){const exact=releasedAt&&Math.abs(releasedAt.x-ev.clientX)<1&&Math.abs(releasedAt.y-ev.clientY)<1?releasedAt:{x:ev.clientX,y:ev.clientY};return renderer.elementAt(exact.x,exact.y);}
+ if(ev.type==='click'||ev.type==='auxclick'){const exact=releasedAt&&Math.abs(releasedAt.x-ev.clientX)<1&&Math.abs(releasedAt.y-ev.clientY)<1?releasedAt:{x:ev.clientX,y:ev.clientY};return renderer.elementAt(exact.x,exact.y);}
  if(ev.pointerType!=='touch')return renderer.elementAt(ev.clientX,ev.clientY);
  if(!touchTargets.has(ev.pointerId))touchTargets.set(ev.pointerId,renderer.elementAt(ev.clientX,ev.clientY));
  return touchTargets.get(ev.pointerId);
@@ -315,6 +315,34 @@ function viewBounds(b){
 function centerOnSvgElement(id,scale=8){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;b=viewBounds(b);viewerRect();const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:b.x-w/2,y:b.y-h/2,w,h};setViewBox()}
 // Re-centre a target while preserving the user's current zoom level.
 function panCenterOnSvgElement(id){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;b=viewBounds(b);viewerRect();vb.x=b.x-vb.w/2;vb.y=b.y-vb.h/2;setViewBox()}
+// The area that everything drawn of the selected connection covers, on every side of the board, in
+// unmirrored board coordinates. Inner-layer draw2 copper is highlighted but never drawn (issue #71), so it
+// does not count. Nor does a shape with no size: getBBox() reports an empty path as a point at 0,0.
+function selectionBounds(){
+ let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+ for(const el of selectedElements){
+  if(el.classList.contains('draw2'))continue;
+  let b;try{b=artworkBounds(el)}catch{continue}
+  if(!b||[b.x,b.y,b.width,b.height].some(v=>!Number.isFinite(v))||(!b.width&&!b.height))continue;
+  x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height);
+ }
+ return x0<=x1?{x:x0,y:y0,width:x1-x0,height:y1-y0}:null;
+}
+// Zooms in or out so that the whole selected connection is in view, with a margin round it. A short one is
+// not brought closer than a search result is, and the view is never wider than the fit view (issue #197).
+const SELECTION_MARGIN=.08,SELECTION_MIN_WIDTH=130,SELECTION_MIN_HEIGHT=90;
+function zoomToSelection(){
+ const b=selectionBounds();if(!b)return false;
+ const v=viewBounds(b);
+ const rect=viewerRect();if(!(rect.width>0&&rect.height>0))return false;
+ const grow=1+2*SELECTION_MARGIN,aspect=rect.width/rect.height,fit=readBoardViewBox();
+ let w=Math.max(SELECTION_MIN_WIDTH,v.width*grow),h=Math.max(SELECTION_MIN_HEIGHT,v.height*grow);
+ if(w/h<aspect)w=h*aspect;else h=w/aspect;
+ const next={x:v.x-w/2,y:v.y-h/2,w,h};
+ vb=viewScale(next,rect)<=viewScale(fit,rect)?fit:next;
+ setViewBox();
+ return true;
+}
 const ELEMENT_SIDE_CACHE=new WeakMap();
 function getElementSide(el){
  if(ELEMENT_SIDE_CACHE.has(el))return ELEMENT_SIDE_CACHE.get(el);
@@ -393,6 +421,14 @@ function setupOverlayControl(){
  document.addEventListener('pointerdown',event=>{if(!event.target.closest('.overlay-wrap'))close(false);});
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){event.preventDefault();close(true);}});
  showOverlayValue();
+}
+// Turns on "Show opposite", and its inner layers on a board that has them, and saves the choice as the
+// button does. The tick box only displays ghostOpposite and ghostInner, so set those, not the box.
+function showOppositeSide(){
+ const inner=boardHasInnerSides();if(ghostOpposite&&(ghostInner||!inner))return;
+ ghostOpposite=true;persistPreference('showOppositeSide',true);
+ if(inner){ghostInner=true;persistPreference('showInnerSides',true);}
+ showGhostControl();refreshOppositeGhosts();
 }
 function refreshOppositeGhosts(){
  const enabled=ghostOpposite||ghostInner;
@@ -686,20 +722,70 @@ function loadSvg(){
  watchViewerSize();
  startRenderer();
  refreshOverlay();
+ // Do not rely on Element.closest() for SVG click targets; walk to the
+ // nearest identified SVG object explicitly.
+ const identifiedTarget=ev=>{
+  let target=artworkTarget(ev);
+  while(target && target!==svg && !target.id) target=target.parentNode;
+  return target?.id?target:null;
+ };
  // A click can be on a transparent pad target or on a copper track itself.
  svg.addEventListener('click',ev=>{
   // Do not let a drag gesture turn into a pad/track selection.
   if(suppressNextClick){suppressNextClick=false;return;}
-  // Do not rely on Element.closest() for SVG click targets; walk to the
-  // nearest identified SVG object explicitly.
-  let target=artworkTarget(ev);
-  while(target && target!==svg && !target.id) target=target.parentNode;
-  if(!target || !target.id)return;
+  const target=identifiedTarget(ev);
+  if(!target)return;
   const id=target.id;
   if(id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)){ev.stopPropagation();selectDot(id,false);return;}
   if(ELEMENT_TO_LINE.has(id)){selectSvgTrack(id);return;}
   if(target===svg||id===svg.id||(BOARD.manifest.svg.outlineId&&id===BOARD.manifest.svg.outlineId)){clearTrace();}
  });
+ // A middle click, or a long press on a touch screen, selects like a left click and then zooms to the whole
+ // connection. On a connection that is already selected it only zooms: unlike a left click, it never
+ // clears the selection. "Show opposite" is turned on, because the view makes room for the other sides too.
+ const selectAndZoom=id=>{
+  if(!id)return false;
+  const isPad=id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id);
+  const line=isPad?DOT_MAP.get(id).traceId:ELEMENT_TO_LINE.get(id);
+  if(!line)return false;
+  const isSelected=()=>selectedElementIds.has(id)||isLockedNet(line);
+  hidePadTooltip();showOppositeSide();
+  if(isSelected())clearHover();else if(isPad)selectDot(id,false);else selectSvgTrack(id);
+  return isSelected()&&zoomToSelection();
+ };
+ let middlePress=null;
+ svg.addEventListener('mousedown',ev=>{
+  if(ev.button!==1)return;
+  // Stops the browser's autoscroll. That also stops the click from taking the cursor out of the search
+  // box, which the board shortcuts need, so do that here.
+  ev.preventDefault();
+  if(document.activeElement!==document.body)document.activeElement?.blur?.();
+ });
+ svg.addEventListener('auxclick',ev=>{
+  if(ev.button!==1)return;
+  ev.preventDefault();
+  const press=middlePress;middlePress=null;
+  // Not during a left-button drag or a pinch, nor when the mouse moved between press and release.
+  if(!press||drag||pinch||Math.abs(ev.clientX-press.x)+Math.abs(ev.clientY-press.y)>4)return;
+  selectAndZoom(identifiedTarget(ev)?.id);
+ });
+ // The long press. A finger that moves far enough to drag, a second finger, or lifting it, calls it off.
+ const LONG_PRESS_MS=500;
+ let longPressTimer=null,lastPointerType='';
+ const cancelLongPress=()=>{if(longPressTimer!==null)clearTimeout(longPressTimer);longPressTimer=null;};
+ const startLongPress=(id,pointerId)=>{
+  cancelLongPress();
+  longPressTimer=setTimeout(()=>{
+   longPressTimer=null;
+   const at=pointers.get(pointerId);
+   if(!at||!drag||drag.moved||pinch||pointers.size!==1||!selectAndZoom(id))return;
+   // Lifting the finger must not also count as a tap, which would clear the selection. If the finger
+   // moves on instead, it drags the new view.
+   suppressNextClick=true;drag={x:at.x,y:at.y,view:{...vb},moved:false};
+  },LONG_PRESS_MS);
+ };
+ // A browser may open its own menu on a long press. The right mouse button keeps its menu.
+ svg.addEventListener('contextmenu',ev=>{if(lastPointerType==='touch'||lastPointerType==='pen')ev.preventDefault();});
  // Hover previews are limited to source pads plus explicitly declared board-specific
  // pad-shaped copper paths. Ordinary copper-track hover remains disabled.
  svg.addEventListener('pointermove',ev=>{
@@ -733,12 +819,14 @@ function loadSvg(){
   suppressNextClick=true;
  };
  svg.addEventListener('pointerdown',ev=>{
-  if(ev.pointerType==='mouse'&&ev.button!==0)return;
+  lastPointerType=ev.pointerType;cancelLongPress();
+  if(ev.pointerType==='mouse'&&ev.button!==0){middlePress=ev.button===1?{x:ev.clientX,y:ev.clientY}:null;return;}
   pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
   if(renderer&&ev.pointerType==='touch')artworkTarget(ev); // Notes the shape touched.
   if(pointers.size>=2){beginPinch();return;}
   suppressNextClick=false;
   drag={x:ev.clientX,y:ev.clientY,view:{...vb},moved:false};
+  if(ev.pointerType==='touch'||ev.pointerType==='pen')startLongPress(identifiedTarget(ev)?.id,ev.pointerId);
  });
  window.addEventListener('pointermove',ev=>{
   if(!pointers.has(ev.pointerId))return;
@@ -764,7 +852,7 @@ function loadSvg(){
   }
  });
  const endPointer=ev=>{
-  touchTargets.delete(ev.pointerId);releasedAt={x:ev.clientX,y:ev.clientY};
+  cancelLongPress();touchTargets.delete(ev.pointerId);releasedAt={x:ev.clientX,y:ev.clientY};
   if(!pointers.has(ev.pointerId))return;
   pointers.delete(ev.pointerId);
   if(pinch){pinch=null;suppressNextClick=true;}
