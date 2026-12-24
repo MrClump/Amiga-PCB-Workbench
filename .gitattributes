@@ -1,0 +1,2 @@
+# The builder checks the SHA-256 of these files, so Git must never change their line endings.
+docs/provenance/a4000d-rev-b/* -text
