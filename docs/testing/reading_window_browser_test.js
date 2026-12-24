@@ -71,7 +71,12 @@ async function run(name){
   await openItem(page,'#openReadme','readmeDocument');
   await page.locator('#readmeDocument a[href^="#"]').first().click();
   assert.ok(await page.locator('#readmeDocument').evaluate(e=>e.scrollTop)>0,'a link within the README moves to its heading');
-  await page.locator('#readmeDocument a[data-document="changelog"]').click();
+  // Pictures load as they come into view and move the text below them, so the link must stop moving before the click.
+  const changelogLink=page.locator('#readmeDocument a[data-document="changelog"]');await changelogLink.scrollIntoViewIfNeeded();
+  await changelogLink.evaluate(async a=>{let last,since=performance.now();const end=since+10000;
+   while(performance.now()-since<500){if(performance.now()>end)throw new Error('the Changelog link keeps moving');
+    await new Promise(r=>setTimeout(r,50));const top=a.getBoundingClientRect().top;if(top!==last){last=top;since=performance.now();}}});
+  await changelogLink.click();
   await page.waitForFunction(()=>document.getElementById('changelogDocument').childElementCount>1);
   assert.equal(await page.locator('#reportTitle').innerText(),'Changelog');assert.equal(await page.locator('#readmeDocument').isVisible(),false);
   await page.keyboard.press('Escape');assert.equal(await settled(page),before,'README and changelog leave the board and address alone');
