@@ -60,8 +60,14 @@ async function testSide(page,side,field,expected){
  // The end finger, pin 150 (Top) or 149 (Bottom), can also be clicked to select its net.
  const end=targets[0];
  if(Math.abs(end.y-762.4)>.05)throw new Error(side+' first finger is at y '+end.y+', not 762.4');
+ await page.evaluate(()=>{window.diag=[];const note=e=>{const hit=testArt.hit(e.clientX,e.clientY);window.diag.push([e.type,e.clientX,e.clientY,e.target.id||e.target.tagName,hit?.id||hit?.tagName,JSON.stringify(testArt.view().map(Math.round))].join(' '));};
+  for(const type of ['pointerdown','pointerup','pointercancel','click','dragstart','selectstart'])window.addEventListener(type,note,true);});
+ const before=await page.evaluate(id=>testArt.centre(id),end.id);
  await clickShape(page,end.id);
- await page.waitForFunction(id=>testArt.has(id,'net-selected'),end.id,{timeout:HOVER_TIMEOUT});
+ await page.waitForFunction(id=>testArt.has(id,'net-selected'),end.id,{timeout:HOVER_TIMEOUT}).catch(async()=>{
+  const state=await page.evaluate(id=>({after:testArt.centre(id),events:window.diag,classes:testArt.el(id).getAttribute('class'),panel:document.getElementById('selectedInfo').innerText.slice(0,200)}),end.id);
+  throw new Error(side+' end finger was not selected: '+JSON.stringify({before,...state}));
+ });
  const info=(await page.locator('#selectedInfo').innerText()).replace(/\s+/g,' ');
  const signal=side==='TOP'?'-12V':'+12V';
  if(!info.includes(signal))throw new Error(side+' end finger panel lacks '+signal+': '+info.slice(0,200));
