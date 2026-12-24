@@ -21,6 +21,8 @@
 - The development site can now show a change before it is merged, so that it can be tried on a tablet or phone ([#206](https://github.com/MrClump/Amiga-PCB-Workbench/issues/206)). Its Settings menu says which branch and commit it is showing. The public website and the offline app are unchanged.
 
 ### Fixes
+- The Amiga 1200 Rev 1D.1's trapdoor connector is now drawn properly ([#217](https://github.com/MrClump/Amiga-PCB-Workbench/issues/217)). Pins 149 and 150 are no longer cut off: they show in full, light up under the pointer and can be selected, like the other pins. The key slot is cut out, and the pins are silver, so they look like contacts instead of covered tracks, as on the Rev 2B. This is in both the website and the offline app.
+- The expansion connector's pins on the CD32 Rev 3 and CD32 Rev 4.1 are now silver too ([#217](https://github.com/MrClump/Amiga-PCB-Workbench/issues/217)). Pointing at them and selecting them works as before. This is in both the website and the offline app.
 - Black wedges, polygons and dots no longer appear on the Amiga 1200, CD32 Rev 3 and CD32 Rev 4.1 ([#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71)). They were tracks on an inner layer of the board, which the source files store with the Top and Bottom sides and which the app drew wrongly. They are not on the surface, so they are now hidden. Selecting a net still highlights its pads, vias and surface tracks, and lists the same connected pads. If part of the net is hidden, the connection panel says so, and the data quality report lists every such net. The other boards are unchanged.
 - The Amiga 500's Settings menu no longer shows a **Data quality report** item ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)). The board has no report, and the item opened the Amiga 600's.
 - Zooming and dragging now follow the pointer when there are black margins beside the board, for example straight after **Fit** ([#73](https://github.com/MrClump/Amiga-PCB-Workbench/issues/73)). The point under the mouse pointer, or midway between two fingers, used to slide away as you zoomed, and the board lagged behind a drag. This is on every board, in both the website and the offline app.
@@ -32,6 +34,8 @@
 
 
 ### Tests
+- New core check, `docs/testing/connector_contacts_test.js`, that every silver contact on the Amiga 1200 Rev 1D.1 and the two CD32 boards is over its own finger, on the right net and in the right order ([#217](https://github.com/MrClump/Amiga-PCB-Workbench/issues/217)).
+- The `a1200-p1` browser check now tests every mapped finger of the Amiga 1200 Rev 1D.1's trapdoor connector on both sides, instead of one on each side, and the core checks fail if the board's outline cuts any finger off. The browser checks of all three boards also check that each contact lights up with its finger ([#217](https://github.com/MrClump/Amiga-PCB-Workbench/issues/217)).
 - New `address` browser checks of the board selector with and without `?board=` in the address ([#199](https://github.com/MrClump/Amiga-PCB-Workbench/issues/199)).
 - New `draw2` browser checks that these inner tracks are never shown or clickable on any board, with **Accelerated rendering** on and off ([#71](https://github.com/MrClump/Amiga-PCB-Workbench/issues/71)).
 - New `overlay` browser checks of **Opposite Transparency** on every board: its picture against live SVG, saving for each board, use with **Show opposite**, and the toolbar's layout ([#58](https://github.com/MrClump/Amiga-PCB-Workbench/issues/58)).
