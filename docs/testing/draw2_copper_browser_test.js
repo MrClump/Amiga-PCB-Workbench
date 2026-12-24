@@ -18,7 +18,7 @@ const browserArg=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers
 const engines={chromium:['Chromium',chromium],firefox:['Firefox',firefox]};
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.md':'text/markdown; charset=utf-8'};
 // Boards whose artwork has `draw2`, with the smallest count expected.
-const EXPECTED_DRAW2={'a1200-rev1d1':400,'a1200-rev2b':400,'cd32-rev3':100,'cd32-rev4-1':100};
+const EXPECTED_DRAW2={'a1200-rev1d1':400,'a1200-rev2b':400,'a4000d-rev2':400,'cd32-rev3':100,'cd32-rev4-1':100};
 const STATES=['net-selected','net-hover','opposite-side-ghost','opposite-side-ghost opposite-side-ground-ghost','net-selected origin-pulse'];
 function assert(ok,message){if(!ok)throw new Error(message);}
 function startServer(){
@@ -31,14 +31,15 @@ function startServer(){
  return new Promise(resolve=>server.listen(0,'127.0.0.1',()=>resolve(server)));
 }
 // The share, in per cent, of points inside `draw2` outlines on the side in view that are black on screen.
-// Points in or beside a hole are left out, because holes are black. The board is green, because the white
+// Points in or beside a hole, or the clearance circle that a source draws round one (class `board`), are left out,
+// because both are black. The board is green, because the white
 // board's silkscreen is dark too.
 async function blackShare(page,judge){
  await page.waitForTimeout(400);
  const box=await page.locator('#pcbSvg').boundingBox(),png=(await page.screenshot({clip:box})).toString('base64');
  const points=await page.evaluate(box=>testArt.inPage(()=>{
   const m=testArt.shapeMatrix(),shown=BOARD.manifest.sides[side].groups,found=[];
-  const holes=testArt.all('.hole').map(el=>{const b=el.getBBox();return [b.x+b.width/2,b.y+b.height/2,Math.max(b.width,b.height)/2+4];});
+  const holes=testArt.all('.hole,circle.board').map(el=>{const b=el.getBBox();return [b.x+b.width/2,b.y+b.height/2,Math.max(b.width,b.height)/2+4];});
   for(const el of testArt.all('path.draw2')){if(!shown[el.parentNode.id])continue;const b=el.getBBox(),step=Math.max(5,Math.sqrt(b.width*b.height)/12);
    for(let x=b.x+step/2;x<b.x+b.width;x+=step)for(let y=b.y+step/2;y<b.y+b.height;y+=step){
     if(!el.isPointInFill(new DOMPoint(x,y))||holes.some(([hx,hy,r])=>Math.hypot(hx-x,hy-y)<r))continue;

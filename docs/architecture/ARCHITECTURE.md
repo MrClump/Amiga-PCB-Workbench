@@ -46,6 +46,8 @@ Side keys are opaque to the engine. Each `manifest.sides` entry provides its own
 
 The manifest `viewBox` is the board's fit view: Fit returns to it, and the engine mirrors the Bottom view about its centre line (`2·x + width`). Where the package has a source outline (`viewportClip`), the fit view is the outline's bounding box plus an even margin, inside the source frame, so it is centred on the board and the mirrored view lines up with the other side. Bump `viewBoxRevision` whenever it changes, so views saved under the old fit are discarded. The engine clips each artwork layer to the outline (plus `viewportClip.margin`), and clips the outline group, which holds the source frame rect drawn in board colour, to the fit view; beyond it the viewport is black. So zoomed out, the band of board colour round the board is the same on all four sides at any window shape (issue #64). A board without a source outline (the A500 Rev 8A) keeps its whole source frame as its fit view. `docs/testing/fit_view_margin_test.js` checks every board's fit view.
 
+`manifest.rotation` is optional: 90, 180 or 270 degrees clockwise, 0 if absent. It shows a board turned from the way its artwork is drawn (issue #31). The engine turns the `#svg_drawbox` group round the centre of `manifest.viewBox`, by the same amount on every side, and then flips a mirrored side. So after a quarter turn the fitted view swaps its width and height, and turning the board over still flips it from side to side of the screen. The board data, `viewBox`, `viewportClip` and the canvas renderer's shape index stay in the artwork's own coordinates; `vb`, Fit and the zoom limits are as displayed. `viewBounds()` maps a shape's box from the first to the second. Saved views are stored as the unmirrored side shows them, so bump `viewBoxRevision` when `rotation` changes. Only the A4000D Rev 2 sets it.
+
 `manifest.svg` provides the board's original root ID, runtime ID, optional outline-group ID and pad-ID prefix. The engine assigns the runtime SVG a shared `pcb-board-svg` class, marks the configured outline with `pcb-board-outline`, and marks every side group with `pcb-side-layer`. The stylesheet therefore does not depend on the current board's runtime SVG ID, outline ID or layer-group IDs.
 
 The `selectableGeometryFields` list identifies which canonical geometry groups can initiate a trace selection when clicked; all fields in `geometryFields` can still be highlighted. The adapter must provide both lists so the engine does not assume copper-field names.
@@ -133,6 +135,8 @@ The generated A1200 QA data records missing source LINE rows, copper-free nets, 
 
 
 The A1200 Rev 2B has a package and adapter of its own, with its own report, `js/data-quality-a1200-rev2b.js`. Its trapdoor connector pins are ordinary pad records, so it declares no `hoverablePadGeometry`. See `docs/provenance/A1200_REV2B_SOURCE.md`.
+
+The A4000D Rev 2 also has its own package, adapter and report, `js/data-quality-a4000d-rev2.js`. Its adapter joins ground lines and three plane nets through `canonicalTraceId` and `relatedTraceIds`, and declares no `hoverablePadGeometry`. See `docs/provenance/A4000D_REV2_SOURCE.md`.
 
 ## A1200 connector-specific hover behaviour
 

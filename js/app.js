@@ -31,7 +31,8 @@ let pendingHoverFrame=0,hoverRenderGeneration=0;
 // Board manifests use SVG-standard width/height names. The renderer uses the
 // shorter w/h names internally; normalise once at the engine boundary so zoom,
 // wheel zoom and drag-pan all operate on finite dimensions.
-function readBoardViewBox(){
+// The board's fit view in its own (artwork) coordinates.
+function readBoardFrame(){
  const v=BOARD.manifest.viewBox||{};
  const x=Number(v.x??0),y=Number(v.y??0);
  const w=Number(v.w??v.width),h=Number(v.h??v.height);
@@ -39,6 +40,18 @@ function readBoardViewBox(){
   throw new Error('Board manifest contains an invalid viewBox; expected finite x/y and positive width/height.');
  }
  return {x,y,w,h};
+}
+// A manifest may set `rotation`, in degrees clockwise, to show its board turned from the way its artwork is
+// drawn (issue #31). The picture is turned round the centre of the fit view, on every side alike, before a
+// mirrored side is flipped, so the flip is always from left to right of the screen.
+const VIEW_ROTATION=BOARD.manifest.rotation??0;
+if(![0,90,180,270].includes(VIEW_ROTATION))throw new Error('Board manifest contains an invalid rotation; expected 0, 90, 180 or 270.');
+const QUARTER_TURN=VIEW_ROTATION%180!==0;
+const BOARD_CENTRE=(()=>{const v=readBoardFrame();return {x:v.x+v.w/2,y:v.y+v.h/2};})();
+// The board's fit view as displayed, which is what Fit returns to.
+function readBoardViewBox(){
+ const v=readBoardFrame();
+ return QUARTER_TURN?{x:BOARD_CENTRE.x-v.h/2,y:BOARD_CENTRE.y-v.w/2,w:v.h,h:v.w}:v;
 }
 function readSavedBoardViewBox(){
  const expectedRevision=BOARD.manifest.viewBoxRevision||1;
@@ -54,9 +67,9 @@ function readSavedBoardViewBox(){
 // the physical board looks when it is turned over on the bench (issue #44).
 // The flip is applied to the artwork group around the vertical centre line of
 // the board's manifest viewBox, so the fitted view is unchanged. `vb` is always
-// in displayed coordinates; saved views are stored in unmirrored board
-// coordinates so they stay valid whichever side is shown.
-const MIRROR_AXIS_SUM=(()=>{const v=readBoardViewBox();return 2*v.x+v.w;})();
+// in displayed coordinates; saved views are stored as the unmirrored side
+// shows them, so they stay valid whichever side is shown.
+const MIRROR_AXIS_SUM=2*BOARD_CENTRE.x;
 function sideIsMirrored(sideKey){return BOARD.manifest.sides?.[sideKey]?.mirrored===true;}
 function mirrorViewBox(v){return {x:MIRROR_AXIS_SUM-v.x-v.w,y:v.y,w:v.w,h:v.h};}
 function mirrorViewX(x){return MIRROR_AXIS_SUM-x;}
@@ -160,8 +173,7 @@ function startRenderer(){
  if(!benchmarkDrawing&&APP_PREFERENCES.acceleratedRendering===false){noteRendering('SVG','accelerated off');return;}
  if(!window.PCBCanvasRenderer){noteRendering('SVG','Canvas is not available');return;}
  const useSvg=()=>{renderer=null;noteRendering('SVG','Canvas failed');rendererNotice='Canvas drawing failed, so the board is drawn as SVG';if(svg)svg.style.backgroundColor='#000';writeViewBox();showOverlayValue();};
- const v=readBoardViewBox();
- try{renderer=window.PCBCanvasRenderer.attach({svg,host:$('svgHost'),view:()=>vb,board:v,viewScale,mode:benchmarkDrawing,onFail:()=>{useSvg();const status=$('status');if(status)status.textContent=rendererNotice;}});}
+ try{renderer=window.PCBCanvasRenderer.attach({svg,host:$('svgHost'),view:()=>vb,board:readBoardFrame(),fit:readBoardViewBox(),viewScale,mode:benchmarkDrawing,onFail:()=>{useSvg();const status=$('status');if(status)status.textContent=rendererNotice;}});}
  catch(error){console.error('Canvas drawing could not start; drawing the board as SVG.',error);useSvg();return;}
  if(benchmarkDrawing)noteRendering('Canvas, '+benchmarkDrawing.toUpperCase(),'benchmark');
  else if(renderer.describe().drawnBy==='processor')noteRendering('Canvas, CPU',/Android/.test(navigator.userAgent)?'Firefox on Android':'Firefox on Linux with a touch screen');else noteRendering('Canvas, GPU','default');
@@ -292,11 +304,16 @@ function watchViewerSize(){
  if(typeof ResizeObserver==='function')new ResizeObserver(()=>viewerRect()).observe(svg);
  else window.addEventListener('resize',()=>viewerRect());
 }
-// getBBox() is in unmirrored board coordinates; map its centre to the view.
-function viewCentreX(b){const x=b.x+b.width/2;return viewMirrored?mirrorViewX(x):x;}
-function centerOnSvgElement(id,scale=8){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;viewerRect();const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:viewCentreX(b)-w/2,y:b.y+b.height/2-h/2,w,h};setViewBox()}
+// getBBox() is in the artwork's own coordinates; map a shape's centre, and its size, to the view.
+function viewBounds(b){
+ let x=b.x+b.width/2-BOARD_CENTRE.x,y=b.y+b.height/2-BOARD_CENTRE.y;
+ for(let turned=0;turned<VIEW_ROTATION;turned+=90)[x,y]=[-y,x];
+ if(viewMirrored)x=-x;
+ return {x:BOARD_CENTRE.x+x,y:BOARD_CENTRE.y+y,width:QUARTER_TURN?b.height:b.width,height:QUARTER_TURN?b.width:b.height};
+}
+function centerOnSvgElement(id,scale=8){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;b=viewBounds(b);viewerRect();const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:b.x-w/2,y:b.y-h/2,w,h};setViewBox()}
 // Re-centre a target while preserving the user's current zoom level.
-function panCenterOnSvgElement(id){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;viewerRect();vb.x=viewCentreX(b)-vb.w/2;vb.y=b.y+b.height/2-vb.h/2;setViewBox()}
+function panCenterOnSvgElement(id){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;b=viewBounds(b);viewerRect();vb.x=b.x-vb.w/2;vb.y=b.y-vb.h/2;setViewBox()}
 const ELEMENT_SIDE_CACHE=new WeakMap();
 function getElementSide(el){
  if(ELEMENT_SIDE_CACHE.has(el))return ELEMENT_SIDE_CACHE.get(el);
@@ -379,8 +396,8 @@ function updateOppositeGhost(el,mode='lock'){
 function sideFlipAnchorX(){
  const el=selectedDot&&artworkElement(selectedDot);if(!el)return null;
  let b;try{b=artworkBounds(el)}catch{return null}if(!b||!Number.isFinite(b.x))return null;
- const x=viewCentreX(b),y=b.y+b.height/2;
- return x>=vb.x&&x<=vb.x+vb.w&&y>=vb.y&&y<=vb.y+vb.h?x:null;
+ const at=viewBounds(b);
+ return at.x>=vb.x&&at.x<=vb.x+vb.w&&at.y>=vb.y&&at.y<=vb.y+vb.h?at.x:null;
 }
 // Flip the artwork for a mirrored side. When the flip state changes, mirror the
 // view too, so the same area of the board stays on screen, seen from the other
@@ -403,7 +420,8 @@ function applySideMirror(sideKey){
   setViewBox();
  }
  viewMirrored=mirrored;
- const transform=mirrored?`matrix(-1 0 0 1 ${MIRROR_AXIS_SUM} 0) ${drawboxBaseTransform}`.trim():drawboxBaseTransform;
+ const turn=VIEW_ROTATION?`rotate(${VIEW_ROTATION} ${BOARD_CENTRE.x} ${BOARD_CENTRE.y}) `:'';
+ const transform=`${mirrored?`matrix(-1 0 0 1 ${MIRROR_AXIS_SUM} 0) `:''}${turn}${drawboxBaseTransform}`.trim();
  if(transform)drawbox.setAttribute('transform',transform);else drawbox.removeAttribute('transform');
  svg.classList?.toggle('pcb-side-mirrored',mirrored);
 }
@@ -621,7 +639,7 @@ function applyBoardViewportClip(){
 function applyBoardBackdropClip(){
  const outlineId=BOARD.manifest.svg.outlineId;if(!outlineId)return;
  const outline=svg.querySelector('#'+CSS.escape(outlineId));if(!outline)return;
- const fit=readBoardViewBox(),ns=svg.namespaceURI||'http://www.w3.org/2000/svg';
+ const fit=readBoardFrame(),ns=svg.namespaceURI||'http://www.w3.org/2000/svg';
  let defs=svg.querySelector('defs');
  if(!defs){defs=document.createElementNS(ns,'defs');svg.insertBefore(defs,svg.firstChild);}
  const clip=document.createElementNS(ns,'clipPath'),clipId='pcb-backdrop-clip-'+BOARD.manifest.id;

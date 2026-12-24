@@ -67,6 +67,15 @@ jobs:
       - name: Run Amiga 1200 Rev 2B package smoke test
         run: node docs/testing/a1200_rev2b_package_smoke_test.js .
 
+      - name: Rebuild Amiga 4000D Rev 2 package from the committed archive
+        run: python scripts/build_a4000d_rev2.py
+
+      - name: Check the committed Amiga 4000D Rev 2 package matches the rebuild
+        run: git diff --exit-code -- data/a4000d-rev2
+
+      - name: Run Amiga 4000D Rev 2 package smoke test
+        run: node docs/testing/a4000d_rev2_package_smoke_test.js .
+
       - name: Rebuild A2000 Remake Rev 1.7 (a2000-rev6a) package from the committed archive
         run: python scripts/build_a2000_rev6a.py
 

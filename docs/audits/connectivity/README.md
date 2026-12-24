@@ -18,6 +18,7 @@ Each board is checked twice: **before**, with the source passed straight through
 | Amiga 500 Rev 8A | PASS | Locator2 | 0 (0 declared) | 0 | none | none | none | 3 / 3 | 0 | [a500-rev8a](a500-rev8a.md) |
 | Amiga 2000 Remake Rev 1.7 | PASS | source only | 0 (0 declared) | 0 | none | none | — | — | 0 | [a2000-rev6a](a2000-rev6a.md) |
 | Amiga 2000 EATX Rev 3.1 | PASS | source only | 0 (0 declared) | 0 | none | none | — | — | 0 | [a2000-eatx-r31](a2000-eatx-r31.md) |
+| Amiga 4000D Rev 2 | PASS | Locator2 | 14 (14 declared) | 0 | none | +5V 39→1, +AVID 6→1, GROUND 13→1 | +5V 39→1, GND 13→301, AUDIO 11→1, +AVID 7→1 | 4 / 6 | 17 | [a4000d-rev2](a4000d-rev2.md) |
 
 ## Running it
 

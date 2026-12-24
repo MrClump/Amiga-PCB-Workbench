@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="680" height="874" viewBox="0 0 680 874" role="img" aria-labelledby="title desc">
 <title id="title">How Amiga PCB Workbench fits together: many boards, one viewer</title>
-<desc id="desc">Eight board data packs (A500, A600, A1200 revision 1D.1, A1200 revision 2B, A2000, A2000 EATX, CD32 revision 3 and CD32 revision 4.1) each hold that board's data and its own translator. Every translator converts its board into one common format, the same for every board, which the single Loupe viewer reads and shows to you in your web browser. A separate section at the bottom shows the steps done once ahead of time: the original circuit board data and the conversion step that builds the packs.</desc>
+<desc id="desc">Nine board data packs (A500, A600, A1200 revision 1D.1, A1200 revision 2B, A2000, A2000 EATX, A4000D, CD32 revision 3 and CD32 revision 4.1) each hold that board's data and its own translator. Every translator converts its board into one common format, the same for every board, which the single Loupe viewer reads and shows to you in your web browser. A separate section at the bottom shows the steps done once ahead of time: the original circuit board data and the conversion step that builds the packs.</desc>
 <defs>
 <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#59636e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
 <style>
@@ -83,40 +83,49 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <line class="arr" x1="514" y1="376" x2="514" y2="356" marker-end="url(#arrow)"/>
 </g>
 <g>
-<rect class="pack" x="112" y="430" width="108" height="130" rx="10"/>
-<text class="th mid plain" x="166" y="448">A2000</text>
-<rect class="trans" x="122" y="462" width="88" height="32" rx="6"/>
-<text class="ts mid orange-t" x="166" y="478">Translator</text>
-<rect class="data" x="122" y="518" width="88" height="32" rx="6"/>
-<text class="ts mid orange-t" x="166" y="534">Board data</text>
-<line class="arr" x1="166" y1="516" x2="166" y2="496" marker-end="url(#arrow)"/>
+<rect class="pack" x="54" y="430" width="108" height="130" rx="10"/>
+<text class="th mid plain" x="108" y="448">A2000</text>
+<rect class="trans" x="64" y="462" width="88" height="32" rx="6"/>
+<text class="ts mid orange-t" x="108" y="478">Translator</text>
+<rect class="data" x="64" y="518" width="88" height="32" rx="6"/>
+<text class="ts mid orange-t" x="108" y="534">Board data</text>
+<line class="arr" x1="108" y1="516" x2="108" y2="496" marker-end="url(#arrow)"/>
 </g>
 <g>
-<rect class="pack" x="228" y="430" width="108" height="130" rx="10"/>
-<text class="th mid plain" x="282" y="448">A2000 EATX</text>
-<rect class="trans" x="238" y="462" width="88" height="32" rx="6"/>
-<text class="ts mid orange-t" x="282" y="478">Translator</text>
-<rect class="data" x="238" y="518" width="88" height="32" rx="6"/>
-<text class="ts mid orange-t" x="282" y="534">Board data</text>
-<line class="arr" x1="282" y1="516" x2="282" y2="496" marker-end="url(#arrow)"/>
+<rect class="pack" x="170" y="430" width="108" height="130" rx="10"/>
+<text class="th mid plain" x="224" y="448">A2000 EATX</text>
+<rect class="trans" x="180" y="462" width="88" height="32" rx="6"/>
+<text class="ts mid orange-t" x="224" y="478">Translator</text>
+<rect class="data" x="180" y="518" width="88" height="32" rx="6"/>
+<text class="ts mid orange-t" x="224" y="534">Board data</text>
+<line class="arr" x1="224" y1="516" x2="224" y2="496" marker-end="url(#arrow)"/>
 </g>
 <g>
-<rect class="pack" x="344" y="430" width="108" height="130" rx="10"/>
-<text class="th mid plain" x="398" y="448">CD32 r3</text>
-<rect class="trans" x="354" y="462" width="88" height="32" rx="6"/>
-<text class="ts mid orange-t" x="398" y="478">Translator</text>
-<rect class="data" x="354" y="518" width="88" height="32" rx="6"/>
-<text class="ts mid orange-t" x="398" y="534">Board data</text>
-<line class="arr" x1="398" y1="516" x2="398" y2="496" marker-end="url(#arrow)"/>
+<rect class="pack" x="286" y="430" width="108" height="130" rx="10"/>
+<text class="th mid plain" x="340" y="448">A4000D</text>
+<rect class="trans" x="296" y="462" width="88" height="32" rx="6"/>
+<text class="ts mid orange-t" x="340" y="478">Translator</text>
+<rect class="data" x="296" y="518" width="88" height="32" rx="6"/>
+<text class="ts mid orange-t" x="340" y="534">Board data</text>
+<line class="arr" x1="340" y1="516" x2="340" y2="496" marker-end="url(#arrow)"/>
 </g>
 <g>
-<rect class="pack" x="460" y="430" width="108" height="130" rx="10"/>
-<text class="th mid plain" x="514" y="448">CD32 r4.1</text>
-<rect class="trans" x="470" y="462" width="88" height="32" rx="6"/>
-<text class="ts mid orange-t" x="514" y="478">Translator</text>
-<rect class="data" x="470" y="518" width="88" height="32" rx="6"/>
-<text class="ts mid orange-t" x="514" y="534">Board data</text>
-<line class="arr" x1="514" y1="516" x2="514" y2="496" marker-end="url(#arrow)"/>
+<rect class="pack" x="402" y="430" width="108" height="130" rx="10"/>
+<text class="th mid plain" x="456" y="448">CD32 r3</text>
+<rect class="trans" x="412" y="462" width="88" height="32" rx="6"/>
+<text class="ts mid orange-t" x="456" y="478">Translator</text>
+<rect class="data" x="412" y="518" width="88" height="32" rx="6"/>
+<text class="ts mid orange-t" x="456" y="534">Board data</text>
+<line class="arr" x1="456" y1="516" x2="456" y2="496" marker-end="url(#arrow)"/>
+</g>
+<g>
+<rect class="pack" x="518" y="430" width="108" height="130" rx="10"/>
+<text class="th mid plain" x="572" y="448">CD32 r4.1</text>
+<rect class="trans" x="528" y="462" width="88" height="32" rx="6"/>
+<text class="ts mid orange-t" x="572" y="478">Translator</text>
+<rect class="data" x="528" y="518" width="88" height="32" rx="6"/>
+<text class="ts mid orange-t" x="572" y="534">Board data</text>
+<line class="arr" x1="572" y1="516" x2="572" y2="496" marker-end="url(#arrow)"/>
 </g>
 
 <line class="arr" x1="310" y1="622" x2="310" y2="575" marker-end="url(#arrow)"/>

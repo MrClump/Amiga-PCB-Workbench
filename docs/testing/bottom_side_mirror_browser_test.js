@@ -11,6 +11,8 @@
 //   keeps its place on screen, and with nothing selected the view centre stays
 //   fixed;
 // - a reload restores the mirrored side and the same view.
+// A board whose manifest sets `rotation` (issue #31) is drawn turned by that much on every side, before the
+// flip, so the flip is from left to right of the screen on every board.
 // Issue #63, for every registered board and each side: nothing inside a side
 // group the viewer has hidden is drawn, even where the source gives elements
 // their own visibility="visible" (the A2000 Remake's top silk), while the side
@@ -46,6 +48,11 @@ async function waitBoard(page,id){
  await waitForApp(page,60000);
 }
 const readViewBox=page=>page.evaluate(()=>testArt.view());
+// Where a point of the artwork must be drawn, in view coordinates, worked out here from the manifest alone.
+const place=(info,p,mirrored)=>{
+ const x=p.x-info.cx,y=p.y-info.cy,[dx,dy]={0:[x,y],90:[-y,x],180:[-x,-y],270:[y,-x]}[info.rotation];
+ return {x:info.cx+dx*(mirrored?-1:1),y:info.cy+dy};
+};
 // Screen centre of an element, and the centre of its unmirrored bounding box
 // mapped into the root SVG's view coordinates.
 const padGeometry=(page,id)=>page.evaluate(id=>{
@@ -162,13 +169,14 @@ async function checkBoard(page,boardId){
  const info=await page.evaluate(()=>{
   const m=window.PCB_BOARD.manifest,entries=Object.entries(m.sides||{});
   const mirrored=entries.find(([,c])=>c.mirrored===true),plain=entries.find(([,c])=>c.mirrored!==true);
-  const v=m.viewBox;return {mirroredKey:mirrored?.[0],plainKey:plain?.[0],axis:2*Number(v.x||0)+Number(v.w??v.width)};
+  const v=m.viewBox;return {mirroredKey:mirrored?.[0],plainKey:plain?.[0],rotation:m.rotation||0,cx:Number(v.x||0)+Number(v.w??v.width)/2,cy:Number(v.y||0)+Number(v.h??v.height)/2};
  });
  if(!info.mirroredKey)return {board:boardId,status:'SKIP',reason:'no mirrored side'};
  assert(info.plainKey,boardId+': expected one unmirrored side');
  await showSide(page,info.plainKey);
  await page.locator('#fit').click();
  const plainTransform=await page.evaluate(()=>testArt.el('svg_drawbox').getAttribute('transform')||'');
+ assert(plainTransform.includes('rotate(')===(info.rotation!==0),boardId+': rotation '+info.rotation+' but the transform is: '+plainTransform);
  assert(!/matrix\(-1/.test(plainTransform),boardId+': unmirrored side has a mirror transform: '+plainTransform);
  await showSide(page,info.mirroredKey);
  const mirrored=await page.evaluate(()=>({t:testArt.el('svg_drawbox').getAttribute('transform')||'',cls:document.getElementById('pcbSvg').classList.contains('pcb-side-mirrored')}));
@@ -179,14 +187,15 @@ async function checkBoard(page,boardId){
   const svg=document.getElementById('pcbSvg'),s=svg.getBoundingClientRect(),board=window.PCB_BOARD;
   const rows=board.pads.filter(p=>(board.manifest.layerToSide[p.layer]||board.manifest.defaultSide)===side&&p.name!=='Via');
   const candidates=[],m=testArt.shapeMatrix();
-  for(const p of rows){const el=testArt.el(p.id);if(!el)continue;const {x,y}=testArt.centre(p.id),width=testArt.bounds(el).width*Math.abs(m.a);
+  for(const p of rows){const el=testArt.el(p.id);if(!el)continue;const {x,y}=testArt.centre(p.id),width=testArt.bounds(el).width*Math.hypot(m.a,m.b);
    if(width<2||x<s.x+s.width*.3||x>s.x+s.width*.7||y<s.y+s.height*.3||y>s.y+s.height*.7)continue;
    let hit=testArt.hit(x,y);while(hit&&!hit.id)hit=hit.parentNode;if(hit===el)candidates.push(p.id);if(candidates.length>40)break;}
   return candidates[Math.floor(candidates.length/2)]||null;
  },info.mirroredKey);
  assert(padId,boardId+': no hit-testable pad found on the mirrored side');
  const fitted=await padGeometry(page,padId);
- assert(near(fitted.view.x,info.axis-fitted.board.x)&&near(fitted.view.y,fitted.board.y),boardId+': pad '+padId+' is not drawn at its mirrored position: '+JSON.stringify(fitted));
+ const drawn=place(info,fitted.board,true);
+ assert(near(fitted.view.x,drawn.x)&&near(fitted.view.y,drawn.y),boardId+': pad '+padId+' is not drawn at its mirrored position: '+JSON.stringify(fitted));
  assert(fitted.hitId===padId,boardId+': pad '+padId+' is not the hit-test target at its drawn position (got '+fitted.hitId+')');
  await page.mouse.move(fitted.screen.x,fitted.screen.y);
  await page.waitForFunction(id=>testArt.has(id,'pad-hover'),padId,{timeout:5000});
@@ -254,7 +263,7 @@ async function checkBoard(page,boardId){
  await page.locator('#clearTrace').click();
  await showSide(page,info.plainKey);
  const unselectedView=await readViewBox(page);
- assert(near(unselectedView[0],info.axis-mirroredView[0]-mirroredView[2],0.01)&&near(unselectedView[1],mirroredView[1],0.01)&&near(unselectedView[2],mirroredView[2],0.01),boardId+': with no selection, flipping did not keep the view centre: '+JSON.stringify({mirroredView,unselectedView}));
+ assert(near(unselectedView[0],2*info.cx-mirroredView[0]-mirroredView[2],0.01)&&near(unselectedView[1],mirroredView[1],0.01)&&near(unselectedView[2],mirroredView[2],0.01),boardId+': with no selection, flipping did not keep the view centre: '+JSON.stringify({mirroredView,unselectedView}));
  await showSide(page,info.mirroredKey);
  const restoredView=await readViewBox(page);
  assert(restoredView.every((v,i)=>near(v,mirroredView[i],0.01)),boardId+': with no selection, switching back did not restore the view: '+JSON.stringify({mirroredView,restoredView}));

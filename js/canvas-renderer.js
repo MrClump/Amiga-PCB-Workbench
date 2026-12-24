@@ -169,11 +169,12 @@ function isFirefoxOnAndroid(nav=navigator){
 // ---- The renderer -----------------------------------------------------------------------------
 
 // svg: the board's <svg>, with its classes, clips and side set. host: its parent. view(): the current
-// view {x,y,w,h}. board: the fitted view. viewScale(view,rect): Loupe's own fit (issue #73).
+// view {x,y,w,h}. board: the fitted view in the artwork's own coordinates. fit: the same as displayed, which
+// differs on a board shown turned (manifest `rotation`). viewScale(view,rect): Loupe's own fit (issue #73).
 // mode: 'gpu' or 'cpu' to override the choice above, for the benchmark; the graphics chip then draws no
 // tiles in Firefox on Android. onFail(error): called after the page has been put back, if drawing fails
 // later on. Throws, with the page unchanged, if it cannot start.
-function attach({svg,host,view,board,viewScale,mode,onFail}){
+function attach({svg,host,view,board,fit=board,viewScale,mode,onFail}){
  const android=isFirefoxOnAndroid(),processor=mode==='cpu'||(mode!=='gpu'&&android),useTiles=processor||!android;
  const drawbox=svg.querySelector('#svg_drawbox');if(!drawbox)throw new Error('The artwork has no #svg_drawbox group.');
  const undo=[];
@@ -468,10 +469,10 @@ function attach({svg,host,view,board,viewScale,mode,onFail}){
  }
  function drawOverview(){
   flush();
-  const k=Math.sqrt(OVERVIEW_PIXELS/(board.w*board.h)),width=Math.round(board.w*k),height=Math.round(board.h*k);
+  const k=Math.sqrt(OVERVIEW_PIXELS/(fit.w*fit.h)),width=Math.round(fit.w*k),height=Math.round(fit.h*k);
   if(overview.width!==width){overview.width=width;overview.height=height;overview.style.width=width+'px';overview.style.height=height+'px';}
-  drawArtwork(overviewContext,width,height,k,-board.x*k,-board.y*k);
-  overviewFit={k,x:-board.x*k,y:-board.y*k};overviewSide=sideNow();overviewStale=false;
+  drawArtwork(overviewContext,width,height,k,-fit.x*k,-fit.y*k);
+  overviewFit={k,x:-fit.x*k,y:-fit.y*k};overviewSide=sideNow();overviewStale=false;
  }
 
  // -- Highlights --
