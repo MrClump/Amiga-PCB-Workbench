@@ -5,6 +5,7 @@
 //   scripts in online-only/, its not-found page (#151), host headers and a sitemap (#182). Only the pages
 //   differ: the online policy, and in index.html the filled slot, description and canonical address.
 //   With --noindex every page asks to be left out of search results, and nothing names a main address. The two builds are identical.
+//   --development-source adds one tag to the home page, and is refused without --noindex (#206).
 // - A failed build exits with an error and leaves nothing behind (small synthetic repositories).
 // - The slot is in the working copy's index.html once, and empty.
 // - Every HTML page has its approved content security policy, offline or online, before anything that loads a file.
@@ -18,7 +19,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { spawn, spawnSync } = require('node:child_process');
 const { readList, selectFiles, trackedFiles } = require('../../scripts/package_contents');
-const { SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, NO_INDEX_TAG, parseSearch, searchTags, sitemap, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, listFolder, readZip } = require('../../scripts/online_build');
+const { SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, NO_INDEX_TAG, sourceTag, parseSearch, searchTags, sitemap, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, listFolder, readZip } = require('../../scripts/online_build');
 const { buildOnline } = require('../../scripts/build_online');
 const { buildReleaseZip } = require('../../scripts/build_release_zip');
 
@@ -99,6 +100,11 @@ for (const publicAddress of ['http://a.example/', 'https://a.example', 'https://
 for (const description of ['', 'a "b"', '<b>', 'a\nb', undefined]) {
   assert.throws(() => parseSearch(JSON.stringify({ publicAddress: null, description })), /description must be/);
 }
+// --- What the development site was made from (#206) ---
+const someCommit = '0123456789'.repeat(4);
+assert.equal(sourceTag('pull request #7, branch fix/a', someCommit), '<meta name="development-source" content="pull request #7, branch fix/a, commit 0123456">');
+assert.equal(sourceTag('"><script>&', someCommit), '<meta name="development-source" content="&quot;&gt;&lt;script&gt;&amp;, commit 0123456">');
+for (const source of ['', ' ', 'a\nb', 'a\u0000', 'x'.repeat(301), null]) assert.throws(() => sourceTag(source, someCommit), /one line of up to 300 characters/);
 const headersFile = path.join(root, 'online-only/_headers');
 if (fs.existsSync(headersFile)) {
   const rules = fs.readFileSync(headersFile, 'utf8').split(/\r?\n/).filter(line => line && !line.startsWith('#'));
@@ -106,7 +112,7 @@ if (fs.existsSync(headersFile)) {
     'only pages.dev addresses may be kept out of search results; a rule for the public address would remove the site');
 }
 const workflow = name => fs.readFileSync(path.join(root, '.github/workflows', name), 'utf8');
-assert.match(workflow('deploy-development-site.yml'), /build_online\.js --noindex /, 'the development site must stay out of search results');
+assert.match(workflow('deploy-development-site.yml'), /build_online\.js --noindex --commit="\$COMMIT" --development-source="\$SOURCE" /, 'the development site must stay out of search results');
 assert.doesNotMatch(workflow('deploy-public-site.yml'), /noindex/i, 'the public site must not ask to be left out');
 
 // --- Failures, on synthetic repositories ---
@@ -149,6 +155,9 @@ function checkFailures() {
   expectFailure({ zip: false }, { [SEARCH]: '{"publicAddress":"https://a.example","description":"D"}' }, /publicAddress must be/, 'bad main address');
   expectFailure({ zip: false, noIndex: true }, { [LOADER]: null }, /--noindex needs the online-only\/ folder/, '--noindex without online-only');
 
+  expectFailure({ zip: false, developmentSource: 'main' }, {}, /--development-source needs --noindex/, 'a source on the public website');
+  expectFailure({ zip: false, noIndex: true, developmentSource: 'a\nb' }, {}, /one line of up to 300 characters/, 'bad source');
+
   // A file of exactly the limit is allowed, and a good repository builds.
   const good = repository({ 'js/large.js': 'x'.repeat(1000) });
   buildOnline({ root: good, out: inWork('good'), limit: 1000 });
@@ -182,10 +191,11 @@ async function main() {
   // --- The real outputs ---
   const tracked = trackedFiles(root, 'HEAD');
   const tracksOnlineOnly = tracked.includes(LOADER);
-  const [online, onlineAgain, zipped, zippedAgain, hidden] = await Promise.all([
+  const [online, onlineAgain, zipped, zippedAgain, hidden, sourced] = await Promise.all([
     build('build_online.js', ['--out=' + inWork('online-1')]), build('build_online.js', ['--out=' + inWork('online-2')]),
     build('build_release_zip.js', ['--version=v0.0', '--out=' + inWork('zip-1')]), build('build_release_zip.js', ['--version=v0.0', '--out=' + inWork('zip-2')]),
-    tracksOnlineOnly ? build('build_online.js', ['--noindex', '--out=' + inWork('hidden')]) : null
+    tracksOnlineOnly ? build('build_online.js', ['--noindex', '--out=' + inWork('hidden')]) : null,
+    tracksOnlineOnly ? build('build_online.js', ['--noindex', '--commit=HEAD', '--development-source=main', '--out=' + inWork('sourced')]) : null
   ]);
   const checksum = output => output.match(/SHA-256:\s+([0-9a-f]{64})/)[1];
   assert.equal(checksum(online), checksum(onlineAgain), 'two online builds must be identical');
@@ -235,6 +245,15 @@ async function main() {
       checkPolicy(`--noindex: ${file}`, html, sitePolicy);
       const canonical = file === 'index.html' && search && search.publicAddress ? `\n<link rel="canonical" href="${search.publicAddress}">` : '';
       assert.equal(html.replace('\n' + NO_INDEX_TAG, ''), site.get(file).toString('utf8').replace(canonical, ''), `${file}: nothing else may differ`);
+    }
+    // --development-source: one more tag in the home page.
+    assert.match(sourced, /asks to be left out/);
+    const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+    assert.deepEqual(listFolder(inWork('sourced')).sort(), [...copy.keys()].sort());
+    for (const [file, bytes] of copy) {
+      const html = fs.readFileSync(path.join(inWork('sourced'), file));
+      if (file === 'index.html') assert.equal(html.toString('utf8').replace('\n' + sourceTag('main', commit), ''), bytes.toString('utf8'), 'only the source may differ');
+      else assert.ok(html.equals(bytes), `${file} must not depend on --development-source`);
     }
   }
   for (const [name, files, policy] of [['ZIP', offline, POLICY], ['online output', site, sitePolicy]]) {

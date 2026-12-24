@@ -2,9 +2,10 @@
 'use strict';
 // Builds the online (website) version of the application into a new folder (issue #149).
 //
-//   node scripts/build_online.js --out=<new folder> [--commit=<sha>] [--noindex]
+//   node scripts/build_online.js --out=<new folder> [--commit=<sha>] [--noindex [--development-source=<words>]]
 //
 // --noindex asks search engines to leave this copy out, as for the development site (issue #182).
+// --development-source says what this copy was made from, such as a branch; the site shows it (issue #206).
 //
 // It holds the same files as the offline ZIP, plus the scripts, not-found page and host headers in
 // online-only/ and a sitemap. Its copy of index.html loads the online loader, and its pages allow Cloudflare Web Analytics. Everything is read from the commit (default HEAD), not the
@@ -17,9 +18,9 @@ const { LOADER, resolveCommit, onlineContents, contentsHash, writeOutput } = req
 const root = path.resolve(__dirname, '..');
 
 // `limit` is the largest file allowed, in bytes; the tests pass a small one.
-function buildOnline({ root: repository = root, out, commit: reference, limit, noIndex }) {
+function buildOnline({ root: repository = root, out, commit: reference, limit, noIndex, developmentSource }) {
   const commit = resolveCommit(repository, reference);
-  const contents = onlineContents(repository, commit, { noIndex });
+  const contents = onlineContents(repository, commit, { noIndex, developmentSource });
   writeOutput(out, contents, { limit });
   return { commit, contents };
 }
@@ -28,13 +29,13 @@ function main() {
   const options = {};
   for (const argument of process.argv.slice(2)) {
     if (argument === '--noindex') { options.noIndex = true; continue; }
-    const match = argument.match(/^--(out|commit)=(.+)$/);
-    if (!match) throw new Error(`unknown option ${argument}; use --out=<new folder> [--commit=<sha>] [--noindex]`);
+    const match = argument.match(/^--(out|commit|development-source)=(.+)$/);
+    if (!match) throw new Error(`unknown option ${argument}; use --out=<new folder> [--commit=<sha>] [--noindex [--development-source=<words>]]`);
     options[match[1]] = match[2];
   }
   if (!options.out) throw new Error('give the output folder as --out=<new folder>');
   const out = path.resolve(options.out);
-  const { commit, contents } = buildOnline({ out, commit: options.commit, noIndex: options.noIndex });
+  const { commit, contents } = buildOnline({ out, commit: options.commit, noIndex: options.noIndex, developmentSource: options['development-source'] });
   const sizes = [...contents].map(([file, bytes]) => [file, bytes.length]).sort((a, b) => b[1] - a[1]);
   process.stdout.write([
     'Online output: ' + out,

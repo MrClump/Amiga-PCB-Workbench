@@ -5,7 +5,8 @@
 //   security-policy violation or network request, and the inline styles in the artwork apply.
 // - Online output at each approved address (answered from disk by Playwright, as in the #148 test):
 //   ONLINE, and the loader is requested once. At localhost: OFFLINE, and nothing more is loaded.
-// - The development notice (#150) is in the Settings menu at the development address and nowhere else.
+// - The development notice (#150) is in the Settings menu at the development address and nowhere else, and says
+//   which branch and commit the site shows (#206), as text and inside the menu, whatever the branch is called.
 // - The release links and the analytics notice (#151) are in the Settings menu at the public address and
 //   nowhere else, and the whole menu can be reached on a phone held sideways. The not-found page shows its logo.
 // - Cloudflare's analytics script, added to the page as its host would add it, runs and reports on the
@@ -309,6 +310,26 @@ async function onlineAddresses(browser,folder,hasLoader){
  }
 }
 
+// The development site built from a branch whose name is as awkward as Git allows (#206), on a phone.
+async function developmentSource(browser,work,commit){
+ const folder=path.join(work,'sourced'),branch='fix/<img/src=x/onerror=window.__ran=1>&"\''+'x'.repeat(120);
+ if(!fs.existsSync(folder))buildOnline({root,out:folder,commit,noIndex:true,developmentSource:'pull request #7, branch '+branch});
+ const {approvedOnlineOrigins,developmentOrigin}=valueFrom(folder,'js/site-config.js','PCB_SITE_CONFIG');
+ for(const origin of approvedOnlineOrigins){
+  const tab=await open(browser,{site:folder,viewport:{width:360,height:640}}),{page}=tab;
+  await page.goto(origin+'/');await waitForApp(page,60000);await page.waitForLoadState('load');
+  if(origin!==developmentOrigin)assert.equal(await page.locator('#developmentSource').count(),0,origin+': no source');
+  else{
+   await page.locator('#settingsToggle').click();await page.locator('#developmentSource').waitFor();
+   assert.equal(await page.locator('#developmentSource').textContent(),`Showing pull request #7, branch ${branch}, commit ${commit.slice(0,7)}.`);
+   const seen=await page.evaluate(()=>{const line=document.getElementById('developmentSource'),a=line.getBoundingClientRect(),b=document.getElementById('settingsMenu').getBoundingClientRect();
+    return {children:line.childElementCount,ran:'__ran' in window,inside:a.left>=b.left&&a.right<=b.right,fits:line.scrollWidth<=line.clientWidth,sideways:document.documentElement.scrollWidth>innerWidth};});
+   assert.deepEqual(seen,{children:0,ran:false,inside:true,fits:true,sideways:false},origin+': the branch name is text and wraps');
+  }
+  await close(tab,origin+': source');
+ }
+}
+
 // The same steps in either output. Returns what the application showed after each one.
 async function journey(browser,options,url){
  const tab=await open(browser,options),{page}=tab,seen={};
@@ -360,13 +381,14 @@ async function blocked(browser,options,url){
  await tab.context.close();
 }
 
-async function run(browserName,{offline,online}){
+async function run(browserName,{offline,online,commit}){
  const browser=await playwright[browserName].launch({headless:true});
  const disk=diskUrl(offline,'index.html'),site=valueFrom(online,'js/site-config.js','PCB_SITE_CONFIG').approvedOnlineOrigins[0]+'/index.html';
  try{
   await offlineBoards(browser,offline);
   await offlineReports(browser,offline);
   await onlineAddresses(browser,online,fs.existsSync(path.join(online,LOADER)));
+  if(fs.existsSync(path.join(online,NOTICE)))await developmentSource(browser,path.dirname(online),commit);
   if(fs.existsSync(path.join(online,'online-only/online-public-site.js'))){await publicSite(browser,online);await analytics(browser,{offline,online});}
   if(fs.existsSync(path.join(online,'online-only/online-update-notice.js')))await updateNotice(browser,online);
   const [fromDisk,fromSite]=await Promise.all([journey(browser,{networkOff:true},disk),journey(browser,{site:online},site)]);

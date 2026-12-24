@@ -86,7 +86,9 @@ jobs:
         run: npm ci
 
       - name: Install ${{ matrix.browser }}
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+        uses: ./.github/actions/install-browser
+        with:
+          browser: ${{ matrix.browser }}
 
       - name: Run browser regressions
         run: node scripts/test.js --browser-only --browsers=${{ matrix.browser }} ${{ matrix.select }}
@@ -116,7 +118,9 @@ jobs:
         run: npm ci
 
       - name: Install ${{ matrix.browser }}
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+        uses: ./.github/actions/install-browser
+        with:
+          browser: ${{ matrix.browser }}
 
       # The checks of the issue #140 manual test sheet, on this version only. The v0.17.02 half of the
       # sheet tests a published release, which cannot change.
