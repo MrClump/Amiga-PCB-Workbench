@@ -1,134 +1,37 @@
+# DIAGNOSIS ONLY for issue #227, on a throwaway branch. Never merge.
 name: Browser tests
-
 on:
-  pull_request:
-    branches:
-      - main
-    # Skipped when only documentation changes: Markdown outside docs/provenance, where builders write.
-    paths:
-      - '**'
-      - '!**.md'
-      - 'docs/provenance/**'
-  push:
-    branches:
-      - main
   workflow_dispatch:
-
 permissions:
   contents: read
-
-# A new push to a pull request cancels the run it replaces. Every other run has a group of its own,
-# so runs on main are never cancelled.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: true
-
-# The real-browser regressions, split into parallel jobs to shorten the wait for a pull request
-# (issue #75). ci.yml runs everything that needs no browser.
-
 jobs:
-  browser:
-    name: Browser tests (${{ matrix.browser }}, ${{ matrix.part }})
+  diag:
+    name: Diagnose (${{ matrix.what }}, ${{ matrix.n }})
     runs-on: ubuntu-latest
-    # Stops a stuck job, such as a browser install that hangs. Jobs normally take under 4 minutes.
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        # The slowest tests have jobs of their own. The "svg" jobs run the board tests again with
-        # "Accelerated rendering" off (issue #189). "others" skips what the same browser's other jobs
-        # run, so a new test is picked up without a change here.
-        include:
-          - { browser: chromium, part: a2000, select: '--only=a2000' }
-          - { browser: chromium, part: a2000-eatx, select: '--only=a2000-eatx' }
-          - { browser: chromium, part: a4000t, select: '--only=a4000t' }
-          - { browser: chromium, part: canvas-1-2, select: '--only=canvas-1,canvas-2' }
-          - { browser: chromium, part: canvas-3-4, select: '--only=canvas-3,canvas-4' }
-          - { browser: chromium, part: svg-a2000, select: '--drawing=svg --only=a2000' }
-          - { browser: chromium, part: svg-a2000-eatx, select: '--drawing=svg --only=a2000-eatx' }
-          - { browser: chromium, part: svg-a4000t, select: '--drawing=svg --only=a4000t' }
-          - { browser: chromium, part: svg-zoom, select: '--drawing=svg --only=limits,zoom-selection' }
-          - { browser: chromium, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,a4000t,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,rendering,overlay,storage,environment,online-snow' }
-          - { browser: chromium, part: others, select: '--skip=a2000,a2000-eatx,a4000t,canvas-1,canvas-2,canvas-3,canvas-4' }
-          - { browser: firefox, part: a2000, select: '--only=a2000' }
-          - { browser: firefox, part: a2000-eatx, select: '--only=a2000-eatx' }
-          - { browser: firefox, part: a4000t, select: '--only=a4000t' }
-          - { browser: firefox, part: cd32, select: '--only=cd32-rev3,cd32-rev4-1' }
-          - { browser: firefox, part: canvas-1-2, select: '--only=canvas-1,canvas-2' }
-          - { browser: firefox, part: canvas-3-4, select: '--only=canvas-3,canvas-4' }
-          - { browser: firefox, part: svg-a2000, select: '--drawing=svg --only=a2000' }
-          - { browser: firefox, part: svg-a2000-eatx, select: '--drawing=svg --only=a2000-eatx' }
-          - { browser: firefox, part: svg-a4000t, select: '--drawing=svg --only=a4000t' }
-          - { browser: firefox, part: svg-cd32, select: '--drawing=svg --only=cd32-rev3,cd32-rev4-1' }
-          - { browser: firefox, part: svg-zoom, select: '--drawing=svg --only=limits,zoom-selection' }
-          - { browser: firefox, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,rendering,overlay,storage,environment,online-snow' }
-          - { browser: firefox, part: others, select: '--skip=a2000,a2000-eatx,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4' }
+        what: [both, limits]
+        n: [1, 2, 3]
     steps:
-      - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Nothing here pushes, and the repository is public, so the job token is not kept in .git/config.
           persist-credentials: false
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
-
-      - name: Install pinned board-build dependency
-        run: python -m pip install -r requirements-build.txt
-
-      # Rebuild the A500 package as ci.yml does; that workflow fails if the rebuild differs
-      # from the committed package, so these regressions run against the committed files.
-      - name: Build A500 Rev 8A package
-        run: python scripts/build_a500_rev8a.py
-
-      - name: Install Playwright
-        run: npm ci
-
-      - name: Install ${{ matrix.browser }}
-        uses: ./.github/actions/install-browser
+      - run: npm ci
+      - uses: ./.github/actions/install-browser
         with:
-          browser: ${{ matrix.browser }}
-
-      - name: Run browser regressions
-        run: node scripts/test.js --browser-only --browsers=${{ matrix.browser }} ${{ matrix.select }}
-
-  walk:
-    name: Interface walk (${{ matrix.browser }})
-    runs-on: ubuntu-latest
-    # Stops a stuck job, such as a browser install that hangs. Jobs normally take under 4 minutes.
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chromium, firefox]
-    steps:
-      - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Nothing here pushes, and the repository is public, so the job token is not kept in .git/config.
-          persist-credentials: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "22"
-
-      - name: Install Playwright
-        run: npm ci
-
-      - name: Install ${{ matrix.browser }}
-        uses: ./.github/actions/install-browser
-        with:
-          browser: ${{ matrix.browser }}
-
-      # The checks of the issue #140 manual test sheet, on this version only. The v0.17.02 half of the
-      # sheet tests a published release, which cannot change.
-      - name: Walk Issue #140 manual acceptance checks
-        run: node docs/testing/issue_140_manual_sheet_walk.js . --current-only --browsers=${{ matrix.browser }}
+          browser: firefox
+      - name: Run with the probe
+        shell: bash
+        env:
+          WHAT: ${{ matrix.what }}
+        run: |
+          set -o pipefail
+          if [ "$WHAT" = both ]; then
+            (node -r ./diag/probe.js docs/testing/zoom_to_selection_browser_test.js . --browsers=firefox --drawing=svg 2>&1 | sed -u 's/^/SEL /') &
+          fi
+          node -r ./diag/probe.js docs/testing/zoom_limits_browser_test.js . --browsers=firefox --drawing=svg 2>&1 | sed -u 's/^/LIM /'
