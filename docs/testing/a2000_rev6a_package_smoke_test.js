@@ -17,7 +17,7 @@ const UPSTREAM='https://github.com/Floppie209/Amiga2000-remake';
 const readme=fs.readFileSync(path.join(root,'README.md'),'utf8');
 const attribution=readme.split(/\r?\n/).find(l=>l.includes('PCB source data attribution'))||'';
 assert(attribution.includes(UPSTREAM)&&attribution.includes('CC0-1.0'),'README PCB source data attribution does not credit Floppie209/Amiga2000-remake (CC0-1.0)');
-const reportScript=fs.readFileSync(path.join(root,'js','data-quality-a2000-rev6a.js'),'utf8');
+const reportScript=fs.readFileSync(path.join(root,'js','data-quality','data-quality-a2000-rev6a.js'),'utf8');
 assert(reportScript.includes('id="source-and-licence"')&&reportScript.includes(UPSTREAM)&&reportScript.includes('CC0-1.0'),'Data-quality report lacks the source and licence notice');
 assert(board.manifest.dataQualityReport.title==='Amiga 2000 Remake Rev 1.7 — Data Quality Report','Data-quality report heading not updated');
 // Issue #64: the fit view is the source outline's bounding box plus an even 40-unit margin, inside the 3350 x 3050 source canvas.
@@ -102,5 +102,5 @@ assert(qa.edgeCopper.length===4&&qa.edgeCopper.every(x=>x.lineId==='LINE1'&&x.ar
 // Board sides.
 assert(board.manifest.sides.TOP.groups.layer_top&&!board.manifest.sides.TOP.groups.layer_bot,'Top-side visibility invalid');
 assert(board.manifest.sides.BOT.groups.layer_bot&&!board.manifest.sides.BOT.groups.layer_top,'Bottom-side visibility invalid');
-assert(board.manifest.dataQualityReport.script==='js/data-quality-a2000-rev6a.js'&&fs.existsSync(path.join(root,board.manifest.dataQualityReport.script)),'Data-quality report script missing');
+assert(board.manifest.dataQualityReport.script==='js/data-quality/data-quality-a2000-rev6a.js'&&fs.existsSync(path.join(root,board.manifest.dataQualityReport.script)),'Data-quality report script missing');
 console.log(JSON.stringify({status:'PASS',board:board.manifest.id,pads:board.pads.length,components:board.components.length,traces:Object.keys(board.traces).length,isolatedEndpoints:noLine.length,connectorPadsPerSide:counts.connectorPadsPerSide},null,2));

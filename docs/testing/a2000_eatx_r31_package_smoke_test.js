@@ -21,8 +21,8 @@ assert(notice.includes(UPSTREAM)&&notice.includes('dfde4574396919e9cc51f5079ef05
 assert(read('package-contents.txt').split(/\r?\n/).includes('licenses/'),'The licence files are not in the application ZIP');
 for(const file of ['board.js','pads.js','traces.js','components.js','qa.js','adapter.js'])
  assert(fs.readFileSync(path.join(dir,file),'utf8').slice(0,300).includes(`licenses/${ID}/NOTICE.txt`),file+' does not point to its licence notice');
-const report=read(`js/data-quality-${ID}.js`);
-assert(manifest.dataQualityReport.script===`js/data-quality-${ID}.js`&&manifest.dataQualityReport.title==='Amiga 2000 EATX Rev 3.1 — Data Quality Report'&&report.includes(UPSTREAM)&&report.includes('GPL-3.0'),'Data-quality report missing, or without its source and licence notice');
+const report=read(`js/data-quality/data-quality-${ID}.js`);
+assert(manifest.dataQualityReport.script===`js/data-quality/data-quality-${ID}.js`&&manifest.dataQualityReport.title==='Amiga 2000 EATX Rev 3.1 — Data Quality Report'&&report.includes(UPSTREAM)&&report.includes('GPL-3.0'),'Data-quality report missing, or without its source and licence notice');
 
 // Source identity and contents. KiCad 10 and a separately written converter gave the same counts.
 assert(qa.source.fileSha256==='6581dccb1db15d71f8b356d917788b1e13814758937d43f16dba868f226791c6'&&qa.source.archiveSha256===crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'docs/provenance/A2000_EATX_R31.7z'))).digest('hex'),'Wrong source checksums');

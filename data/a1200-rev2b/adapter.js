@@ -20,7 +20,7 @@ const CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{"LINE768:click_TOP_7896":"
    BOT:{button:'back',label:'Bottom',mirrored:true,groups:{layer_top:false,layer_bot:true,layer_CLT:false,layer_CLB:true,layer_CPT:false,layer_CPB:true,layer_all:true}}
   },
   themes:['green','black','white'],
-  dataQualityReport:{script:'js/data-quality-a1200-rev2b.js',title:'Amiga 1200 Rev 2B — Data Quality Report',subtitle:'Source database coverage and import diagnostics'}
+  dataQualityReport:{script:'js/data-quality/data-quality-a1200-rev2b.js',title:'Amiga 1200 Rev 2B — Data Quality Report',subtitle:'Source database coverage and import diagnostics'}
  };
  // Issue #28: pads whose source line does not match their copper, as [trace, net name]. The source line is kept
  // as sourceTraceId and its label as sourceSignal; QA_DATA.padCorrections lists each one, and netNotes says why.

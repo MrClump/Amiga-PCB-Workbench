@@ -131,14 +131,14 @@ If IndexedDB is unavailable, the service falls back to localStorage, then sessio
 
 The A1200 adapter maps the upstream SQL tables into the common contract. In particular, the upstream README defines `LINE1` as the shared GROUND connection, including ground points whose per-pad labels say VIDEO or audio. This rule is board-specific; it does not change A600's LINE1 / LINE129 ground mapping.
 
-The generated A1200 QA data records missing source LINE rows, copper-free nets, pad-array omissions, orphan pad-array IDs and click targets missing from the SVG. The adapter preserves endpoint rows even when no LINE record exists by adding empty trace placeholders. It reports missing copper as a source-data limitation and never invents geometry. The board-specific report is drawn by `js/data-quality-a1200.js`.
+The generated A1200 QA data records missing source LINE rows, copper-free nets, pad-array omissions, orphan pad-array IDs and click targets missing from the SVG. The adapter preserves endpoint rows even when no LINE record exists by adding empty trace placeholders. It reports missing copper as a source-data limitation and never invents geometry. The board-specific report is drawn by `js/data-quality/data-quality-a1200-rev1d1.js`.
 
 
-The A1200 Rev 2B has a package and adapter of its own, with its own report, `js/data-quality-a1200-rev2b.js`. Its trapdoor connector pins are ordinary pad records, so it declares no `hoverablePadGeometry`. See `docs/provenance/A1200_REV2B_SOURCE.md`.
+The A1200 Rev 2B has a package and adapter of its own, with its own report, `js/data-quality/data-quality-a1200-rev2b.js`. Its trapdoor connector pins are ordinary pad records, so it declares no `hoverablePadGeometry`. See `docs/provenance/A1200_REV2B_SOURCE.md`.
 
-The A4000D Rev 2 also has its own package, adapter and report, `js/data-quality-a4000d-rev2.js`. Its adapter joins ground lines and three plane nets through `canonicalTraceId` and `relatedTraceIds`, and declares no `hoverablePadGeometry`. See `docs/provenance/A4000D_REV2_SOURCE.md`.
+The A4000D Rev 2 also has its own package, adapter and report, `js/data-quality/data-quality-a4000d-rev2.js`. Its adapter joins ground lines and three plane nets through `canonicalTraceId` and `relatedTraceIds`, and declares no `hoverablePadGeometry`. See `docs/provenance/A4000D_REV2_SOURCE.md`.
 
-The A4000T Rev 4 has its own package, adapter and report, `js/data-quality-a4000t-rev4.js`. It has four views, like the A2000 EATX. Its source has no records for inner-layer pads, so the adapter makes one for each plated hole on each inner layer, copied from the hole's own record. See `docs/provenance/A4000T_REV4_SOURCE.md`.
+The A4000T Rev 4 has its own package, adapter and report, `js/data-quality/data-quality-a4000t-rev4.js`. It has four views, like the A2000 EATX. Its source has no records for inner-layer pads, so the adapter makes one for each plated hole on each inner layer, copied from the hole's own record. See `docs/provenance/A4000T_REV4_SOURCE.md`.
 
 ## A1200 connector-specific hover behaviour
 

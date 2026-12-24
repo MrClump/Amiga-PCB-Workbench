@@ -684,7 +684,7 @@ const CONNECTIVITY_ALLOWANCES = __ALLOWANCES__;
    BOT:{button:'back',label:'Bottom',mirrored:true,opposite:['TOP'],groups:groupsFor('BOT')}
   },
   themes:['green','black','white'],
-  dataQualityReport:{script:'js/data-quality-a4000t-rev4.js',title:'Amiga 4000T Rev 4 — Data Quality Report',subtitle:'Source database coverage and import diagnostics'}
+  dataQualityReport:{script:'js/data-quality/data-quality-a4000t-rev4.js',title:'Amiga 4000T Rev 4 — Data Quality Report',subtitle:'Source database coverage and import diagnostics'}
  };
  const NULL_PAD='NULL_PAD:',GROUND_LINE='LINE1',NET_NAMES=QA_DATA.netNames;
  // Source lines that are one net: joined by the ground plane, a shared hole or touching copper.

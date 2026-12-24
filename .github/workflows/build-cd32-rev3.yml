@@ -61,7 +61,7 @@ jobs:
 
       - name: Check generated JavaScript syntax
         run: |
-          for file in data/cd32-rev3/*.js js/data-quality-cd32-rev3.js; do
+          for file in data/cd32-rev3/*.js js/data-quality/data-quality-cd32-rev3.js; do
             node --check "$file"
           done
 

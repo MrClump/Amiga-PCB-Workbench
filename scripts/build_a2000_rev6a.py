@@ -781,7 +781,7 @@ def main():
    BOT:{button:'back',label:'Bottom',mirrored:true,groups:{layer_top:false,layer_bot:true,layer_all:true,layer_XRT:false,layer_XRB:true,layer_CPT:false,layer_CPB:true,layer_CLT:false,layer_CLB:true}}
   },
   themes:['green','black','white'],
-  dataQualityReport:{script:'js/data-quality-a2000-rev6a.js',title:'Amiga 2000 Remake Rev 1.7 — Data Quality Report',subtitle:'Source database coverage and import diagnostics'}
+  dataQualityReport:{script:'js/data-quality/data-quality-a2000-rev6a.js',title:'Amiga 2000 Remake Rev 1.7 — Data Quality Report',subtitle:'Source database coverage and import diagnostics'}
  };
  const NO_LINE='__NO_LINE__';
  const pads=FULL_SET.map(r=>({id:r._DOT,traceId:r._LINE?r._LINE:NO_LINE+r._DOT,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));

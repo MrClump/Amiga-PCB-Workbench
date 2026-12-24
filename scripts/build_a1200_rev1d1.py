@@ -382,7 +382,7 @@ const CONNECTIVITY_ALLOWANCES = """+json.dumps(CONNECTIVITY_ALLOWANCES,separator
    TOP:{button:'front',label:'Top',groups:{layer_top:true,layer_bot:false,layer_CLT:true,layer_CLB:false,layer_CPT:true,layer_CPB:false,layer_all:true}},
    BOT:{button:'back',label:'Bottom',mirrored:true,groups:{layer_top:false,layer_bot:true,layer_CLT:false,layer_CLB:true,layer_CPT:false,layer_CPB:true,layer_all:true}}
   },
-  themes:['green','black','white'],dataQualityReport:{script:'js/data-quality-a1200.js',title:'A1200 Rev 1D.1 — Data Quality Report',subtitle:'Source database coverage and import diagnostics'}
+  themes:['green','black','white'],dataQualityReport:{script:'js/data-quality/data-quality-a1200-rev1d1.js',title:'A1200 Rev 1D.1 — Data Quality Report',subtitle:'Source database coverage and import diagnostics'}
  };
  // Issue #82: a source catch-all line (empty LINE row, vias from many nets) is not a net.
  // Its vias that the Locator2 snapshot places on GND join LINE1, and (issue #81) those it places on
@@ -448,7 +448,7 @@ const CONNECTIVITY_ALLOWANCES = """+json.dumps(CONNECTIVITY_ALLOWANCES,separator
 """
     (out/"adapter.js").write_text(adapter,encoding="utf-8")
 
-    (root/"js").mkdir(exist_ok=True)
+    (root/"js"/"data-quality").mkdir(parents=True,exist_ok=True)
     report_js = """// A1200 Rev 1D.1 source-data quality report.
 (function(){
 const escA=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -484,7 +484,7 @@ planes+
 '<section class="section"><h2>Dataset totals</h2><p>'+c.componentsInSourceIndex+' source component entries; '+c.componentsInApplicationIndex+' application entries; '+c.padsAndVias+' pad/via records; '+c.lineRecords+' source line records.</p><p class="note">Generated from data bundled with Workbench. No server connection is used.</p></section>';
 })();
 """
-    (root/"js"/"data-quality-a1200.js").write_text(report_js,encoding="utf-8")
+    (root/"js"/"data-quality"/"data-quality-a1200-rev1d1.js").write_text(report_js,encoding="utf-8")
     sql_hash=hashlib.sha256(sql_bytes).hexdigest()
     provenance = """# A1200 Rev 1D.1 source data provenance
 

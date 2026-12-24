@@ -5,7 +5,10 @@
 // - a file the app loads or links at runtime is not covered by the list (the references in the
 //   listed HTML pages, the file paths quoted in the listed js/ and css/ files, the six package
 //   files the board loader loads for every board in js/board-registry.js, and the data-quality
-//   pages each board adapter links);
+//   script each board adapter names);
+// - the ZIP root holds any file other than index.html, README.md and CHANGELOG.md (#222);
+// - a data-quality script is outside js/data-quality/, is not named data-quality-<board-id>.js after a
+//   registered board, or is not the one that board's adapter names (#222);
 // - a packaged Markdown file (README.md, CHANGELOG.md) has a relative link or image whose target
 //   is not in the package, or shows an image from the web, which would not work offline (#122);
 // - assets/, css/, js/, data/ or licenses/ holds a file that is not a runtime file type, because the list
@@ -34,6 +37,10 @@ const RUNTIME_TYPES = {
 };
 // Never packaged, whatever the list says. Licence texts in licenses/ are the only .txt files that are.
 const NEVER_PACKAGED = [/^docs\//, /^scripts\//, /^\.github\//, /\.(py|json|xz|7z|zip)$/i, /^(?!licenses\/).*\.txt$/i];
+// The only files allowed in the root of the ZIP, and where the data-quality scripts go (#222).
+const ROOT_FILES = ['index.html', 'README.md', 'CHANGELOG.md'];
+const REPORT_FOLDER = 'js/data-quality/';
+const reportScript = board => `${REPORT_FOLDER}data-quality-${board}.js`;
 const PATH_LITERAL = /["'`]([A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:html|js|css|svg|png|jpe?g|gif|webp|ico|md))["'`]/g;
 
 // Normalises a reference made from a file in `fromDir`; returns null for external links and anchors.
@@ -115,6 +122,10 @@ function checkPackage(files, entries, read) {
     }
   }
 
+  for (const file of included.filter(name => !name.includes('/') && !ROOT_FILES.includes(name))) {
+    failures.push(`${file}: only ${ROOT_FILES.join(', ')} may be in the root of the ZIP; move it into an existing folder`);
+  }
+
   // The board loader loads six package files for every registered board.
   if (fileSet.has('js/board-registry.js') && fileSet.has('js/board-loader.js')) {
     const context = { window: {} };
@@ -123,12 +134,19 @@ function checkPackage(files, entries, read) {
     const filesMatch = read('js/board-loader.js').match(/const files\s*=\s*\[([^\]]*)\]/);
     if (!boards.length) failures.push('js/board-registry.js: no boards registered');
     if (!filesMatch) failures.push('js/board-loader.js: package file list (const files = [...]) not found');
+    const reportScripts = new Set(boards.map(reportScript));
+    for (const file of included.filter(name => name.startsWith(REPORT_FOLDER) || /(?:^|\/)data-quality[^/]*\.(?:js|html)$/i.test(name))) {
+      if (!reportScripts.has(file)) failures.push(`${file}: a data-quality script must be ${reportScript('<board-id>')}, named after a registered board`);
+    }
     const packageFiles = filesMatch ? [...filesMatch[1].matchAll(/["']([^"']+)["']/g)].map(match => match[1]) : [];
     for (const board of boards) {
       for (const file of packageFiles) need(`data/${board}/${file}`, 'js/board-loader.js', true);
       const adapter = `data/${board}/adapter.js`;
       if (fileSet.has(adapter)) {
-        for (const match of read(adapter).matchAll(/\bscript:\s*["'`]([^"'`]+\.js)["'`]/g)) need(match[1], adapter, true);
+        for (const match of read(adapter).matchAll(/\bscript:\s*["'`]([^"'`]+\.js)["'`]/g)) {
+          need(match[1], adapter, true);
+          if (match[1] !== reportScript(board)) failures.push(`${adapter}: its data-quality script is ${match[1]}; it must be ${reportScript(board)}`);
+        }
       }
     }
   } else {
@@ -176,8 +194,8 @@ const synthetic = {
   'js/board-loader.js': "const files=['board.js','adapter.js']; load('js/app.js');",
   'js/app.js': '',
   'data/b1/board.js': '',
-  'data/b1/adapter.js': "var report = {script:'js/dq.js'}; var note = 'docs/provenance/b1.7z';",
-  'js/dq.js': '',
+  'data/b1/adapter.js': "var report = {script:'js/data-quality/data-quality-b1.js'}; var note = 'docs/provenance/b1.7z';",
+  'js/data-quality/data-quality-b1.js': '',
   'docs/notes.md': '',
   'docs/provenance/b1.7z': ''
 };
@@ -187,7 +205,7 @@ const goodList = ['index.html', 'README.md', 'assets/', 'css/', 'js/', 'data/'];
 const good = checkPackage(syntheticFiles, goodList, readSynthetic);
 assert.deepStrictEqual(good.failures, [], 'the synthetic repository passes: ' + good.failures.join('; '));
 assert.ok(!good.included.some(file => file.startsWith('docs/')), 'docs/ is left out without being listed');
-assert.ok(good.required.has('assets/bg.png') && good.required.has('data/b1/board.js') && good.required.has('js/dq.js'));
+assert.ok(good.required.has('assets/bg.png') && good.required.has('data/b1/board.js') && good.required.has('js/data-quality/data-quality-b1.js'));
 
 const failuresFor = (list, extraFiles = {}) => {
   const repo = Object.assign({}, synthetic, extraFiles);
@@ -202,6 +220,12 @@ assert.match(failuresFor(goodList.concat('docs/')), /docs\/notes\.md: developmen
 assert.match(failuresFor(goodList.concat('online-only/'), { 'online-only/online-loader.js': '' }), /online-only\/online-loader\.js: online-only file would be packaged/);
 assert.match(failuresFor(goodList, { 'js/online-news.js': '' }), /js\/online-news\.js: online-only file would be packaged/, 'a misplaced online-only script');
 assert.match(failuresFor(goodList, { 'online-only/online-loader.js': '' }), /^$/, 'online-only files are left out without being listed');
+assert.match(failuresFor(goodList.concat('*.html'), { 'data-quality.html': '' }), /data-quality\.html: only index\.html, README\.md, CHANGELOG\.md may be in the root/);
+assert.match(failuresFor(goodList.concat('LICENSE'), { LICENSE: '' }), /LICENSE: only index\.html/);
+for (const file of ['js/data-quality.js', 'js/data-quality-b1.js', 'js/data-quality/data-quality-b2.js', 'js/data-quality/b1.js', 'data/b1/data-quality-b1.js']) {
+  assert.match(failuresFor(goodList, { [file]: '' }), /: a data-quality script must be js\/data-quality\/data-quality-<board-id>\.js/, file);
+}
+assert.match(failuresFor(goodList, { 'js/dq.js': '', 'data/b1/adapter.js': "var report = {script:'js/dq.js'};" }), /data\/b1\/adapter\.js: its data-quality script is js\/dq\.js; it must be js\/data-quality\/data-quality-b1\.js/);
 for (const link of ['[a](docs/notes.md)', '![a](docs/notes.md "title")', '[![a](assets/logo.svg)](docs/notes.md)', '[a](docs/notes.md#part)', '[a]: docs/notes.md', '<img alt="a" src="docs/notes.md">']) {
   assert.match(failuresFor(goodList, { 'README.md': link }), /^README\.md links to docs\/notes\.md\S*, which is not in the package/, link);
 }

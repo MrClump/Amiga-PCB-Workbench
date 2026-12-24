@@ -22,7 +22,7 @@ const CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{"LINE99:click_BOT_21729":"
    BOT:{button:'back',label:'Bottom',mirrored:true,groups:{layer_top:false,layer_bot:true,layer_CLT:false,layer_CLB:true,layer_CPT:false,layer_CPB:true,layer_all:true}}
   },
   themes:['green','black','white'],
-  dataQualityReport:{script:'js/data-quality-a4000d-rev2.js',title:'Amiga 4000D Rev 2 — Data Quality Report',subtitle:'Source database coverage and import diagnostics'}
+  dataQualityReport:{script:'js/data-quality/data-quality-a4000d-rev2.js',title:'Amiga 4000D Rev 2 — Data Quality Report',subtitle:'Source database coverage and import diagnostics'}
  };
  // Issue #31: pads that the source records on GROUND although nothing joins them. The source line is kept as
  // sourceTraceId and its label as sourceSignal; QA_DATA.unconnected lists each one.
