@@ -15,6 +15,17 @@ What each part of this project comes from, on what terms it is shared, and the e
 
 An `adapter.js` can hold board data as well as code. The data in it keeps the board's terms.
 
+### Where the board data is changed
+
+This does not alter which licence applies: CC BY-SA 4.0 covers unmodified copies as well as changed ones, and asks for changes to be stated. For the eight Commodore boards:
+
+| Stage | What changes |
+|---|---|
+| Source archives | Nothing. They are used unmodified, and the builders check their checksums. |
+| Builders, writing `data/<board-id>/` | The format. Broken artwork is repaired, some connector contacts and click targets are drawn, and missing parts are added to the component list. |
+| `adapter.js`, when a board loads | Some pads are shown on another net or as not connected, and pieces of ground and power nets are joined. The pad records keep the source's own line. |
+| The application, when a board is shown | Some inner-layer artwork is hidden, and the user chooses the colours. |
+
 ## Boards
 
 | Board | ID | Sources | Notice |

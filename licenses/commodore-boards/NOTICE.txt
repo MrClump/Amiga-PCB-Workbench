@@ -30,13 +30,25 @@ The copies used here came through benur75's repository (part 2), not from the
 source above. A comparison on 24 December 2026 found that the artwork is the
 same data. The A500's nets differ from the published ones.
 
-Changes made by the Amiga PCB Workbench project, 2026: the data was converted
-into SVG artwork and pad, net and component records for its viewer. Some
-artwork was repaired, hidden or restyled, connector contacts were drawn, parts
-were added to component lists, some pads were moved to another net, and the
-pieces of ground and power nets were joined. The changes for each board are
-recorded in its data-quality report, where it has one, and in the project's
-docs/provenance/ folder. These changes are shared under CC BY-SA 4.0 too.
+Changes made by the Amiga PCB Workbench project, 2026. Not every board has
+every change.
+
+- The source archives were not modified.
+- In the files in data/: the data was converted into SVG artwork and pad, net
+  and component records for the viewer. Broken artwork was repaired, some
+  connector contacts and click targets were drawn, and missing parts were
+  added to component lists.
+- When a board is loaded, by its adapter.js: some pads are shown on another net
+  or as not connected, and the pieces of ground and power nets are joined. The
+  records in the data files keep the source's own lines. The lists that these
+  corrections use are board data, held in adapter.js.
+- When a board is shown, by the application: some inner-layer artwork is
+  hidden, and colours are chosen by the user.
+
+The changes for each board are recorded in its data-quality report, where it
+has one, and in the project's docs/provenance/ folder. The changes to the
+board data, including the corrections held in adapter.js, are shared under
+CC BY-SA 4.0 too, so far as they are this project's own.
 
 The data comes WITHOUT WARRANTY of any kind; see section 5 of the licence.
 Neither Chris nor Stefan Skotte has endorsed this project.
