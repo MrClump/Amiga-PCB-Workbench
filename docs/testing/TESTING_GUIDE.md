@@ -41,7 +41,7 @@ Run only the cross-browser tests:
 npm run test:browser
 ```
 
-The full suite returns a non-zero exit code on the first failed check. Successful output is intentionally concise. On failure, the runner prints the failing command's complete standard output and error output.
+The core suite checks JavaScript and Python syntax first, then runs its other steps side by side, up to half the number of CPUs at a time and never more than 4 (`--jobs=<n>` changes that; `--jobs=1` runs them one after another). When a core step fails, the steps already running finish first, so that they remove their temporary folders. The full suite returns a non-zero exit code on the first failed check. Successful output is intentionally concise. On failure, the runner prints the failing command's complete standard output and error output.
 
 ### Running part of the browser suite
 
@@ -58,14 +58,22 @@ The full suite returns a non-zero exit code on the first failed check. Successfu
 
 For example, `node scripts/test.js --browser-only --browsers=firefox --only=a2000` runs the A2000 Remake Rev 1.7 browser test in Firefox. Every browser test script also accepts `--browsers=` and, where it applies, `--drawing=` directly, for example `node docs/testing/a500_rev8a_browser_test.js . --browsers=chromium`.
 
-### Local browser testing
+### Local testing
 
-The full browser suite takes a long time on a development machine, and continuous integration runs all of it, in both browsers, on every pull request that changes more than documentation (`.github/workflows/browser-tests.yml`). Locally:
+Both suites tie up a development machine for minutes, and repeating them after every edit slows the work down. Continuous integration runs the core suite on every pull request (`.github/workflows/ci.yml`) and the whole browser suite, in both browsers, on every pull request that changes more than documentation (`.github/workflows/browser-tests.yml`). Locally:
 
-- Run only the browser tests your change affects, in Chromium: `node scripts/test.js --browser-only --browsers=chromium --only=<ids>`. Run the whole browser suite locally only when the change touches Loupe (`js/app.js`), the board loader, storage, or several boards.
+- While working, run only the one or two checks that cover the change. Run a core check by its own script, for example `node docs/testing/keyboard_shortcuts_test.js .`; [What the suite covers](#what-the-suite-covers) says which script checks what. For a documentation change that is `python docs/testing/check_documentation.py .`.
+- Do not run `npm test`, the whole core suite or a wide set of browser tests unless the owner asks for it, it is a release, the change is to the test runner itself, or a project document requires it for the task. Let CI run them.
+- Let CI and the local checks run at the same time. Open a draft pull request early, because pushing a branch without one does not start the tests. When a change is ready to check, commit and push it, then run the one or two local checks while CI runs the full suites. Push at sensible points, not after every small edit: a new push cancels the pull request's unfinished runs. Mark the pull request ready for review only when both have passed.
+- After a fix, rerun only the check that failed, not everything that ran before it.
+- Run one test command at a time, counting runs in other sessions that you know of. Runs that overlap compete for the same CPUs and each takes longer.
+- Run an issue's manual sheet walk when the change is ready to test, and again only if the change moves on.
+- Before saying the work is ready, check that CI passed on the last commit. If it failed, reproduce only the failing check locally.
+
+- Run only the browser tests your change affects, in Chromium: `node scripts/test.js --browser-only --browsers=chromium --only=<ids>`. For a change to Loupe (`js/app.js`), the board loader, storage or several boards, run the test for the behaviour changed, on one board where the test allows it, and leave the other boards to CI.
 - Chromium is the runner's default. Firefox and the full matrix are covered by CI; run both locally with `--browsers=chromium,firefox` when you need to, for example before a release.
 - Start long test runs in the background and keep working on documentation, issue notes or the manual test spreadsheet instead of waiting.
-- Pull requests and issue work records still state exactly what ran locally (browsers and test IDs) and that CI ran the full matrix. Do not reduce what CI runs.
+- Pull requests and issue work records still state exactly what ran locally (scripts, browsers and test IDs) and what CI ran. Do not reduce what CI runs.
 
 ## What the suite covers
 

@@ -4,6 +4,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const argv = process.argv.slice(2);
@@ -20,16 +21,19 @@ const drawing = (listOption('drawing') || ['canvas'])[0];
 const jobsOption = listOption('jobs');
 const cpuCount = typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length;
 const jobs = jobsOption ? Number(jobsOption[0]) : Math.max(1, Math.min(4, cpuCount));
+// Core steps use a whole processor each, and some start several processes, so half the CPUs are left free.
+const coreJobs = jobsOption ? jobs : Math.max(1, Math.min(4, Math.floor(cpuCount / 2)));
 const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 const onlineOnlyScripts = fs.existsSync(path.join(root, 'online-only'))
   ? fs.readdirSync(path.join(root, 'online-only')).filter(name => name.endsWith('.js')).map(name => 'online-only/' + name)
   : [];
+// Core steps. `alone` steps run first, one at a time; the rest run side by side, so each must write only
+// to a temporary folder of its own. `slow` steps start before the others, to shorten the whole run.
 const steps = [
   {
     label: 'JavaScript syntax',
-    command: process.execPath,
-    args: ['--check', 'js/board-registry.js'],
-    extra: [
+    syntaxFiles: [
+      'js/board-registry.js',
       'js/version.js', 'docs/testing/app_version_test.js', 'js/pad-label.js', 'docs/testing/pad_label_test.js', 'js/keyboard.js', 'docs/testing/keyboard_shortcuts_test.js', 'docs/testing/keyboard_browser_test.js', 'js/storage.js', 'js/bootstrap.js', 'js/board-loader.js', 'js/app.js',
       'scripts/capture_readme_screenshots.js', 'scripts/build_documents.js', 'js/document-readme.js', 'js/document-changelog.js', 'js/data-quality.js', 'docs/testing/documents_test.js', 'docs/testing/reading_window_browser_test.js', 'docs/testing/issue_164_manual_sheet_walk.js', 'docs/testing/board_loader_smoke_test.js',
       'docs/testing/a1200_rev1d1_package_smoke_test.js', 'js/data-quality-a1200.js', 'docs/testing/cd32_rev3_package_smoke_test.js', 'js/data-quality-cd32-rev3.js', 'docs/testing/cd32_rev3_browser_test.js',
@@ -51,6 +55,7 @@ const steps = [
   },
   {
     label: 'Python syntax',
+    alone: true, // writes the __pycache__ files that the other Python steps read
     command: python,
     args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'scripts/build_a500_rev8a.py', 'scripts/build_a600_rev2a.py', 'docs/testing/a600_rev2a_builder_test.py', 'scripts/build_cd32_rev3.py', 'scripts/cd32_plane_nets.py', 'scripts/build_cd32_rev4_1.py', 'scripts/build_a2000_rev6a.py', 'scripts/build_a2000_eatx_r31.py', 'scripts/extract_a2000_eatx_silk_text.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py', 'docs/testing/validate_board_packages_test.py', 'docs/testing/check_documentation_test.py', 'scripts/check_connectivity.py', 'docs/testing/check_connectivity_test.py', 'scripts/source_archive.py', 'docs/testing/build_dependencies_test.py']
   },
@@ -62,7 +67,7 @@ const steps = [
   { label: 'Favicon (issue #137)', command: process.execPath, args: ['docs/testing/favicon_test.js', '.'] },
   { label: 'Fit-view margin (issue #64)', command: process.execPath, args: ['docs/testing/fit_view_margin_test.js', '.'] },
   { label: 'Application ZIP contents (issue #48)', command: process.execPath, args: ['docs/testing/package_contents_test.js', '.'] },
-  { label: 'Offline and online distributions (issue #149)', command: process.execPath, args: ['docs/testing/distributions_test.js', '.'] },
+  { label: 'Offline and online distributions (issue #149)', command: process.execPath, args: ['docs/testing/distributions_test.js', '.'], slow: true },
   { label: 'Development site: branch shown and workflows (issue #206)', command: process.execPath, args: ['docs/testing/development_source_test.js', '.'] },
   { label: 'Public website release check and workflow (issue #151)', command: process.execPath, args: ['docs/testing/public_release_test.js', '.'] },
   { label: 'Source-text escaping (issue #129)', command: process.execPath, args: ['docs/testing/source_text_escaping_test.js', '.'] },
@@ -74,12 +79,12 @@ const steps = [
   { label: 'A500 Rev 8A package smoke test', command: process.execPath, args: ['docs/testing/a500_rev8a_package_smoke_test.js', '.'] },
   { label: 'A2000 Remake Rev 1.7 package smoke test', command: process.execPath, args: ['docs/testing/a2000_rev6a_package_smoke_test.js', '.'] },
   { label: 'A2000 EATX Rev 3.1 package smoke test', command: process.execPath, args: ['docs/testing/a2000_eatx_r31_package_smoke_test.js', '.'] },
-  { label: 'Rendering regression', command: process.execPath, args: ['docs/testing/rendering_performance_regression_harness.js', '.', '2000'] },
-  { label: 'A1200 large-net hover regression', command: process.execPath, args: ['docs/testing/a1200_large_net_hover_test.js', '.', '2000'] },
+  { label: 'Rendering regression', command: process.execPath, args: ['docs/testing/rendering_performance_regression_harness.js', '.', '2000'], slow: true },
+  { label: 'A1200 large-net hover regression', command: process.execPath, args: ['docs/testing/a1200_large_net_hover_test.js', '.', '2000'], slow: true },
   { label: 'A1200 P1 geometry regression', command: process.execPath, args: ['docs/testing/a1200_p1_expansion_hover_test.js', '.'] },
   { label: 'Registered-board SVG and data validation', command: python, args: ['docs/testing/validate_board_packages.py', '.'] },
   { label: 'Board validator self-tests', command: python, args: ['docs/testing/validate_board_packages_test.py'] },
-  { label: 'Connectivity integrity checks (issue #83)', command: python, args: ['scripts/check_connectivity.py', '--check'] },
+  { label: 'Connectivity integrity checks (issue #83)', command: python, args: ['scripts/check_connectivity.py', '--check'], slow: true },
   { label: 'Connectivity check self-tests', command: python, args: ['docs/testing/check_connectivity_test.py'] },
   { label: 'Build dependency pin and archive extraction (issue #128)', command: python, args: ['docs/testing/build_dependencies_test.py', '.'] },
   { label: 'A600 Rev 2A builder matches the committed package (issues #98 and #193)', command: python, args: ['docs/testing/a600_rev2a_builder_test.py', '.'] },
@@ -91,17 +96,36 @@ function execute(label, command, args) {
   report(label, spawnSync(command, args, { cwd: root, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }));
 }
 
+// Compiles each script without running it, all in this process: starting Node once per file took longer
+// than every check but the slowest. The app's scripts are classic scripts, which is how they are compiled.
+function checkSyntax(step) {
+  const files = [...new Set(step.syntaxFiles)];
+  for (const file of files) {
+    let error = null;
+    try { new vm.Script(fs.readFileSync(path.join(root, file), 'utf8'), { filename: file }); } catch (e) { error = e; }
+    if (error) report(step.label + ' — ' + file, { status: 1, error });
+  }
+  process.stdout.write('PASS ' + step.label + ' (' + files.length + ' files)\n');
+}
+
 // Prints PASS, or FAIL with the command's complete output and exits, exactly as the sequential runner always has.
 function report(label, result) {
+  const status = print(label, result);
+  if (status) process.exit(status);
+}
+
+// Prints the result and returns the exit code it calls for.
+function print(label, result) {
   if (result.error || result.status !== 0) {
     process.stderr.write('\nFAIL ' + label + '\n');
     if (result.stdout) process.stderr.write(result.stdout);
     if (result.stderr) process.stderr.write(result.stderr);
     if (result.error) process.stderr.write(result.error.stack || String(result.error));
-    process.exit(result.status || 1);
+    return result.status || 1;
   }
   process.stdout.write('PASS ' + label + '\n');
   if (label === 'Registered-board SVG and data validation') reportPadLineIntegrity(result.stdout);
+  return 0;
 }
 
 // Runs a command without blocking, buffering its output so concurrent scripts never interleave.
@@ -121,27 +145,34 @@ function executeAsync(command, args, children) {
   });
 }
 
-// Runs the browser test scripts, up to `jobs` at a time. Results print in the selected order, each one
-// whole once it and every test before it has finished. The first failure in that order stops the run.
-async function runConcurrently(items, limit) {
+// Runs test scripts, up to `limit` at a time, starting `slow` ones first. Results print in the given order,
+// each one whole once it and every test before it has finished. The first failure in that order stops the
+// run: other running scripts are stopped, or with `finishRunning` left to finish, so that they remove
+// their temporary folders.
+async function runConcurrently(items, limit, { finishRunning = false } = {}) {
+  const queue = items.map((item, index) => index).sort((a, b) => Boolean(items[b].slow) - Boolean(items[a].slow));
   const results = new Array(items.length), children = new Set();
-  let next = 0, printed = 0;
+  let next = 0, printed = 0, failed = 0;
   const flush = () => {
-    while (printed < items.length && results[printed]) {
+    while (!failed && printed < items.length && results[printed]) {
       const result = results[printed];
-      if (result.error || result.status !== 0) for (const child of children) child.kill();
-      report(items[printed].label, result);
+      failed = print(items[printed].label, result);
+      if (failed && !finishRunning) {
+        for (const child of children) child.kill();
+        process.exit(failed);
+      }
       printed++;
     }
   };
   const worker = async () => {
-    while (next < items.length) {
-      const index = next++;
+    while (!failed && next < queue.length) {
+      const index = queue[next++];
       results[index] = await executeAsync(items[index].command, items[index].args, children);
       flush();
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  if (failed) process.exit(failed);
 }
 
 // Pad-to-LINE integrity is reported, not enforced: it describes source disagreements (issue #56).
@@ -200,10 +231,10 @@ function checkOptions() {
 async function main() {
   checkOptions();
   if (!browserOnly) {
-    for (const step of steps) {
-      execute(step.label, step.command, step.args);
-      for (const file of step.extra || []) execute(step.label + ' — ' + file, step.command, ['--check', file]);
-    }
+    const commands = steps.filter(step => !step.syntaxFiles);
+    for (const step of steps.filter(step => step.syntaxFiles)) checkSyntax(step);
+    for (const step of commands.filter(step => step.alone)) execute(step.label, step.command, step.args);
+    await runConcurrently(commands.filter(step => !step.alone), coreJobs, { finishRunning: true });
   }
   if (!coreOnly) {
     const selected = browserTests.filter(test => (!onlyTests || onlyTests.includes(test.id)) && !skipTests.includes(test.id));
