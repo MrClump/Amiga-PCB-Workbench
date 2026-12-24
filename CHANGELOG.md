@@ -2,6 +2,8 @@
 
 ## v0.20.00 — Ten boards and a LOAD more
 
+Published 2026-12-24.
+
 ### Changes
 - New board: **Amiga 2000 EATX Rev 3.1**, jasonsbeer's open-source EATX motherboard ([#166](https://github.com/MrClump/Amiga-PCB-Workbench/issues/166)). It is the first board with its inner copper layers: the side control steps through Top, Inner 1, Inner 2 and Bottom, and shows the number of the inner layer in view. Ground and power planes are drawn, and clicking one selects its net. The connection details say where a solder jumper is bridged on the board. The board data is licensed under GPL-3.0; its licence is in the new `licenses/` folder. Thanks to the user who suggested the board and supplied the source.
 - New board: **Amiga 1200 Rev 2B** ([#28](https://github.com/MrClump/Amiga-PCB-Workbench/issues/28)). Selecting a VCC pad highlights the whole VCC net, as on the Rev 1D.1. The source puts some pads on the wrong net, including 11 VCC pins of the trapdoor connector that it lists as ground. The app shows 34 pads on the net their copper or other evidence points to, says so in the connection details, and lists each one in the data-quality report. 17 trapdoor pins with nothing connected to them show as N/C. This is in both the website and the offline app.
