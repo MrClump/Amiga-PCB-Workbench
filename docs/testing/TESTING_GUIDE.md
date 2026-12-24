@@ -144,6 +144,10 @@ With Canvas drawing the board's shapes are not in the page, so `document.getElem
 
 Older manual sheet walks look for shapes in the page and were written for releases that draw SVG. They would need these helpers to run on a later version.
 
+### Keyboard focus in browser tests
+
+In Playwright's Firefox, a click or mouse move in one page can take the keyboard focus from another page of the same browser, even in a different context. The app then cannot move the focus to a control, although `document.hasFocus()` still says `true`. The ordinary Firefox and Chromium do not do this. A test that checks the focus must therefore not use another page of the same browser at the same time: run the other pages one after another, or in a second browser, as the `overlay` test does ([#212](https://github.com/MrClump/Amiga-PCB-Workbench/issues/212)).
+
 ### Manual test spreadsheet walks
 
 Some issues have a script that walks the owner's manual test spreadsheet step by step, as worded, in headless Chromium (the owner checks Firefox themself, and CI runs both engines), on the latest release and the new version opened from disk. It checks each expected result and fills the spreadsheet's Automated columns. These scripts are not part of `npm test`. The Issue #140 walk is also run by the PR CI workflow in both supported browser engines.
