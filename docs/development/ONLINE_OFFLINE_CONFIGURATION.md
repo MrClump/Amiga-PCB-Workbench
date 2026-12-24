@@ -89,7 +89,7 @@ The core test fails if the list and the folder disagree.
 
 ### The development notice
 
-`online-only/online-development-notice.js` puts a notice at the top of the Settings menu saying that the site is for testing ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). It appears only when the flag is ONLINE and the page's origin is `developmentOrigin`. Every website gets the same files, so the script is also on the public website, where it does nothing. The offline ZIP holds the `developmentOrigin` setting, which it does not use, but not the script.
+`online-only/online-development-notice.js` puts a notice at the top of the Settings menu saying that the site is for testing ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). It appears only when the flag is ONLINE and the page's origin is `developmentOrigin`. Every website gets the same files, so the script is also on the public website, where it does nothing. If the build was given `--development-source`, as the development site's is, the notice also says which branch and commit the site is [showing](#showing-a-branch) ([#206](https://github.com/MrClump/Amiga-PCB-Workbench/issues/206)). The offline ZIP holds the `developmentOrigin` setting, which it does not use, but not the script.
 
 ### The websites' links and the analytics notice
 
@@ -138,7 +138,7 @@ Both versions are built from a commit (`HEAD` unless `--commit=` names another),
 | Version | Command | Result |
 | --- | --- | --- |
 | Offline | `node scripts/build_release_zip.js --version=vX.Y.Z --out=<folder>` | The release ZIP: the files listed in [`package-contents.txt`](../../package-contents.txt) |
-| Online | `node scripts/build_online.js --out=<new folder>` | A folder with the same files, plus the scripts, not-found page and `_headers` in `online-only/`, and `sitemap.xml`. Add `--noindex` for a copy that [search engines](#search-engines) should leave out |
+| Online | `node scripts/build_online.js --out=<new folder>` | A folder with the same files, plus the scripts, not-found page and `_headers` in `online-only/`, and `sitemap.xml`. Add `--noindex` for a copy that [search engines](#search-engines) should leave out, and with it `--development-source=<words>` to [say what the copy was made from](#showing-a-branch) |
 
 Of the files in both, only the HTML pages differ: the online build gives each one the [website's security policy](#security-policy) (and, with `--noindex`, the request to be left out), and in `index.html` adds the [search engine tags](#search-engines) and fills a slot. The repository's copy has one empty slot, which the online build replaces with the loader's script tag in its own copy:
 
@@ -156,14 +156,34 @@ To try the online output, serve its folder on `localhost`. The flag is OFFLINE t
 
 ## Publishing the development site
 
-[`.github/workflows/deploy-development-site.yml`](../../.github/workflows/deploy-development-site.yml) runs on every push to `main`. It builds the online output, with `--noindex`, and publishes that folder, and nothing else, to GitHub Pages at `https://dev.amigapcbworkbench.app` ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). It can also be run by hand on `main`, from the repository's **Actions** page.
+[`.github/workflows/deploy-development-site.yml`](../../.github/workflows/deploy-development-site.yml) runs on every push to `main`. It builds the online output, with `--noindex`, and publishes that folder, and nothing else, to GitHub Pages at `https://dev.amigapcbworkbench.app` ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). It can also be run by hand on `main`, from the repository's **Actions** page. While a branch is [being tested on the site](#showing-a-branch), it publishes that branch instead of `main`.
 
 - It does not wait for the tests on `main`; a pull request runs them before it is merged.
 - If the build or the publishing fails, the site already published stays in place. Read the failed run, then rerun it or push a fix.
-- Rerunning an old run publishes that run's older commit. To publish the latest, start a new run instead.
+- Every run, including a rerun of an old one, looks up what to publish when it starts.
 - It uses no secret and does not touch the public website. Only its publishing job can write to Pages, and that job runs no code from the repository.
 
 These settings are the owner's, under **Settings → Pages** in the repository: **Source** is **GitHub Actions**, **Custom domain** is `dev.amigapcbworkbench.app`, and **Enforce HTTPS** is ticked. The DNS record for `dev` in Cloudflare is a CNAME to `mrclump.github.io`, set to **DNS only**.
+
+### Showing a branch
+
+To test a change on a tablet or phone before it is merged, add the label **`test on dev site`** to its pull request ([#206](https://github.com/MrClump/Amiga-PCB-Workbench/issues/206)). The site shows that branch a few minutes later, and again after each push to it. When the pull request is merged or closed, or the label is removed, the site goes back to `main`. The notice at the top of the Settings menu says which branch and commit the site is showing.
+
+- If several open pull requests have the label, the most recently labelled one is shown. Merging a different pull request does not interrupt the test.
+- The branch is shown as it is, not merged with the latest `main`.
+- GitHub does not start the first workflow below while the pull request has merge conflicts. Merge `main` into the branch, or run **Publish development site** by hand.
+- The label does nothing on a pull request from a fork.
+- The site's saved settings are shared by every branch shown there. Say so in the pull request if a branch changes what is stored.
+- If a branch cannot be built, the site stays as it was. Removing the label brings back `main`.
+
+How it works:
+
+1. [`development-site-label.yml`](../../.github/workflows/development-site-label.yml) runs when a labelled pull request changes, or when the label is added or removed. It has no permissions, checks nothing out and only finishes.
+2. That starts `deploy-development-site.yml`, by `workflow_run`, which always runs `main`'s copy on `main`. It takes nothing from the pull request's run except that it succeeded.
+3. [`scripts/choose_development_source.js`](../../scripts/choose_development_source.js) asks GitHub which open pull request to show, or chooses `main`.
+4. `main`'s `scripts/build_online.js` packages that commit, with `--development-source` to say what it was made from. It reads the files with Git and runs none of them, so no code from the branch runs in the workflow. A branch that changes the build itself is therefore packaged by `main`'s version of it.
+
+Do not merge the two workflows by using `pull_request_target`. GitHub has blocked it by default in public repositories since 2 December 2026, because it is easily misused.
 
 To go back to publishing the whole branch, set **Source** to **Deploy from a branch**, `main`, `/ (root)`.
 

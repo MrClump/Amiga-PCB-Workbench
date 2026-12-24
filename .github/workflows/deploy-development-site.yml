@@ -1,7 +1,9 @@
 name: Publish development site
 
-# Builds the online version from main and publishes it, and nothing else in the repository, to GitHub
-# Pages at the development address (issue #150). The public website does not use this workflow.
+# Builds the online version and publishes it, and nothing else in the repository, to GitHub Pages at the
+# development address (issue #150). The public website does not use this workflow.
+# It publishes main, unless an open pull request has the label "test on dev site": then it publishes that
+# pull request's branch, until the label is removed or the pull request is merged or closed (issue #206).
 # If the build or the publishing fails, the site already published stays in place.
 
 on:
@@ -9,27 +11,44 @@ on:
     branches:
       - main
   workflow_dispatch:
+  # A labelled pull request changed. A run started this way is always on main, with main's workflow.
+  workflow_run:
+    workflows:
+      - Notice development site label
+    types:
+      - completed
 
 permissions:
   contents: read
 
 # One at a time, so an older commit cannot be published over a newer one. A run that has started is
-# left to finish; of those waiting, GitHub keeps only the newest.
+# left to finish; of those waiting, GitHub keeps only the newest. Each run looks up what to publish when it
+# starts, so the newest is enough. A run with nothing to do has a group of its own, or it could push out
+# one that is waiting.
 concurrency:
-  group: development-site
+  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && format('development-site-ignored-{0}', github.run_id) || 'development-site' }}
   cancel-in-progress: false
 
 jobs:
   build:
     name: Build online version
-    # A run started by hand from another branch does nothing.
-    if: github.ref == 'refs/heads/main'
+    # A run started by hand from another branch does nothing, and neither does one for a pull request
+    # without the label.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
     steps:
-      - name: Check out source
+      # Always main, never the pull request: only main's scripts run here.
+      - name: Check out main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           # Nothing here pushes, and the repository is public, so the job token is not kept in .git/config.
           persist-credentials: false
 
@@ -38,10 +57,28 @@ jobs:
         with:
           node-version: "22"
 
+      # Asks GitHub, and uses nothing from the event that started this run.
+      - name: Choose what to publish
+        id: choose
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/choose_development_source.js --repository="$GITHUB_REPOSITORY" > "$RUNNER_TEMP/chosen"
+          tee -a "$GITHUB_OUTPUT" < "$RUNNER_TEMP/chosen"
+
+      - name: Fetch that commit
+        env:
+          COMMIT: ${{ steps.choose.outputs.commit }}
+        run: git fetch --no-tags --depth=1 origin "$COMMIT"
+
+      # main's build script reads the commit's files and runs none of them.
       # Checks its own output against the commit, and leaves no folder if anything is wrong.
       # --noindex keeps this site out of search results, in favour of the public one (issue #182).
       - name: Build online version
-        run: node scripts/build_online.js --noindex --out="$RUNNER_TEMP/site"
+        env:
+          COMMIT: ${{ steps.choose.outputs.commit }}
+          SOURCE: ${{ steps.choose.outputs.source }}
+        run: node scripts/build_online.js --noindex --commit="$COMMIT" --development-source="$SOURCE" --out="$RUNNER_TEMP/site"
 
       - name: Upload the built site
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

@@ -183,7 +183,7 @@ Requirements:
 - An offline ZIP download is not required.
 - No analytics.
 
-**Implementation ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)):** `.github/workflows/deploy-development-site.yml` publishes the online build output on every push to `main`. The development notice is at the top of the Settings menu. Before this, GitHub Pages published the whole `main` branch as it was, with no notice.
+**Implementation ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)):** `.github/workflows/deploy-development-site.yml` publishes the online build output on every push to `main`. The development notice is at the top of the Settings menu. Before this, GitHub Pages published the whole `main` branch as it was, with no notice. A pull request labelled `test on dev site` is shown there in place of `main` until it is merged or closed or the label is removed, and the notice names the branch ([#206](https://github.com/MrClump/Amiga-PCB-Workbench/issues/206)).
 
 ## 8. Hosting, DNS and deployment
 
