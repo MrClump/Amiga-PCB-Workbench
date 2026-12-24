@@ -1,0 +1,66 @@
+name: Publish development site
+
+# Builds the online version from main and publishes it, and nothing else in the repository, to GitHub
+# Pages at the development address (issue #150). The public website does not use this workflow.
+# If the build or the publishing fails, the site already published stays in place.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, so an older commit cannot be published over a newer one. A run that has started is
+# left to finish; of those waiting, GitHub keeps only the newest.
+concurrency:
+  group: development-site
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build online version
+    # A run started by hand from another branch does nothing.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nothing here pushes, and the repository is public, so the job token is not kept in .git/config.
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      # Checks its own output against the commit, and leaves no folder if anything is wrong.
+      # --noindex keeps this site out of search results, in favour of the public one (issue #182).
+      - name: Build online version
+        run: node scripts/build_online.js --noindex --out="$RUNNER_TEMP/site"
+
+      - name: Upload the built site
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+
+  publish:
+    name: Publish to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Only this job can publish, and it runs no code from the repository.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish
+        id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

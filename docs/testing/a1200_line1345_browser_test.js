@@ -3,6 +3,7 @@
 // select only that via and show the catch-all note; an ordinary net (U6A pin 14, LINE468) is unchanged; and
 // via #11869, one of the 19 vias that the Locator2 snapshot places on GND, selects the GROUND net.
 const http=require('node:http');
+const {boardContext,clickShape,sendClick,waitForApp,showSide}=require('./ui_helpers.js');
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium,firefox}=require('playwright');
@@ -25,24 +26,25 @@ function startServer(){
 }
 // What is selected now, and how many LINE1345 records are among the selected elements.
 const selectedState=page=>page.evaluate(()=>{
- const b=window.PCB_BOARD,selected=new Set(Array.from(document.querySelectorAll('.net-selected'),e=>e.id));
+ const b=window.PCB_BOARD,selected=new Set(testArt.all('.net-selected').map(e=>e.id));
  return {selected:selected.size,line1345Selected:b.pads.filter(p=>p.sourceTraceId==='LINE1345'&&selected.has(p.id)).map(p=>p.id),
   info:document.getElementById('selectedInfo').innerText.replace(/\s+/g,' ')};
 });
 async function selectPad(page,id){
- await page.locator('[id="'+id+'"]').click();
- await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('net-selected'),id,{timeout:10000});
+ await clickShape(page,id);
+ await page.waitForFunction(id=>testArt.has(id,'net-selected'),id,{timeout:10000});
  return selectedState(page);
 }
 async function testBrowser(name,type,base){
  const browser=await type.launch({headless:true});
  try{
-  const context=await browser.newContext({viewport:{width:1500,height:1000}});
+  const context=await boardContext(browser,{viewport:{width:1500,height:1000}});
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html?board=a1200-rev1d1',{waitUntil:'load'});
-  await page.waitForFunction(()=>window.PCB_BOARD?.manifest?.id==='a1200-rev1d1'&&document.getElementById('click_BOT_11869'),null,{timeout:30000});
-  await page.locator('#back').click();
+  await page.waitForFunction(()=>window.PCB_BOARD?.manifest?.id==='a1200-rev1d1'&&document.getElementById('pcbSvg'),null,{timeout:30000});
+  await waitForApp(page);
+  await showSide(page,'BOT');
   const via=await selectPad(page,'click_BOT_11877');
   assert(via.selected===1&&via.line1345Selected.join()==='click_BOT_11877',
    name+': isolated LINE1345 via #11877 did not select only itself: '+JSON.stringify(via));
@@ -59,8 +61,8 @@ async function testBrowser(name,type,base){
   assert(control.selected>1&&control.line1345Selected.length===0&&control.info.includes('D_16')&&control.info.includes('LINE468')&&
    !control.info.includes('catch-all'),name+': control pad U6A pin 14 changed: '+JSON.stringify({...control,info:control.info.slice(0,300)}));
   // Via #11869 is on Locator2's GND net, so it selects GROUND with the other joined vias and no isolated ones.
-  await page.locator('[id="click_BOT_11869"]').evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window})));
-  await page.waitForFunction(()=>document.getElementById('click_BOT_12923')?.classList.contains('net-selected'),null,{timeout:30000});
+  await sendClick(page,'click_BOT_11869');
+  await page.waitForFunction(()=>testArt.has('click_BOT_12923','net-selected'),null,{timeout:30000});
   const ground=await selectedState(page);
   const joined=await page.evaluate(()=>window.PCB_BOARD.qa.catchAllLines.LINE1345.joinedToGround.map(x=>x.padId));
   assert(joined.length===19&&joined.every(id=>ground.line1345Selected.includes(id))&&ground.line1345Selected.length===19,

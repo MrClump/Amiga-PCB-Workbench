@@ -64,8 +64,9 @@ let vb=readSavedBoardViewBox(),drag=null,pointers=new Map(),pinch=null,suppressN
 if(sideIsMirrored(side))vb=mirrorViewBox(vb);
 let viewMirrored=null,drawboxBaseTransform=null;
 let viewBoxFrame=0,viewportMotionTimer=null;
+let overlayOpacity=readSavedOverlayOpacity();
 let boardViewSaveTimer=null,preferenceSaveTimers=new Map();
-function currentBoardView(){const v=sideIsMirrored(side)?mirrorViewBox(vb):vb;return {viewBox:{x:v.x,y:v.y,w:v.w,h:v.h},side,viewBoxRevision:BOARD.manifest.viewBoxRevision||1,lastSelectedPad:lastSelectedPadForPersistence};}
+function currentBoardView(){const v=sideIsMirrored(side)?mirrorViewBox(vb):vb;return {viewBox:{x:v.x,y:v.y,w:v.w,h:v.h},side,viewBoxRevision:BOARD.manifest.viewBoxRevision||1,lastSelectedPad:lastSelectedPadForPersistence,oppositeLayerOpacity:overlayOpacity};}
 async function persistBoardViewNow(){
  if(!window.PCBStorage)return;
  try{await window.PCBStorage.setBoardView(BOARD.manifest.id,currentBoardView());}
@@ -97,16 +98,81 @@ async function flushPreferenceSaves(){
  preferenceSaveTimers.clear();
  await Promise.allSettled(pending);
 }
+// With no browser storage, carry the board, the shared panel dimensions and the drawing choice across
+// a navigation. js/bootstrap.js reads them. This is session continuity, not persistent storage.
+function carrySettings(url,boardId,accelerated){
+ const main=document.querySelector('main');
+ const width=parseFloat(main.style.getPropertyValue('--panel-width'));
+ const height=parseFloat(main.style.getPropertyValue('--panel-height'));
+ if(Number.isFinite(width))url.searchParams.set('panelWidth',String(Math.max(270,Math.min(650,width))));
+ if(Number.isFinite(height))url.searchParams.set('panelHeight',String(Math.max(180,Math.min(600,height))));
+ if(!accelerated)url.searchParams.set('acceleratedRendering','0');
+ url.searchParams.set('board',boardId);
+}
 async function switchBoard(nextBoardId){
  if(!window.PCB_BOARD_REGISTRY?.some(board=>board.id===nextBoardId))return;
  if(nextBoardId===BOARD.manifest.id)return;
- if(APP_SETTINGS.storage?.mode==='memory'){const url=new URL(window.location.href);url.searchParams.set('board',nextBoardId);url.searchParams.set('boardSwitch','1');window.location.href=url.toString();return;}
  const selector=$('boardSelect');if(selector)selector.disabled=true;
  await flushPreferenceSaves();
  await persistBoardViewNow();
+ const url=new URL(window.location.href);
+ if(APP_SETTINGS.storage?.mode==='memory'){
+  carrySettings(url,nextBoardId,APP_PREFERENCES.acceleratedRendering!==false);
+  url.searchParams.set('boardSwitch','1');
+  window.location.href=url.toString();
+  return;
+ }
  try{await window.PCBStorage.setPreference('lastBoardId',nextBoardId);}
  catch(error){console.warn('Unable to save the last-used board.',error);}
- const url=new URL(window.location.href);url.searchParams.set('boardSwitch','1');window.location.href=url.toString();
+ url.searchParams.set('boardSwitch','1');
+ window.location.href=url.toString();
+}
+
+// The board is drawn on a canvas by js/canvas-renderer.js (issue #189) or, with "Accelerated rendering"
+// off or if that fails, by the browser as live SVG. With the renderer the artwork is kept in memory, out
+// of the page, so everything that finds, measures or points at a shape goes through these.
+let renderer=null,rendererNotice='';
+function artworkElement(id){return renderer?renderer.element(id):svg?.querySelector?.('#'+CSS.escape(id))||null;}
+function artworkBounds(el){return renderer?renderer.bounds(el):el.getBBox();}
+// A browser goes on reporting the shape a finger first touched, wherever the finger moves; so does this,
+// or a pinch would light up every net the fingers cross.
+const touchTargets=new Map();
+// Some browsers round a click down to whole pixels, enough to miss a thin track, so a click uses the exact
+// place where the button was released.
+let releasedAt=null;
+function artworkTarget(ev){
+ if(!renderer)return ev.target;
+ if(ev.type==='click'){const exact=releasedAt&&Math.abs(releasedAt.x-ev.clientX)<1&&Math.abs(releasedAt.y-ev.clientY)<1?releasedAt:{x:ev.clientX,y:ev.clientY};return renderer.elementAt(exact.x,exact.y);}
+ if(ev.pointerType!=='touch')return renderer.elementAt(ev.clientX,ev.clientY);
+ if(!touchTargets.has(ev.pointerId))touchTargets.set(ev.pointerId,renderer.elementAt(ev.clientX,ev.clientY));
+ return touchTargets.get(ev.pointerId);
+}
+// The benchmark, js/benchmark.js, is opened by ?benchmark in the address. With =svg, =gpu or =cpu it also
+// chooses the drawing, for this page only.
+const BENCHMARK=/[?&]benchmark(?:=([^&]*))?(?:&|$)/.exec(window.location?.search||'');
+const benchmarkDrawing=['svg','gpu','cpu'].includes(BENCHMARK?.[1])?BENCHMARK[1]:null;
+// While Canvas drawing is new, the foot of the Settings menu says what draws the board, and why.
+function noteRendering(what,why){const note=$('renderingNote');if(note)note.textContent=`Rendering: ${what} (${why})`;}
+function startRenderer(){
+ if(benchmarkDrawing==='svg'){noteRendering('SVG','benchmark');return;}
+ if(!benchmarkDrawing&&APP_PREFERENCES.acceleratedRendering===false){noteRendering('SVG','accelerated off');return;}
+ if(!window.PCBCanvasRenderer){noteRendering('SVG','Canvas is not available');return;}
+ const useSvg=()=>{renderer=null;noteRendering('SVG','Canvas failed');rendererNotice='Canvas drawing failed, so the board is drawn as SVG';if(svg)svg.style.backgroundColor='#000';writeViewBox();showOverlayValue();};
+ const v=readBoardViewBox();
+ try{renderer=window.PCBCanvasRenderer.attach({svg,host:$('svgHost'),view:()=>vb,board:v,viewScale,mode:benchmarkDrawing,onFail:()=>{useSvg();const status=$('status');if(status)status.textContent=rendererNotice;}});}
+ catch(error){console.error('Canvas drawing could not start; drawing the board as SVG.',error);useSvg();return;}
+ if(benchmarkDrawing)noteRendering('Canvas, '+benchmarkDrawing.toUpperCase(),'benchmark');
+ else if(renderer.describe().drawnBy==='processor')noteRendering('Canvas, CPU',/Android/.test(navigator.userAgent)?'Firefox on Android':'Firefox on Linux with a touch screen');else noteRendering('Canvas, GPU','default');
+}
+// Changing the drawing reloads the page: with Canvas the artwork is out of the page, so starting again is
+// safer than swapping. Everything is saved first, so the board, side, view and selected pad come back.
+async function setAcceleratedRendering(on){
+ const box=$('acceleratedRendering');box.disabled=true;
+ await flushPreferenceSaves();await persistBoardViewNow();
+ if(APP_SETTINGS.storage?.mode==='memory'){const url=new URL(window.location.href);carrySettings(url,BOARD.manifest.id,on);url.searchParams.set('boardSwitch','1');window.location.href=url.toString();return;}
+ try{await window.PCBStorage.setPreference('acceleratedRendering',on);}
+ catch(error){console.warn('Unable to save the drawing choice.',error);box.checked=!on;box.disabled=false;$('status').textContent='Unable to save the Accelerated rendering setting';return;}
+ window.location.reload();
 }
 
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
@@ -127,9 +193,10 @@ function applyTheme(name){
  root.style.setProperty('--highlight-glow',t.highlightGlow);
  // Explicitly pin both the page and the viewer backdrop to black.
  document.body.style.backgroundColor='#000';document.querySelector('.boardarea').style.backgroundColor='#000';
- if(svg)svg.style.backgroundColor='#000';
+ if(svg)svg.style.backgroundColor=renderer?'transparent':'#000';
+ renderer?.stylesChanged();
 }
-function writeViewBox(){if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
+function writeViewBox(){if(renderer)renderer.viewChanged();else if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
 // Keep immediate updates for discrete actions (selection, fit and toolbar zoom),
 // but collapse bursts of wheel/pointer movement into one SVG update per frame.
 function setViewBox(){
@@ -149,15 +216,85 @@ function markViewportMoving(){
  viewportMotionTimer=setTimeout(()=>{
   viewportMotionTimer=null;
   svg?.classList.remove('viewport-moving');
+  renderer?.settled();
  },140);
 }
-function fitBoard(){vb=readBoardViewBox();setViewBox()}
-function zoom(f){const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w*=f;vb.h*=f;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;setViewBox()}
+function fitBoard(){viewerRect();vb=readBoardViewBox();setViewBox()}
+function zoom(f){const r=viewerRect();vb=zoomViewAt(vb,f,r,r.left+r.width/2,r.top+r.height/2);setViewBox()}
+// The SVG is drawn with preserveAspectRatio="xMidYMid meet": one scale on both axes, with the view
+// centred, so a view that is not the viewer's shape has blank margins on one axis (issue #73). These
+// work from the view passed in, not getScreenCTM(), which is out of date until the next frame's write.
+function viewScale(view,rect){return Math.min(rect.width/view.w,rect.height/view.h)}
+// The view scaled by f, keeping the board point at this screen position where it is. Zooming out stops at
+// the fit view, where the whole board shows (issue #197). A board already smaller than that, because the
+// viewer has grown since, stays as it is.
+function zoomViewAt(view,f,rect,clientX,clientY){
+ const fit=readBoardViewBox(),s=viewScale(view,rect),least=viewScale(fit,rect);
+ if(!(s>0))return {...view};
+ if(f>1){if(s<=least*(1+1e-9))return {...view};if(s/f<=least)return fit;}
+ const x=view.x+view.w/2+(clientX-rect.left-rect.width/2)/s,y=view.y+view.h/2+(clientY-rect.top-rect.height/2)/s;
+ const next={x:x-(x-view.x)*f,y:y-(y-view.y)*f,w:view.w*f,h:view.h*f};
+ if(f>1){
+  // Zooming in from the fit view takes the centre at most `reach` from the fit view's centre, less and
+  // less towards the limit. A view dragged or centred beyond that comes back gradually, by the share of
+  // the way to the limit just covered, so the last step does not make the board jump.
+  const room=1/least-f/s,moved=1-room/(1/least-1/s);
+  const back=(centre,middle,length)=>{const reach=length/2*room,off=centre-middle;return moved*(off-Math.max(-reach,Math.min(reach,off)));};
+  next.x-=back(next.x+next.w/2,fit.x+fit.w/2,rect.width);
+  next.y-=back(next.y+next.h/2,fit.y+fit.h/2,rect.height);
+ }
+ return next;
+}
+// Where the viewer is on the page. When its size has changed since the last look, the views are resized to
+// match about their centres, so the board keeps its size on screen (issue #197). Fullscreen and the
+// connection details are the exception: see layoutChanged(). Anything that works from the viewer's size
+// asks here first, because the ResizeObserver only reports a change before the next paint.
+let viewerSize=null,fittedScale=0,refitUntil=0;
+// Whether the board is as Fit left it, also when the window has changed size since then.
+function isAsFitted(rect){
+ const fit=readBoardViewBox(),s=viewScale(vb,rect),is=scale=>Math.abs(s/scale-1)<1e-6;
+ return (is(viewScale(fit,rect))||is(fittedScale))&&Math.hypot(vb.x+vb.w/2-fit.x-fit.w/2,vb.y+vb.h/2-fit.y-fit.h/2)*s<1;
+}
+function viewerRect(){
+ const rect=svg.getBoundingClientRect(),was=viewerSize;
+ if(!(rect.width>0&&rect.height>0)||(was&&was.width===rect.width&&was.height===rect.height))return rect;
+ viewerSize={width:rect.width,height:rect.height};
+ if(!was){
+  // The first look, once the page is laid out. A view saved with the board smaller than it now fits opens fitted.
+  const fit=readBoardViewBox();
+  if(viewScale(vb,rect)<viewScale(fit,rect)){vb=fit;writeViewBox();}
+  return rect;
+ }
+ const keepScale=view=>{const f=viewScale(view,rect)/viewScale(view,was);return {x:view.x+view.w*(1-f)/2,y:view.y+view.h*(1-f)/2,w:view.w*f,h:view.h*f};};
+ const fitted=isAsFitted(was);fittedScale=fitted?viewScale(vb,was):0;
+ vb=keepScale(vb);if(drag)drag.view=keepScale(drag.view);if(pinch)pinch.view=keepScale(pinch.view);
+ if(performance.now()<refitUntil)refit(rect);
+ markViewportMoving();setViewBox();
+ return rect;
+}
+// Fits a board that was fitted before, or that is now smaller than it could be. One zoomed in on stays put.
+function refit(rect){
+ const fit=readBoardViewBox();
+ if(!isAsFitted(rect)&&viewScale(vb,rect)>=viewScale(fit,rect))return;
+ vb=fit;drag=null;pinch=null;
+}
+// Fullscreen, and hiding, showing or resizing the connection details, are there to give the board more or
+// less room, so the board fills it (issue #197). Browsers differ in whether the viewer changes size before
+// or after they report fullscreen, and may do it in steps, so changes in the next second count as well.
+function layoutChanged(){
+ refitUntil=performance.now()+1000;
+ const rect=viewerRect();
+ if(rect.width>0&&rect.height>0){refit(rect);setViewBox();}
+}
+function watchViewerSize(){
+ if(typeof ResizeObserver==='function')new ResizeObserver(()=>viewerRect()).observe(svg);
+ else window.addEventListener('resize',()=>viewerRect());
+}
 // getBBox() is in unmirrored board coordinates; map its centre to the view.
 function viewCentreX(b){const x=b.x+b.width/2;return viewMirrored?mirrorViewX(x):x;}
-function centerOnSvgElement(id,scale=8){const el=svg?.querySelector('#'+CSS.escape(id));if(!el)return;let b;try{b=el.getBBox()}catch{return}if(!b||!Number.isFinite(b.x))return;const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:viewCentreX(b)-w/2,y:b.y+b.height/2-h/2,w,h};setViewBox()}
+function centerOnSvgElement(id,scale=8){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;viewerRect();const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:viewCentreX(b)-w/2,y:b.y+b.height/2-h/2,w,h};setViewBox()}
 // Re-centre a target while preserving the user's current zoom level.
-function panCenterOnSvgElement(id){const el=svg?.querySelector('#'+CSS.escape(id));if(!el)return;let b;try{b=el.getBBox()}catch{return}if(!b||!Number.isFinite(b.x))return;vb.x=viewCentreX(b)-vb.w/2;vb.y=b.y+b.height/2-vb.h/2;setViewBox()}
+function panCenterOnSvgElement(id){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;viewerRect();vb.x=viewCentreX(b)-vb.w/2;vb.y=b.y+b.height/2-vb.h/2;setViewBox()}
 const ELEMENT_SIDE_CACHE=new WeakMap();
 function getElementSide(el){
  if(ELEMENT_SIDE_CACHE.has(el))return ELEMENT_SIDE_CACHE.get(el);
@@ -169,12 +306,60 @@ function getElementSide(el){
  ELEMENT_SIDE_CACHE.set(el,owner);
  return owner;
 }
+// "Show opposite" ghosts every other side, unless the side in view names its own: a board with inner
+// layers would otherwise ghost those over the side in view as well.
+function isOppositeSide(owner){const named=BOARD.manifest.sides[side]?.opposite;return !!owner&&owner!==side&&(!named||named.includes(owner));}
+// ---- Opposite layer overlay (issue #58) ----
+// A stored value is untrusted: anything but a number from 0 to 1 means off.
+function readSavedOverlayOpacity(){
+ const v=APP_SETTINGS.boardView?.oppositeLayerOpacity;
+ return typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=1?v:0;
+}
+// The groups drawn on an opposite side and not on this one. Groups shared by both, such as holes,
+// are already in view. Which sides count as opposite is the rule that "Show opposite" uses.
+function overlayGroupIds(){
+ const sides=BOARD.manifest.sides||{},here=sides[side]?.groups||{},ids=new Set();
+ for(const [key,config] of Object.entries(sides))if(isOppositeSide(key))for(const [id,on] of Object.entries(config.groups||{}))if(on&&!here[id])ids.add(id);
+ return [...ids];
+}
+// The overlay goes just before this group: over the copper and silkscreen of the side in view, and
+// under the holes and the pad highlights. The holes are the first group that every side shows.
+function overlayAnchorId(){
+ const configs=Object.values(BOARD.manifest.sides||{}),shared=id=>configs.every(config=>config.groups?.[id]);
+ return Object.keys(configs[0]?.groups||{}).filter(shared).map(artworkElement).filter(el=>el?.childElementCount)
+  .sort((a,b)=>a.compareDocumentPosition(b)&4?-1:1)[0]?.id||null;
+}
+// Drawn by the canvas renderer only: with live SVG it would double the shapes the browser paints. The
+// saved opacity is kept while the board is drawn as SVG, and is used again when canvas drawing is back.
+function refreshOverlay(){
+ if(renderer)renderer.setOverlay(overlayOpacity>0?overlayGroupIds():[],overlayOpacity,overlayAnchorId());
+}
+// With live SVG, or on a one-sided board, there is no overlay to control, so the button is not shown.
+function showOverlayValue(){
+ const button=$('overlayToggle');if(!button)return;
+ const percent=Math.round(overlayOpacity*100),text=percent?percent+'%':'Off',available=!!renderer&&Object.keys(BOARD.manifest.sides||{}).length>1;
+ button.parentElement.hidden=!available;
+ if(!available){$('overlayPanel').hidden=true;button.setAttribute('aria-expanded','false');}
+ $('overlayOpacity').value=String(percent);$('overlayOpacity').setAttribute('aria-valuetext',text);$('overlayValue').textContent=text;
+ button.classList.toggle('is-on',percent>0);button.title='Opposite Transparency: '+text.toLowerCase();button.setAttribute('aria-label',button.title);
+}
+function setOverlayOpacity(value){overlayOpacity=Math.max(0,Math.min(1,Number(value)||0));showOverlayValue();refreshOverlay();scheduleBoardViewSave();}
+function setupOverlayControl(){
+ const button=$('overlayToggle'),panel=$('overlayPanel'),slider=$('overlayOpacity');if(!button||!panel||!slider)return;
+ const close=restoreFocus=>{if(panel.hidden)return;panel.hidden=true;button.setAttribute('aria-expanded','false');if(restoreFocus)button.focus();};
+ button.addEventListener('click',()=>{const opening=panel.hidden;panel.hidden=!opening;button.setAttribute('aria-expanded',String(opening));if(opening)slider.focus();});
+ slider.addEventListener('input',()=>setOverlayOpacity(slider.value/100));
+ slider.addEventListener('change',persistBoardViewNow);
+ document.addEventListener('pointerdown',event=>{if(!event.target.closest('.overlay-wrap'))close(false);});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){event.preventDefault();close(true);}});
+ showOverlayValue();
+}
 function refreshOppositeGhosts(){
  const enabled=!!$('showOppositeSide')?.checked;
  for(const [elements,isGround] of [[selectedElements,!!selectedLine&&BOARD.isGroundLine(selectedLine)],[hoverElements,!!hoverLine&&BOARD.isGroundLine(hoverLine)]]){
   for(const el of elements){
    if(!enabled){el.classList.remove('opposite-side-ghost','opposite-side-ground-ghost');continue;}
-   const owner=getElementSide(el),ghost=!!owner&&owner!==side;
+   const ghost=isOppositeSide(getElementSide(el));
    el.classList.toggle('opposite-side-ghost',ghost);
    el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
   }
@@ -182,7 +367,7 @@ function refreshOppositeGhosts(){
 }
 function updateOppositeGhost(el,mode='lock'){
  if(!$('showOppositeSide')?.checked){el.classList.remove('opposite-side-ghost','opposite-side-ground-ghost');return;}
- const owner=getElementSide(el),ghost=!!owner&&owner!==side;
+ const ghost=isOppositeSide(getElementSide(el));
  const isGround=mode==='hover'?!!hoverLine&&BOARD.isGroundLine(hoverLine):!!selectedLine&&BOARD.isGroundLine(selectedLine);
  el.classList.toggle('opposite-side-ghost',ghost);
  el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
@@ -190,8 +375,8 @@ function updateOppositeGhost(el,mode='lock'){
 // The displayed x of the selected pad, if it is inside the current view. When
 // the board is flipped, this point is kept at the same place on screen.
 function sideFlipAnchorX(){
- const el=selectedDot&&svg?.querySelector?.('#'+CSS.escape(selectedDot));if(!el)return null;
- let b;try{b=el.getBBox()}catch{return null}if(!b||!Number.isFinite(b.x))return null;
+ const el=selectedDot&&artworkElement(selectedDot);if(!el)return null;
+ let b;try{b=artworkBounds(el)}catch{return null}if(!b||!Number.isFinite(b.x))return null;
  const x=viewCentreX(b),y=b.y+b.height/2;
  return x>=vb.x&&x<=vb.x+vb.w&&y>=vb.y&&y<=vb.y+vb.h?x:null;
 }
@@ -202,7 +387,7 @@ function sideFlipAnchorX(){
 // beyond the board's left or right edge than the plain mirrored view would, so
 // a fitted view stays fitted and the board is not pushed off screen.
 function applySideMirror(sideKey){
- const drawbox=svg?.querySelector?.('#svg_drawbox');if(!drawbox)return;
+ const drawbox=artworkElement('svg_drawbox');if(!drawbox)return;
  if(drawboxBaseTransform===null)drawboxBaseTransform=drawbox.getAttribute('transform')||'';
  const mirrored=sideIsMirrored(sideKey);
  if(viewMirrored!==null&&mirrored!==viewMirrored){
@@ -220,20 +405,34 @@ function applySideMirror(sideKey){
  if(transform)drawbox.setAttribute('transform',transform);else drawbox.removeAttribute('transform');
  svg.classList?.toggle('pcb-side-mirrored',mirrored);
 }
-function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;const changed=side!==next;side=next;applySideMirror(next);for(const [id,on] of Object.entries(config.groups||{})){const e=svg.querySelector('#'+CSS.escape(id));if(e)e.setAttribute('visibility',on?'visible':'hidden');}
- for(const [key,sideConfig] of Object.entries(BOARD.manifest.sides)){const button=$(sideConfig.button);if(button){button.classList.toggle('active',key===next);button.setAttribute('aria-pressed',String(key===next));}}
- refreshOppositeGhosts();if(changed)scheduleBoardViewSave();
+function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;const changed=side!==next;side=next;applySideMirror(next);for(const [id,on] of Object.entries(config.groups||{})){const e=artworkElement(id);if(e)e.setAttribute('visibility',on?'visible':'hidden');}
+ updateSideToggle();
+ refreshOppositeGhosts();refreshOverlay();if(changed)scheduleBoardViewSave();
+}
+// The single side control shows the side in view. It is updated here, in setSide(), so it stays
+// correct however the side changes (the control, a search result, a connected-pad jump or reset).
+// Side order and labels come from the board manifest; the first side listed is drawn with an up arrow and the
+// last with a down arrow. A side between them is an inner layer: its number, between two board faces.
+const INNER_LAYER_DIGITS=['','M10 9.5l2.5-2v9','M9.5 9.8c0-3 5-3 5 0 0 2.2-5 3.4-5 6.7h5'];
+function updateSideToggle(){
+ const sideToggle=$('sideToggle');if(!sideToggle)return;
+ const keys=Object.keys(BOARD.manifest.sides||{});const index=Math.max(0,keys.indexOf(side));
+ const name=(BOARD.manifest.sides[keys[index]]?.label||keys[index]||'')+' view',label=name+' (switch side)';
+ const sideKey=window.PCBKeyboard?.shortcut('side');
+ const arrow=sideToggle.querySelector('.side-direction');if(arrow)arrow.setAttribute('d',index===0?'M12 19V5M6 11l6-6 6 6':index===keys.length-1?'M12 5v14M6 13l6 6 6-6':'M4 3.5h16M4 20.5h16'+(INNER_LAYER_DIGITS[index]||''));
+ sideToggle.title=sideKey?`${name} (switch side: ${sideKey.keys.join(' ')})`:label;sideToggle.setAttribute('aria-label',label);sideToggle.dataset.side=keys[index]||'';
 }
 function cancelPendingHoverRender(){hoverRenderGeneration++;if(pendingHoverFrame){cancelAnimationFrame(pendingHoverFrame);pendingHoverFrame=0;}}
 function clearHover(){cancelPendingHoverRender();for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
 function clearTrace(){clearHover();if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lastSelectedPadForPersistence=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;scheduleBoardViewSave();}
-function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=document.getElementById(id);if(el&&svg.contains(el)){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el,mode)}}
+function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=renderer?renderer.element(id):document.getElementById(id);if(el&&(renderer||svg.contains(el))){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el,mode)}}
 const HOVER_BATCH_THRESHOLD=300,HOVER_BATCH_SIZE=600;
 function scheduleHoverElements(ids){
  const generation=++hoverRenderGeneration;let offset=0;
  const addChunk=()=>{
   if(generation!==hoverRenderGeneration){pendingHoverFrame=0;return;}
-  const end=Math.min(offset+HOVER_BATCH_SIZE,ids.length);
+  // Every change means a full redraw on a canvas, so there the whole net is marked at once.
+  const end=Math.min(offset+(renderer?ids.length:HOVER_BATCH_SIZE),ids.length);
   for(;offset<end;offset++)markElement(ids[offset],'hover');
   if(offset<ids.length)pendingHoverFrame=requestAnimationFrame(addChunk);
   else pendingHoverFrame=0;
@@ -298,7 +497,7 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
  const effectiveLine=BOARD.canonicalTraceId(lineId);
  const relatedLineIds=BOARD.relatedTraceIds(lineId);
  const line=LINE_BY_ID[effectiveLine];if(!line){$('selectedInfo').innerHTML=`<strong>Connection unavailable</strong><p>No geometry entry was found for ${esc(effectiveLine)}.</p>`;return}
- if(mode==='lock'){if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=effectiveLine;selectedDot=clickedDot;lastSelectedPadForPersistence=clickedDot||null;const originId=clickedDot||originElementId;selectedOriginElement=originId?svg.querySelector('#'+CSS.escape(originId)):null;if(selectedOriginElement)selectedOriginElement.classList.add('origin-pulse');scheduleBoardViewSave();}
+ if(mode==='lock'){if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=effectiveLine;selectedDot=clickedDot;lastSelectedPadForPersistence=clickedDot||null;const originId=clickedDot||originElementId;selectedOriginElement=originId?artworkElement(originId):null;if(selectedOriginElement)selectedOriginElement.classList.add('origin-pulse');scheduleBoardViewSave();}
  // Draw the geometry groups declared by the board adapter. Large hover nets
  // are deferred in cancellable animation-frame batches so the hovered pad can
  // paint immediately rather than waiting for thousands of DOM mutations.
@@ -323,7 +522,7 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
  const pinFunctionNote=namedFunctions.length?`Pin designations on this net: ${namedFunctions.join(', ')}`:'';
  const net=isGround?'GROUND':(row?signalName(row):signalName(pads[0]||{}));
  const qaWarnings=BOARD.traceWarnings(effectiveLine,relatedLineIds);
- const reportLink=BOARD.manifest.dataQualityPage?`<a href="${esc(BOARD.manifest.dataQualityPage)}#line-${encodeURIComponent(effectiveLine)}" target="${esc(BOARD.manifest.reportTarget||'_blank')}">View details in data quality report</a>`:'';
+ const reportLink=BOARD.manifest.dataQualityReport?`<button class="report-link" type="button" aria-haspopup="dialog" data-report-line="${esc(effectiveLine)}">View details in data quality report</button>`:'';
  const warningHtml=qaWarnings.length?`<div class="trace-qa-warning"><strong>Source-data note for this ${isUnconnected?'endpoint':'connection'}</strong><ul>${qaWarnings.join('')}</ul>${reportLink}</div>`:'';
  const source=row?`${row.name}${selectedPin.number?' · pin '+selectedPin.number:''}`:'Search result';
  const part=row?row.value:'';
@@ -354,20 +553,35 @@ function selectSvgTrack(id){clearHover();const line=ELEMENT_TO_LINE.get(id);
  if(selectedElementIds.has(id)||isLockedNet(line)){clearTrace();return;}
  if(line)traceLine(line,null,false,'lock',id);
 }
-function closeSearchResults(){const box=$('searchResults');if(box)box.classList.remove('is-open');}
-function openSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;box.classList.add('is-open');sizeSearchResults();}
+// Search results (issue #93). The arrow keys move a highlight through the results while the cursor
+// stays in the search box (aria-activedescendant), so Space and letters still type. Enter, like a
+// click, picks the highlighted result, or the only result; js/keyboard.js holds those rules.
+let activeSearchResult=-1;
+function searchResultButtons(){const box=$('searchResults');return box?Array.from(box.querySelectorAll('button[data-dot]')):[];}
+function setActiveSearchResult(index,buttons=searchResultButtons()){
+ const previous=buttons[activeSearchResult];if(previous){previous.classList.remove('is-active');previous.setAttribute('aria-selected','false');}
+ activeSearchResult=buttons[index]?index:-1;
+ const input=$('search'),current=buttons[activeSearchResult];
+ if(current){current.classList.add('is-active');current.setAttribute('aria-selected','true');if(input)input.setAttribute('aria-activedescendant',current.id);if(typeof current.scrollIntoView==='function')current.scrollIntoView({block:'nearest'});}
+ else if(input)input.removeAttribute('aria-activedescendant');
+}
+function closeSearchResults(){const box=$('searchResults');if(box)box.classList.remove('is-open');const input=$('search');if(input)input.setAttribute('aria-expanded','false');if(activeSearchResult>=0)setActiveSearchResult(-1);}
+function openSearchResults(){const box=$('searchResults');if(!box||!box.childElementCount)return;box.classList.add('is-open');const input=$('search');if(input)input.setAttribute('aria-expanded','true');sizeSearchResults();}
+// A pick by click or Enter. The cursor then leaves the search box, so the board shortcuts work at
+// once; the search text stays, and / returns to it.
+function chooseSearchResult(button){closeSearchResults();selectDot(button.dataset.dot,true);const input=$('search');if(input&&typeof input.blur==='function')input.blur();}
 function sizeSearchResults(){const box=$('searchResults'),input=$('search');if(!box||!box.childElementCount||!input)return;const anchor=input.getBoundingClientRect();const left=Math.max(8,Math.min(anchor.left,window.innerWidth-168));const width=Math.max(160,Math.min(420,window.innerWidth-left-8));box.style.left=`${left}px`;box.style.top=`${anchor.bottom+4}px`;box.style.width=`${width}px`;const top=box.getBoundingClientRect().top;const available=Math.max(80,window.innerHeight-top-12);box.style.maxHeight=`${available}px`;}
 function comparePinInfo(a,b){
  const x=String(a||'').trim(),y=String(b||'').trim();
  if(!x||!y)return x? -1:y?1:0;
  return x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'});
 }
-function showSearchResults(query){const q=query.trim().toLowerCase();const box=$('searchResults');if(!q){box.innerHTML='';closeSearchResults();box.style.maxHeight='';return}
+function showSearchResults(query){activeSearchResult=-1;const input=$('search');if(input)input.removeAttribute('aria-activedescendant');const q=query.trim().toLowerCase();const box=$('searchResults');if(!q){box.innerHTML='';closeSearchResults();box.style.maxHeight='';return}
  const found=[];for(const r of BOARD.pads){const fields=[r.name,r.value,r.pinInfo,r.signal,r.signalLabel,r.traceId].join(' ').toLowerCase();if(fields.includes(q))found.push(r);}
  found.sort((a,b)=>a.layer.localeCompare(b.layer)||a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'})||comparePinInfo(a.pinInfo,b.pinInfo));
  if(!found.length){box.innerHTML='<div class="hint">No matching pad, component or signal.</div>';openSearchResults();return}
- box.innerHTML=found.map(r=>{const p=getPinParts(r.pinInfo);const fn=p.function?` · ${p.function}`:'';return `<button class="result" data-dot="${esc(r.id)}"><strong>${esc(r.name)}</strong> · ${esc(r.layer)} · pin ${esc(p.number||'—')}<small>${esc(r.value)}${esc(fn)} · ${esc(signalName(r))}</small></button>`}).join('');
- box.querySelectorAll('button[data-dot]').forEach(b=>b.addEventListener('click',()=>{closeSearchResults();selectDot(b.dataset.dot,true);}));
+ box.innerHTML=found.map((r,i)=>{const p=getPinParts(r.pinInfo);const fn=p.function?` · ${p.function}`:'';return `<button class="result" type="button" role="option" aria-selected="false" id="searchResult-${i}" data-dot="${esc(r.id)}"><strong>${esc(r.name)}</strong> · ${esc(r.layer)} · pin ${esc(p.number||'—')}<small>${esc(r.value)}${esc(fn)} · ${esc(signalName(r))}</small></button>`}).join('');
+ box.querySelectorAll('button[data-dot]').forEach(b=>b.addEventListener('click',()=>chooseSearchResult(b)));
  openSearchResults();
 }
 function applyBoardViewportClip(){
@@ -396,6 +610,25 @@ function applyBoardViewportClip(){
  // Keep the rectangular frame as the empty backdrop; clip every artwork layer.
  for(const group of groups)group.setAttribute('clip-path',`url(#${clipId})`);
 }
+// Issue #64: the board-colour backdrop (the source frame rect inside the outline group) is drawn
+// only inside the board's fit view, the manifest viewBox. Where the window's shape differs from the
+// board's, the space beyond the fit view stays black like the rest of the viewport, instead of
+// showing the remainder of the source canvas in board colour, so the band round the board is the
+// same on all four sides. The clip is in the group's own (board) coordinates, so it flips with the
+// mirrored Bottom view; every adapter's fit view is centred on its board, so it covers the same area.
+function applyBoardBackdropClip(){
+ const outlineId=BOARD.manifest.svg.outlineId;if(!outlineId)return;
+ const outline=svg.querySelector('#'+CSS.escape(outlineId));if(!outline)return;
+ const fit=readBoardViewBox(),ns=svg.namespaceURI||'http://www.w3.org/2000/svg';
+ let defs=svg.querySelector('defs');
+ if(!defs){defs=document.createElementNS(ns,'defs');svg.insertBefore(defs,svg.firstChild);}
+ const clip=document.createElementNS(ns,'clipPath'),clipId='pcb-backdrop-clip-'+BOARD.manifest.id;
+ clip.setAttribute('id',clipId);clip.setAttribute('clipPathUnits','userSpaceOnUse');
+ const rect=document.createElementNS(ns,'rect');
+ rect.setAttribute('x',String(fit.x));rect.setAttribute('y',String(fit.y));rect.setAttribute('width',String(fit.w));rect.setAttribute('height',String(fit.h));
+ clip.appendChild(rect);defs.appendChild(clip);
+ outline.setAttribute('clip-path',`url(#${clipId})`);
+}
 function loadSvg(){
  $('svgHost').innerHTML=BOARD.svg;
  svg=$('svgHost').querySelector('svg');
@@ -405,16 +638,20 @@ function loadSvg(){
  const outlineId=BOARD.manifest.svg.outlineId;if(outlineId)svg.querySelector('#'+CSS.escape(outlineId))?.classList.add('pcb-board-outline');
  const sideGroupIds=new Set(Object.values(BOARD.manifest.sides||{}).flatMap(config=>Object.keys(config.groups||{})));
  for(const groupId of sideGroupIds)svg.querySelector('#'+CSS.escape(groupId))?.classList.add('pcb-side-layer');
- applyBoardViewportClip();
+ applyBoardViewportClip();applyBoardBackdropClip();
  // The backdrop outside the board is black regardless of PCB palette.
  setSide(side);applyTheme($('pcbColour').value||BOARD.manifest.defaultTheme);
+ // Before the canvas starts watching its size, so that it always redraws with the view already resized.
+ watchViewerSize();
+ startRenderer();
+ refreshOverlay();
  // A click can be on a transparent pad target or on a copper track itself.
  svg.addEventListener('click',ev=>{
   // Do not let a drag gesture turn into a pad/track selection.
   if(suppressNextClick){suppressNextClick=false;return;}
   // Do not rely on Element.closest() for SVG click targets; walk to the
   // nearest identified SVG object explicitly.
-  let target=ev.target;
+  let target=artworkTarget(ev);
   while(target && target!==svg && !target.id) target=target.parentNode;
   if(!target || !target.id)return;
   const id=target.id;
@@ -426,7 +663,7 @@ function loadSvg(){
  // pad-shaped copper paths. Ordinary copper-track hover remains disabled.
  svg.addEventListener('pointermove',ev=>{
   if(drag?.moved){hidePadTooltip();return;}
-  let t=ev.target;while(t&&t!==svg&&!t.id)t=t.parentNode;
+  let t=artworkTarget(ev);while(t&&t!==svg&&!t.id)t=t.parentNode;
   const id=t?.id||'';
   const padId=id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)?id:null;
   const row=padId?DOT_MAP.get(padId):null;
@@ -443,7 +680,7 @@ function loadSvg(){
   }
  });
  svg.addEventListener('pointerleave',()=>{clearHover();hidePadTooltip();});
- svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14;const rect=svg.getBoundingClientRect();const px=(ev.clientX-rect.left)/rect.width,py=(ev.clientY-rect.top)/rect.height;const x=vb.x+px*vb.w,y=vb.y+py*vb.h;vb.w*=f;vb.h*=f;vb.x=x-px*vb.w;vb.y=y-py*vb.h;markViewportMoving();scheduleViewBox()},{passive:false});
+ svg.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?.88:1.14,rect=viewerRect();vb=zoomViewAt(vb,f,rect,ev.clientX,ev.clientY);markViewportMoving();scheduleViewBox()},{passive:false});
  // Pointer events support mouse drag-pan and two-finger touch pinch. No pointer
  // capture is used: delegated clicks must still see the original pad element.
  const pointDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -457,6 +694,7 @@ function loadSvg(){
  svg.addEventListener('pointerdown',ev=>{
   if(ev.pointerType==='mouse'&&ev.button!==0)return;
   pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  if(renderer&&ev.pointerType==='touch')artworkTarget(ev); // Notes the shape touched.
   if(pointers.size>=2){beginPinch();return;}
   suppressNextClick=false;
   drag={x:ev.clientX,y:ev.clientY,view:{...vb},moved:false};
@@ -464,16 +702,13 @@ function loadSvg(){
  window.addEventListener('pointermove',ev=>{
   if(!pointers.has(ev.pointerId))return;
   pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
-  const rect=svg.getBoundingClientRect();
+  const rect=viewerRect();
   if(pointers.size>=2){
    const pts=[...pointers.values()].slice(0,2),mid=pointMid(pts[0],pts[1]);
    if(!pinch)beginPinch();
    const distance=Math.max(1,pointDistance(pts[0],pts[1]));
    const factor=pinch.distance/distance;
-   const px=(mid.x-rect.left)/rect.width,py=(mid.y-rect.top)/rect.height;
-   const anchorX=pinch.view.x+px*pinch.view.w,anchorY=pinch.view.y+py*pinch.view.h;
-   vb.w=pinch.view.w*factor;vb.h=pinch.view.h*factor;
-   vb.x=anchorX-px*vb.w;vb.y=anchorY-py*vb.h;
+   vb=zoomViewAt(pinch.view,factor,rect,mid.x,mid.y);
    suppressNextClick=true;markViewportMoving();scheduleViewBox();return;
   }
   if(!drag)return;
@@ -481,12 +716,14 @@ function loadSvg(){
   if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
   if(drag.moved){
    svg.classList.add('dragging');
-   vb.x=drag.view.x-dx*drag.view.w/rect.width;
-   vb.y=drag.view.y-dy*drag.view.h/rect.height;
+   const s=viewScale(drag.view,rect);
+   vb.x=drag.view.x-dx/s;
+   vb.y=drag.view.y-dy/s;
    markViewportMoving();scheduleViewBox();
   }
  });
  const endPointer=ev=>{
+  touchTargets.delete(ev.pointerId);releasedAt={x:ev.clientX,y:ev.clientY};
   if(!pointers.has(ev.pointerId))return;
   pointers.delete(ev.pointerId);
   if(pinch){pinch=null;suppressNextClick=true;}
@@ -514,20 +751,17 @@ function init(){
  }
 
  const meta=BOARD.manifest;
- // Side controls are mapped by the board manifest; side keys are opaque to the engine.
- for(const button of document.querySelectorAll('[data-pcb-side-control]')){button.hidden=true;button.onclick=null;}
- for(const [sideKey,sideConfig] of Object.entries(meta.sides||{})){
-  const button=$(sideConfig.button);
-  if(!button)throw new Error(`Missing toolbar button for PCB side '${sideKey}'.`);
-  button.hidden=false;if(sideConfig.label)button.textContent=sideConfig.label;
-  button.onclick=()=>setSide(sideKey);
- }
+ // A single side-toggle follows the selected board's manifest side order.
+ const sideEntries=Object.entries(meta.sides||{}),sideToggle=$('sideToggle');
+ if(sideEntries.length>1&&sideToggle){
+  sideToggle.onclick=()=>{const keys=sideEntries.map(([key])=>key);setSide(keys[(keys.indexOf(side)+1)%keys.length]);};
+  updateSideToggle();
+ }else if(sideToggle)sideToggle.hidden=true;
  document.title=meta.title;
  const heading=document.getElementById('appTitle');if(heading)heading.textContent=meta.headerTitle;
  const subtitle=document.getElementById('appSubtitle');if(subtitle)subtitle.textContent=meta.headerSubtitle;
  const boardLabel=document.querySelector('.boardarea');if(boardLabel)boardLabel.setAttribute('aria-label',meta.boardAriaLabel);
- const version=document.getElementById('boardVersion');if(version)version.textContent=meta.versionLabel;
- const reportLink=$('qualityReportLink');if(reportLink){reportLink.hidden=!meta.dataQualityPage;if(meta.dataQualityPage){reportLink.href=meta.dataQualityPage;reportLink.target=meta.reportTarget||'_blank';}}
+ const reportLink=$('qualityReportLink');if(reportLink)reportLink.hidden=!meta.dataQualityReport;
 
  const prefs=APP_PREFERENCES;
  const boardSelect=$('boardSelect');
@@ -543,41 +777,196 @@ function init(){
  const requestedTheme=prefs.pcbColour;
  $('pcbColour').value=Object.prototype.hasOwnProperty.call(THEMES,requestedTheme)?requestedTheme:meta.defaultTheme;
  $('showOppositeSide').checked=prefs.showOppositeSide===true;
+ const acceleratedRendering=$('acceleratedRendering');
+ if(acceleratedRendering){acceleratedRendering.checked=prefs.acceleratedRendering!==false;acceleratedRendering.disabled=!!benchmarkDrawing;acceleratedRendering.addEventListener('change',()=>setAcceleratedRendering(acceleratedRendering.checked));}
  const mainElement=document.querySelector('main');
  const savedPanelWidth=Number(prefs.panelWidth);
  if(Number.isFinite(savedPanelWidth)&&savedPanelWidth>=270&&savedPanelWidth<=650)mainElement.style.setProperty('--panel-width',savedPanelWidth+'px');
  if(prefs.panelCollapsed===true)mainElement.classList.add('panel-collapsed');
- loadSvg();
- const storageMode=APP_SETTINGS.storage?.mode;const storageNote=storageMode==='indexeddb'?'':storageMode==='localStorage'?' · Settings-only storage':storageMode==='sessionStorage'?' · Session-only storage':' · Browser storage unavailable';
- const traceRecordCount=BOARD.qa?.counts?.lineRecords??Object.keys(BOARD.traces).length;
- $('status').textContent=`${BOARD.components.length.toLocaleString()} components · ${BOARD.pads.length.toLocaleString()} pads/vias · ${traceRecordCount.toLocaleString()} trace records${storageNote}`;
+ loadSvg();setupOverlayControl();
+ // #status is empty, and so hidden, unless there is something to report: the loaders write startup
+ // errors there, and here it says when browser storage is limited or unavailable.
+ const storageMode=APP_SETTINGS.storage?.mode;
+ const statusElement=$('status');if(statusElement)statusElement.textContent=rendererNotice||(storageMode==='indexeddb'?'':storageMode==='localStorage'?'Settings-only storage':storageMode==='sessionStorage'?'Session-only storage':'Browser storage unavailable');
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('pcbColour').onchange=e=>{applyTheme(e.target.value);persistPreference('pcbColour',e.target.value);};
  $('showOppositeSide').onchange=()=>{refreshOppositeGhosts();persistPreference('showOppositeSide',$('showOppositeSide').checked);};
- $('panelCollapse').onclick=()=>{document.querySelector('main').classList.add('panel-collapsed');persistPreference('panelCollapsed',true);};
- $('panelExpand').onclick=()=>{document.querySelector('main').classList.remove('panel-collapsed');persistPreference('panelCollapsed',false);};
- const toolbar=$('toolbar'),toolbarToggle=$('toolbarToggle');
- const setToolbarCollapsed=(collapsed,save=true)=>{document.body.classList.toggle('toolbar-collapsed',collapsed);toolbarToggle.title=collapsed?'Expand top toolbar':'Collapse top toolbar';toolbarToggle.setAttribute('aria-label',toolbarToggle.title);toolbarToggle.setAttribute('aria-expanded',String(!collapsed));if(save)persistPreference('toolbarCollapsed',collapsed);if(!collapsed)sizeSearchResults();};
- setToolbarCollapsed(APP_PREFERENCES.toolbarCollapsed===true,false);
- toolbarToggle.onclick=()=>setToolbarCollapsed(!document.body.classList.contains('toolbar-collapsed'));
+ $('panelCollapse').onclick=()=>{document.querySelector('main').classList.add('panel-collapsed');layoutChanged();persistPreference('panelCollapsed',true);};
+ $('panelExpand').onclick=()=>{document.querySelector('main').classList.remove('panel-collapsed');layoutChanged();persistPreference('panelCollapsed',false);};
+ const settingsToggle=$('settingsToggle'),settingsMenu=$('settingsMenu');
+ const closeSettings=restoreFocus=>{settingsMenu.hidden=true;settingsToggle.setAttribute('aria-expanded','false');if(restoreFocus)settingsToggle.focus();};
+ settingsToggle.addEventListener('click',()=>{const opening=settingsMenu.hidden;settingsMenu.hidden=!opening;settingsToggle.setAttribute('aria-expanded',String(opening));});
+  const resetViewSettings=$('resetViewSettings');
+  if(resetViewSettings)resetViewSettings.addEventListener('click',async()=>{
+   if(!window.confirm('Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout, and turn off this board\'s opposite transparency.'))return;
+   closeSettings();await flushPreferenceSaves();
+   for(const key of ['panelWidth','panelHeight','panelCollapsed','pcbColour','showOppositeSide']){
+    try{await window.PCBStorage.remove('preferences',key);}catch(error){console.warn('Unable to reset view preference '+key,error);}
+   }
+   mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');
+   $('pcbColour').value=meta.defaultTheme;applyTheme(meta.defaultTheme);$('showOppositeSide').checked=false;
+   setSide(meta.defaultSide);setOverlayOpacity(0);
+   fitBoard();clearTrace();await persistBoardViewNow();settingsToggle.focus();
+  });
+ settingsMenu.addEventListener('click',event=>{if(event.target.closest('a'))closeSettings();});
+ document.addEventListener('pointerdown',event=>{if(!event.target.closest('.settings-wrap'))closeSettings();});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!settingsMenu.hidden){event.preventDefault();closeSettings(true);}});
+ const fullscreenToggle=$('fullscreenToggle');
+ const fullscreenAvailable=typeof document.documentElement.requestFullscreen==='function'&&document.fullscreenEnabled!==false;
+ let fullscreenError='';
+ const updateFullscreenButton=()=>{const active=Boolean(document.fullscreenElement);fullscreenToggle.setAttribute('aria-pressed',String(active));fullscreenToggle.title=active?'Exit fullscreen':fullscreenError||'Enter fullscreen';fullscreenToggle.setAttribute('aria-label',fullscreenToggle.title);fullscreenToggle.classList.toggle('active',active);};
+ fullscreenToggle.disabled=!fullscreenAvailable;
+ fullscreenToggle.onclick=async()=>{if(!fullscreenAvailable)return;fullscreenError='';try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(error){fullscreenError='Fullscreen could not be enabled in this browser';}updateFullscreenButton();};
+ document.addEventListener('fullscreenchange',()=>{updateFullscreenButton();layoutChanged();});
+ // The browser's own fullscreen, such as F11, sends no fullscreenchange event.
+ if(typeof window.matchMedia==='function')window.matchMedia('(display-mode: fullscreen)').addEventListener?.('change',layoutChanged);
+ if(!fullscreenAvailable)fullscreenError='Fullscreen is not supported by this browser';
+ updateFullscreenButton();
  window.addEventListener('resize',sizeSearchResults);
- let resizing=false;const grip=$('panelResize');grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});grip.addEventListener('pointermove',e=>{if(!resizing)return;const main=document.querySelector('main'),r=main.getBoundingClientRect();const w=Math.max(270,Math.min(650,r.right-e.clientX));main.style.setProperty('--panel-width',w+'px');});grip.addEventListener('pointerup',()=>{resizing=false;const width=parseFloat(document.querySelector('main').style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));});grip.addEventListener('pointercancel',()=>{resizing=false;const width=parseFloat(document.querySelector('main').style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));});
+ let resizing=false;const grip=$('panelResize');
+ // Must match the stacked-layout media queries in css/explorer.css.
+ const STACKED_LAYOUT_QUERY='(max-width: 900px) and (min-height: 501px), (max-width: 900px) and (orientation: portrait), (max-width: 559px)';
+ const narrowPanel=()=>window.matchMedia(STACKED_LAYOUT_QUERY).matches;
+ const finishResize=()=>{if(!resizing)return;resizing=false;const main=document.querySelector('main');if(narrowPanel()){const height=parseFloat(main.style.getPropertyValue('--panel-height'));if(Number.isFinite(height))schedulePreferenceSave('panelHeight',Math.max(180,Math.min(600,height)));}else{const width=parseFloat(main.style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));}};
+ const savedPanelHeight=Number(prefs.panelHeight);if(Number.isFinite(savedPanelHeight)&&savedPanelHeight>=180&&savedPanelHeight<=600)mainElement.style.setProperty('--panel-height',savedPanelHeight+'px');
+ grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});
+ grip.addEventListener('pointermove',e=>{if(!resizing)return;const r=mainElement.getBoundingClientRect();if(narrowPanel())mainElement.style.setProperty('--panel-height',Math.max(180,Math.min(600,r.bottom-e.clientY))+'px');else mainElement.style.setProperty('--panel-width',Math.max(270,Math.min(650,r.right-e.clientX))+'px');layoutChanged();});
+ grip.addEventListener('pointerup',finishResize);grip.addEventListener('pointercancel',finishResize);
  const searchInput=$('search');
  searchInput.addEventListener('input',e=>showSearchResults(e.target.value));
  searchInput.addEventListener('focus',openSearchResults);
- searchInput.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeSearchResults();}});
+ searchInput.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();closeSearchResults();return;}
+  const K=window.PCBKeyboard;if(!K||e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;
+  const box=$('searchResults'),buttons=searchResultButtons();
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   if(!buttons.length)return;e.preventDefault();
+   if(!box.classList.contains('is-open'))openSearchResults();
+   setActiveSearchResult(K.nextResultIndex(activeSearchResult,buttons.length,e.key),buttons);
+  }else if(e.key==='Enter'){
+   // The "No matching…" message is not a result, and closed results cannot be picked.
+   if(!box.classList.contains('is-open'))return;
+   const index=K.enterResultIndex(activeSearchResult,buttons.length);
+   if(index>=0){e.preventDefault();chooseSearchResult(buttons[index]);}
+  }
+ });
  document.addEventListener('pointerdown',ev=>{
   const target=ev.target;
   if(target instanceof Element&&(target.closest('#search')||target.closest('#searchResults')))return;
   closeSearchResults();
  });
+ setupKeyboardShortcuts(settingsToggle,closeSettings);
+ setupReadingWindow(settingsToggle,closeSettings);
  // The bootstrap loads the selected board's own saved view. Restoring that
  // board's pad is safe on both normal reopen and board switching: a board with
  // no prior selection has no pad to restore, and another board's selection is
  // never carried across.
+}
+// Keyboard shortcuts (issue #124). Each shortcut does what its toolbar button does, by pressing that
+// button, so a hidden side control (a one-sided board) or a disabled Clear selection does nothing.
+// The tooltips and the Keyboard shortcuts panel come from the one list in js/keyboard.js.
+function setupKeyboardShortcuts(settingsToggle,closeSettings){
+ const K=window.PCBKeyboard;if(!K)return;
+ for(const s of K.SHORTCUTS){const button=s.button&&$(s.button);if(!button)continue;button.setAttribute('aria-keyshortcuts',s.ariaKeys);if(s.tooltip)button.title=K.tooltip(s.tooltip,s.action);}
+ updateSideToggle();
+ const dialog=$('shortcutsDialog');let returnFocus=null;
+ const fillTable=(table,rows)=>{if(!table||typeof document.createElement!=='function')return;table.textContent='';for(const row of rows){const tr=document.createElement('tr'),keys=document.createElement('td'),label=document.createElement('td');row.keys.forEach((key,i)=>{if(i)keys.append(' ');const kbd=document.createElement('kbd');kbd.textContent=key;keys.append(kbd);});label.textContent=row.label;tr.append(keys,label);table.append(tr);}};
+ fillTable($('shortcutsBoard'),K.SHORTCUTS);fillTable($('shortcutsSearch'),K.SEARCH_KEYS);
+ const isOpen=()=>Boolean(dialog&&dialog.open);
+ const openShortcuts=from=>{
+  if(!dialog||isOpen())return;
+  returnFocus=from||document.activeElement;
+  closeSearchResults();
+  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+  const close=$('shortcutsClose');if(close)close.focus();
+ };
+ const closeShortcuts=()=>{if(!isOpen())return;if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');restoreFocus();}};
+ const restoreFocus=()=>{const target=returnFocus;returnFocus=null;if(target&&typeof target.focus==='function'&&target.isConnected!==false)target.focus();};
+ if(dialog){
+  dialog.addEventListener('close',restoreFocus);
+  // The dialog's content fills it, so a click on the dialog element itself is a click on the backdrop.
+  dialog.addEventListener('click',event=>{if(event.target===dialog)closeShortcuts();});
+ }
+ const closeButton=$('shortcutsClose');if(closeButton)closeButton.addEventListener('click',closeShortcuts);
+ const menuItem=$('openShortcuts');
+ if(menuItem)menuItem.addEventListener('click',()=>{closeSettings(false);openShortcuts(settingsToggle);});
+ const press=id=>{const button=$(id);if(button&&!button.hidden&&!button.disabled)button.click();};
+ const actions={
+  side:()=>press('sideToggle'),fit:()=>press('fit'),zoomIn:()=>press('zoomIn'),zoomOut:()=>press('zoomOut'),
+  clear:()=>press('clearTrace'),
+  search:()=>{const input=$('search');if(input){input.focus();if(typeof input.select==='function')input.select();}},
+  help:()=>openShortcuts(null)
+ };
+ document.addEventListener('keydown',event=>{
+  if(isOpen()||$('reportDialog')?.open)return; // An open window handles its own keys; Esc closes it.
+  const action=K.boardAction(event);if(!action)return;
+  // Space must not scroll the page, / must not open the browser's quick find, and the key must not
+  // also type into the search box that / focuses.
+  event.preventDefault();
+  actions[action]();
+ });
+}
+// The window that shows the board's data quality report, the README and the changelog (issue #164).
+// Each has its own body element and script, loaded the first time it is shown. A board's report script
+// writes into #report from the QA_DATA the board package has already loaded; the README and changelog
+// scripts are generated from the .md files by scripts/build_documents.js.
+function setupReadingWindow(settingsToggle,closeSettings){
+ const dialog=$('reportDialog');if(!dialog)return;
+ const report=BOARD.manifest.dataQualityReport,pages={
+  readme:{body:$('readmeDocument'),script:'js/document-readme.js',title:'README',document:true},
+  changelog:{body:$('changelogDocument'),script:'js/document-changelog.js',title:'Changelog',document:true}
+ };
+ if(report)pages.report={body:$('report'),script:report.script,title:report.title,subtitle:report.subtitle};
+ let returnFocus=null,current=null;
+ // Shows the element with this ID, or the top of the page when there is none.
+ const showTarget=(page,id)=>{
+  for(const row of page.body.querySelectorAll('.is-target'))row.classList.remove('is-target');
+  const target=id&&document.getElementById(id);
+  if(target&&page.body.contains(target)){if(!page.document)target.classList.add('is-target');target.scrollIntoView({block:page.document?'start':'center'});}
+  else page.body.scrollTop=0;
+ };
+ const showPage=(name,id)=>{
+  const page=current=pages[name];page.target=id;
+  for(const body of dialog.querySelectorAll('.report-body'))body.hidden=body!==page.body;
+  $('reportTitle').textContent=page.title;$('reportSubtitle').textContent=page.subtitle||'';$('reportSubtitle').hidden=!page.subtitle;
+  if(page.state==='ready'){showTarget(page,id);return;}
+  if(page.state==='loading')return;
+  page.state='loading';page.body.textContent='Loading…';
+  const script=document.createElement('script');script.src=page.script;
+  script.onload=()=>{
+   page.state='ready';
+   if(page.document)page.body.innerHTML=window.PCB_DOCUMENTS[name].html;
+   for(const link of page.body.querySelectorAll('a[href^="http"]')){link.target='_blank';link.rel='noopener noreferrer';}
+   if(current===page)showTarget(page,page.target);
+  };
+  script.onerror=()=>{page.state='';script.remove();page.body.textContent='Unable to load this page.';};
+  document.body.appendChild(script);
+ };
+ const openWindow=(name,from,id)=>{
+  if(dialog.open||!pages[name])return;
+  returnFocus=from;closeSearchResults();
+  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+  $('reportClose').focus();showPage(name,id);
+ };
+ const restoreFocus=()=>{const target=returnFocus;returnFocus=null;if(target&&target.isConnected)target.focus();};
+ const closeWindow=()=>{if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');restoreFocus();}};
+ dialog.addEventListener('close',restoreFocus);
+ dialog.addEventListener('click',event=>{
+  if(event.target===dialog){closeWindow();return;}
+  // Links within these pages stay in the window and leave the app's address alone.
+  const link=event.target.closest('a[data-document],a[href^="#"]');if(!link)return;
+  event.preventDefault();
+  if(link.dataset.document)showPage(link.dataset.document,'');else showTarget(current,decodeURIComponent(link.getAttribute('href').slice(1)));
+ });
+ $('reportClose').addEventListener('click',closeWindow);
+ for(const [id,name] of [['openReadme','readme'],['openChangelog','changelog'],['qualityReportLink','report']]){
+  const item=$(id);if(item)item.addEventListener('click',()=>{closeSettings(false);openWindow(name,settingsToggle,'');});
+ }
+ $('selectedInfo').addEventListener('click',event=>{const link=event.target.closest('[data-report-line]');if(link)openWindow('report',link,'line-'+link.dataset.reportLine);});
 }
 init();
 // Restore the saved pad without changing sides. The saved side wins: a pad can
 // stay selected after the user flips to the other side (issue #66).
 const lastSelectedPad=APP_SETTINGS.boardView?.lastSelectedPad;
 if(lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false,false,true);
+if(BENCHMARK){const script=document.createElement('script');script.src='js/benchmark.js';document.body.appendChild(script);}

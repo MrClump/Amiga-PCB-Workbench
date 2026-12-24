@@ -6,7 +6,7 @@
   title:'Amiga PCB Workbench — Amiga 2000 Remake Rev 1.7',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 2000 Remake Rev 1.7 PCB',versionLabel:'A2000 REMAKE REV 1.7',
-  viewBox:{x:0,y:0,width:3350,height:3050},viewBoxRevision:1,
+  viewBox:{x:59.6,y:6.384,width:3218,height:2686.85},viewBoxRevision:2,
   viewportClip:{d:'M1234.5 46.434 L3237.6 46.434 L3237.6 2653.234 L99.6 2653.234 L99.6 170.834 L1234.20152 170.834 L1234.20152 46.384 Z',margin:10},
   defaultSide:'TOP',defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
@@ -18,7 +18,7 @@
    BOT:{button:'back',label:'Bottom',mirrored:true,groups:{layer_top:false,layer_bot:true,layer_all:true,layer_XRT:false,layer_XRB:true,layer_CPT:false,layer_CPB:true,layer_CLT:false,layer_CLB:true}}
   },
   themes:['green','black','white'],
-  dataQualityPage:'data-quality-a2000-rev6a.html',reportTarget:'A2000Rev6ADataQuality'
+  dataQualityReport:{script:'js/data-quality-a2000-rev6a.js',title:'Amiga 2000 Remake Rev 1.7 — Data Quality Report',subtitle:'Source database coverage and import diagnostics'}
  };
  const NO_LINE='NO_LINE:';
  const pads=FULL_SET.map(r=>({id:r._DOT,traceId:r._LINE?r._LINE:NO_LINE+r._DOT,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));

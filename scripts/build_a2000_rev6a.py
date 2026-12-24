@@ -10,9 +10,14 @@ import collections
 import hashlib
 import json
 import re
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import source_archive  # noqa: E402  (guarded source-archive extraction, issue #128)
 
 ARCHIVE_SHA256 = "fd9c4a5e098d304a5872f7d4dddff4b3a628e8c917cf67ba758919e70cdbc30d"
 SQL_SHA256 = "7c6cf07fd094391778b48f543c51ea6a8ae57074ab1e4f133916d72390a74b3d"
@@ -39,6 +44,12 @@ SVG_MISSING_CLOSE = "</g></svg>"
 # The single board-outline path, verbatim from layer_all.
 OUTLINE_D = "m1234.5 46.434h2003.1v2606.8h-3138v-2482.4m-0.29848 0h1134.9v-124.45"
 CLIP_MARGIN = 10
+# Issue #64: the fit view is the outline's bounding box plus an even margin, not
+# the whole 3350 x 3050 source canvas (which left uneven strips, 397 units deep
+# below the board). The margin must stay under the outline's 46.384-unit gap to
+# the top of the source frame rect, or the view would show past the frame.
+VIEW_MARGIN = 40
+VIEW_BOX_REVISION = 2  # bump whenever the fit view changes, so stale saved views are discarded
 # Audited source exceptions.
 DUPLICATE_COMPONENT_IDS = {"CN203", "RP603", "RP604", "RP900"}
 ABSENT_GEOMETRY = {("LINE271", "bottomFlash", "flash_TOP_914")}
@@ -233,15 +244,8 @@ def load_sql(args, root):
     actual_archive_hash = sha256(archive_path)
     if actual_archive_hash != ARCHIVE_SHA256:
         raise RuntimeError("Source archive SHA-256 mismatch: " + actual_archive_hash)
-    try:
-        import py7zr
-    except ImportError as error:
-        raise RuntimeError("Install py7zr==0.22.0 to extract the source archive.") from error
-    with tempfile.TemporaryDirectory() as work, py7zr.SevenZipFile(archive_path, "r") as archive:
-        if archive.getnames() != [SQL_NAME]:
-            raise RuntimeError("Unexpected archive contents: " + repr(archive.getnames()))
-        archive.extract(path=work, targets=[SQL_NAME])
-        sql_path = Path(work) / SQL_NAME
+    with tempfile.TemporaryDirectory() as work:
+        sql_path = source_archive.extract_sql(archive_path, SQL_NAME, work)
         actual_sql_hash = sha256(sql_path)
         if actual_sql_hash != SQL_SHA256:
             raise RuntimeError("SQL SHA-256 mismatch: " + actual_sql_hash)
@@ -341,6 +345,16 @@ def main():
         collapsed.append(point)
     clip_polygon = collapsed
     clip_d = "M" + " L".join(fmt(x) + " " + fmt(y) for x, y in clip_polygon) + " Z"
+    outline_min_x = min(x for x, _ in clip_polygon)
+    outline_min_y = min(y for _, y in clip_polygon)
+    outline_max_x = max(x for x, _ in clip_polygon)
+    outline_max_y = max(y for _, y in clip_polygon)
+    if outline_min_y - VIEW_MARGIN < 0 or outline_min_x - VIEW_MARGIN < 0 \
+            or outline_max_x + VIEW_MARGIN > VIEW_WIDTH or outline_max_y + VIEW_MARGIN > VIEW_HEIGHT:
+        raise RuntimeError("Fit view margin reaches past the source canvas")
+    view_box = "{x:%s,y:%s,width:%s,height:%s}" % (
+        fmt(outline_min_x - VIEW_MARGIN), fmt(outline_min_y - VIEW_MARGIN),
+        fmt(outline_max_x - outline_min_x + 2 * VIEW_MARGIN), fmt(outline_max_y - outline_min_y + 2 * VIEW_MARGIN))
 
     malformed_paths = []
     outside_outline = collections.Counter()
@@ -755,7 +769,7 @@ def main():
   title:'Amiga PCB Workbench — Amiga 2000 Remake Rev 1.7',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 2000 Remake Rev 1.7 PCB',versionLabel:'A2000 REMAKE REV 1.7',
-  viewBox:{x:0,y:0,width:3350,height:3050},viewBoxRevision:1,
+  viewBox:__VIEWBOX__,viewBoxRevision:__VIEWBOX_REVISION__,
   viewportClip:{d:'__CLIP__',margin:__MARGIN__},
   defaultSide:'TOP',defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
@@ -767,7 +781,7 @@ def main():
    BOT:{button:'back',label:'Bottom',mirrored:true,groups:{layer_top:false,layer_bot:true,layer_all:true,layer_XRT:false,layer_XRB:true,layer_CPT:false,layer_CPB:true,layer_CLT:false,layer_CLB:true}}
   },
   themes:['green','black','white'],
-  dataQualityPage:'data-quality-a2000-rev6a.html',reportTarget:'A2000Rev6ADataQuality'
+  dataQualityReport:{script:'js/data-quality-a2000-rev6a.js',title:'Amiga 2000 Remake Rev 1.7 — Data Quality Report',subtitle:'Source database coverage and import diagnostics'}
  };
  const NO_LINE='__NO_LINE__';
  const pads=FULL_SET.map(r=>({id:r._DOT,traceId:r._LINE?r._LINE:NO_LINE+r._DOT,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
@@ -794,7 +808,8 @@ def main():
  }
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings};
 })();
-""".replace("__CLIP__", clip_d).replace("__MARGIN__", str(CLIP_MARGIN)).replace("__NO_LINE__", NO_LINE_PREFIX)
+""".replace("__CLIP__", clip_d).replace("__MARGIN__", str(CLIP_MARGIN)) \
+        .replace("__VIEWBOX_REVISION__", str(VIEW_BOX_REVISION)).replace("__VIEWBOX__", view_box).replace("__NO_LINE__", NO_LINE_PREFIX)
     (out / "adapter.js").write_text(adapter, encoding="utf-8", newline="\n")
     print(json.dumps({"status": "PASS", "board": "a2000-rev6a", "counts": qa["counts"],
                       "clipPath": clip_d}, indent=2))

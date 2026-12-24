@@ -12,32 +12,42 @@ on:
 permissions:
   contents: read
 
-# The suite is split into parallel jobs to shorten the wait for a pull request (issue #75):
-# one job builds the packages and runs the core suite, and four jobs run the real-browser
-# regressions, one per browser for the A2000 test and one per browser for all the others.
-# Together they run what `npm test -- --browsers=chromium,firefox` runs locally
-# (a plain `npm test` runs the browser tests in Chromium only).
+# A new push to a pull request cancels the run it replaces. Every other run has a group of its own,
+# so runs on main are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+# This workflow builds the packages and runs the core suite, on every pull request. The real-browser
+# regressions are in browser-tests.yml, which documentation-only pull requests skip. Together they run
+# what `npm test -- --browsers=chromium,firefox` runs locally (a plain `npm test` runs the browser
+# tests in Chromium only).
 
 jobs:
   test:
     name: Package build and core suite
     runs-on: ubuntu-latest
+    # Stops a stuck job, such as a browser install that hangs. Jobs normally take under 4 minutes.
+    timeout-minutes: 15
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nothing here pushes, and the repository is public, so the job token is not kept in .git/config.
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
 
       - name: Install pinned board-build dependency
-        run: python -m pip install py7zr==0.22.0
+        run: python -m pip install -r requirements-build.txt
 
       - name: Build A500 Rev 8A package
         run: python scripts/build_a500_rev8a.py
@@ -57,49 +67,14 @@ jobs:
       - name: Run A2000 Remake Rev 1.7 package smoke test
         run: node docs/testing/a2000_rev6a_package_smoke_test.js .
 
+      - name: Rebuild Amiga 2000 EATX Rev 3.1 package from the committed archive
+        run: python scripts/build_a2000_eatx_r31.py
+
+      - name: Check the committed Amiga 2000 EATX Rev 3.1 package matches the rebuild
+        run: git diff --exit-code -- data/a2000-eatx-r31
+
+      - name: Run Amiga 2000 EATX Rev 3.1 package smoke test
+        run: node docs/testing/a2000_eatx_r31_package_smoke_test.js .
+
       - name: Run core suite
         run: npm test -- --core-only
-
-  browser:
-    name: Browser tests (${{ matrix.browser }}, ${{ matrix.part }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chromium, firefox]
-        part: [a2000, others]
-        include:
-          - part: a2000
-            select: --only=a2000
-          - part: others
-            select: --skip=a2000
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v7
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-
-      - name: Install pinned board-build dependency
-        run: python -m pip install py7zr==0.22.0
-
-      # Rebuild the A500 package as the test job does; that job fails if the rebuild differs
-      # from the committed package, so these regressions run against the committed files.
-      - name: Build A500 Rev 8A package
-        run: python scripts/build_a500_rev8a.py
-
-      - name: Install Playwright
-        run: npm install --no-save playwright
-
-      - name: Install ${{ matrix.browser }}
-        run: npx playwright install --with-deps ${{ matrix.browser }}
-
-      - name: Run browser regressions
-        run: node scripts/test.js --browser-only --browsers=${{ matrix.browser }} ${{ matrix.select }}

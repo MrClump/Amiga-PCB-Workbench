@@ -1,5 +1,6 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {boardContext,hoverShape,clickShape,sendClick,waitForApp,showSide}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]||'.');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.md':'text/markdown; charset=utf-8'};
@@ -16,15 +17,18 @@ function startServer(){
 async function waitBoard(page,id){
  await page.waitForFunction(expected=>window.PCB_BOARD?.manifest?.id===expected, id,{timeout:30000});
  await page.waitForSelector('#pcbSvg',{timeout:30000});
- await page.waitForFunction(()=>document.getElementById('status')?.textContent.includes('components'),null,{timeout:30000});
+ await waitForApp(page,30000);
 }
+// Some fingers belong to a ground or power net of thousands of items. SVG drawing lights those up a batch at
+// a time, which can take a slow computer more than 5 seconds.
+const HOVER_TIMEOUT=20000;
 async function testExpansionConnectorHover(page,side,field,expectedCount){
- await page.locator(side==='TOP'?'#front':'#back').click();
+ await showSide(page,side);
  const targets=await page.evaluate(field=>{
   const b=window.PCB_BOARD,g=b.manifest.hoverablePadGeometry,found=[];
   for(const [net,row] of Object.entries(b.traces)){
    for(const id of row[field]||[]){
-    const el=document.getElementById(id);
+    const el=testArt.el(id);
     if(!el||el.tagName.toLowerCase()!=='path')continue;
     const values=(el.getAttribute('d')||'').match(/[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g);
     if(!values||values.length!==4)continue;
@@ -38,37 +42,37 @@ async function testExpansionConnectorHover(page,side,field,expectedCount){
  },field);
  assert(targets.length===expectedCount,side+' expected '+expectedCount+' mapped expansion connector fingers, found '+targets.length);
  for(const target of targets){
-  const point=await page.locator('[id="'+target.id+'"]').evaluate(el=>{
-   const p=el.getPointAtLength(el.getTotalLength()/2),m=el.getScreenCTM(),screen=p.matrixTransform(m);
-   const hit=document.elementFromPoint(screen.x,screen.y);
+  const point=await page.evaluate(id=>{
+   const el=testArt.el(id),p=el.getPointAtLength(el.getTotalLength()/2),screen=new DOMPoint(p.x,p.y).matrixTransform(testArt.shapeMatrix());
+   const hit=testArt.hit(screen.x,screen.y);
    return {x:screen.x,y:screen.y,hit:hit?{id:hit.id,tag:hit.tagName}:null};
-  });
+  },target.id);
   assert(point.hit?.id===target.id,side+' finger at source x='+target.x+' is obscured: '+JSON.stringify(point));
   await page.mouse.move(point.x,point.y);
-  await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('net-hover'),target.id,{timeout:5000})
+  await page.waitForFunction(id=>testArt.has(id,'net-hover'),target.id,{timeout:HOVER_TIMEOUT})
    .catch(()=>{throw new Error(side+' expansion connector hover failed at source x='+target.x+' ('+target.id+', '+target.net+')');});
-  assert(await page.locator('[id="'+target.id+'"]').evaluate(el=>el.classList.contains('net-hover')),
+  assert(await page.evaluate(id=>testArt.has(id,'net-hover'),target.id),
    side+' finger at source x='+target.x+' did not receive net hover');
   await page.mouse.move(5,5);
-  await page.waitForFunction(id=>!document.getElementById(id)?.classList.contains('net-hover'),target.id,{timeout:5000});
+  await page.waitForFunction(id=>!testArt.has(id,'net-hover'),target.id,{timeout:HOVER_TIMEOUT});
  }
  return {side,fingersTested:targets.length,firstX:targets[0].x,lastX:targets.at(-1).x,allHighlighted:true,allCleared:true};
 }
 // Issues #56 and #89: LINE0 pads that follow a unique LINE target, and plane nets built from evidence.
 async function selectedState(page){
- return page.evaluate(()=>({info:document.getElementById('selectedInfo').innerText,selected:Array.from(document.querySelectorAll('.net-selected'),e=>e.id)}));
+ return page.evaluate(()=>({info:document.getElementById('selectedInfo').innerText,selected:testArt.all('.net-selected').map(e=>e.id)}));
 }
 async function clickPad(page,id){
  const t0=Date.now();
- await page.locator('[id="'+id+'"]').click();
- await page.waitForFunction(id=>document.getElementById(id)?.classList.contains('net-selected'),id,{timeout:15000});
+ await clickShape(page,id);
+ await page.waitForFunction(id=>testArt.has(id,'net-selected'),id,{timeout:15000});
  return Date.now()-t0;
 }
 async function testPlaneNets(page){
  const b=await page.evaluate(()=>{const b=window.PCB_BOARD,q=b.qa.planeNets.planes;
   return {line94:b.traces.LINE94.bottomCopper.concat(b.traces.LINE94.topCopper),vccLines:q['PLANE:VCC'].lines,
-   gndFragment:q['PLANE:GND'].lines.map(l=>({line:l,copper:b.traces[l].topCopper[0]})).find(x=>x.copper),line65:b.traces.LINE65.topCopper.concat(b.traces.LINE65.bottomCopper)};});
- await page.locator('#front').click();
+   gndFragments:q['PLANE:GND'].lines.map(l=>({line:l,copper:b.traces[l].topCopper[0]})).filter(x=>x.copper),line65:b.traces.LINE65.topCopper.concat(b.traces.LINE65.bottomCopper)};});
+ await showSide(page,'TOP');
  // U2 pin 15 (VCC1) selects the whole VCC group, including copper from another VCC fragment.
  await clickPad(page,'click_TOP_5586');
  let state=await selectedState(page);
@@ -79,7 +83,7 @@ async function testPlaneNets(page){
  const vccCopper=await page.evaluate(lines=>lines.map(l=>window.PCB_BOARD.traces[l].topCopper.concat(window.PCB_BOARD.traces[l].bottomCopper)[0]).filter(Boolean),b.vccLines);
  assert(vccCopper.length>1&&vccCopper.every(id=>state.selected.includes(id)),'VCC selection does not include copper from every VCC fragment');
  await page.locator('#clearTrace').click();
- await page.locator('#back').click();
+ await showSide(page,'BOT');
  // #89 section A: C18A pin 2 is LINE0 in the source but listed by LINE94, which sits on VCC.
  await clickPad(page,'click_BOT_10674');
  state=await selectedState(page);
@@ -106,17 +110,17 @@ async function testPlaneNets(page){
  assert(b.line65.every(id=>state.selected.includes(id)),'R238 pin 1 did not highlight LINE65');
  await page.locator('#clearTrace').click();
  // FB301B pin 2 (LINE445) is on Locator2's AUDIO net; its two stray vias do not keep it out (manual check 10).
- await page.locator('#front').click();
+ await showSide(page,'TOP');
  await clickPad(page,'click_TOP_5827');
  state=await selectedState(page);
  assert(state.info.includes('PLANE:AUDIO')&&state.selected.includes('click_BOT_10655'),'FB301B pin 2 is not joined to AUDIO with C305 pin 1');
  assert(state.info.includes('LINE445 is included although Locator2 puts 4 of its pads (vias)'),'FB301B pin 2 stray-via note missing');
  await page.locator('#clearTrace').click();
- await page.locator('#front').click();
+ await showSide(page,'TOP');
  // A click on one GND fragment's copper selects the whole GND group, including C6A pin 2.
  const t0=Date.now();
- await page.locator('[id="'+b.gndFragment.copper+'"]').evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window})));
- await page.waitForFunction(()=>document.getElementById('click_BOT_10668')?.classList.contains('net-selected'),null,{timeout:15000});
+ const clicked=await sendClick(page,...b.gndFragments.map(x=>x.copper));
+ await page.waitForFunction(()=>testArt.has('click_BOT_10668','net-selected'),null,{timeout:15000});
  const gndCopperMs=Date.now()-t0;
  state=await selectedState(page);
  assert(state.info.includes('GROUND'),'GND fragment copper click is not shown as ground');
@@ -124,15 +128,15 @@ async function testPlaneNets(page){
  // rendering then takes seconds per frame (A1200 GROUND behaves the same), so Playwright's actionability wait
  // can time out. Clear with a dispatched click, as the selection above was made, and confirm it cleared.
  await page.locator('#clearTrace').evaluate(el=>el.click());
- await page.waitForFunction(()=>!document.querySelector('.net-selected'),null,{timeout:30000});
- return {u2Pin15:'PLANE:VCC',c18aPin2:'LINE94',c6aPin1:'VCC',c6aPin2:'GND',r238Pin1:'LINE65, outside GND',fb301bPin2:'PLANE:AUDIO',gndFragment:b.gndFragment.line,gndSelectedElements:gndElements,gndPadSelectMs:gndPadMs,gndCopperSelectMs:gndCopperMs};
+ await page.waitForFunction(()=>!testArt.all('.net-selected').length,null,{timeout:30000});
+ return {u2Pin15:'PLANE:VCC',c18aPin2:'LINE94',c6aPin1:'VCC',c6aPin2:'GND',r238Pin1:'LINE65, outside GND',fb301bPin2:'PLANE:AUDIO',gndFragment:b.gndFragments.find(x=>x.copper===clicked).line,gndSelectedElements:gndElements,gndPadSelectMs:gndPadMs,gndCopperSelectMs:gndCopperMs};
 }
 // An isolated LINE0 endpoint shows exactly one record: one pad, or (for the vias that remain isolated) one via.
 const isolatedText=(text,name)=>name==='Via'?text.includes('0 source endpoint record(s)')&&text.includes('1 vias'):text.includes('1 source endpoint record(s)')&&text.includes('0 vias');
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
  try{
-  const context=await browser.newContext({viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
+  const context=await boardContext(browser,{viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html',{waitUntil:'load'});
   await waitBoard(page,'a600-rev2a');
@@ -153,14 +157,14 @@ async function runBrowser(name,engine,base){
   const connectorBottom=await testExpansionConnectorHover(page,'BOT','bottomCopper',82); // 80 from source LINEs + 2 attached from Locator2
   const planeNets=await testPlaneNets(page);
   const clipped=await page.evaluate(()=>{
-   const svg=document.getElementById('pcbSvg'),r=svg.getBoundingClientRect();
+   const svg=document.getElementById('pcbSvg'),r=svg.getBoundingClientRect();return testArt.inPage(()=>{
    const qa=window.PCB_BOARD.qa,out=qa.outOfBoundsArtwork;
     const bounds=id=>{const b=document.getElementById(id).getBBox();return {x:b.x,y:b.y,width:b.width,height:b.height};};
-    return {viewBox:svg.getAttribute('viewBox'),targets:qa.unmatchedSvgClickTargets.filter(x=>Number(x.cx)<0||Number(x.cx)>2350.5||Number(x.cy)<0||Number(x.cy)>1327.5).map(x=>{const e=document.getElementById(x.id),b=e.getBoundingClientRect();return {id:x.id,intersects:b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom};}),outOfBounds:{counts:{top:out.paths.bySide.TOP.count,bottom:out.paths.bySide.BOT.count,circles:out.circles.count},top:out.paths.bySide.TOP.ids.map(bounds),bottom:out.paths.bySide.BOT.ids.slice(0,3).concat(out.paths.bySide.BOT.ids.slice(-3)).map(bounds),circles:out.circles.ids.slice(0,6).map(bounds)}};
+    return {viewBox:svg.getAttribute('viewBox'),targets:qa.unmatchedSvgClickTargets.filter(x=>Number(x.cx)<0||Number(x.cx)>2350.5||Number(x.cy)<0||Number(x.cy)>1327.5).map(x=>{const e=document.getElementById(x.id),b=e.getBoundingClientRect();return {id:x.id,intersects:b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom};}),outOfBounds:{counts:{top:out.paths.bySide.TOP.count,bottom:out.paths.bySide.BOT.count,circles:out.circles.count},top:out.paths.bySide.TOP.ids.map(bounds),bottom:out.paths.bySide.BOT.ids.slice(0,3).concat(out.paths.bySide.BOT.ids.slice(-3)).map(bounds),circles:out.circles.ids.slice(0,6).map(bounds)}};});
   });
-  assert(clipped.viewBox==='0 0 2350.5 1327.5','CD32 source frame viewBox is incorrect: '+clipped.viewBox);
+  assert(clipped.viewBox==='0 27.5 2250 1257.8','CD32 fit viewBox (outline plus 50, issue #64) is incorrect: '+clipped.viewBox);
   const clipState=await page.evaluate(()=>{
-   const svg=document.getElementById('pcbSvg'),drawbox=svg.querySelector('#svg_drawbox');
+   const svg=document.getElementById('pcbSvg'),drawbox=testArt.el('svg_drawbox');
    const groups=Array.from(drawbox.children).filter(e=>e.localName==='g'&&e.id!=='pcb_board');
    const clip=svg.querySelector('#pcb-viewport-clip-cd32-rev4-1');
    return {clipPath:!!clip,shape:clip?.querySelector('path')?.getAttribute('d'),groups:groups.map(g=>({id:g.id,clip:g.getAttribute('clip-path')}))};
@@ -172,24 +176,24 @@ async function runBrowser(name,engine,base){
    assert(clipped.outOfBounds.counts.bottom===409&&clipped.outOfBounds.bottom.length===6&&clipped.outOfBounds.bottom.every(b=>b.y>=1327.5),'Bottom-side out-of-frame silk paths are not outside the viewBox');
    assert(clipped.outOfBounds.counts.circles===27&&clipped.outOfBounds.circles.length===6&&clipped.outOfBounds.circles.every(b=>b.x+b.width<=0||b.y+b.height<=0||b.x>=2350.5||b.y>=1327.5),'Out-of-frame SVG circles are not fully outside the source viewBox');
   assert(data.selector.some(x=>x.value==='cd32-rev4-1'&&x.label==='CD32 — Rev 4.1'),'CD32 Rev 4.1 missing from board selector');
-  await page.locator('#back').click();
-  assert(await page.locator('#layer_bot').getAttribute('visibility')==='visible','Bottom-side group not shown');
-  assert(await page.locator('#layer_top').getAttribute('visibility')==='hidden','Top-side group remained visible on bottom view');
-  await page.locator('#'+data.normal.id).click();
+  await showSide(page,'BOT');
+  assert(await page.evaluate(()=>testArt.el('layer_bot').getAttribute('visibility'))==='visible','Bottom-side group not shown');
+  assert(await page.evaluate(()=>testArt.el('layer_top').getAttribute('visibility'))==='hidden','Top-side group remained visible on bottom view');
+  await clickShape(page,data.normal.id);
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB net:'),null,{timeout:5000});
-  await page.locator('#'+data.nullPads[0].id).click();
+  await clickShape(page,data.nullPads[0].id);
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('Source label (not a PCB net)'),null,{timeout:5000});
   const nullText1=await page.locator('#selectedInfo').innerText();
   assert(isolatedText(nullText1,data.nullPads[0].name),'LINE0 endpoint count was not isolated: '+nullText1.slice(0,300));
-  await page.locator('#'+data.nullPads[1].id).click();
+  await clickShape(page,data.nullPads[1].id);
   const nullText2=await page.locator('#selectedInfo').innerText();
   assert(isolatedText(nullText2,data.nullPads[1].name)&&nullText2.includes(data.nullPads[1].name),'Second LINE0 pad was merged with or toggled off by the first');
-  await page.locator('#'+data.normal.id).click();
+  await clickShape(page,data.normal.id);
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB net:'),null,{timeout:5000});
-  await page.locator('#back').click();
+  await showSide(page,'BOT');
   await page.waitForTimeout(400);
-  await page.locator('#'+data.other.id).hover();
-  await page.waitForFunction(()=>document.querySelector('.net-hover,.pad-hover'),null,{timeout:5000});
+  await hoverShape(page,data.other.id);
+  await page.waitForFunction(()=>testArt.all('.net-hover,.pad-hover').length,null,{timeout:HOVER_TIMEOUT});
   await page.locator('#search').fill('VCC');
   await page.waitForFunction(()=>document.getElementById('searchResults')?.classList.contains('is-open'),null,{timeout:5000});
   await page.locator('#boardSelect').selectOption('a600-rev2a');
@@ -197,7 +201,7 @@ async function runBrowser(name,engine,base){
   const afterSwitch=await page.evaluate(()=>({
    search:document.getElementById('search').value,
    searchOpen:document.getElementById('searchResults').classList.contains('is-open'),
-   hoverCount:document.querySelectorAll('.net-hover,.pad-hover').length,
+   hoverCount:testArt.all('.net-hover,.pad-hover').length,
    selected:document.getElementById('selectedInfo').textContent
   }));
   assert(afterSwitch.search===''&&!afterSwitch.searchOpen,'Search state survived board switch');
@@ -206,11 +210,11 @@ async function runBrowser(name,engine,base){
   await page.locator('#boardSelect').selectOption('cd32-rev4-1');
   await waitBoard(page,'cd32-rev4-1');
   const restored=await page.evaluate(id=>({
-   bottomVisible:document.getElementById('layer_bot').getAttribute('visibility')==='visible',
-   topHidden:document.getElementById('layer_top').getAttribute('visibility')==='hidden',
+   bottomVisible:testArt.el('layer_bot').getAttribute('visibility')==='visible',
+   topHidden:testArt.el('layer_top').getAttribute('visibility')==='hidden',
    selected:document.getElementById('selectedInfo').textContent,
    search:document.getElementById('search').value,
-   hoverCount:document.querySelectorAll('.net-hover,.pad-hover').length,
+   hoverCount:testArt.all('.net-hover,.pad-hover').length,
    padId:id
   }),data.normal.id);
   assert(restored.bottomVisible&&restored.topHidden,'CD32 per-board bottom view was not restored');

@@ -2,6 +2,7 @@
 """Self-tests for registered-board SVG and package validation."""
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -139,6 +140,57 @@ class BoardPackageValidatorTests(unittest.TestCase):
         self.write_version_label("")
         with self.assertRaisesRegex(ValueError, "versionLabel is empty"):
             validate_board(self.root, "test-board-r1")
+
+    def write_svg(self, extra: str, root_attributes: str = ""):
+        markup = (
+            '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+            f'id="root"{root_attributes}><g id="outline"/><g id="side"/><circle id="pad1"/>'
+            f'<path id="trace1"/>{extra}</svg>'
+        )
+        (self.folder / "board.js").write_text(
+            f"const SVG_MARKUP = {json.dumps(markup)};\n", encoding="utf-8"
+        )
+
+    def test_svg_without_active_content_passes(self):
+        # Issue #129: ordinary artwork, including the XLink namespace declaration, passes.
+        self.write_svg('<text x="1" y="1">C1 &amp; R2</text><path d="M0 0 L1 1" fill="none"/>')
+        self.assertEqual(validate_board(self.root, "test-board-r1")["status"], "PASS")
+
+    def test_svg_active_elements_fail(self):
+        # Issue #129: board SVG is inserted as markup, so active or external content is refused.
+        for extra in (
+            "<script>alert(1)</script>",
+            '<foreignObject><div xmlns="http://www.w3.org/1999/xhtml">x</div></foreignObject>',
+            "<use/>",
+            "<style>path{fill:red}</style>",
+            "<iframe/>",
+            "<object/>",
+            "<embed/>",
+            "<SCRIPT>alert(1)</SCRIPT>",
+        ):
+            with self.subTest(extra=extra):
+                self.write_svg(extra)
+                with self.assertRaisesRegex(ValueError, "active or external content"):
+                    validate_board(self.root, "test-board-r1")
+
+    def test_svg_active_attributes_fail(self):
+        for attributes in (' onload="alert(1)"', ' ONCLICK="x()"', ' href="#pad1"', ' xlink:href="#pad1"'):
+            with self.subTest(attributes=attributes):
+                self.write_svg("", attributes)
+                with self.assertRaisesRegex(ValueError, "forbidden"):
+                    validate_board(self.root, "test-board-r1")
+
+    def test_svg_script_or_url_references_fail(self):
+        for extra in (
+            '<path d="M0 0" fill="url(#grad)"/>',
+            '<path d="M0 0" style="fill: URL ( #grad )"/>',
+            '<set attributeName="fill" to="javascript:alert(1)"/>',
+            "<text>javascript :alert(1)</text>",
+        ):
+            with self.subTest(extra=extra):
+                self.write_svg(extra)
+                with self.assertRaisesRegex(ValueError, "script or URL reference"):
+                    validate_board(self.root, "test-board-r1")
 
 
 if __name__ == "__main__":

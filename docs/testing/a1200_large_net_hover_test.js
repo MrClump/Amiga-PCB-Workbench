@@ -29,23 +29,26 @@ class FakeElement {
   getBBox(){ return {...this._bbox}; }
   getBoundingClientRect(){ return {left:0,top:0,right:1200,bottom:800,width:1200,height:800}; }
   setPointerCapture(){}
+  appendChild(child){ (this.children ||= []).push(child); child.parentElement=this; return child; }
+  insertBefore(child){ (this.children ||= []).unshift(child); child.parentElement=this; return child; }
   contains(el){ for(let n=el;n;n=n.parentElement)if(n===this)return true;return false; }
   dispatch(type,event={}){ for(const fn of this.listeners[type]||[])fn({preventDefault(){},stopPropagation(){},target:this,...event}); }
 }
 
 let rafNext=1, timerNext=1;
 const rafs=new Map(), timers=new Map(), windowListeners={};
-const htmlIds=['svgHost','showOppositeSide','selectedInfo','connectedPads','clearTrace','status','front','back','fit','zoomIn','zoomOut','pcbColour','panelCollapse','panelExpand','toolbar','toolbarToggle','search','searchResults','panelResize','qualityReportLink','boardVersion','appTitle','appSubtitle','padTooltip'];
+const htmlIds=['svgHost','showOppositeSide','selectedInfo','connectedPads','clearTrace','status','sideToggle','fit','zoomIn','zoomOut','pcbColour','panelCollapse','panelExpand','toolbar','search','searchResults','panelResize','qualityReportLink','settingsToggle','settingsMenu','fullscreenToggle','appTitle','appSubtitle','padTooltip'];
 const nodes=new Map(htmlIds.map(id=>[id,new FakeElement(id)]));
 nodes.get('padTooltip').hidden=true;
 nodes.get('padTooltip').getBoundingClientRect=()=>({left:0,top:0,right:150,bottom:28,width:150,height:28});
 const body=new FakeElement('body'), main=new FakeElement('main'), boardArea=new FakeElement('boardarea'), docRoot=new FakeElement('documentElement');
-nodes.get('front').dataset.pcbSideControl='1';nodes.get('back').dataset.pcbSideControl='1';
 const document={
   body,documentElement:docRoot,
   getElementById(id){return nodes.get(id)||svgNodes.get(id)||null;},
   querySelector(sel){ if(sel==='main')return main; if(sel==='.boardarea')return boardArea; return null; },
-  querySelectorAll(sel){return sel==='[data-pcb-side-control]'?[nodes.get('front'),nodes.get('back')]:[];},
+  querySelectorAll(){return [];},
+  // The engine builds clip paths (#64 backdrop clip) with createElementNS.
+  createElementNS(ns,tag){ const el=new FakeElement(); el.localName=tag; return el; },
   addEventListener(type,fn){(this.listeners ||= {})[type]=fn;}
 };
 const window={innerWidth:1200,innerHeight:900,PCB_BOARD:null,addEventListener(type,fn){(windowListeners[type] ||= []).push(fn);}};
@@ -60,7 +63,7 @@ const context=vm.createContext({
 
 function read(rel){return fs.readFileSync(path.join(root,rel),'utf8');}
 for(const rel of [
-  'js/pad-label.js',
+  'js/pad-label.js','js/keyboard.js',
   'data/a1200-rev1d1/board.js','data/a1200-rev1d1/pads.js','data/a1200-rev1d1/traces.js',
   'data/a1200-rev1d1/components.js','data/a1200-rev1d1/qa.js','data/a1200-rev1d1/adapter.js'
 ]) vm.runInContext(read(rel),context,{filename:rel});
@@ -76,7 +79,7 @@ for(const line of Object.values(BOARD.traces)){
 Object.assign(BOARD.manifest,{
   geometryFields:[...BOARD.manifest.geometryFields,'componentCopperRuns','solderCopperRuns'],
   selectableGeometryFields:['componentCopperRuns','solderCopperRuns'],
-  dataQualityPage:null,
+  dataQualityReport:null,
   // This harness uses a deliberately synthetic SVG without the source artwork
   // groups needed by the per-board clipping implementation. Perimeter data is
   // validated separately by the A1200 package smoke test.
@@ -169,7 +172,7 @@ svg.dispatch('click'); // consume the drag's expected suppressed click before th
 assert(rootBoard.classList.contains('pcb-board-outline'),'configured outline class was not applied');
 assert(ev('ELEMENT_TO_LINE.size')>1000,'manifest-declared selectable geometry fields were not indexed for clicks');
 for(const groupId of ['component_copper','solder_copper','shared_artwork'])assert(groups.get(groupId).classList.contains('pcb-side-layer'),`side-group class missing for ${groupId}`);
-assert(nodes.get('front').textContent==='Component'&&nodes.get('back').textContent==='Solder','side labels were not taken from the manifest');
+assert(nodes.get('sideToggle').getAttribute('aria-label')==='Component view (switch side)'&&nodes.get('sideToggle').dataset.side==='COMPONENT_SIDE','side control did not expose the manifest label of the side in view accessibly');
 assert(nodes.get('appSubtitle').textContent==='','header subtitle should be empty; board identity is already shown in the board/version pill');
 assert(nodes.get('showOppositeSide').checked===false,'opposite-side ghosting should be off by default');
 const pageShell=read('index.html');
@@ -186,16 +189,17 @@ assert(!!logoViewBox,'bundled logo SVG must declare a usable cropped viewBox');
 const logoAspect=Number(logoViewBox[1])/Number(logoViewBox[2]);
 assert(Number.isFinite(logoAspect)&&logoAspect>5&&logoAspect<7,'bundled logo SVG viewBox does not have the expected wide banner proportions');
 assert(/\.pad-tooltip\s*\{[^}]*opacity:\s*0?\.75\s*;/.test(pageStyles),'component-pad tooltip should have 75% opacity');
-assert(nodes.get('qualityReportLink').hidden===true,'optional QA report link should be hidden when the board manifest has no report page');
+assert(nodes.get('qualityReportLink').hidden===true,'optional QA report link should be hidden when the board manifest has no report');
 const warningProbeLine=Object.keys(BOARD.traces).find(id=>BOARD.traceWarnings(id,BOARD.relatedTraceIds(id)).length);
 assert(warningProbeLine,'expected source-data warning records for the optional report-link test');
 ev(`traceLine(${JSON.stringify(warningProbeLine)},null,false,'lock',null)`);
 assert(nodes.get('selectedInfo').innerHTML.includes('Source-data note for this connection'),'QA warning did not render for the no-report board');
-assert(!nodes.get('selectedInfo').innerHTML.includes('View details in data quality report'),'per-net QA warning emitted a report link when no report page was configured');
+assert(!nodes.get('selectedInfo').innerHTML.includes('View details in data quality report'),'per-net QA warning emitted a report link when no report was configured');
 ev('clearTrace()');
-assert(nodes.get('front').onclick&&nodes.get('back').onclick,'manifest side controls were not bound');
-nodes.get('back').onclick();assert(ev('side')==='SOLDER_SIDE','nonstandard side key did not switch from its manifest-bound button');
-nodes.get('front').onclick();assert(ev('side')==='COMPONENT_SIDE','nonstandard side key did not switch back');
+assert(nodes.get('sideToggle').onclick,'side control was not bound');
+nodes.get('sideToggle').onclick();assert(ev('side')==='SOLDER_SIDE','nonstandard side key did not switch from the side control');
+assert(nodes.get('sideToggle').getAttribute('aria-label')==='Solder view (switch side)'&&nodes.get('sideToggle').dataset.side==='SOLDER_SIDE','side control did not follow the nonstandard side key');
+nodes.get('sideToggle').onclick();assert(ev('side')==='COMPONENT_SIDE','nonstandard side key did not switch back');
 // Blank-area clearing is tested against a renamed runtime SVG ID and outline ID.
 ev(`traceLine(${JSON.stringify(Object.keys(BOARD.traces)[0])},null,false,'lock',null)`);
 svg.dispatch('click');assert(ev('selectedLine')===null,'clicking the renamed SVG root did not clear selection');
@@ -366,6 +370,8 @@ ev('zoom(0.8)');
 assert(svg.viewBoxWrites===preZoom+1,'toolbar zoom no longer updates viewBox immediately');
 ev('fitBoard()');
 assert(svg.viewBoxWrites===preZoom+2,'fitBoard no longer updates viewBox immediately');
+// Issue #64: the outline group (the board-colour backdrop) is clipped to the fit view.
+assert(rootBoard.getAttribute('clip-path')==='url(#pcb-backdrop-clip-'+BOARD.manifest.id+')','board-colour backdrop is not clipped to the fit view');
 check.zoomActions+=2;
 
 // Motion-only rendering class must clear after the idle timer; static class/style state is restored.

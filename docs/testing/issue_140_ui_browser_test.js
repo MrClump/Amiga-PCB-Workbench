@@ -1,0 +1,151 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {boardContext,clickShape,waitForApp,switchBoard}=require('./ui_helpers.js');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const playwright=require('playwright');
+// Node.DOCUMENT_POSITION_FOLLOWING exists only in the browser; this is its value, for checks run in Node.
+const DOCUMENT_POSITION_FOLLOWING=4;
+// With the connection panel collapsed, the board area and the PCB SVG fill the whole of main (#142).
+async function assertBoardFillsMain(page,where){
+ const s=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect().toJSON();return {main:r(document.querySelector('main')),board:r(document.querySelector('.boardarea')),svg:r(document.getElementById('pcbSvg')),panelHidden:getComputedStyle(document.getElementById('infoPanel')).display==='none'};});
+ assert.equal(s.panelHidden,true,`${where}: collapsed panel must be hidden`);
+ for(const [name,b] of [['board area',s.board],['PCB SVG',s.svg]]){
+  assert(Math.abs(b.height-s.main.height)<=2,`${where}: ${name} must fill main's height when the panel is collapsed (${Math.round(b.height)} of ${Math.round(s.main.height)} px)`);
+  assert(Math.abs(b.width-s.main.width)<=2,`${where}: ${name} must fill main's width when the panel is collapsed (${Math.round(b.width)} of ${Math.round(s.main.width)} px)`);
+ }
+ return s;
+}
+// Issue #194: toolbar controls that wrap go to the right, with no gap between them, so the Settings menu,
+// which lines up with its button's right edge, stays on screen. The menu's bottom edge is not checked.
+async function assertToolbarOnRight(page,width,height){
+ const where=`${width} × ${height}`;
+ await page.setViewportSize({width,height});
+ await page.locator('#settingsToggle').click();await page.locator('#settingsMenu').waitFor();
+ const s=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),bar=r(document.getElementById('toolbar')),menu=r(document.getElementById('settingsMenu')),rows=[];
+  for(const box of [...document.getElementById('toolbar').children].map(e=>r(e.classList.contains('toolbar-colour')?e.querySelector('select'):e)).filter(box=>box.width)){const middle=(box.top+box.bottom)/2,row=rows.find(row=>Math.abs(row.middle-middle)<12);if(row)row.boxes.push(box);else rows.push({middle,boxes:[box]});}
+  return {bar:bar.right,ends:rows.map(row=>Math.max(...row.boxes.map(b=>b.right))),gap:Math.max(0,...rows.flatMap(row=>row.boxes.slice(1).map((b,i)=>b.left-row.boxes[i].right))),left:menu.left,right:menu.right,window:innerWidth};});
+ for(const end of s.ends)assert(Math.abs(s.bar-end)<=1,`${where}: every toolbar row must reach the right edge (${Math.round(end)} of ${Math.round(s.bar)} px)`);
+ assert(s.gap<=10,`${where}: controls in a toolbar row must sit together (${Math.round(s.gap)} px gap)`);
+ assert(s.left>=0&&s.right<=s.window,`${where}: the Settings menu must be on screen across the window (${Math.round(s.left)} to ${Math.round(s.right)} of ${s.window} px)`);
+ await page.keyboard.press('Escape');
+}
+async function run(browserName){
+ const browser=await playwright[browserName].launch({headless:true});
+ // Close the browser on failure too, or the process never exits and the CI job hangs.
+ try{
+ const page=await(await boardContext(browser,{viewport:{width:1440,height:900}})).newPage();
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.goto(pathToFileURL(path.resolve('index.html')).href);
+ await waitForApp(page,60000);
+ assert.equal(await page.locator('#toolbarToggle').count(),0);
+ assert.equal(await page.locator('#boardVersion').count(),0);
+ assert.equal(await page.locator('#infoPanel .card').count(),1);
+ assert.equal(await page.locator('#appVersion').evaluate(e=>e.closest('#settingsMenu')!==null),true);
+ assert.equal(await page.locator('#settingsMenu .settings-link').count(),7);assert.equal(await page.locator('#resetViewSettings').count(),1);
+ await page.locator('#settingsToggle').click();assert.equal(await page.locator('#settingsMenu').isVisible(),true);
+ await page.locator('#search').click();assert.equal(await page.locator('#settingsMenu').isHidden(),true);
+ await page.locator('#settingsToggle').click();await page.keyboard.press('Escape');assert.equal(await page.locator('#settingsMenu').isHidden(),true);
+ await page.locator('#settingsToggle').click();await page.locator('#openChangelog').click();assert.equal(await page.locator('#settingsMenu').isHidden(),true);await page.locator('#reportClose').click();
+ await page.locator('.opposite-control').click();assert.equal(await page.locator('#showOppositeSide').isChecked(),true);await page.locator('.opposite-control').click();
+ // Owner chose icon C for Fit board (magnifier around a board), so it cannot be mistaken for Fullscreen.
+ assert.equal(await page.locator('#fit svg circle').count(),1,'Fit board icon must be the magnifier (option C)');
+ assert.notEqual(await page.locator('#fit svg').innerHTML(),await page.locator('#fullscreenToggle svg').innerHTML(),'Fit board and Fullscreen icons must differ');
+ await page.locator('#fit').click();await page.locator('#zoomIn').click();await page.locator('#zoomOut').click();
+ const sideToggle=page.locator('#sideToggle'),sideArrow=sideToggle.locator('.side-direction');
+ assert.equal(await sideToggle.isVisible(),true);
+ assert.equal(await sideToggle.locator('svg path').count(),1,'side control must contain only a simple arrow, not a PCB/layer graphic');
+ const topArrow=await sideArrow.getAttribute('d');assert.match(topArrow,/M12 19V5/,'Top view arrow must point up');
+ await sideToggle.click();await page.waitForFunction(()=>testArt.el('layer_bot')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+ const bottomArrow=await sideArrow.getAttribute('d');assert.match(bottomArrow,/M12 5v14/,'Bottom view arrow must point down');assert.notEqual(bottomArrow,topArrow,'arrow must reverse to indicate switching back to Top');
+ await sideToggle.click();await page.waitForFunction(()=>testArt.el('layer_top')?.getAttribute('visibility')==='visible',null,{timeout:5000});
+ assert.equal(await sideArrow.getAttribute('d'),topArrow,'arrow must reverse again when Top is restored');
+ // The control must follow side changes made elsewhere (a search result or connected-pad jump calls setSide()).
+ await page.evaluate(()=>setSide('BOT'));
+ assert.equal(await sideToggle.getAttribute('data-side'),'BOT','side control must follow a side change made outside the control');
+ assert.equal(await sideArrow.getAttribute('d'),bottomArrow,'arrow must point down after an outside change to Bottom');
+ assert.equal(await sideToggle.getAttribute('aria-label'),'Bottom view (switch side)','side control label must come from the manifest side label');
+ await page.evaluate(()=>setSide('TOP'));
+ assert.equal(await sideToggle.getAttribute('aria-label'),'Top view (switch side)');
+ const toolbarOrder=await page.evaluate(()=>{const ids=['fullscreenToggle','pcbColour','settingsToggle'];return ids.map(id=>document.getElementById(id).compareDocumentPosition(document.getElementById(ids[ids.indexOf(id)+1]||id)))});assert(toolbarOrder[0]&DOCUMENT_POSITION_FOLLOWING,'colour menu must follow fullscreen');assert(toolbarOrder[1]&DOCUMENT_POSITION_FOLLOWING,'Settings must follow colour menu');
+ await page.locator('#pcbColour').selectOption('black');assert.equal(await page.locator('#pcbColour').inputValue(),'black');await page.locator('#pcbColour').selectOption('green');
+ page.once('dialog',dialog=>dialog.accept());await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();
+ assert.equal(await page.locator('#pcbColour').inputValue(),'green');assert.equal(await page.locator('#showOppositeSide').isChecked(),false);
+ assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),false);
+ assert.equal(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--panel-width')),'');assert.equal(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--panel-height')),'');
+ // The reset saves as it goes. It ends by clearing the selection and moving the focus to Settings.
+ await page.waitForFunction(()=>document.activeElement?.id==='settingsToggle',null,{timeout:10000}).catch(()=>{throw new Error('Reset view settings did not finish with the focus on Settings');});
+ await clickShape(page,'click_BOT_10051',{force:true});
+ await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('_CC_CD_1'),null,{timeout:10000});
+ assert.notEqual((await page.locator('#connectedPads').innerText()).trim(),'No connection selected.');
+ await page.locator('#clearTrace').click();
+ assert.match(await page.locator('#connectedPads').innerText(),/No connection selected/);
+ const supports=await page.evaluate(()=>typeof document.documentElement.requestFullscreen==='function'&&document.fullscreenEnabled!==false);
+ if(supports){await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>Boolean(document.fullscreenElement),null,{timeout:5000});assert.equal(await page.locator('#fullscreenToggle').getAttribute('aria-pressed'),'true');await page.locator('#fullscreenToggle').click();await page.waitForFunction(()=>!document.fullscreenElement,null,{timeout:5000});}else{assert.equal(await page.locator('#fullscreenToggle').isDisabled(),true,'unsupported fullscreen must be disabled gracefully');}
+ const desktopPanel=page.locator('#infoPanel'),desktopGrip=page.locator('#panelResize');
+ await page.locator('#panelCollapse').click();assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),true);
+ await assertBoardFillsMain(page,'desktop 1440 × 900');
+ await page.locator('#panelExpand').click();assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),false);
+ const desktopWidth=await desktopPanel.evaluate(e=>e.getBoundingClientRect().width),desktopGripBox=await desktopGrip.boundingBox();
+ // Grab the grip a quarter of the way down: the panel's collapse button covers its midpoint.
+ await page.mouse.move(desktopGripBox.x+desktopGripBox.width/2,desktopGripBox.y+desktopGripBox.height/4);await page.mouse.down();await page.mouse.move(desktopGripBox.x-45,desktopGripBox.y+desktopGripBox.height/4);await page.mouse.up();
+ const resizedWidth=await desktopPanel.evaluate(e=>e.getBoundingClientRect().width);assert(resizedWidth>desktopWidth+20,'desktop connection panel must resize horizontally');
+ const savedDesktopWidth=resizedWidth;
+ await switchBoard(page,'a500-rev8a');
+ const switchedDesktopWidth=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().width);
+ assert(Math.abs(switchedDesktopWidth-savedDesktopWidth)<3,'desktop panel width must be shared across board switches');
+ await switchBoard(page,'a600-rev2a');
+ await page.setViewportSize({width:600,height:900});
+ const phone=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,panel:document.getElementById('infoPanel').getBoundingClientRect(),board:document.querySelector('.boardarea').getBoundingClientRect(),cursor:getComputedStyle(document.getElementById('panelResize')).cursor}));
+ assert.equal(phone.overflow,false);assert(phone.panel.width>0&&phone.panel.height>0);assert(phone.board.height>0);assert.equal(phone.cursor,'ns-resize');
+ const mobileGrip=await page.locator('#panelResize').boundingBox(),mobileHeight=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().height);
+ await page.mouse.move(mobileGrip.x+mobileGrip.width/2,mobileGrip.y+mobileGrip.height/2);await page.mouse.down();await page.mouse.move(mobileGrip.x+mobileGrip.width/2,mobileGrip.y+mobileGrip.height/2-45);await page.mouse.up();
+ const mobileResized=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().height);assert(mobileResized>mobileHeight+20,'phone connection panel must resize vertically');
+ const savedMobileHeight=mobileResized;
+ await switchBoard(page,'a500-rev8a');
+ const switchedMobileHeight=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().height);
+ assert(Math.abs(switchedMobileHeight-savedMobileHeight)<3,'mobile panel height must be shared across board switches');
+ await switchBoard(page,'a600-rev2a');
+ await page.setViewportSize({width:820,height:1180});
+ const tablet=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,panel:document.getElementById('infoPanel').getBoundingClientRect()}));
+ assert.equal(tablet.overflow,false);assert(tablet.panel.width>0&&tablet.panel.height>0);assert.equal(await page.locator('#panelResize').evaluate(e=>getComputedStyle(e).cursor),'ns-resize','portrait tablet panel grip must resize vertically');
+ // Issue #142: in the stacked layout the panel is a grid row under the board. Collapsing it must
+ // remove that row, so the board fills main instead of keeping its height above an empty band.
+ const stackedBoardHeight=await page.locator('.boardarea').evaluate(e=>e.getBoundingClientRect().height);
+ await page.locator('#panelCollapse').click();
+ const tabletCollapsed=await assertBoardFillsMain(page,'portrait tablet 820 × 1180');
+ assert(tabletCollapsed.board.height>stackedBoardHeight+150,'collapsing the stacked panel must make the board taller');
+ // A saved collapsed panel applies the same layout on load.
+ await page.waitForFunction(()=>window.PCBStorage.getPreference('panelCollapsed',false),null,{timeout:5000}); // Saving is not instant.
+ await page.reload();await waitForApp(page,60000);
+ assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),true,'collapsed panel must be restored on reload');
+ await assertBoardFillsMain(page,'portrait tablet 820 × 1180 after reload');
+ // The reported case: an Android phone in portrait (1080 × 2400 at 2.625 device pixels per CSS pixel).
+ await page.setViewportSize({width:412,height:915});
+ await assertBoardFillsMain(page,'phone 412 × 915');
+ await page.locator('#panelExpand').click();
+ const phoneExpanded=await page.evaluate(()=>({board:document.querySelector('.boardarea').getBoundingClientRect().toJSON(),panel:document.getElementById('infoPanel').getBoundingClientRect().toJSON(),main:document.querySelector('main').getBoundingClientRect().toJSON()}));
+ assert(phoneExpanded.panel.height>0&&phoneExpanded.panel.top>=phoneExpanded.board.bottom-1,'expanding on a phone must put the panel back under the board');
+ assert(phoneExpanded.board.height<phoneExpanded.main.height-100,'expanding on a phone must give the panel its row back');
+ // A phone held sideways (844 × 390): the stacked header and two rows would push the panel off the
+ // screen, so short landscape screens use the side-by-side layout, and the grip resizes sideways.
+ await page.setViewportSize({width:844,height:390});
+ const landscape=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect().toJSON();return {overflow:document.documentElement.scrollWidth>innerWidth,header:r(document.querySelector('header')),board:r(document.querySelector('.boardarea')),panel:r(document.getElementById('infoPanel')),cursor:getComputedStyle(document.getElementById('panelResize')).cursor,h:innerHeight};});
+ assert.equal(landscape.overflow,false,'sideways phone: no sideways scrolling');
+ assert(landscape.header.height<=110,`sideways phone: header must leave room for the board (${Math.round(landscape.header.height)} px)`);
+ assert(landscape.panel.left>=landscape.board.right-1&&landscape.panel.bottom<=landscape.h+1,'sideways phone: the panel must sit beside the board, on screen');
+ assert.equal(landscape.cursor,'ew-resize','sideways phone: the panel grip must resize sideways');
+ const landscapeGrip=await page.locator('#panelResize').boundingBox();
+ await page.mouse.move(landscapeGrip.x+landscapeGrip.width/2,landscapeGrip.y+landscapeGrip.height/4);await page.mouse.down();await page.mouse.move(landscapeGrip.x+landscapeGrip.width/2+40,landscapeGrip.y+landscapeGrip.height/4,{steps:4});await page.mouse.up();
+ const landscapeWidth=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().width);
+ // The panel may already be at its cap (45% of the width), so the drag narrows it.
+ assert(landscapeWidth<landscape.panel.width-20,`sideways phone: dragging the grip right must narrow the panel (${Math.round(landscape.panel.width)} → ${Math.round(landscapeWidth)} px)`);
+ await page.locator('#panelCollapse').click();
+ await assertBoardFillsMain(page,'sideways phone 844 × 390');
+ await page.locator('#panelExpand').click();
+ for(const [width,height] of [[360,800],[390,844],[412,915],[430,932],[600,960],[820,1180],[901,700],[940,700],[808,271]])await assertToolbarOnRight(page,width,height);
+ assert.equal(errors.length,0,'page errors: '+errors.join('; '));
+ return browserName;
+ }finally{await browser.close();}
+}
+(async()=>{const names=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium').split('=')[1].split(',');for(const name of names){await run(name);console.log('PASS Issue #140 UI regression — '+name);}})().catch(error=>{console.error(error.stack||error);process.exitCode=1;});

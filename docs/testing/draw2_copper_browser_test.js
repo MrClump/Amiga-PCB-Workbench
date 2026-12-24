@@ -17,8 +17,11 @@
 //   shows the path in the highlight colour, and the net's hover state does too
 //   (track hover itself is disabled in the app, so that state is set directly).
 // The colours come from the page's own `.draw` elements and the `--highlight`
-// variable, so the test holds for every PCB colour theme.
+// variable, so the test holds for every PCB colour theme. It runs with the board
+// drawn on a canvas or, with --drawing=svg, as live SVG. That the canvas picture
+// matches the SVG is checked by canvas_renderer_browser_test.js.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {boardContext,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const browserArg=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium,firefox').slice('--browsers='.length).split(',').filter(Boolean);
@@ -36,11 +39,6 @@ function startServer(){
  });
  return new Promise(resolve=>server.listen(0,'127.0.0.1',()=>resolve(server)));
 }
-async function waitBoard(page,id){
- await page.waitForFunction(expected=>window.PCB_BOARD?.manifest?.id===expected,id,{timeout:60000});
- await page.waitForSelector('#pcbSvg',{timeout:60000});
- await page.waitForFunction(()=>document.getElementById('status')?.textContent.includes('components'),null,{timeout:60000});
-}
 // Every selector in the stylesheets that names `.draw` copper must have the
 // same selector with `.draw2` in the same rule.
 async function checkStylesheet(page){
@@ -55,46 +53,46 @@ async function checkStylesheet(page){
  assert(missing.length===0,'Stylesheet rules for .draw without a .draw2 twin: '+missing.join(' | '));
 }
 async function checkBoard(page,boardId){
- const info=await page.evaluate(()=>{
-  const svg=document.getElementById('pcbSvg'),style=el=>{const c=getComputedStyle(el);return {fill:c.fill,stroke:c.stroke,pe:c.pointerEvents};};
+ const info=await page.evaluate(()=>testArt.inPage(()=>{
+  const box=testArt.el('svg_drawbox'),style=el=>{const c=getComputedStyle(el);return {fill:c.fill,stroke:c.stroke,pe:c.pointerEvents};};
   // Compare each draw2 element with `.draw` copper in the same layer group:
   // the hidden side's group turns pointer events off for all of its copper.
-  const refs=new Map(),refFor=el=>{const g=el.closest('g[id^="layer_"]')||svg;
+  const refs=new Map(),refFor=el=>{const g=el.closest('g[id^="layer_"]')||box;
    if(!refs.has(g)){const p=g.querySelector('path.draw'),f=g.querySelector('circle.draw,rect.draw');refs.set(g,{path:p&&style(p),flash:f&&style(f)});}
    return refs.get(g);};
-  const els=[...svg.querySelectorAll('.draw2')],bad=[];
-  const first=svg.querySelector('path.draw'),firstFlash=svg.querySelector('circle.draw,rect.draw');
+  const els=testArt.all('.draw2'),bad=[];
+  const first=box.querySelector('path.draw'),firstFlash=box.querySelector('circle.draw,rect.draw');
   const copper=first?style(first).stroke:null,copperFill=firstFlash?style(firstFlash).fill:null;
   for(const el of els){const s=style(el),tag=el.tagName.toLowerCase(),ref=refFor(el);
    if(tag==='path'){if(!ref.path||s.fill!=='none'||s.stroke!==copper||s.pe!==ref.path.pe)bad.push({id:el.id,tag,...s,refPe:ref.path?.pe});}
    else if(tag==='circle'||tag==='rect'){if(!ref.flash||s.fill!==copperFill||s.stroke!=='none'||s.pe!==ref.flash.pe)bad.push({id:el.id,tag,...s,refPe:ref.flash?.pe});}
    else bad.push({id:el.id,tag,reason:'unexpected element type'});}
   return {count:els.length,inNets:els.filter(el=>ELEMENT_TO_LINE.has(el.id)).length,copper,copperFill,bad:bad.slice(0,5),badCount:bad.length};
- });
+ }));
  const expected=EXPECTED_DRAW2[boardId];
  if(expected)assert(info.count>=expected,boardId+': expected at least '+expected+' draw2 elements, found '+info.count);
  if(!info.count)return {board:boardId,status:'PASS',draw2:0};
  assert(info.copper&&info.copper!=='none'&&info.copperFill&&info.copperFill!=='none','could not read the copper colour from .draw elements');
  assert(info.badCount===0,boardId+': '+info.badCount+' draw2 elements not styled as copper (copper '+info.copper+'), e.g. '+JSON.stringify(info.bad));
  assert(info.inNets>0,boardId+': no draw2 element belongs to a net');
- // Real pointer hover and click on the stroke of a draw2 path that belongs to
+ // A real click on the stroke of a draw2 path that belongs to
  // a net. (On the current boards only draw2 paths are in nets.) Each
  // candidate's midpoint is zoomed in on with the wheel, which keeps the point
  // under the pointer fixed, until it is the topmost element there.
- const sides=await page.evaluate(()=>Object.entries(window.PCB_BOARD.manifest.sides||{}).map(([key,c])=>({button:c.button,groups:Object.entries(c.groups||{}).filter(([,v])=>v).map(([g])=>g)})));
+ const sides=await page.evaluate(()=>Object.entries(window.PCB_BOARD.manifest.sides||{}).map(([key,c])=>({key,groups:Object.entries(c.groups||{}).filter(([,v])=>v).map(([g])=>g)})));
  const midpoint=id=>page.evaluate(id=>{
-  const el=document.getElementById(id),s=document.getElementById('pcbSvg').getBoundingClientRect();
+  const el=testArt.el(id),s=document.getElementById('pcbSvg').getBoundingClientRect();
   // Whole pixels: Firefox delivers pointer events at rounded coordinates.
-  const p=el.getPointAtLength(el.getTotalLength()/2),q=new DOMPoint(p.x,p.y).matrixTransform(el.getScreenCTM()),pt={x:Math.round(q.x),y:Math.round(q.y)};
-  return {x:pt.x,y:pt.y,inside:pt.x>s.x+4&&pt.y>s.y+4&&pt.x<s.right-4&&pt.y<s.bottom-4,top:document.elementFromPoint(pt.x,pt.y)===el};
+  const p=el.getPointAtLength(el.getTotalLength()/2),q=new DOMPoint(p.x,p.y).matrixTransform(testArt.shapeMatrix()),pt={x:Math.round(q.x),y:Math.round(q.y)};
+  return {x:pt.x,y:pt.y,inside:pt.x>s.x+4&&pt.y>s.y+4&&pt.x<s.right-4&&pt.y<s.bottom-4,top:testArt.hit(pt.x,pt.y)===el};
  },id);
  let target=null;
  for(const side of sides){
-  const candidates=await page.evaluate(groups=>[...document.querySelectorAll('#pcbSvg path.draw2')]
+  const candidates=await page.evaluate(groups=>testArt.all('path.draw2')
    .filter(el=>ELEMENT_TO_LINE.has(el.id)&&groups.includes(el.closest('g[id^="layer_"]')?.id)&&el.getTotalLength()>2)
    .sort((a,b)=>Number(b.getAttribute('stroke-width')||0)-Number(a.getAttribute('stroke-width')||0)).slice(0,12).map(el=>el.id),side.groups);
   for(const id of candidates){
-   await page.locator('#'+side.button).click();
+   await showSide(page,side.key);
    await page.locator('#fit').click();
    let at=await midpoint(id);
    for(let i=0;i<8&&at.inside&&!at.top;i++){await page.mouse.move(at.x,at.y);await page.mouse.wheel(0,-400);await page.waitForTimeout(80);at=await midpoint(id);}
@@ -108,13 +106,12 @@ async function checkBoard(page,boardId){
  await page.mouse.move(2,2);
  const highlight=await page.evaluate(()=>{const probe=document.createElement('div');probe.style.color='var(--highlight)';document.body.appendChild(probe);const c=getComputedStyle(probe).color;probe.remove();return c;});
  // The colour a path shows is its stroke; a flash's is its fill.
- const state=id=>page.evaluate(id=>{const el=document.getElementById(id),c=getComputedStyle(el);return {colour:el.tagName.toLowerCase()==='path'?c.stroke:c.fill,hover:el.classList.contains('net-hover'),selected:el.classList.contains('net-selected'),line:ELEMENT_TO_LINE.get(id)};},id);
+ const state=id=>page.evaluate(id=>{const el=testArt.el(id),colour=testArt.inPage(()=>{const c=getComputedStyle(el);return el.localName==='path'?c.stroke:c.fill;});return {colour,hover:el.classList.contains('net-hover'),selected:el.classList.contains('net-selected'),line:ELEMENT_TO_LINE.get(id)};},id);
  // A real click on the path's stroke selects its net and highlights it.
- await page.evaluate(()=>{window.__draw2Click=null;document.getElementById('pcbSvg').addEventListener('click',ev=>{let t=ev.target;while(t&&!t.id)t=t.parentNode;window.__draw2Click={id:t?.id,tag:ev.target.tagName,x:ev.clientX,y:ev.clientY};},{capture:true,once:true});});
  await page.mouse.click(target.x,target.y);
  await page.mouse.move(2,2);
- await page.waitForFunction(id=>document.getElementById(id).classList.contains('net-selected'),target.id,{timeout:5000})
-  .catch(async()=>{throw new Error(boardId+': clicking draw2 '+target.id+' did not select it: '+JSON.stringify({target,now:await midpoint(target.id),selected:await page.evaluate(()=>[...document.querySelectorAll('#pcbSvg .net-selected')].length),clicked:await page.evaluate(()=>window.__draw2Click)}));});
+ await page.waitForFunction(id=>testArt.has(id,'net-selected'),target.id,{timeout:5000})
+  .catch(async()=>{throw new Error(boardId+': clicking draw2 '+target.id+' did not select it: '+JSON.stringify({target,now:await midpoint(target.id),selected:await page.evaluate(()=>testArt.all('.net-selected').length)}));});
  const selected=await state(target.id);
  assert(selected.colour===highlight,boardId+': selected draw2 '+target.id+' colour '+selected.colour+', expected highlight '+highlight);
  assert(await page.evaluate(()=>document.getElementById('clearTrace').disabled)===false,boardId+': clicking draw2 '+target.id+' did not select its net');
@@ -123,7 +120,7 @@ async function checkBoard(page,boardId){
  // style is checked by putting the path's net into the app's hover state,
  // which the app renders in chunks over animation frames.
  await page.evaluate(line=>traceLine(line,null,false,'hover'),selected.line);
- await page.waitForFunction(id=>document.getElementById(id).classList.contains('net-hover'),target.id,{timeout:5000});
+ await page.waitForFunction(id=>testArt.has(id,'net-hover'),target.id,{timeout:5000});
  const hovered=await state(target.id);
  assert(hovered.hover&&hovered.colour===highlight,boardId+': hovered draw2 '+target.id+' '+JSON.stringify(hovered)+', expected highlight '+highlight);
  await page.evaluate(()=>clearHover());
@@ -132,17 +129,16 @@ async function checkBoard(page,boardId){
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
  try{
-  const context=await browser.newContext({viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
+  const context=await boardContext(browser,{viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html',{waitUntil:'load'});
-  await page.waitForSelector('#boardSelect option',{state:'attached',timeout:30000});
+  await waitForApp(page,60000);
   const boards=await page.evaluate(()=>Array.from(document.querySelectorAll('#boardSelect option')).map(o=>o.value));
   for(const id of Object.keys(EXPECTED_DRAW2))assert(boards.includes(id),'Board not registered: '+id);
   const results=[];
   for(const id of boards){
    const current=await page.evaluate(()=>window.PCB_BOARD?.manifest?.id);
-   if(current!==id)await page.locator('#boardSelect').selectOption(id);
-   await waitBoard(page,id);
+   if(current!==id)await switchBoard(page,id);
    if(!results.length)await checkStylesheet(page);
    results.push(await checkBoard(page,id));
   }

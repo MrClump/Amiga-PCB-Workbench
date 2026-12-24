@@ -1,0 +1,132 @@
+name: Publish public site
+
+# Builds the online version from a release's tag and publishes it to Cloudflare Pages at the public address
+# (issue #151). It runs when an official GitHub Release is published. To roll back, or to publish a release
+# again, run it by hand on main with that release's tag. It does not touch main or the development site.
+# If a check, the build or the upload fails, the site already published stays in place.
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish, for example v0.19.00"
+        required: true
+        type: string
+      test_release:
+        description: "Allow a pre-release (rehearsal only, before the site is public)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+# One at a time. A run that has started is left to finish.
+concurrency:
+  group: public-site
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  build:
+    name: Build online version of the release
+    # Publishing a pre-release does nothing, and neither does a run started by hand from another branch.
+    if: >-
+      (github.event_name == 'release' && !github.event.release.prerelease) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      commit: ${{ steps.build.outputs.commit }}
+    steps:
+      - name: Check out the release check
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: workflow
+          persist-credentials: false
+
+      - name: Check out the release's tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          path: release
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Check that the release can be published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEST_RELEASE: ${{ inputs.test_release && '--test-release' || '' }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/release.json"
+          node workflow/scripts/check_public_release.js --tag="$TAG" --release="$RUNNER_TEMP/release.json" --source=release $TEST_RELEASE
+
+      # The release's own build script. It checks its output against the commit and the 25 MiB file limit,
+      # and leaves no folder if anything is wrong.
+      - name: Build online version
+        id: build
+        run: |
+          node release/scripts/build_online.js --out="$RUNNER_TEMP/site"
+          echo "commit=$(git -C release rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the built site for the next job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: public-site
+          path: ${{ runner.temp }}/site
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish to Cloudflare Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds the Cloudflare secrets, and allows only main and v* tags to use them. This job runs only
+    # Wrangler, at the locked version, and no script from the repository or the release.
+    environment:
+      name: public-site
+      url: https://amigapcbworkbench.app
+    steps:
+      - name: Check out Wrangler's lockfile
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: deploy/wrangler
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Install Wrangler
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: deploy/wrangler
+
+      - name: Fetch the built site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: public-site
+          path: ${{ runner.temp }}/site
+
+      # "main" is the Pages project's production branch, whatever tag is being published.
+      - name: Publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+          COMMIT: ${{ needs.build.outputs.commit }}
+        run: >-
+          node node_modules/wrangler/bin/wrangler.js pages deploy "$RUNNER_TEMP/site"
+          --project-name=amiga-pcb-workbench --branch=main
+          --commit-hash="$COMMIT" --commit-message="$TAG" --commit-dirty=true
+        working-directory: deploy/wrangler

@@ -20,7 +20,33 @@ One canonical copy is retained at `docs/provenance/Amiga-600-Rev-2A-master.zip`.
 
 From v0.7 onward, the project changes from inferred geometry connectivity to source database pad-to-line mappings. The v0.10 source manifest and README identify the database input as the supplied `A600_REV2A.7z` / `A600_REV2A.sql` material, with tables including `DATA_SVG`, `FULL_SET` and `LINE`.
 
-Important distinction: the `Amiga-600-Rev-2A-master.zip` retained here is the Gerber/Excellon source set; it is **not** the later SQL database archive. The SQL source archive itself was not part of the 31 uploaded ZIP files in this history-reconstruction exercise. The processed application data is present in the version snapshots and current `data/a600-rev2a/` package.
+Important distinction: the `Amiga-600-Rev-2A-master.zip` retained here is the Gerber/Excellon source set; it is **not** the later SQL database archive. The SQL source archive itself was not part of the 31 uploaded ZIP files in this history-reconstruction exercise. The processed application data is present in the version snapshots and current `data/a600-rev2a/` package. The archive was found and added to the repository later, on 2026-12-23 ([#98](https://github.com/MrClump/Amiga-PCB-Workbench/issues/98)).
+
+### Source identity
+
+| Item | Value |
+|---|---|
+| Archive | `docs/provenance/A600_REV2A.7z`, 926,964 bytes, committed unchanged |
+| Archive SHA-256 | `0d6042703842819fc22dae49202818332d43e759e25978d8934f94fe865cf3f0` |
+| Git blob SHA-1 | `8869cf7d6fb21bfdd695dfaa34d7436f0673fc9e` |
+| Contents | one file, `A600_REV2A.sql`, 7,429,873 bytes |
+| SQL SHA-256 | `a529b04def60af2c143473ebc8166b7877f4f48939a3481fedde6f8aa5d612b9` |
+| Rows | `COMPONENT` 582, `DATA_SVG` 43,805, `FULL_SET` 5,844, `LINE` 660 |
+
+- **Where this copy came from:** `db/A600_REV2A.7z` in the owner's fork, [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom), at commit `99438780fec17db029e924e88ed57f86008120b5`. On 2026-12-23 the same path in the repository it was forked from, [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom), held an identical file.
+- **Why it is the right archive:** its SHA-256 and row counts match those recorded in `source_manifest.json` of tag `v0.7`, the first build made from it, and the builder reproduced the package published in v0.19.00 from it byte for byte.
+- **Licence:** GitHub reports no licence for either repository.
+
+### How the package is built
+
+`scripts/build_a600_rev2a.py` writes `board.js`, `pads.js`, `traces.js`, `components.js` and `qa.js`. `adapter.js` is hand-written and the builder never touches it. The [testing guide](../testing/TESTING_GUIDE.md#board-package-build) says how to run it. Everything comes straight from the archive except these reviewed exceptions. All but the 26 added index entries date from v0.10 and v0.12:
+
+- **E588C:** the source gives its two pads, `click_BOT_12196` and `click_BOT_12199`, the outline ID of E582C. They get E588C's own, from its `COMPONENT` row.
+- **U7, X2, R951F and E524R:** they have pads in `FULL_SET` but no `COMPONENT` row, so their component entries are recorded by hand and checked against their pads. U7 and X2 each have two different part values in the source, so no general rule gives the published entry.
+- **P9A, P9B, MT1 to MT7 and V1 to V17:** these 26 also have pads in `FULL_SET` but no `COMPONENT` row. Their entries were added later ([#193](https://github.com/MrClump/Amiga-PCB-Workbench/issues/193)). The type is their part value in `FULL_SET`, and the side is that of their pads: `BOTH` for MT5 and V1 to V17. The source gives no body outline for any of them, so the outline is blank.
+- **LINE9 and LINE10:** the owner checked these single-pad nets against ACE, which shows no connecting trace. That review is not in the archive.
+
+The builder stops if the source no longer matches any of these. The component index therefore has 612 entries: 582 from the source and 30 added. Every reference with a pad is in it, except the vias.
 
 ## Adapter-specific data handling
 

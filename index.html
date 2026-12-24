@@ -2,41 +2,90 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Amiga PCB Workbench</title>
 <link rel="stylesheet" href="css/explorer.css">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
 <body data-pcb-board="a600-rev2a">
-<header>
- <div class="header-brand"><img id="appLogo" src="assets/amiga-pcb-workbench-banner.svg" alt="Amiga PCB Workbench"><span class="app-version" id="appVersion"></span></div>
- <button id="toolbarToggle" class="header-toolbar-toggle" type="button" title="Collapse top toolbar" aria-label="Collapse top toolbar" aria-expanded="true" aria-controls="toolbar">⌃</button>
- <div class="header-actions"><a class="report-link" href="README.md" target="_blank">README</a><a class="report-link" href="CHANGELOG.md" target="_blank">Changelog</a><a class="report-link" id="qualityReportLink" href="data-quality.html" target="BoardDataQuality">Data quality report</a><span class="pill" id="boardVersion">PCB board</span></div>
+<header class="app-header">
+ <div class="header-brand"><img id="appLogo" src="assets/amiga-pcb-workbench-banner.svg" alt="Amiga PCB Workbench"></div>
+ <div class="toolbar" id="toolbar" aria-label="PCB controls">
+  <label class="toolbar-board-select" for="boardSelect"><select id="boardSelect" aria-label="Select motherboard"></select></label>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Search components, pins or nets… (/)" autocomplete="off" aria-label="Search components, pin functions or net IDs" role="combobox" aria-autocomplete="list" aria-controls="searchResults" aria-expanded="false" aria-keyshortcuts="/"><div id="searchResults" class="search-popover" role="listbox" aria-label="Search results"></div></div>
+  <button id="fit" class="icon-button" type="button" title="Fit board" aria-label="Fit board"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M15.7 15.7l5.3 5.3"/><rect x="7" y="8" width="7" height="5" rx=".6"/></svg></button>
+  <button id="zoomIn" class="icon-button" type="button" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l5 5M10.8 7.5v6.6M7.5 10.8h6.6"/></svg></button>
+  <button id="zoomOut" class="icon-button" type="button" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l5 5M7.5 10.8h6.6"/></svg></button>
+  <button id="sideToggle" class="icon-button side-button" type="button" title="Top view" aria-label="Top view"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="side-direction" d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  <label class="icon-button opposite-control" title="Show opposite traces/pads" aria-label="Show opposite traces/pads"><input id="showOppositeSide" type="checkbox" aria-label="Show opposite traces/pads"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="opposite-plane" d="M2.5 8L12 2.5 21.5 8 12 13.5z"/><path class="opposite-trace" d="M6.2 19.5h11.6"/><circle class="opposite-pad" cx="3.6" cy="19.5" r="2"/><circle class="opposite-pad" cx="20.4" cy="19.5" r="2"/></svg></label>
+  <div class="overlay-wrap" hidden>
+   <button id="overlayToggle" class="icon-button overlay-button" type="button" title="Opposite Transparency: off" aria-label="Opposite Transparency: off" aria-expanded="false" aria-controls="overlayPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="13" rx="1.5"/><path d="M8 19.5V21h13V8h-1.5" stroke-dasharray="2.5 2.5"/></svg></button>
+   <div id="overlayPanel" class="overlay-panel" role="group" aria-labelledby="overlayTitle" hidden>
+    <div class="overlay-head"><label id="overlayTitle" for="overlayOpacity">Opposite Transparency</label><output id="overlayValue" for="overlayOpacity">Off</output></div>
+    <input id="overlayOpacity" type="range" min="0" max="100" step="5" value="0">
+   </div>
+  </div>
+  <button id="fullscreenToggle" class="icon-button" type="button" title="Enter fullscreen" aria-label="Enter fullscreen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg></button>
+  <label class="toolbar-colour" for="pcbColour"><select id="pcbColour" aria-label="PCB colour"><option value="green" selected>Green</option><option value="black">Black</option><option value="white">White</option></select></label>
+ <div class="settings-wrap">
+  <button id="settingsToggle" class="icon-button settings-toggle" type="button" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="settingsMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="M19.4 13.5a7.8 7.8 0 0 0 0-3l2-1.5-2-3.5-2.4 1a7.8 7.8 0 0 0-2.6-1.5L14 2h-4l-.4 3a7.8 7.8 0 0 0-2.6 1.5l-2.4-1-2 3.5 2 1.5a7.8 7.8 0 0 0 0 3l-2 1.5 2 3.5 2.4-1a7.8 7.8 0 0 0 2.6 1.5L10 22h4l.4-3a7.8 7.8 0 0 0 2.6-1.5l2.4 1 2-3.5-2-1.5z"/></svg></button>
+  <div id="settingsMenu" class="settings-menu" aria-label="Settings" hidden>
+   <button class="settings-link settings-action" id="resetViewSettings" type="button">Reset view settings</button>
+   <label class="settings-link settings-check">Accelerated rendering<input id="acceleratedRendering" type="checkbox" checked></label>
+   <div class="settings-divider" role="separator"></div>
+   <button class="settings-link settings-action" id="openShortcuts" type="button" aria-haspopup="dialog" aria-keyshortcuts="?">Keyboard shortcuts <kbd aria-hidden="true">?</kbd></button>
+   <button class="settings-link settings-action" id="openReadme" type="button" aria-haspopup="dialog">README</button>
+   <button class="settings-link settings-action" id="openChangelog" type="button" aria-haspopup="dialog">Changelog</button>
+   <button class="settings-link settings-action" id="qualityReportLink" type="button" aria-haspopup="dialog">Data quality report</button>
+   <a class="settings-link" href="https://github.com/MrClump/Amiga-PCB-Workbench" target="_blank" rel="noopener noreferrer">GitHub project <span aria-hidden="true">↗</span></a>
+   <div class="settings-version"><span>Application version</span><span class="app-version" id="appVersion"></span></div>
+   <div class="settings-rendering" id="renderingNote"></div>
+  </div>
+ </div>
+
+ </div>
 </header>
-<div class="toolbar" id="toolbar">
-<label class="toolbar-board-select" for="boardSelect">Board <select id="boardSelect" aria-label="Select motherboard"></select></label>
-<input id="search" type="search" placeholder="Search components, pin functions or net IDs…" autocomplete="off" aria-label="Search components, pin functions or net IDs">
-<div id="searchResults" class="search-popover"></div>
-<button id="fit">Fit board</button><button id="zoomIn">Zoom +</button><button id="zoomOut">Zoom −</button>
-<button id="front" data-pcb-side-control hidden>Top</button><button id="back" data-pcb-side-control hidden>Bottom</button>
-<label class="muted">PCB colour <select id="pcbColour"><option value="green" selected>Green</option><option value="black">Black</option><option value="white">White</option></select></label>
-<label class="toolbar-check" title="Temporarily show highlighted geometry from the opposite PCB side"><input id="showOppositeSide" type="checkbox"> Show opposite</label>
-<span id="status">Loading board data…</span>
-</div>
+<div id="status" class="app-status" role="status" aria-live="polite">Loading board data…</div>
 <main>
  <section class="boardarea"><div id="svgHost" aria-label="PCB artwork"></div></section>
- <aside class="side" id="infoPanel"><button id="panelCollapse" class="panel-collapse" title="Collapse information panel" aria-label="Collapse information panel"></button><div class="resize-grip" id="panelResize" title="Drag to resize panel"></div>
-   <section class="card"><h2>Selected connection</h2><div class="body"><div id="selectedInfo">
-   Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.
-  </div><div style="margin-top:9px"><button id="clearTrace" disabled>Clear selection</button></div></div></section>
-  <section class="card"><h2>Connected pads</h2><div class="body" id="connectedPads"><span class="muted">No connection selected.</span></div></section>
+ <aside class="side" id="infoPanel"><button id="panelCollapse" class="panel-collapse" title="Collapse connection panel" aria-label="Collapse connection panel"></button><div class="resize-grip" id="panelResize" title="Drag to resize connection panel"></div>
+  <section class="card connection-card"><h2>Connection details</h2><div class="body">
+   <div id="selectedInfo">Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.</div>
+   <div class="connection-divider" role="separator"></div>
+   <div class="connected-heading">Connected pads</div>
+   <div id="connectedPads"><span class="muted">No connection selected.</span></div>
+   <div class="connection-actions"><button id="clearTrace" disabled>Clear selection</button></div>
+  </div></section>
  </aside>
-<button id="panelExpand" class="panel-expand" title="Expand information panel" aria-label="Expand information panel"></button>
+ <button id="panelExpand" class="panel-expand" title="Expand connection panel" aria-label="Expand connection panel"></button>
 </main>
+<dialog id="shortcutsDialog" class="shortcuts-dialog" aria-labelledby="shortcutsTitle">
+ <div class="shortcuts-body">
+  <div class="shortcuts-head"><h2 id="shortcutsTitle">Keyboard shortcuts</h2><button id="shortcutsClose" class="icon-button" type="button" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <h3>Board</h3><table class="shortcuts-table" id="shortcutsBoard"></table>
+  <h3>Search box</h3><table class="shortcuts-table" id="shortcutsSearch"></table>
+  <p class="shortcuts-note">Board shortcuts work when the search box, the board menu and the colour menu do not have the cursor. On a focused button or checkbox, Space presses it.</p>
+ </div>
+</dialog>
+<dialog id="reportDialog" class="report-dialog" aria-labelledby="reportTitle">
+ <div class="report-window">
+  <div class="report-head"><div><h2 id="reportTitle">Data quality report</h2><p id="reportSubtitle"></p></div><button id="reportClose" class="icon-button dialog-close" type="button" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="report" class="report-body" tabindex="0" role="region" aria-labelledby="reportTitle"></div>
+  <div id="readmeDocument" class="report-body document-body" tabindex="0" role="region" aria-labelledby="reportTitle" hidden></div>
+  <div id="changelogDocument" class="report-body document-body" tabindex="0" role="region" aria-labelledby="reportTitle" hidden></div>
+ </div>
+</dialog>
 <div id="padTooltip" class="pad-tooltip" role="tooltip" aria-hidden="true" hidden></div>
+<script src="js/site-config.js"></script>
+<script src="js/environment.js"></script>
 <script src="js/version.js"></script>
 <script src="js/board-registry.js"></script>
 <script src="js/pad-label.js"></script>
+<script src="js/keyboard.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/canvas-renderer.js"></script>
 <script src="js/bootstrap.js"></script>
+<!-- online-only scripts: added by the online build -->
 </body>
 </html>

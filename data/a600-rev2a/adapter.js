@@ -4,13 +4,13 @@ const PAD_LINE_INTEGRITY = {"aliases":{"LINE129":"LINE1"},"nullCopperLines":[]};
 (function(){
  const manifest={
   id:'a600-rev2a', name:'Amiga 600', revision:'Rev 2A', title:'Amiga PCB Workbench — Amiga 600 Rev 2A', headerTitle:'Amiga PCB Workbench', headerSubtitle:'', boardAriaLabel:'Amiga 600 Rev 2A PCB', versionLabel:'A600 REV 2A',
-  viewBox:{x:0,y:0,width:2721.6,height:1686}, viewportClip:{d:'M50 1636 L50 108.8 L2546 108.8 L2546 786 L2522.4 786 L2522.4 1344.8 L2227.2 1344.8 L2227.2 1053.6 L1911.88 1053.6 L1911.88 1124.4 L1503.28 1124.4 L1503.28 1053.6 L1345.4 1053.6 L1345.4 1636 L50 1636 Z',margin:50}, defaultSide:'TOP', defaultTheme:'green',
+  viewBox:{x:0,y:58.8,width:2596,height:1627.2}, viewBoxRevision:2, viewportClip:{d:'M50 1636 L50 108.8 L2546 108.8 L2546 786 L2522.4 786 L2522.4 1344.8 L2227.2 1344.8 L2227.2 1053.6 L1911.88 1053.6 L1911.88 1124.4 L1503.28 1124.4 L1503.28 1053.6 L1345.4 1053.6 L1345.4 1636 L50 1636 Z',margin:50}, defaultSide:'TOP', defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
   selectableGeometryFields:['topCopper','bottomCopper'],
   layerToSide:{TOP:'TOP',BOT:'BOT'},
   svg:{rootId:'pcb_view', runtimeId:'pcbSvg', outlineId:'pcb_board', padIdPrefix:'click_'},
   sides:{TOP:{button:'front',label:'Top',groups:{layer_top:true,layer_bot:false,layer_CLT:true,layer_CLB:false,layer_CPT:true,layer_CPB:false,layer_all:true}},BOT:{button:'back',label:'Bottom',mirrored:true,groups:{layer_top:false,layer_bot:true,layer_CLT:false,layer_CLB:true,layer_CPT:false,layer_CPB:true,layer_all:true}}},
-  themes:['green','black','white'], dataQualityPage:'data-quality.html', reportTarget:'A600DataQuality'
+  themes:['green','black','white'], dataQualityReport:{script:'js/data-quality.js',title:'A600 Rev 2A — Data Quality Report',subtitle:'Source-database exceptions and application-side corrections'}
  };
  const geometryMap={topCopper:'LINETOP',bottomCopper:'LINEBOT',bottomFlash:'flash_BOT',topFlash:'flash_TOP',topSolderMask:'flash_SMT',bottomSolderMask:'flash_SMB',topPadOverlay:'CPT',bottomPadOverlay:'CPB',topPadTargets:'PAD_TOP',bottomPadTargets:'PAD_BOT'};
  const pads=FULL_SET.map(r=>({id:r._DOT,traceId:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
@@ -22,6 +22,8 @@ const PAD_LINE_INTEGRITY = {"aliases":{"LINE129":"LINE1"},"nullCopperLines":[]};
  function canonicalTraceId(id){return traceAliases[id]||id;}
  function relatedTraceIds(id){const canonical=canonicalTraceId(id);return traceCompanions[canonical]||[canonical];}
  function signalName(row){if(row&&isGroundLine(row.traceId))return 'GROUND';const good=v=>v&&v!=='null'&&v!=='-'?v:'';return good(row?.signalLabel)||good(row?.signal)||'Unlabelled net';}
+ // Source-derived text is escaped before it joins the warning HTML (issue #129).
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function traceWarnings(lineId,relatedIds){
   const qa=QA_DATA, warnings=[];
   const unpaired=relatedIds.flatMap(id=>qa.unpairedViasByLine[id]||[]);
@@ -34,7 +36,7 @@ const PAD_LINE_INTEGRITY = {"aliases":{"LINE129":"LINE1"},"nullCopperLines":[]};
   if(extra.length)warnings.push(`<li><strong>${extra.length} additional ground overlay target${extra.length===1?' has':'s have'} no matching ground pin record.</strong> They remain visible as part of the source artwork.</li>`);
   for(const conflict of (qa.sharedGeometryConflictsByLine[lineId]||[])){
    const other=conflict.lineIds.filter(x=>x!==lineId);
-   warnings.push(`<li><strong>Conflicting source mapping.</strong> One copper object is also assigned to ${other.join(', ')}. The original assignment has been preserved pending verification.</li>`);
+   warnings.push(`<li><strong>Conflicting source mapping.</strong> One copper object is also assigned to ${other.map(esc).join(', ')}. The original assignment has been preserved pending verification.</li>`);
   }
   return warnings;
  }

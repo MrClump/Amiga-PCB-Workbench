@@ -4,21 +4,25 @@ This file is a short entry point. It points to the project's handover documents 
 
 ## Read first, in this order
 
-1. [`AI_CONTEXT.md`](AI_CONTEXT.md) — the AI entry point.
-2. [`STATUS.md`](STATUS.md) — the single source of truth for the current release and project status.
-3. [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) — supported boards, architecture, constraints, data caveats and test commands.
-4. [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md) — task-based reading map and working rules. Read only the parts relevant to the task.
+1. [`STATUS.md`](STATUS.md) — the single source of truth for the current release and project status.
+2. [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) — project at a glance, code map, architecture boundary and test commands.
+3. The "Application requirements" section of [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md), which applies to every change. Read its task reading map and other sections only when relevant: "Planning work on an issue for later", "Manual test spreadsheet for the owner" and "Recording completed work on the issue" when the task reaches that step.
 
-Then inspect live state before changing anything: the current branch, `main`, open pull requests and issues. Old chat summaries and branch maps may be stale. If the documents disagree with the code or with each other, say so before proceeding.
+[`AI_CONTEXT.md`](AI_CONTEXT.md) is an index of the other documents; it is not required reading. Board facts are in [`docs/development/ADDING_A_BOARD.md`](docs/development/ADDING_A_BOARD.md#board-facts), read only for board work.
+
+Then inspect live state before changing anything: the current branch, `main`, and the issue and pull request being worked on. List all open issues and pull requests only when the task needs it, for example a release. Old chat summaries and branch maps may be stale. If the documents disagree with the code or with each other, say so before proceeding.
 
 ## Rules that must not be broken
 
 - Work on a named branch from current `main`. Never commit directly to `main`.
 - Never merge a pull request, and never close an issue, without the user's explicit approval.
 - Never rewrite shared commits or move or delete release tags.
-- Do not change PCB artwork, electrical or connectivity data, board revisions, appearance or application behaviour unless the task explicitly requires it.
+- After a pull request is merged, delete its branch on GitHub and locally when it is safe to: fully merged into `main` (`git branch -d`, never forced), not used by another open pull request or branch, and not a `release/...`, `archive/...` or documented branch. Otherwise ask. See "Deleting branches that are no longer needed" in [`docs/development/GIT_WORKFLOW.md`](docs/development/GIT_WORKFLOW.md).
+- Keep each change focused. Do not change PCB artwork, electrical or connectivity data, board revisions, appearance or application behaviour unless the task explicitly requires it.
 - Missing source geometry is reported, never invented. Imported connectivity and QA warnings are source evidence, not proof of physical continuity or faults.
-- Keep the app offline, classic-script based and SVG driven. Do not add runtime network dependencies.
+- Keep the app offline: it must work when `index.html` is opened from disk, with no server or network. Do not add runtime network dependencies. It does this with classic scripts and SVG artwork, normally drawn on a canvas; moving away from either needs the user's prior approval.
+- Before starting an enhancement, check its `enhancement (offline)` or `enhancement (online)` label. If it is missing or the scope is unclear, ask.
+- Assess the security of every change and record the assessment in the pull request, including whether the change affects offline operation.
 - Keep board-specific conventions in that board's adapter, not in Loupe, the shared viewer engine (`js/app.js`).
 - Do not mark manual desktop or tablet acceptance as complete; the user performs and records it. For a release, the user's explicit confirmation in chat counts, as set out in `docs/development/RELEASE_PROCESS.md`.
 
@@ -39,13 +43,17 @@ Locally, run only the browser tests the change affects, in Chromium, and leave t
 
 Run the tests relevant to the change and report exactly what ran, what passed, what failed and what was not run. Distinguish simulated-DOM tests, real-browser tests and manual testing. Read [`docs/testing/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md) before changing tests. Do not weaken coverage to shorten output.
 
-For any change the owner can see in the app, make a manual test spreadsheet for the owner to fill in and link it from the issue. It compares the latest release with the new version, check by check. See "Manual test spreadsheet for the owner" in [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md). Never fill in the results yourself.
+For any change the owner can see in the app, make a manual test spreadsheet for the owner to fill in and link it from the issue. It compares the latest release with the new version, check by check. See "Manual test spreadsheet for the owner" in [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md). Fill in only its Automated columns, from a committed script that walks the checks in a headless browser; never write in the owner's result columns. Mark as Needed for the owner only the checks a headless browser cannot prove.
 
 ## Keeping context small
 
 - The `data/<board-id>/*.js` files are several megabytes each. Never read them whole; search them, or inspect them with a script.
 - Read test files and historical reports by section, not in full.
 - For long tasks, keep a progress log in the repository or the issue as you go, so a new session can resume from it. See [`docs/development/CLAUDE_CODE.md`](docs/development/CLAUDE_CODE.md).
+
+## Planning work for later
+
+When the user asks for research and a project plan to be documented on an issue ahead of a future implementation, the plan must include a prompt to paste into a new chat to resume the work. See "Planning work on an issue for later" in [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md).
 
 ## Pull requests
 

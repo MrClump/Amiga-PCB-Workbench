@@ -2,9 +2,20 @@
 
 **Loupe** is the name of the shared viewer engine, `js/app.js`. The name is used only in the documentation and code comments; no file, function or storage key is called Loupe. Loupe consumes the canonical `window.PCB_BOARD` adapter contract and does not parse an individual board's source-database schema or rely on that board's SVG element IDs.
 
+## Content security policy
+
+`index.html` carries a content security policy in a `<meta>` element, straight after the charset ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)). It limits a page to the application's own files, so new code must not use:
+
+- inline scripts: a `<script>` with code in it, an `onclick="…"` attribute or a `javascript:` address;
+- `eval` or `new Function`;
+- `<style>` elements, `fetch`, frames, fonts or workers;
+- any file from another address, or a `data:` or `blob:` image.
+
+Setting `element.style` from a script and `style="…"` attributes both work. The text of the policy, and who may change it, is in [online/offline configuration](../development/ONLINE_OFFLINE_CONFIGURATION.md#security-policy).
+
 ## Loading a board package
 
-`index.html` is the common application shell. `js/board-registry.js` lists supported board IDs and labels. `js/pad-label.js` holds the board-independent pad tooltip text rules (`window.PCBPadLabel`, issue #59), which Loupe uses when it shows the tooltip. `js/bootstrap.js` initialises browser storage, selects the remembered board (A600 Rev 2A on a fresh installation) and sets `body[data-pcb-board]` before injecting `js/board-loader.js`. The loader validates that ID, then loads the package's standard classic scripts in order before starting `js/app.js`:
+`index.html` is the common application shell. It first loads `js/site-config.js`, which holds the settings someone hosting their own copy may change, and `js/environment.js`, which sets the single ONLINE/OFFLINE flag `window.PCB_ENVIRONMENT` before any other script runs ([#148](https://github.com/MrClump/Amiga-PCB-Workbench/issues/148); see [online/offline configuration](../development/ONLINE_OFFLINE_CONFIGURATION.md)). The core application does not read the flag. `js/board-registry.js` lists supported board IDs and labels. `js/pad-label.js` holds the board-independent pad tooltip text rules (`window.PCBPadLabel`, issue #59), which Loupe uses when it shows the tooltip. `js/keyboard.js` holds the board-independent keyboard rules (`window.PCBKeyboard`, issues #93 and #124): the one list of board shortcuts, the focus rule that decides whether a key press is a shortcut, and the search-result arrow and Enter rules. Loupe acts on a shortcut by pressing the matching toolbar button, so a key and a click always do the same thing. `js/bootstrap.js` initialises browser storage, selects the remembered board (A600 Rev 2A on a fresh installation) and sets `body[data-pcb-board]` before injecting `js/board-loader.js`. The loader validates that ID, then loads the package's standard classic scripts in order before starting `js/app.js`:
 
 1. `board.js` — `SVG_MARKUP`
 2. `pads.js` — source pad/via records
@@ -20,24 +31,26 @@ This is deliberately compatible with local `file://` use. It uses sequential cla
 Each `data/<board-id>/adapter.js` converts its source format to a common contract:
 
 - `manifest`: board identity and labels, viewBox, default side/theme, `geometryFields`, `selectableGeometryFields`, `layerToSide`, SVG metadata and optional QA-report metadata.
-- `svg`: SVG artwork markup.
+- `svg`: SVG artwork markup. It is inserted into the page as markup, so it must hold no active or external content; the board validator refuses `<script>`, `<foreignObject>`, `<use>`, `<style>`, `<iframe>`, `<object>` and `<embed>` elements, `on…` and `href` attributes, and `javascript:` or `url(` references (issue #129).
 - `components`: canonical records `{id, fingerprint, type, value}`.
 - `pads`: canonical records `{id, traceId, name, value, pinInfo, layer, signal, signalLabel}`.
 - `traces`: canonical trace IDs mapped to geometry groups named by `manifest.geometryFields`.
 - `qa`: board-specific diagnostic data interpreted by adapter methods.
 - `canonicalTraceId(id)` and `relatedTraceIds(id)`.
 - `isGroundLine(id)` and `signalName(padRecord)`.
-- `traceWarnings(lineId, relatedIds)`.
+- `traceWarnings(lineId, relatedIds)`: an array of `<li>` HTML strings, which may use `<strong>`. The engine inserts them as HTML, so the adapter must escape every value it takes from the source data or QA (labels, line IDs, component and pin names, net names) before joining it into a string (issue #129).
 - Optional `isUnconnectedTrace(id)`: returns `true` for a trace ID that represents an isolated source endpoint rather than a net. The engine then labels the selection as a source pad label, not a PCB net.
 - Optional `unconnectedTraceLabel(id)`: the text shown beside an isolated endpoint. If it is absent, the engine shows `LINE0 · isolated endpoint`, which is the CD32 Rev 4.1 wording. The A2000 Rev 6A adapter supplies `No LINE record · isolated endpoint` for its pads that have no source LINE.
 
-Side keys are opaque to the engine. Each `manifest.sides` entry provides its own `button` element ID, optional `label`, and a map of SVG group IDs to visibility states. The engine binds controls by iterating those entries; it does not assume side names such as `TOP` or `BOT`. A side entry may set `mirrored: true` to draw that side flipped side to side, as the physical board looks when turned over. The engine applies the flip to the `#svg_drawbox` group around the vertical centre line of `manifest.viewBox`, so the fitted view is unchanged; switching between a mirrored and an unmirrored side mirrors the view, so the same area of the board stays on screen, seen from the other side. If the selected pad is in view it keeps its place on screen, but never by showing more space beyond the board's left or right edge than a plain mirror would, so a fitted view stays fitted; otherwise the centre of the view stays fixed. Saved board views store the viewBox in unmirrored board coordinates. Every current board marks its `BOT` side as mirrored (issue #44).
+Side keys are opaque to the engine. Each `manifest.sides` entry provides its own `button` element ID, optional `label`, and a map of SVG group IDs to visibility states. The engine sets each group's `visibility` attribute; a stylesheet rule then hides every descendant of a hidden side group, even one whose source gives it its own `visibility` attribute or inline style, except opposite-side ghosts (issue #63). The engine binds controls by iterating those entries; it does not assume side names such as `TOP` or `BOT`. A side entry may set `opposite` to a list of side keys: **Show opposite** then ghosts only those sides, instead of every other side (issue #166). A board with inner layers needs it. A side entry may set `mirrored: true` to draw that side flipped side to side, as the physical board looks when turned over. The engine applies the flip to the `#svg_drawbox` group around the vertical centre line of `manifest.viewBox`, so the fitted view is unchanged; switching between a mirrored and an unmirrored side mirrors the view, so the same area of the board stays on screen, seen from the other side. If the selected pad is in view it keeps its place on screen, but never by showing more space beyond the board's left or right edge than a plain mirror would, so a fitted view stays fitted; otherwise the centre of the view stays fixed. Saved board views store the viewBox in unmirrored board coordinates. Every current board marks its `BOT` side as mirrored (issue #44).
+
+The manifest `viewBox` is the board's fit view: Fit returns to it, and the engine mirrors the Bottom view about its centre line (`2·x + width`). Where the package has a source outline (`viewportClip`), the fit view is the outline's bounding box plus an even margin, inside the source frame, so it is centred on the board and the mirrored view lines up with the other side. Bump `viewBoxRevision` whenever it changes, so views saved under the old fit are discarded. The engine clips each artwork layer to the outline (plus `viewportClip.margin`), and clips the outline group, which holds the source frame rect drawn in board colour, to the fit view; beyond it the viewport is black. So zoomed out, the band of board colour round the board is the same on all four sides at any window shape (issue #64). A board without a source outline (the A500 Rev 8A) keeps its whole source frame as its fit view. `docs/testing/fit_view_margin_test.js` checks every board's fit view.
 
 `manifest.svg` provides the board's original root ID, runtime ID, optional outline-group ID and pad-ID prefix. The engine assigns the runtime SVG a shared `pcb-board-svg` class, marks the configured outline with `pcb-board-outline`, and marks every side group with `pcb-side-layer`. The stylesheet therefore does not depend on the current board's runtime SVG ID, outline ID or layer-group IDs.
 
 The `selectableGeometryFields` list identifies which canonical geometry groups can initiate a trace selection when clicked; all fields in `geometryFields` can still be highlighted. The adapter must provide both lists so the engine does not assume copper-field names.
 
-The SVG package must expose the shared artwork class vocabulary used by the renderer: `board`, `draw`, `pads`, `pads_click`, `silk`, and `hole`. These are the renderer's semantic artwork classes, not board-specific IDs. The adapter maps source IDs and trace-field names to the canonical contract; board-specific source conventions remain in the adapter.
+The SVG package must expose the shared artwork class vocabulary used by the renderer: `board`, `draw`, `pads`, `pads_click`, `silk`, and `hole`. A board with filled copper areas, such as a ground plane, also uses `zone` for them. Adding `filled` to a `pads` or `silk` shape fills it, where the class alone would draw only its outline (issue #166). These are the renderer's semantic artwork classes, not board-specific IDs. The adapter maps source IDs and trace-field names to the canonical contract; board-specific source conventions remain in the adapter.
 
 ## Current A600 Rev 2A adapter
 
@@ -45,7 +58,12 @@ The A600 adapter converts source fields such as `_DOT`, `_LINE` and `_PININFO` i
 
 ## QA report boundary
 
-The data-quality report is a separate, optional board resource. `manifest.dataQualityPage` and `manifest.reportTarget` configure its link. The generic Explorer hides the link when no report page is supplied. The existing `data-quality.html` and `js/data-quality.js` remain A600-specific; a future board can provide its own report page or omit one without changing the tracing engine.
+The data-quality report is an optional board resource. `manifest.dataQualityReport` gives its `script`, `title` and `subtitle`; without it, Loupe hides the menu item and the link in source-data notes. A board can provide its own report or omit one without changing the tracing engine.
+
+The report, the README and the changelog share one window, `#reportDialog` in `index.html`, run by `setupReadingWindow` in `js/app.js` (issue #164). Each has its own body element, and its script is loaded the first time it is shown, by adding a classic `<script>`, so it works from disk:
+
+- A report script reads the `QA_DATA` the board package has already loaded and writes into `#report`. It shares the page with Loupe, so wrap it in a function, escape every source value, and give a net's row the ID `line-<trace ID>` so that **View details in data quality report** can open at it.
+- `js/document-readme.js` and `js/document-changelog.js` hold the README and changelog as HTML. The app cannot read a `.md` file from disk, so `scripts/build_documents.js` converts them. Run it after changing either file; `npm run test:core` fails if they are out of date.
 
 ## Board-agnostic coupling addressed for issue #1
 
@@ -56,11 +74,41 @@ The source audit identified these remaining dependencies and the corresponding c
 - Shared SVG styling formerly targeted the literal runtime SVG ID and A600 group IDs. The engine now applies shared classes from manifest metadata and CSS targets those classes. Click-selectable geometry fields are also declared in the manifest.
 - `index.html` formerly listed every A600 script path. The common board loader now loads the standard data-package filenames from the selected board ID.
 
-The current shell provides two side-button slots (front and back), which is sufficient for the double-sided Amiga PCBs targeted by this project. The board package chooses which side keys and labels occupy those slots.
+Since issue #140 the shell has one side control (`#sideToggle`), which steps through `manifest.sides` in the order the board package lists them and is named after the side in view (its `label`, then "view"). Its icon is an up arrow for the first side, a down arrow for the last, and the layer number for an inner layer between them. It is updated by `setSide()`, so it stays correct when a search result or connected-pad jump changes side. The `button` key in each side entry is no longer used by the shell.
 
 ## Offline and rendering behaviour
 
-The app remains classic-script based and runs by opening `index.html` locally. SVG is intentional: individual pads and trace geometry remain addressable for selection and highlighting. Wheel zoom, drag-pan and pinch zoom batch viewport viewBox writes through `requestAnimationFrame`. During active viewport movement, glow filters and the origin pulse are temporarily suppressed; static appearance returns after 140 ms idle.
+The app remains classic-script based and runs by opening `index.html` locally. The artwork is supplied as SVG, so individual pads and trace geometry remain addressable for selection and highlighting; it is normally drawn on a canvas, as described below. Wheel zoom, drag-pan and pinch zoom batch viewport viewBox writes through `requestAnimationFrame`. They convert pointer positions with `viewScale()` and `zoomViewAt()`, which allow for the blank margins that `preserveAspectRatio="xMidYMid meet"` leaves when the view is not the viewer's shape (issue #73); a change to that attribute needs a matching change there. `zoomViewAt()` also stops zooming out at the fit view, and brings an off-centre board back to the middle on the way there. `viewerRect()` measures the viewer and, when its size has changed, resizes the view to match, so the board keeps its size on screen; anything that works from the viewer's size must call it rather than measure the SVG itself. Fullscreen and the connection details call `layoutChanged()`, which instead fits a board that was fitted or is smaller than it could be, and leaves one zoomed in on as it is (issue #197). During active viewport movement, glow filters and the origin pulse are temporarily suppressed; static appearance returns after 140 ms idle.
+
+### Canvas drawing
+
+`js/canvas-renderer.js` draws the board with Canvas 2D ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)), because browsers are slow to move tens of thousands of live SVG elements. The lines are drawn by the graphics chip where the browser uses it, but by the processor in Firefox on Android, including its desktop site mode, whose graphics drawing put parts of the board in the wrong place.
+
+The browser draws the board as live SVG instead when **Accelerated rendering** is unticked in Settings, or when Canvas fails. The setting is the shared preference `acceleratedRendering`; anything but `false` means on. Changing it saves everything and reloads the page. Without browser storage, `carrySettings()` puts `acceleratedRendering=0` in the address and `js/bootstrap.js` takes it out again. **Reset view settings** leaves it alone, and an automatic return to SVG does not change it. Every change to drawing must work both ways.
+
+Adding `?benchmark` to the address opens the benchmark, `js/benchmark.js`, in the offline app and on the websites. Nothing in the app links to it, and its code is loaded only then. It times dragging, zooming, selecting ground and redrawing on the board in view, and its buttons reload the page with `?benchmark=svg`, `gpu` or `cpu` to compare the three ways of drawing. That choice applies to the page only: the saved setting is not changed, and its tick box is disabled meanwhile. Results are kept in `sessionStorage` and are not sent anywhere.
+
+While Canvas drawing is new, `noteRendering()` writes what draws the board, and why, in `#renderingNote` at the foot of the Settings menu. To remove it later, delete that function and its calls, the element in `index.html`, the `.settings-rendering` rules, and the checks of it in the `rendering` and `canvas` browser tests.
+
+- **The SVG remains the source.** The renderer reads `#svg_drawbox` once, draws it, and only then takes it out of the page. Loupe keeps the group in memory and goes on setting classes, `visibility` and `transform` on it; a `MutationObserver` turns those into redraws. The `<svg>` element stays on top, transparent, to receive pointer events.
+- **In Loupe**, find, measure and point at a shape through `artworkElement()`, `artworkBounds()` and `artworkTarget()`. `document.getElementById()`, `getBBox()` and `event.target` do not work on artwork that is out of the page. Browser tests use `window.testArt`, from `docs/testing/ui_helpers.js`, for the same reason. A click uses the exact place where the button was released, because browsers report a click at whole pixels.
+- **Styles come from the stylesheet**, through a small hidden sampler SVG, so there is no second list of colours or widths. After changing a style from a script, call `renderer.stylesChanged()`.
+- **Movement moves pictures.** While `viewport-moving` is set, two finished pictures (the sharp view and a small one of the whole board) are moved with CSS transforms. The board is redrawn when movement stops, or during it when the sharp picture no longer covers half of the viewer.
+- **Order is kept.** Shapes that look alike are joined into long paths, but only where nothing between them overlaps. Shapes with a fill and an outline, see-through shapes and filled areas are drawn in separate sets where they overlap one another.
+- **Faulty path data is not repaired.** A path a browser would draw only up to a fault is drawn by itself, with the same result; joined to others it would hide them. The A2000 Remake has three.
+- **Any error puts the SVG back**, at startup or later, with a message in `#status`.
+- **It supports what the boards use:** `path`, `circle` and `rect` in unnested, untransformed groups. Anything else, such as `text` or `line`, is refused, so that board is drawn as SVG. Its board-independent comparison test fails if that happens.
+
+### Opposite Transparency
+
+The toolbar's **Opposite Transparency** slider draws the whole opposite layer over the side in view ([#58](https://github.com/MrClump/Amiga-PCB-Workbench/issues/58)). It is separate from **Show opposite**, which ghosts only the selected or hovered net; neither changes the other.
+
+- **What is drawn:** every group shown on an opposite side and not on this one, found from the manifest by `overlayGroupIds()`. Which sides are opposite is the rule that **Show opposite** uses, so an inner view gets both faces. Every shape has its ordinary look, highlighted or not, except that `.opposite-layer-overlay` in the stylesheet makes the copper orange.
+- **Where:** over the copper and silkscreen of the side in view and under the first group that every side shows, normally the holes (`overlayAnchorId()`). Underneath, the side in view would hide most of it.
+- **How:** `renderer.setOverlay()` draws it on a canvas of its own, then lays that on the board with one opacity, so overlapping shapes do not build up. The extra canvas is freed when the overlay is off.
+- **Canvas only.** As live SVG it about halved the speed of dragging, so the button is hidden when the board is drawn as SVG. The saved value is kept.
+
+One glow is drawn round the whole selected net, instead of one for each track; the owner accepted this difference.
 
 A board package must keep the manifest, canonical records, geometry references and SVG IDs internally consistent. The A600-specific verification script under `docs/testing/` is a current-dataset check, not a universal board-package validator.
 
@@ -69,7 +117,7 @@ A board package must keep the manifest, canonical records, geometry references a
 
 The toolbar selector is populated from `js/board-registry.js`. The last-used board is stored as a global preference, defaulting to `a600-rev2a` when no preference exists.
 
-The storage service persists each board's `viewBox` and side separately, keyed by board ID. Shared preferences store PCB colour, opposite-side visibility, panel width / collapse and toolbar collapse. Switching board saves pending settings, then reloads the page. A reload deliberately clears temporary selection, hover and search state; trace identities are not transferable between unrelated PCB revisions.
+The storage service persists each board's `viewBox`, side and opposite layer opacity separately, keyed by board ID. Shared preferences store PCB colour, opposite-side visibility, accelerated rendering, panel width / height and panel collapse. The toolbar no longer has a collapse preference. Switching board saves pending settings, then reloads the page. A reload deliberately clears temporary selection, hover and search state; trace identities are not transferable between unrelated PCB revisions.
 
 ## Persistent storage boundary
 
@@ -81,7 +129,7 @@ If IndexedDB is unavailable, the service falls back to localStorage, then sessio
 
 The A1200 adapter maps the upstream SQL tables into the common contract. In particular, the upstream README defines `LINE1` as the shared GROUND connection, including ground points whose per-pad labels say VIDEO or audio. This rule is board-specific; it does not change A600's LINE1 / LINE129 ground mapping.
 
-The generated A1200 QA data records missing source LINE rows, copper-free nets, pad-array omissions, orphan pad-array IDs and click targets missing from the SVG. The adapter preserves endpoint rows even when no LINE record exists by adding empty trace placeholders. It reports missing copper as a source-data limitation and never invents geometry. The board-specific report is `data-quality-a1200-rev1d1.html`.
+The generated A1200 QA data records missing source LINE rows, copper-free nets, pad-array omissions, orphan pad-array IDs and click targets missing from the SVG. The adapter preserves endpoint rows even when no LINE record exists by adding empty trace placeholders. It reports missing copper as a source-data limitation and never invents geometry. The board-specific report is drawn by `js/data-quality-a1200.js`.
 
 
 ## A1200 connector-specific hover behaviour

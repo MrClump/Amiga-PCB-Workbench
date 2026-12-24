@@ -1,0 +1,23 @@
+// ONLINE-ONLY. Says in the Settings menu that this is the development site, on that site only (#150).
+// Depends on: window.PCB_ENVIRONMENT (js/environment.js), developmentOrigin in js/site-config.js, and
+// the #settingsMenu element in index.html. Nothing in the core depends on this file.
+(function () {
+  'use strict';
+  if (window.PCB_ENVIRONMENT !== 'ONLINE') return;
+  // The flag above decides ONLINE or OFFLINE. This only tells one approved address from another.
+  if (window.location.origin !== window.PCB_SITE_CONFIG.developmentOrigin) return;
+  const menu = document.getElementById('settingsMenu');
+  if (!menu) return;
+  const notice = document.createElement('div');
+  notice.id = 'developmentNotice';
+  notice.setAttribute('role', 'note');
+  const heading = document.createElement('strong');
+  heading.textContent = 'Development site, for testing.';
+  notice.append(heading, ' Features may be incomplete, experimental or change without notice.');
+  // Styled here, not in css/explorer.css, so that the offline ZIP holds nothing of this feature.
+  Object.assign(notice.style, {
+    margin: '5px 4px', padding: '9px 10px', border: '1px solid #e5bd72', borderRadius: '5px',
+    color: '#e5bd72', fontSize: '12px', lineHeight: '1.4'
+  });
+  menu.prepend(notice);
+})();

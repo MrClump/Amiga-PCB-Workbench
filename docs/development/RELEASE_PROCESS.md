@@ -18,7 +18,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 - Run and record release checks, verify the extracted package and calculate its SHA-256 checksum.
 - Prepare the release asset and verify the published GitHub Release where permissions allow.
 - Do not write custom release notes by default; use GitHub's automatically generated release notes.
-- **At every release, refresh and verify `AI_CONTEXT.md`, `PROJECT_CONTEXT.md` and `WORKING_BASELINE.md` against the newly published release and current `main`.** Treat this as a required release close-out task, not an optional documentation tidy-up.
+- **At every release, update `STATUS.md` (current release and known issues only), add the release's scope, asset and verification record at the top of [`docs/history/RELEASES.md`](../history/RELEASES.md), and refresh and verify `AI_CONTEXT.md`, `PROJECT_CONTEXT.md` and `WORKING_BASELINE.md` against the newly published release and current `main`.** Treat this as a required release close-out task, not an optional documentation tidy-up.
 
 ## Release sequence
 
@@ -44,7 +44,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 - The user may confirm release manual acceptance directly in the assistant chat session. That confirmation stands in for a separate manual acceptance record for the release.
 - The assistant must ask for it explicitly, naming the release version and source commit. It must not infer acceptance from a request to build, a go-ahead to publish, silence or automated test results.
 - The confirmation applies only to the release and commit named when it was given, and only to what the user says they checked. If the user reports exceptions or failed checks, record them as known issues.
-- Record it in `STATUS.md` under the release's verification as "Manual acceptance: confirmed by the owner in the assistant chat on YYYY-MM-DD", followed by any scope or exceptions the user stated.
+- Record it in [`docs/history/RELEASES.md`](../history/RELEASES.md) under the release's verification as "Manual acceptance: confirmed by the owner in the assistant chat on YYYY-MM-DD", followed by any scope or exceptions the user stated.
 - This applies to release acceptance only. Board-issue manual acceptance tables (see `ADDING_A_BOARD.md`) are still completed by the person who performed the test.
 
 ### 3. Build the application ZIP
@@ -54,6 +54,8 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
    - The ZIP holds only the files listed in [`package-contents.txt`](../../package-contents.txt), the list of files the app requires ([#48](https://github.com/MrClump/Amiga-PCB-Workbench/issues/48)). Everything else, including `docs/`, `scripts/`, `.github/`, the handover documents, provenance archives and Locator2 snapshots, is left out without being listed.
    - The script reads the list and the files from the commit, not the working tree, and runs `git -c core.autocrlf=false archive`, so the ZIP holds the committed bytes on every platform. It prints the file count, uncompressed and compressed sizes and SHA-256 for the release record.
    - `npm run test:core` already checks that the list covers every file the app loads or links (`docs/testing/package_contents_test.js`). Change the list in an ordinary pull request, never while building a release.
+   - The script stops with an error if a website-only file would be packaged or the online-only slot in `index.html` is not empty. It writes the ZIP under a temporary `.partial-` name, compares every file in it with the commit, and only then gives it the release name, so a failed build leaves no ZIP with that name ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)).
+   - `README.md` and `CHANGELOG.md` are in the ZIP and must be fully usable offline. Their pictures are in `assets/readme/`, which is packaged, never on the web. Only developer documents, which a user of the app does not need, stay outside the ZIP; link to those by absolute GitHub URL (`https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/<path>`, or `.../tree/main/<path>` for a folder). The same check fails on a relative link to a file the ZIP leaves out and on an image from the web ([#122](https://github.com/MrClump/Amiga-PCB-Workbench/issues/122)).
 4. Preserve the application directory structure so `index.html` is at the package root. The script names the archive using the established convention, `Amiga_PCB_Workbench_vX.Y.Z.zip`.
 5. Byte-compare the extracted files with the commit.
 6. Do not substitute GitHub's automatically generated source archive for the application ZIP.
@@ -64,20 +66,21 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 1. Test the archive for integrity errors and extract it into a new, empty directory.
 2. Run relevant smoke and regression tests against the extracted copy, not only the source folder. The tests are not in the ZIP, so run them from the source checkout and give the extracted folder as the root argument, for example `node docs/testing/a500_rev8a_package_smoke_test.js <extracted folder>`. Checks that read build scripts or provenance files, such as the A1200 P1 geometry regression, which reads `scripts/build_a1200_rev1d1.py`, test the source, not the package: run them against the checkout only. To run the browser regressions in both browsers locally, pass `--browsers=chromium,firefox` (for example `node scripts/test.js --browser-only --browsers=chromium,firefox`); the runner's default is Chromium only.
 3. Confirm `index.html`, CSS, JavaScript, assets, released board packages and their data-quality reports are present.
-   - Confirm every released board's source is credited in the README's PCB source data attribution line, and that any licence or attribution file a board's source requires is in the ZIP. The Amiga 2000 Remake Rev 1.7 (`a2000-rev6a`) is CC0-1.0, so it needs no licence file; its credit is also shown in its data-quality report.
-   - Confirm every released board appears in the README overview diagram, `docs/architecture/how-it-fits-together.svg`.
+   - Confirm every released board's source is credited in the README's PCB source data attribution line, and that any licence or attribution file a board's source requires is in the ZIP. The Amiga 2000 Remake Rev 1.7 (`a2000-rev6a`) is CC0-1.0, so it needs no licence file; its credit is also shown in its data-quality report. The Amiga 2000 EATX Rev 3.1 (`a2000-eatx-r31`) is GPL-3.0: `licenses/a2000-eatx-r31/` must be in the ZIP.
+   - Confirm every released board appears in the README overview diagram, `assets/readme/how-it-fits-together.svg`.
 4. Confirm the ZIP holds exactly the files `package-contents.txt` selects at that commit (the script's file count), and that no temporary or unreleased board-source archive, test, build script or provenance file is bundled.
 5. Confirm local launch/offline behaviour to the extent supported by the available environment; record any real-browser checks that still require the user's environment.
-6. Calculate and record SHA-256, file count and compressed size.
+6. Calculate SHA-256, file count and compressed size, and record them in `docs/history/RELEASES.md`, not in `STATUS.md`.
 
 **Owner:** Assistant; user may independently test the delivered ZIP.
 
 ### 5. Prepare version and handover documentation
 1. Update `CHANGELOG.md` with the changes included in the release.
+   - The app shows the README and changelog from generated scripts. After the last change to either file, run `node scripts/build_documents.js` and commit the result; `npm run test:core` fails if they are out of date ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)).
    - Set the app version in `js/version.js` to the release, with `development: false`, in the same change that moves the Unreleased entries under the release heading. The app then shows `vX.Y.Z` beside the logo. `npm run test:core` fails if the version and the changelog disagree.
    - After the release, the first change that adds an Unreleased entry also sets `development: true`, so builds of `main` show `vX.Y.Z+dev`. The same test enforces it.
 2. Update release/version references in `README.md` and version-history documentation as appropriate.
-3. Consider whether `README.md` should describe significant new features in the release. Where a feature is visual, consider adding or updating a screenshot in `docs/screenshots/`, placed beside the feature it shows.
+3. Consider whether `README.md` should describe significant new features in the release. Where a feature is visual, consider adding or updating a screenshot in `assets/readme/`, placed beside the feature it shows. If the interface has changed, retake the existing screenshots with `node scripts/capture_readme_screenshots.js` and check each one by eye.
 4. **Refresh all three handover documents on every release:** `AI_CONTEXT.md`, `PROJECT_CONTEXT.md` and `WORKING_BASELINE.md`. Verify the latest numbered release and publication date, release tag/source commit, current `main` head and any difference between the released application snapshot and later unreleased changes. Recheck supported boards, implemented behaviour, architecture, test commands and relevant constraints against the actual repository; do not merely change the version string.
 5. Record the source commit SHA, application ZIP filename, SHA-256, package size/file count and test results in the appropriate release records.
 6. Do not mark a release as published in project documentation until the GitHub Release exists and its asset is verified.
@@ -88,14 +91,25 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 1. Create the version tag on the exact source commit used to build the application ZIP. Do not move or delete an existing tag.
 2. Create the GitHub Release from that tag.
 3. **Use GitHub's “Generate release notes” feature. This is the standard release-notes method for this project.** It automatically cross-links merged pull requests and associated issues, preserving traceability of the work included in the release.
-4. Do not replace the generated notes with a manually compiled change list by default. Review the generated notes for obvious omissions or incorrect entries; if they are materially wrong, investigate the PR/issue metadata or ask the user before making a manual correction.
-5. Attach the separately built `Amiga_PCB_Workbench_vX.Y.Z.zip` application archive as a release asset.
-6. Publish only after the user has explicitly approved publication.
-7. If connected GitHub permissions do not allow tag/release creation or binary upload, provide the user with the exact tag target, verified ZIP and required GitHub steps. Do not claim those actions have been completed.
+4. Group the generated entries under a heading per section, in this order: **Features**, **Fixes**, **Docs**, **Security**, then **Everything else**. Entries of any other type (for example `ci:`, `test:`, `data:` or entries with no type prefix) go under **Everything else**. Keep every generated entry, with its pull request link and author, and leave out empty sections. The **Full Changelog** link, known issues and forthcoming boards follow the sections unchanged.
+5. Apart from that grouping, do not replace the generated notes with a manually compiled change list by default. Review the generated notes for obvious omissions or incorrect entries; if they are materially wrong, investigate the PR/issue metadata or ask the user before making a manual correction.
+6. Attach the separately built `Amiga_PCB_Workbench_vX.Y.Z.zip` application archive as a release asset.
+7. Publish only after the user has explicitly approved publication. Attach the ZIP first: publishing the release also publishes it to the public site (step 7), which needs the ZIP.
+8. If connected GitHub permissions do not allow tag/release creation or binary upload, provide the user with the exact tag target, verified ZIP and required GitHub steps. Do not claim those actions have been completed.
 
 **Owner:** Assistant when permissions allow; otherwise user performs the restricted GitHub action.
 
-### 7. Verify publication and close out
+### 7. Check the public site
+Publishing an official release starts the **Publish public site** workflow, which builds the online version from the release's tag and publishes it at `https://amigapcbworkbench.app` ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)). How it works and its one-time setup are in [online/offline configuration](ONLINE_OFFLINE_CONFIGURATION.md#publishing-the-public-site). Until that setup is done, the run fails and nothing is published.
+
+1. Check that the run for the release's tag succeeded. If it failed, the previous release is still on the site: read the run, fix the cause, then publish the same tag by hand as described under *Rolling back the public site*.
+2. Open the site. **Settings** must show the new version, and **Download offline version** and **Release notes** must open this release's ZIP and page.
+3. In a browser that last used the previous release, the message about the new version must appear once ([#191](https://github.com/MrClump/Amiga-PCB-Workbench/issues/191)).
+4. Do not mark the site as updated until all are confirmed.
+
+**Owner:** Assistant verifies; user performs any step in Cloudflare.
+
+### 8. Verify publication and close out
 1. Re-open the GitHub Release and verify its tag, title, automatically generated notes and attached application ZIP.
 2. Verify the tag resolves to the exact source commit used for the ZIP.
 3. Confirm the asset filename, size and checksum where download access permits.
@@ -106,12 +120,25 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 
 **Owner:** Assistant verifies and prepares documentation; user approves any PR merge.
 
+## Rolling back the public site
+
+A rollback publishes an earlier release's tag again. It needs the user's explicit approval. It does not change `main`, the development site, any tag or any GitHub Release.
+
+1. On GitHub, open **Actions → Publish public site → Run workflow**.
+2. Leave the branch as `main`, enter the release's tag (for example `v0.19.00`), leave **Allow a pre-release** unticked, and run it.
+3. When it succeeds, open the site and check the version in **Settings**, as in step 7 above.
+
+- Releases up to and including v0.18.00 were made before the website build existed and cannot be published or rolled back to. The workflow refuses them.
+- The next official release replaces the rolled-back version automatically. To go forward again sooner, run the workflow with the newer tag.
+- Do not rerun an old workflow run to roll back; start a new one, so that it uses the current workflow.
+- Cloudflare's own **Rollback to this deployment** is quicker in an emergency, but it keeps only recent deployments. Do not rely on it.
+
 ## Important release rules
 
 - The tag must identify the exact source commit used to build the application ZIP.
 - Never silently substitute a GitHub source archive for the application ZIP.
 - Never include unreleased board data or temporary source archives in the application package.
-- Use GitHub-generated release notes by default so merged PRs and associated issues remain cross-linked.
+- Use GitHub-generated release notes by default so merged PRs and associated issues remain cross-linked, grouped as Features, Fixes, Docs, Security, then Everything else.
 - Refresh `AI_CONTEXT.md`, `PROJECT_CONTEXT.md` and `WORKING_BASELINE.md` at every release, checking their full handover content against the repository rather than only updating release numbers.
 - Never claim a test passed unless it was actually run and its result inspected.
 - Never claim a release is published until the GitHub Release and its application ZIP asset have been verified.

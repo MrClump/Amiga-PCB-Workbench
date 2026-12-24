@@ -13,6 +13,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cd32_plane_nets as matcher  # noqa: E402  (shared Locator2 pad matcher, read-only reuse)
+import source_archive  # noqa: E402  (guarded source-archive extraction, issue #128)
 
 COMMIT = "99438780fec17db029e924e88ed57f86008120b5"
 URL = "https://raw.githubusercontent.com/MrClump/Amiga-PCB-explorer-Custom/" + COMMIT + "/db/A1200_REV1D1.7z"
@@ -125,7 +126,6 @@ def line_sort(value):
     return (0,int(m.group(1))) if m else (1,value)
 
 def main():
-    import py7zr
     root = Path(__file__).resolve().parents[1]
     work = root / ".build" / "a1200-rev1d1"
     work.mkdir(parents=True, exist_ok=True)
@@ -135,10 +135,7 @@ def main():
         shutil.copyfileobj(response, out)
     actual = hashlib.sha256(archive_path.read_bytes()).hexdigest()
     if actual != SHA256: raise RuntimeError("Pinned source SHA-256 mismatch: " + actual)
-    with py7zr.SevenZipFile(archive_path, "r") as archive:
-        if "A1200_REV1D1.sql" not in archive.getnames(): raise RuntimeError("SQL dump missing from source archive")
-        archive.extract(path=work, targets=["A1200_REV1D1.sql"])
-    sql_bytes = (work/"A1200_REV1D1.sql").read_bytes()
+    sql_bytes = source_archive.extract_sql(archive_path, "A1200_REV1D1.sql", work).read_bytes()
     sql = sql_bytes.decode("utf-8")
     tables = {name:parse(sql,name,cols) for name,cols in COLS.items()}
     components_src, pads, lines = tables["COMPONENT"], tables["FULL_SET"], tables["LINE"]
@@ -376,7 +373,7 @@ const CONNECTIVITY_ALLOWANCES = """+json.dumps(CONNECTIVITY_ALLOWANCES,separator
    TOP:{button:'front',label:'Top',groups:{layer_top:true,layer_bot:false,layer_CLT:true,layer_CLB:false,layer_CPT:true,layer_CPB:false,layer_all:true}},
    BOT:{button:'back',label:'Bottom',mirrored:true,groups:{layer_top:false,layer_bot:true,layer_CLT:false,layer_CLB:true,layer_CPT:false,layer_CPB:true,layer_all:true}}
   },
-  themes:['green','black','white'],dataQualityPage:'data-quality-a1200-rev1d1.html',reportTarget:'A1200DataQuality'
+  themes:['green','black','white'],dataQualityReport:{script:'js/data-quality-a1200.js',title:'A1200 Rev 1D.1 — Data Quality Report',subtitle:'Source database coverage and import diagnostics'}
  };
  // Issue #82: a source catch-all line (empty LINE row, vias from many nets) is not a net.
  // Its vias that the Locator2 snapshot places on GND join LINE1, and (issue #81) those it places on
@@ -404,10 +401,12 @@ const CONNECTIVITY_ALLOWANCES = """+json.dumps(CONNECTIVITY_ALLOWANCES,separator
  const relatedTraceIds=id=>{const c=canonicalTraceId(id);return PLANES[c]?[c,...PLANES[c].lines]:[c];};
  const good=s=>s&&s!=='null'&&s!=='-'&&s!=='unknown'?s:'';
  const signalName=row=>{if(row&&isGroundLine(row.traceId))return 'GROUND';const plane=PLANES[canonicalTraceId(row&&row.traceId)];return plane?plane.name:good(row&&row.signalLabel)||good(row&&row.signal)||'Unlabelled net';};
+ // Source-derived text is escaped before it joins the warning HTML (issue #129).
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function planeWarning(c){
   const plane=PLANES[c],vias=joinedVias.filter(p=>p.traceId===c),filled=plane.unlabelledLinesFromLocator2;
-  const evidence=plane.evidence==='labels'?'the source signal label '+plane.labels.join(', ')+', checked pad by pad against a Locator2 netlist snapshot':'a Locator2 netlist snapshot, because the source label VCC is shared with the main VCC net on the other side of ferrites FB401A/B';
-  return '<li><strong>Plane net assembled from '+plane.lines.length+' source LINE fragments'+(vias.length?' and '+vias.length+' vias from the source catch-all '+vias[0].sourceTraceId:'')+'.</strong> The A1200 inner copper layers are not in the AmigaPCB source, so these fragments are joined using '+evidence+'. '+(filled.length?filled.join(', ')+' has no source label and joins because Locator2 places all its pads on this net. ':'')+(vias.length?'The catch-all vias join because Locator2 places them on this net. ':'')+(c==='PLANE:VCC_FB401'?'This is the output side of ferrites FB401A/B, kept separate from the main VCC net. ':'')+'The inner-layer copper itself is not drawn. This grouping is for navigation and does not establish physical continuity.</li>';
+  const evidence=plane.evidence==='labels'?'the source signal label '+plane.labels.map(esc).join(', ')+', checked pad by pad against a Locator2 netlist snapshot':'a Locator2 netlist snapshot, because the source label VCC is shared with the main VCC net on the other side of ferrites FB401A/B';
+  return '<li><strong>Plane net assembled from '+plane.lines.length+' source LINE fragments'+(vias.length?' and '+vias.length+' vias from the source catch-all '+esc(vias[0].sourceTraceId):'')+'.</strong> The A1200 inner copper layers are not in the AmigaPCB source, so these fragments are joined using '+evidence+'. '+(filled.length?filled.map(esc).join(', ')+' has no source label and joins because Locator2 places all its pads on this net. ':'')+(vias.length?'The catch-all vias join because Locator2 places them on this net. ':'')+(c==='PLANE:VCC_FB401'?'This is the output side of ferrites FB401A/B, kept separate from the main VCC net. ':'')+'The inner-layer copper itself is not drawn. This grouping is for navigation and does not establish physical continuity.</li>';
  }
  function traceWarnings(id){
   const c=canonicalTraceId(id);
@@ -419,12 +418,12 @@ const CONNECTIVITY_ALLOWANCES = """+json.dumps(CONNECTIVITY_ALLOWANCES,separator
   const isolated=isolatedPads.get(String(id));
   if(isolated){
    const source=isolated.sourceTraceId,noTarget=(QA_DATA.missingSvgPadIdsByLine[source]||[]).includes(isolated.id);
-   return ['<li><strong>'+source+' is a source catch-all record, not a net.</strong> Its LINE row has no geometry and its via records belong to many different nets, so this via is shown as an isolated endpoint. No connection is inferred.</li>'].concat(noTarget?['<li><strong>This record has no SVG click target.</strong></li>']:[]);
+   return ['<li><strong>'+esc(source)+' is a source catch-all record, not a net.</strong> Its LINE row has no geometry and its via records belong to many different nets, so this via is shown as an isolated endpoint. No connection is inferred.</li>'].concat(noTarget?['<li><strong>This record has no SVG click target.</strong></li>']:[]);
   }
   const qa=QA_DATA,out=[],missing=qa.missingLineRecordsByLine[id];
-  if(LABEL_CONFLICTS[id])out.push('<li><strong>Not joined to the '+LABEL_CONFLICTS[id]+' plane net.</strong> This line carries the source label '+LABEL_CONFLICTS[id]+', but a Locator2 netlist snapshot places its pads on a separate net with the same name, so it is shown on its own.</li>');
+  if(LABEL_CONFLICTS[id])out.push('<li><strong>Not joined to the '+esc(LABEL_CONFLICTS[id])+' plane net.</strong> This line carries the source label '+esc(LABEL_CONFLICTS[id])+', but a Locator2 netlist snapshot places its pads on a separate net with the same name, so it is shown on its own.</li>');
   const joined=joinedVias.filter(p=>p.traceId===id&&id===GROUND_LINE_ID);
-  if(joined.length)out.push('<li><strong>'+joined.length+' via(s) on this net are recorded in the source under the catch-all '+joined[0].sourceTraceId+'.</strong> They are joined to GROUND because a Locator2 netlist snapshot places them on its GND net. This is second-source evidence, not proof of physical continuity.</li>');
+  if(joined.length)out.push('<li><strong>'+joined.length+' via(s) on this net are recorded in the source under the catch-all '+esc(joined[0].sourceTraceId)+'.</strong> They are joined to GROUND because a Locator2 netlist snapshot places them on its GND net. This is second-source evidence, not proof of physical continuity.</li>');
   if(missing)out.push('<li><strong>No LINE geometry record exists in the source database.</strong> '+missing.length+' pad/via records are retained, but no copper route can be drawn.</li>');
   else if(qa.noCopperGeometryByLine[id])out.push('<li><strong>No top- or bottom-copper strokes are recorded.</strong> This source limitation does not establish a physical open circuit.</li>');
   const orphan=qa.orphanPadArrayIdsByLine[id]||[];
@@ -439,10 +438,8 @@ const CONNECTIVITY_ALLOWANCES = """+json.dumps(CONNECTIVITY_ALLOWANCES,separator
     (out/"adapter.js").write_text(adapter,encoding="utf-8")
 
     (root/"js").mkdir(exist_ok=True)
-    (root/"data-quality-a1200-rev1d1.html").write_text("""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A1200 Rev 1D.1 — Data Quality</title><link rel="stylesheet" href="css/data-quality.css"></head>
-<body><header><div><h1>A1200 Rev 1D.1 — Data Quality Report</h1><p>Source database coverage and import diagnostics</p></div><a href="index.html">Back to PCB Explorer</a></header><main id="report">Loading report…</main><script src="data/a1200-rev1d1/qa.js"></script><script src="js/data-quality-a1200.js"></script></body></html>""",encoding="utf-8")
     report_js = """// A1200 Rev 1D.1 source-data quality report.
+(function(){
 const escA=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reportA=document.getElementById('report'),c=QA_DATA.counts;
 function tableA(headers,rows){if(!rows.length)return '<p class="note">No entries.</p>';return '<div class="tablewrap"><table><thead><tr>'+headers.map(x=>'<th>'+escA(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
@@ -455,9 +452,9 @@ const orphan=Object.entries(QA_DATA.orphanPadArrayIdsByLine).map(x=>rowA([escA(x
 const absent=Object.entries(QA_DATA.missingSvgPadIdsByLine).map(x=>rowA([escA(x[0]),escA(x[1].join(', '))]));
 const catchAll=Object.values(QA_DATA.catchAllLines||{}).map(x=>rowA([escA(x.lineId),x.recordCount,escA(Object.entries(x.sourceSignalLabelCounts).map(y=>y[0]+': '+y[1]).join(', ')),escA(x.joinedToGround.length+' joined to GROUND (LINE1) and '+(x.joinedToPlaneNets||[]).length+' to plane nets on Locator2 evidence; '+x.isolatedPadIds.length+' shown as isolated endpoints')]));
 const ev=QA_DATA.locator2Evidence,joinedRows=Object.values(QA_DATA.catchAllLines||{}).flatMap(x=>x.joinedToGround.concat(x.joinedToPlaneNets||[]).map(j=>rowA([escA(j.padId),escA(j.layer),escA(x.lineId),escA(j.viewerTrace),escA('net '+j.locator2Net+' '+j.locator2NetName)])));
-const pn=QA_DATA.planeNets,planeRows=Object.entries(pn.planes).map(([id,x])=>'<tr id="line-'+escA(id)+'">'+['<strong>'+escA(id)+'</strong>',escA(x.name),x.evidence==='labels'?'Source label '+escA(x.labels.join(', '))+', checked against Locator2 net '+x.locator2Net+(x.unlabelledLinesFromLocator2.length?'; unlabelled '+escA(x.unlabelledLinesFromLocator2.join(', '))+' from Locator2':''):'Locator2 net '+x.locator2Net+' ('+escA(x.locator2NetName)+')',x.lineCount,x.catchAllVias.length,x.padRecords,x.locator2PadsOutsideGroup.length?escA(x.locator2PadsOutsideGroup.map(y=>y.component+' '+y.padId).join(', ')):'None'].map(y=>'<td>'+y+'</td>').join('')+'</tr>');
+const pn=QA_DATA.planeNets,planeRows=Object.entries(pn.planes).map(([id,x])=>'<tr id="line-'+escA(id)+'">'+['<strong>'+escA(id)+'</strong>',escA(x.name),x.evidence==='labels'?'Source label '+escA(x.labels.join(', '))+', checked against Locator2 net '+escA(x.locator2Net)+(x.unlabelledLinesFromLocator2.length?'; unlabelled '+escA(x.unlabelledLinesFromLocator2.join(', '))+' from Locator2':''):'Locator2 net '+escA(x.locator2Net)+' ('+escA(x.locator2NetName)+')',x.lineCount,x.catchAllVias.length,x.padRecords,x.locator2PadsOutsideGroup.length?escA(x.locator2PadsOutsideGroup.map(y=>y.component+' '+y.padId).join(', ')):'None'].map(y=>'<td>'+y+'</td>').join('')+'</tr>');
 const planes='<section class="section"><h2>Inner-layer plane nets</h2><p>'+escA(pn.note)+'</p>'+tableA(['Plane net','Name','Membership evidence','LINE fragments','Catch-all vias','Pad records','Locator2 pads outside the group'],planeRows)+'<p>'+escA(pn.ferriteSplit)+'</p><h3>Lines refused by the label guard</h3><p class="note">These lines carry a plane label, but Locator2 places their pads on other, separate nets with the same name, so they are not joined.</p>'+tableA(['Plane','Line','Reason','Pads'],pn.labelConflicts.map(x=>rowA([escA(x.plane),escA(x.line),escA(x.reason),escA(x.pads.map(y=>y.component+(y.pin?' '+y.pin:'')+' '+y.padId).join('; '))])))+'<h3>Member lines</h3>'+tableA(['Plane net','Lines'],Object.entries(pn.planes).map(([id,x])=>rowA([escA(id),escA(x.lines.join(', '))])))+'</section>';
-const evidence=ev?'<p>Evidence: the committed Locator2 snapshot <code>'+escA(ev.snapshot)+'</code> (JSON SHA-256 '+escA(ev.jsonSha256.slice(0,12))+'…), used with permission from its owner. Pad positions are fitted from '+ev.fitPins.toLocaleString()+' component pins (median residual '+ev.fitMedianResidualMm+' mm); '+ev.matchedPads.toLocaleString()+' pads match within '+ev.matchLimitMm+' mm, the furthest at '+ev.maxMatchDistanceMm+' mm. Locator2 net '+ev.groundNet+' ('+escA(ev.groundNetName)+') holds '+ev.groundLinePadsOnGroundNet+' of the '+ev.groundLinePadsMatched+' matched LINE1 pads.</p>':'';
+const evidence=ev?'<p>Evidence: the committed Locator2 snapshot <code>'+escA(ev.snapshot)+'</code> (JSON SHA-256 '+escA(ev.jsonSha256.slice(0,12))+'…), used with permission from its owner. Pad positions are fitted from '+ev.fitPins.toLocaleString()+' component pins (median residual '+ev.fitMedianResidualMm+' mm); '+ev.matchedPads.toLocaleString()+' pads match within '+ev.matchLimitMm+' mm, the furthest at '+ev.maxMatchDistanceMm+' mm. Locator2 net '+escA(ev.groundNet)+' ('+escA(ev.groundNetName)+') holds '+ev.groundLinePadsOnGroundNet+' of the '+ev.groundLinePadsMatched+' matched LINE1 pads.</p>':'';
 const supplements=QA_DATA.componentIndexSupplements.map(x=>rowA([escA(x.id),escA(x.layer),escA(x.componentType),escA(x.partValue),x.fingerprintAvailable?'Yes':'No']));
 const ground='<p>LINE1 contains '+c.groundLinePadRecords.toLocaleString()+' endpoint records. The upstream README defines LINE1 as GROUND, including video and audio grounds. Workbench normalises LINE1 to GROUND despite the per-pad signal labels.</p><p>Signal labels: '+Object.entries(QA_DATA.ground.sourceSignalLabelCounts).map(x=>escA(x[0])+': '+x[1]).join(', ')+'</p>';
 reportA.innerHTML='<section class="intro">This report records source-data limitations and Workbench handling. Missing line records and copper strokes are not proof of a physical electrical fault. Verify critical connections with suitable test equipment.</section>'+summary+
@@ -472,6 +469,7 @@ planes+
 '<section class="section"><h2>Other component-index gaps</h2><p>'+QA_DATA.componentIndexGapsNotSupplemented.map(escA).join(', ')+'</p></section>'+
 '<section class="section"><h2>Geometry checks</h2><p>'+c.sharedCopperGeometryConflicts+' shared geometry IDs; '+c.duplicateGeometryIdsWithinLineFields+' duplicate geometry references.</p></section>'+
 '<section class="section"><h2>Dataset totals</h2><p>'+c.componentsInSourceIndex+' source component entries; '+c.componentsInApplicationIndex+' application entries; '+c.padsAndVias+' pad/via records; '+c.lineRecords+' source line records.</p><p class="note">Generated from data bundled with Workbench. No server connection is used.</p></section>';
+})();
 """
     (root/"js"/"data-quality-a1200.js").write_text(report_js,encoding="utf-8")
     sql_hash=hashlib.sha256(sql_bytes).hexdigest()
@@ -540,7 +538,7 @@ The builder joins the fragments into virtual plane groups through the adapter's 
 """+"".join("| `"+k+"` | "+v+" |\n" for k,v in CONNECTIVITY_ALLOWANCES["padLineMismatches"].items())+"""
 ## Rebuilding
 
-Run python scripts/build_a1200_rev1d1.py with py7zr==0.22.0. The script downloads the archive from the pinned source commit, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.
+Install the pinned build dependency with python -m pip install -r requirements-build.txt (py7zr==1.1.4), then run python scripts/build_a1200_rev1d1.py. The script downloads the archive from the pinned source commit, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.
 
 ## P1 expansion edge connector
 

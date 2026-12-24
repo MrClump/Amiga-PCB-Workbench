@@ -1,4 +1,5 @@
-// Generates the standalone data-quality report from the bundled audit dataset.
+// Amiga 600 Rev 2A source-data quality report, drawn from the bundled audit dataset.
+(function(){
 const escQ=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const report=document.getElementById('report');
 function table(headers,rows){if(!rows.length)return '<p class="note">No entries.</p>';return `<div class="tablewrap"><table><thead><tr>${headers.map(h=>`<th>${escQ(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
@@ -9,7 +10,7 @@ function renderReport(){
   ['Unpaired via IDs',c.unpairedViaIds],['Single-pad nets without strokes',c.singlePadNetsWithoutCopperGeometry],['ACE-reviewed no-route entries',c.aceReviewedNoRouteEntries||0],['Shared geometry conflicts',c.sharedCopperGeometryConflicts],['Orphan pad overlays',c.orphanPadArrayIds],['Extra ground overlays',c.extraGroundOverlayIds],['P9 pad highlights restored',c.ordinaryPadOmissionsRecovered],['Ground pad highlights restored',c.groundPadOmissionsRecovered],['Component index additions',c.componentIndexGapsSupplemented]
  ];
  const summaries=`<section class="summary">${cards.map(([l,n])=>`<div class="summary-card"><strong>${n}</strong><span>${escQ(l)}</span></div>`).join('')}</section>`;
- const intro=`<section class="intro">This report contains source-database exceptions and the non-destructive corrections applied by the Explorer. These are data-quality observations, not proof of faults on a physical motherboard. The source project identifies its A600 Rev 2A layout as beta. Use a continuity meter to verify critical connections.</section>`;
+ const intro=`<section class="intro">This report contains source-database exceptions and the non-destructive corrections applied by Workbench. These are data-quality observations, not proof of faults on a physical motherboard. The source project identifies its A600 Rev 2A layout as beta. Use a continuity meter to verify critical connections.</section>`;
  const vias=QA_DATA.unpairedVias.map(v=>tr([escQ(v.id),escQ(v.presentLayers.join(', ')),escQ(v.missingLayers.join(', ')),escQ(v.lineIds.join(', ')),escQ((v.signalLabels||[]).map(x=>x.filter(Boolean).join(' / ')).filter(Boolean).join(', ')||'—')]));
  const single=Object.values(QA_DATA.singlePadNoGeometryByLine).sort((a,b)=>a.lineId.localeCompare(b.lineId,undefined,{numeric:true})).map(v=>{
   const reviewed=QA_DATA.aceConfirmedNoRouteByLine?.[v.lineId];
@@ -43,8 +44,6 @@ function renderReport(){
  <section class="section"><h2>Shared copper geometry conflict</h2><div class="warn">Do not automatically change this assignment. The source database assigns one copper object to both GROUND and /REGEN. The viewer preserves the original records and flags the issue when either affected connection is selected.</div>${table(['SVG geometry ID','Assigned lines','Classification'],shared)}</section>
  <section class="section"><h2>Application-side corrections</h2>${corrections}</section>
  <section class="section"><h2>Dataset totals</h2><p>${c.componentsInApplicationIndex.toLocaleString()} component-index entries; ${c.padsAndVias.toLocaleString()} pad/via records; ${c.lineRecords.toLocaleString()} line records; ${c.unpairedViaIds} one-sided via IDs; ${c.singlePadNetsWithoutCopperGeometry} single-pad nets without copper strokes.</p><p class="note">This report is generated locally from the QA data bundled with the application. It does not contact a server.</p></section>`;
- // Keep a direct line fragment visible when opened from a selected-net warning.
- const hash=decodeURIComponent(location.hash.slice(1));
- if(hash){const target=document.getElementById(hash);if(target)target.scrollIntoView({block:'center'});}
 }
 renderReport();
+})();

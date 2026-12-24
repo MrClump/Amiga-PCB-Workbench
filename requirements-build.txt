@@ -1,0 +1,5 @@
+# Python packages the board builders need (scripts/build_*.py). Not used by the app.
+# Keep an exact pin: CI rebuilds each board and requires byte-identical output.
+# docs/development/BUILD_DEPENDENCIES.md records the advisories this version is checked
+# against; docs/testing/build_dependencies_test.py enforces the pin.
+py7zr==1.1.4

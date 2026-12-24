@@ -1,0 +1,28 @@
+Amiga 2000 EATX Rev 3.1 board data
+==================================
+
+The files in data/a2000-eatx-r31/ are derived from the KiCad board file
+2000EATX-KiCAD-R31/2000ATX.kicad_pcb of the Amiga 2000 EATX project by
+jasonsbeer:
+
+  https://github.com/jasonsbeer/Amiga-2000-EATX
+  commit dfde4574396919e9cc51f5079ef054e4de3b9a07 (2 June 2024)
+
+That project is licensed under the GNU General Public License, version 3.
+These board data files are distributed under the same licence; its full text
+is in GPL-3.0.txt beside this file. They come with ABSOLUTELY NO WARRANTY.
+
+Changes made: in December 2026 the Amiga PCB Workbench project converted the
+board file into SVG artwork and pad, net and component records for its viewer.
+Positions were rounded to one micrometre. The connections and copper were not
+altered. The silkscreen lettering was drawn with KiCad's own stroke font.
+
+Source: the unmodified board file, the program that converts it and the
+exported lettering are in the Amiga PCB Workbench repository, at
+docs/provenance/A2000_EATX_R31.7z, scripts/build_a2000_eatx_r31.py and
+docs/provenance/A2000_EATX_R31_SILK_TEXT.json:
+
+  https://github.com/MrClump/Amiga-PCB-Workbench
+
+This notice covers the Amiga 2000 EATX board data only, not the application
+or its other boards.

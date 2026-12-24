@@ -24,6 +24,17 @@
   let mode = 'uninitialised';
   let initPromise = null;
 
+  // Stored records are untrusted: developer tools, an extension or another page in the same origin can write anything.
+  // Only plain, non-array objects are treated as records (issue #130).
+  function isPlainRecord(value){
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  // A missing record keeps its existing value (null or undefined); anything else that is not a plain object becomes null.
+  function sanitiseRecord(value){
+    return value === null || value === undefined || isPlainRecord(value) ? value : null;
+  }
+
   function validateStore(name){
     if(!STORE_NAMES.includes(name)) throw new Error('Unknown Workbench storage store: ' + name);
   }
@@ -146,7 +157,7 @@
     if(mode === 'localStorage' || mode === 'sessionStorage'){
       try {
         const raw = fallbackStorage().getItem(storageKey(store, key));
-        return raw === null ? null : JSON.parse(raw);
+        return raw === null ? null : sanitiseRecord(JSON.parse(raw));
       } catch(error) {
         console.warn('Workbench local preference read failed.', error);
         return null;
@@ -173,16 +184,28 @@
     if(mode === 'memory') return [...memory[store].values()];
     const prefix = LOCAL_PREFIX + store + ':';
     const records = [];
+    let storage;
+    let length = 0;
     try {
-      const storage = fallbackStorage();
-      for(let i=0; i<storage.length; i++){
-        const key = storage.key(i);
-        if(!key || !key.startsWith(prefix)) continue;
-        const value = fallbackStorage().getItem(key);
-        if(value !== null) records.push(JSON.parse(value));
-      }
+      storage = fallbackStorage();
+      length = storage.length;
     } catch(error) {
       console.warn('Workbench local preference listing failed.', error);
+      return records;
+    }
+    // Each record is read in its own try, so one corrupt record cannot hide the records after it.
+    for(let i=0; i<length; i++){
+      try {
+        const key = storage.key(i);
+        if(!key || !key.startsWith(prefix)) continue;
+        const raw = storage.getItem(key);
+        if(raw === null) continue;
+        const record = JSON.parse(raw);
+        if(isPlainRecord(record)) records.push(record);
+        else console.warn('Workbench ignored a stored ' + store + ' record that is not an object.');
+      } catch(error) {
+        console.warn('Workbench ignored an unreadable stored ' + store + ' record.', error);
+      }
     }
     return records;
   }
@@ -208,14 +231,14 @@
   async function get(store, key){
     await init();
     validateStore(store);
-    if(db) return runRequest(store, 'readonly', objectStore => objectStore.get(key));
+    if(db) return sanitiseRecord(await runRequest(store, 'readonly', objectStore => objectStore.get(key)));
     return localGet(store, key);
   }
 
   async function getAll(store){
     await init();
     validateStore(store);
-    if(db) return runRequest(store, 'readonly', objectStore => objectStore.getAll());
+    if(db) return (await runRequest(store, 'readonly', objectStore => objectStore.getAll())).filter(isPlainRecord);
     return localGetAll(store);
   }
 
@@ -259,7 +282,9 @@
 
   async function getPreferences(){
     const records = await getAll('preferences');
-    return Object.fromEntries(records.map(record => [record.key, record.value]));
+    return Object.fromEntries(records
+      .filter(record => isPlainRecord(record) && typeof record.key === 'string')
+      .map(record => [record.key, record.value]));
   }
 
   async function getPreference(key, fallback){

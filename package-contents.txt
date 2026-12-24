@@ -6,6 +6,10 @@
 # docs/testing/package_contents_test.js (npm run test:core) checks that it covers every
 # file the app loads or links.
 #
+# README.md and CHANGELOG.md must be fully usable offline from the extracted ZIP (issue #122).
+# Their pictures are in assets/readme/, never on the web. Only developer documents, which a user
+# does not need, may be left out; link to those by absolute GitHub URL, not a relative path.
+#
 # One entry per line. "name/" is a whole folder, "*" matches within one path segment,
 # anything else is an exact path. Blank lines and lines starting with "#" are ignored.
 #
@@ -15,8 +19,9 @@
 index.html
 README.md
 CHANGELOG.md
-data-quality*.html
 assets/
 css/
 js/
 data/
+# Licence texts and notices that must travel with a board's data.
+licenses/
