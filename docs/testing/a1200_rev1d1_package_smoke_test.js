@@ -24,9 +24,11 @@ assert(board.manifest.viewBox.x === 0 && board.manifest.viewBox.y === 58.8 &&
   board.manifest.viewBox.width === 3153.4 && board.manifest.viewBox.height === 1540 &&
   board.manifest.viewBoxRevision === 4,
   'Unexpected board viewBox or revision');
+// The trapdoor connector tab starts at y 753, the source's own edge line, so pins 149 and 150 are inside it, and the
+// key slot is cut out along the source's edge lines at y 1261.2 and 1273 (issue #217).
 assert(board.manifest.viewportClip && board.manifest.viewportClip.margin === 50 &&
-  board.manifest.viewportClip.d.includes('H3103') && board.manifest.viewportClip.d.includes('V904.4'),
-  'A1200 physical-perimeter viewport clip is missing or incomplete');
+  board.manifest.viewportClip.d === 'M50 108.8 H3103 V904.4 H2550 V697.2 H1984 V753 H2054 V1261.2 H1984 V1273 H2054 V1531.4 H1984 V1548.8 H50 Z',
+  'A1200 physical-perimeter viewport clip is missing or has changed');
 assert(board.manifest.sides.TOP && board.manifest.sides.BOT, 'Top/bottom side configuration missing');
 assert(board.pads.length === 7759, 'Unexpected pad/via count: ' + board.pads.length);
 assert(board.components.length === 658, 'Unexpected component-index count: ' + board.components.length);
