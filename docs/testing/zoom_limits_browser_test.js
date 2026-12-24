@@ -9,7 +9,9 @@
 // - hiding, showing or resizing the connection details, and fullscreen, fit a board that was fitted or is
 //   smaller than it could be, and leave one zoomed in on as it is. Fullscreen is played by the test:
 //   a headless window does not grow, and cannot be resized while it is fullscreen, so the browser's calls
-//   are replaced, and the window is resized just before or just after fullscreen is reported;
+//   are replaced, and the window is resized just before or just after fullscreen is reported. The app
+//   counts changes in the second after that as part of it. A busy computer can take longer than that to
+//   deliver the test's resize (issue #203), so the app's clock is held at 900 ms until it has arrived;
 // - zooming out does nothing while the board is smaller than it could be, and Fit fits it to the new size;
 // - a view saved by an earlier version with a tiny board opens fitted, and one saved close in is kept.
 // Sizes and positions come from the browser's own getScreenCTM(), not from Loupe's maths. The wheel, the
@@ -116,11 +118,17 @@ async function checkLayout(page,board){
  await collapse();let now=await look(page);assert(same(now.scale,close.scale)&&apart(close,now)<TOL,board+': hiding the panel moved a board zoomed in on');
  await expand();await settle();
  await page.evaluate(()=>{let on=false;const change=to=>async()=>{on=to;document.dispatchEvent(new Event('fullscreenchange'));};
-  Object.defineProperty(document,'fullscreenElement',{configurable:true,get:()=>on?document.documentElement:null});document.documentElement.requestFullscreen=change(true);document.exitFullscreen=change(false);});
+  Object.defineProperty(document,'fullscreenElement',{configurable:true,get:()=>on?document.documentElement:null});document.documentElement.requestFullscreen=change(true);document.exitFullscreen=change(false);
+  // The app's clock: hold() stops it, ahead(ms) moves it on while it is stopped, and go() lets it run on from there.
+  const real=performance.now.bind(performance);let held=null,offset=0;performance.now=()=>held??real()+offset;
+  window.testClock={hold(){held=performance.now();},ahead(ms){held+=ms;},go(){offset=Math.max(offset,held-real());held=null;}};});
  const toggle=async(order,width,height)=>{const press=()=>page.locator('#fullscreenToggle').click(),grow=()=>size(width,height);
   const wanted=!await page.evaluate(()=>Boolean(document.fullscreenElement)),reported=()=>page.waitForFunction(wanted=>Boolean(document.fullscreenElement)===wanted,wanted);
-  if(order==='before'){await grow();await frames(page);await press();await reported();}else{await press();await reported();await grow();}
-  const at=await look(page);await settle();return at;};
+  if(order==='before'){await grow();await frames(page);await press();await reported();}else{
+   await page.evaluate(()=>testClock.hold());await press();await reported();await page.evaluate(()=>testClock.ahead(900));
+   const was=await page.evaluate(()=>viewerSize.width);await grow();await page.waitForFunction(was=>viewerSize.width!==was,was);
+  }
+  const at=await look(page);if(order==='after')await page.evaluate(()=>testClock.go());await settle();return at;};
  for(const order of ['before','after']){
   const where=`${board}, window resized ${order} fullscreen is reported`;await fit(page);
   isFitted(await toggle(order,1700,1100),where);isFitted(await toggle(order,START.width,START.height),where+', leaving');
