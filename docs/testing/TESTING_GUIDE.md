@@ -204,6 +204,8 @@ The A1200 and CD32 board-build workflows (`build-a1200-rev1d1.yml`, `build-cd32-
 
 **Every job stops after 15 minutes** (`timeout-minutes`) and is reported as failed or cancelled. Jobs normally take under 4 minutes, so one that reaches the limit is usually stuck, for example installing a browser: check which step it stopped in, then rerun it. Give any new job a limit too.
 
+**Installing the browsers:** the browser jobs use the `.github/actions/install-browser` action. Most of the time a browser install takes goes on Ubuntu packages, and the runners' package mirror is sometimes very slow ([#202](https://github.com/MrClump/Amiga-PCB-Workbench/issues/202)). The action therefore keeps those packages in the Actions cache, with a separate entry for each browser, runner image and Playwright version. When there is no entry it downloads them, stopping after 90 seconds to try a second mirror for up to 4 minutes. If both fail, the job stops with a message saying so: rerun it. The browser itself is not cached, because it downloads in seconds.
+
 **Outdated runs are cancelled:** a new push to a pull request cancels that pull request's unfinished runs. Runs on `main` are never cancelled.
 
 No workflow commits or pushes. A rebuild that differs from the committed package fails CI: rerun the builder locally, review the change and commit it in the pull request. The comparison is exact, so on Windows check line endings first: with `core.autocrlf` set, a checkout has CRLF line endings, while the A2000 builder always writes LF.

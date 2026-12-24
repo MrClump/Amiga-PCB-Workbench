@@ -1,0 +1,50 @@
+name: Install a Playwright browser
+description: >-
+  Installs a browser and the Ubuntu packages it needs. The packages come from the Actions cache when
+  they are there, because the runners' package mirror is sometimes very slow (issue #202).
+
+inputs:
+  browser:
+    description: chromium or firefox
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # The packages a browser needs depend on what the runner image already holds, so each image version
+    # has a cache entry of its own. A new image or Playwright version downloads them once more.
+    - name: Name the package cache
+      id: cache-name
+      shell: bash
+      env:
+        BROWSER: ${{ inputs.browser }}
+        LOCK_HASH: ${{ hashFiles('package-lock.json', '.github/actions/install-browser/*') }}
+      run: echo "key=browser-packages-$BROWSER-$ImageOS-$ImageVersion-$LOCK_HASH" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the system packages
+      id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/browser-packages
+        key: ${{ steps.cache-name.outputs.key }}
+
+    - name: Install the system packages
+      shell: bash
+      env:
+        BROWSER: ${{ inputs.browser }}
+      run: bash "$GITHUB_ACTION_PATH/install_packages.sh" "$BROWSER" "$HOME/browser-packages"
+
+    # Saved before the tests run, so a failing test does not lose it. When several jobs save the same
+    # entry at once, the first one wins and the others print a harmless warning.
+    - name: Save the system packages
+      if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/browser-packages
+        key: ${{ steps.cache-name.outputs.key }}
+
+    - name: Install the browser
+      shell: bash
+      env:
+        BROWSER: ${{ inputs.browser }}
+      run: npx playwright install "$BROWSER"
