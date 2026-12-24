@@ -1,0 +1,35 @@
+name: Diagnose 212 (throwaway)
+on:
+  push:
+    branches: [diag/issue-212-reset-wait]
+permissions:
+  contents: read
+concurrency:
+  group: diag-212
+  cancel-in-progress: true
+jobs:
+  loop:
+    name: Reset loop (${{ matrix.copies }} at once, ${{ matrix.n }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        copies: [1, 3]
+        n: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - run: npm ci
+      - uses: ./.github/actions/install-browser
+        with:
+          browser: firefox
+      - name: Repeat the reset
+        run: |
+          for i in $(seq ${{ matrix.copies }}); do node diag/reset_loop.js --minutes=9 > out-$i.txt 2>&1 & done
+          wait
+          for i in $(seq ${{ matrix.copies }}); do echo "##### copy $i"; cat out-$i.txt; done
