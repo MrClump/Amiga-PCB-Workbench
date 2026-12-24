@@ -282,7 +282,7 @@ async function offlineReports(browser,folder){
   if(await page.evaluate(()=>window.PCB_BOARD.manifest.id)!==id)await switchBoard(page,id);
   if(await page.evaluate(()=>Boolean(window.PCB_BOARD.manifest.dataQualityReport))){await show('#qualityReportLink','report');reports++;}
  }
- assert.equal(reports,7,'boards with a data-quality report');
+ assert.equal(reports,8,'boards with a data-quality report');
  assert.ok(await show('#openReadme','readmeDocument')>0,'the README has pictures');
  await show('#openChangelog','changelogDocument');
  assert.deepEqual(fromNetwork(tab.requests),[],'reports, README and changelog: network requests');

@@ -91,7 +91,7 @@ const checks=[
   steps:`Choose ${B} and show the Top side. Type A_GND in the search box and click the first result.`,
   release:ABSENT,branch:'The panel says PCB net: AUDIO, not GROUND, with 30 connected component pads.',
   run:onBoard('TOP',async page=>{await page.locator('#search').fill('A_GND');const result=page.locator('#searchResults button[data-dot]').first();await result.waitFor();await result.click();await page.waitForTimeout(700);return expectPanel(page,['PCB net: AUDIO · PLANE:AUDIO','30 connected component pads','24 vias'],['PCB net: GROUND']);})},
- {id:10,name:'+AVID',
+ {id:10,name:'The +AVID supply',
   steps:`Choose ${B} and show the Top side. Type VAA2 in the search box and click the result U460 · TOP · pin 34.`,
   release:ABSENT,branch:'The panel says PCB net: +AVID, with 14 connected component pads.',
   run:selecting('TOP','VAA2','click_TOP_11828','U460 · TOP · pin 34',['PCB net: +AVID · PLANE:+AVID','14 connected component pads','17 vias'])},
@@ -115,7 +115,7 @@ const checks=[
   run:onBoard('BOT',async page=>{await page.locator('.opposite-control').click();await pick(page,'C456B','click_BOT_21718','C456B · BOT · pin 2');const ghosts=await page.evaluate(()=>testArt.all('.opposite-side-ghost').length);await page.locator('#overlayToggle').click();await page.locator('#overlayOpacity').focus();await page.keyboard.press('End');const value=await page.locator('#overlayValue').textContent();await page.keyboard.press('Escape');await page.locator('#fit').click();const share=await blackShare(page);return {pass:ghosts>0&&value==='100%'&&share<3,detail:`${ghosts} faint items; slider at ${value}; ${share.toFixed(2)}% black (holes)`};})},
  {id:15,name:'Accelerated rendering off',
   steps:`Choose ${B}. Click Settings and untick Accelerated rendering. When the page has reloaded, show the Top side, type REFWHT in the search box and click the result U460 · TOP · pin 26. Then tick Accelerated rendering again.`,
-  release:ABSENT,branch:'The board looks the same, and the pin shows GROUND as before. Dragging and selecting ground are slower than with it on.',
+  release:ABSENT,branch:'The board looks the same, and the pin shows GROUND as before.',
   run:onBoard('TOP',async page=>{await page.addInitScript(()=>{window.testArt.drawing='svg';});await page.locator('#settingsToggle').click();await Promise.all([page.waitForEvent('load'),page.locator('#acceleratedRendering').click()]);await page.waitForFunction(()=>window.PCB_BOARD?.manifest&&document.getElementById('pcbSvg')&&document.getElementById('status').textContent!=='Loading board data…',null,{timeout:60000});
    const drawn=await page.evaluate(()=>testArt.drawnAs());await showSide(page,'TOP');await page.locator('#fit').click();const share=await blackShare(page);await pick(page,'REFWHT','click_TOP_12250','U460 · TOP · pin 26');const r=await expectPanel(page,GND);return {pass:r.pass&&drawn==='svg'&&share<3,detail:`drawn as ${drawn}; ${share.toFixed(2)}% black (holes); ${r.detail}`};})},
  {id:16,name:'Changing boards keeps your place',
