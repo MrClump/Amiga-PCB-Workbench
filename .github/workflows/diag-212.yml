@@ -16,14 +16,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: base loaded, app: base, run: 'node diag/reset_loop.js --minutes=5' }
-          - { name: base unloaded, app: base, run: 'node diag/reset_loop.js --minutes=5 --load=none' }
-          - { name: base unloaded sweep, app: base, run: 'node diag/reset_loop.js --minutes=5 --load=none --sweep=150' }
-          - { name: base headed sweep, app: base, run: 'xvfb-run -a node diag/reset_loop.js --minutes=5 --load=none --sweep=150 --headed=1' }
-          - { name: early loaded, app: early, run: 'node diag/reset_loop.js --minutes=5' }
-          - { name: early unloaded sweep, app: early, run: 'node diag/reset_loop.js --minutes=5 --load=none --sweep=150' }
-          - { name: stock Firefox sweep, app: base, run: 'xvfb-run -a node diag/stock_firefox.js 200 150' }
-          - { name: stock Firefox early, app: early, run: 'xvfb-run -a node diag/stock_firefox.js 200 150' }
+          - { name: steal base, app: base, run: 'node diag/steal.js' }
+          - { name: steal early, app: early, run: 'node diag/steal.js' }
+          - { name: stock steal headless, app: base, run: 'node diag/stock_steal.js headless' }
+          - { name: stock steal windows, app: base, run: 'xvfb-run -a node diag/stock_steal.js windows' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
