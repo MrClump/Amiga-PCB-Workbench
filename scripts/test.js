@@ -36,7 +36,7 @@ const steps = [
       'js/board-registry.js',
       'js/version.js', 'docs/testing/app_version_test.js', 'js/pad-label.js', 'docs/testing/pad_label_test.js', 'js/keyboard.js', 'docs/testing/keyboard_shortcuts_test.js', 'docs/testing/keyboard_browser_test.js', 'js/storage.js', 'js/bootstrap.js', 'js/board-loader.js', 'js/app.js',
       'scripts/capture_readme_screenshots.js', 'scripts/build_documents.js', 'js/document-readme.js', 'js/document-changelog.js', 'js/data-quality.js', 'docs/testing/documents_test.js', 'docs/testing/reading_window_browser_test.js', 'docs/testing/issue_164_manual_sheet_walk.js', 'docs/testing/board_loader_smoke_test.js',
-      'docs/testing/a1200_rev1d1_package_smoke_test.js', 'js/data-quality-a1200.js', 'docs/testing/a1200_rev2b_package_smoke_test.js', 'js/data-quality-a1200-rev2b.js', 'docs/testing/a1200_rev2b_browser_test.js', 'docs/testing/a4000d_rev2_package_smoke_test.js', 'js/data-quality-a4000d-rev2.js', 'docs/testing/a4000d_rev2_browser_test.js', 'docs/testing/cd32_rev3_package_smoke_test.js', 'js/data-quality-cd32-rev3.js', 'docs/testing/cd32_rev3_browser_test.js',
+      'docs/testing/a1200_rev1d1_package_smoke_test.js', 'js/data-quality-a1200.js', 'docs/testing/a1200_rev2b_package_smoke_test.js', 'js/data-quality-a1200-rev2b.js', 'docs/testing/a1200_rev2b_browser_test.js', 'docs/testing/a4000d_rev2_package_smoke_test.js', 'js/data-quality-a4000d-rev2.js', 'docs/testing/a4000d_rev2_browser_test.js', 'docs/testing/a4000t_rev4_package_smoke_test.js', 'js/data-quality-a4000t-rev4.js', 'docs/testing/a4000t_rev4_browser_test.js', 'docs/testing/cd32_rev3_package_smoke_test.js', 'js/data-quality-cd32-rev3.js', 'docs/testing/cd32_rev3_browser_test.js',
       'docs/testing/cd32_rev4_1_package_smoke_test.js', 'js/data-quality-cd32-rev4-1.js', 'docs/testing/cd32_rev4_1_browser_test.js', 'docs/testing/a500_rev8a_package_smoke_test.js',
       'docs/testing/rendering_performance_regression_harness.js',
       'docs/testing/a1200_large_net_hover_test.js',
@@ -57,7 +57,7 @@ const steps = [
     label: 'Python syntax',
     alone: true, // writes the __pycache__ files that the other Python steps read
     command: python,
-    args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'scripts/build_a1200_rev2b.py', 'scripts/build_a4000d_rev2.py', 'scripts/build_a500_rev8a.py', 'scripts/build_a600_rev2a.py', 'docs/testing/a600_rev2a_builder_test.py', 'scripts/build_cd32_rev3.py', 'scripts/cd32_plane_nets.py', 'scripts/build_cd32_rev4_1.py', 'scripts/build_a2000_rev6a.py', 'scripts/build_a2000_eatx_r31.py', 'scripts/extract_a2000_eatx_silk_text.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py', 'docs/testing/validate_board_packages_test.py', 'docs/testing/check_documentation_test.py', 'scripts/check_connectivity.py', 'docs/testing/check_connectivity_test.py', 'scripts/source_archive.py', 'docs/testing/build_dependencies_test.py']
+    args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'scripts/build_a1200_rev2b.py', 'scripts/build_a4000d_rev2.py', 'scripts/build_a4000t_rev4.py', 'scripts/build_a500_rev8a.py', 'scripts/build_a600_rev2a.py', 'docs/testing/a600_rev2a_builder_test.py', 'scripts/build_cd32_rev3.py', 'scripts/cd32_plane_nets.py', 'scripts/build_cd32_rev4_1.py', 'scripts/build_a2000_rev6a.py', 'scripts/build_a2000_eatx_r31.py', 'scripts/extract_a2000_eatx_silk_text.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py', 'docs/testing/validate_board_packages_test.py', 'docs/testing/check_documentation_test.py', 'scripts/check_connectivity.py', 'docs/testing/check_connectivity_test.py', 'scripts/source_archive.py', 'docs/testing/build_dependencies_test.py']
   },
   { label: 'App version (issue #116)', command: process.execPath, args: ['docs/testing/app_version_test.js', '.'] },
   { label: 'Online/offline environment (issue #148)', command: process.execPath, args: ['docs/testing/environment_test.js', '.'] },
@@ -81,6 +81,7 @@ const steps = [
   { label: 'A2000 Remake Rev 1.7 package smoke test', command: process.execPath, args: ['docs/testing/a2000_rev6a_package_smoke_test.js', '.'] },
   { label: 'A2000 EATX Rev 3.1 package smoke test', command: process.execPath, args: ['docs/testing/a2000_eatx_r31_package_smoke_test.js', '.'] },
   { label: 'A4000D Rev 2 package smoke test', command: process.execPath, args: ['docs/testing/a4000d_rev2_package_smoke_test.js', '.'] },
+  { label: 'A4000T Rev 4 package smoke test', command: process.execPath, args: ['docs/testing/a4000t_rev4_package_smoke_test.js', '.'] },
   { label: 'Rendering regression', command: process.execPath, args: ['docs/testing/rendering_performance_regression_harness.js', '.', '2000'], slow: true },
   { label: 'A1200 large-net hover regression', command: process.execPath, args: ['docs/testing/a1200_large_net_hover_test.js', '.', '2000'], slow: true },
   { label: 'A1200 P1 geometry regression', command: process.execPath, args: ['docs/testing/a1200_p1_expansion_hover_test.js', '.'] },
@@ -201,6 +202,7 @@ const browserTests = [
   { id: 'a1200-planes', label: 'A1200 inner-layer plane nets real-browser regression', file: 'docs/testing/a1200_plane_nets_browser_test.js' },
   { id: 'a1200-rev2b', label: 'A1200 Rev 2B real-browser trapdoor connector, corrected nets and board-switch regression', file: 'docs/testing/a1200_rev2b_browser_test.js' },
   { id: 'a4000d', label: 'A4000D Rev 2 real-browser plane nets, unconnected pins, connector hover and board-switch regression', file: 'docs/testing/a4000d_rev2_browser_test.js' },
+  { id: 'a4000t', label: 'A4000T Rev 4 real-browser layer views, plane nets, connector hover and board-switch regression', file: 'docs/testing/a4000t_rev4_browser_test.js' },
   { id: 'cd32-rev3', label: 'CD32 Rev 3 real-browser interaction and board-switch regression', file: 'docs/testing/cd32_rev3_browser_test.js' },
   { id: 'cd32-rev4-1', label: 'CD32 Rev 4.1 real-browser interaction and board-switch regression', file: 'docs/testing/cd32_rev4_1_browser_test.js' },
   { id: 'a2000', label: 'A2000 Remake Rev 1.7 real-browser connector hover and board-switch regression', file: 'docs/testing/a2000_rev6a_browser_test.js' },
