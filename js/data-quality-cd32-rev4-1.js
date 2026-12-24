@@ -18,6 +18,7 @@ const planes='<section class="section"><h2>Inner-layer plane nets</h2><p>'+escCD
 const oob=q.outOfBoundsArtwork;
 report.innerHTML='<section class="intro">This report documents source-data coverage and conversion handling. Missing copper geometry is not proof of a physical fault or an open circuit.</section>'+summary+
 '<section class="section"><h2>Source conventions</h2>'+line0+line1+'</section>'+planes+
+'<section class="section"><h2>Expansion connector contacts</h2><p>'+escCD32(q.generatedContacts.note)+'</p></section>'+
 '<section class="section"><h2>Hidden inner-layer artwork</h2><p>'+escCD32(q.innerLayerArtwork.note)+'</p>'+table(['Line','Hidden tracks'],Object.entries(q.innerLayerArtwork.lines).map(([id,n])=>'<tr id="line-'+escCD32(id)+'"><td>'+escCD32(id)+'</td><td>'+escCD32(n)+'</td></tr>'))+'</section>'+
 '<section class="section"><h2>Pad records omitted from LINE pad arrays</h2>'+table(['Line','Count','Pad IDs'],omitted)+'</section>'+
 '<section class="section"><h2>Lines without top/bottom copper strokes</h2>'+table(['Line','Pad records','Components','Other geometry'],noCopper)+'</section>'+

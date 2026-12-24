@@ -28,7 +28,7 @@ assert(board.qa.componentFingerprintMismatches.length===3,'Unexpected fingerprin
 assert(board.qa.counts.svgClickTargets===5772&&board.qa.counts.svgClickTargetsWithoutFullSetRecord===6,'Unexpected SVG click-target audit');
 assert(board.qa.unmatchedSvgClickTargets.length===6&&board.qa.unmatchedSvgClickTargets.every(x=>Number(x.cx)<0||Number(x.cx)>2350.5||Number(x.cy)<0||Number(x.cy)>1380),'Unmatched click targets are not all outside the source viewBox');
 const svgIds=new Set(Array.from(board.svg.matchAll(/\bid="([^"]+)"/g),m=>m[1]));
-assert(svgIds.size===39615,'Wrong SVG ID count');
+assert(svgIds.size===39615+182,'Wrong SVG ID count');
 for(const id of ['pcb_view','pcb_board','layer_top','layer_bot','layer_all','layer_XRT','layer_XRB','layer_CPT','layer_CPB','layer_CLT','layer_CLB'])assert(svgIds.has(id),'Missing SVG element '+id);
 for(const pad of board.pads)assert(Object.prototype.hasOwnProperty.call(board.traces,pad.traceId),'Missing trace for '+pad.id);
 // Issue #56: LINE0 pads and plane nets. Source rows stay unchanged; only viewer trace IDs are resolved.
@@ -50,7 +50,8 @@ assert(plane.orphanCopper.paths===6724&&Object.entries(attachedCopper).every(([k
  assert(q.lineCount===lines&&q.endpointCount===endpoints&&q.evidence===evidence,'Unexpected membership for '+id);
  assert(related[0]===id&&related.length===lines+1,id+' does not relate its whole group');
  // A plane's own geometry is only copper that no LINE lists, attached where Locator2 confirms it.
- assert(Object.entries(board.traces[id]).every(([f,v])=>Array.isArray(v)&&(f==='topCopper'||f==='bottomCopper'||v.length===0)),id+' has non-copper geometry of its own');
+ // The connector fingers among it also have their generated contacts (issue #217), which connector_contacts_test.js checks.
+ assert(Object.entries(board.traces[id]).every(([f,v])=>Array.isArray(v)&&(f==='topCopper'||f==='bottomCopper'||v.every(g=>/SolderMask$/.test(f)&&g.startsWith('contact_')))),id+' has non-copper geometry of its own');
  assert(board.traces[id].topCopper.length+board.traces[id].bottomCopper.length===attachedCopper[id]&&q.attachedCopperPaths===attachedCopper[id],'Unexpected attached copper for '+id);
  for(const line of q.lines){
   assert(board.canonicalTraceId(line)===id,line+' does not resolve to '+id);

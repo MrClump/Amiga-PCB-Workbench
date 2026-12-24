@@ -52,6 +52,8 @@ async function testExpansionConnectorHover(page,side,field){
   await page.mouse.move(point.x,point.y);
   await page.waitForFunction(id=>testArt.has(id,'net-hover'),target.id,{timeout:HOVER_TIMEOUT})
    .catch(()=>{throw new Error(side+' expansion connector hover failed at source x='+target.x+' ('+target.id+', '+target.net+')');});
+  // The silver contact over the finger lights up with it (issue #217).
+  await page.waitForFunction(([side,x])=>testArt.all('rect[id^="contact_'+side+'_"]').some(e=>Math.abs(+e.getAttribute('x')+3.5-x)<.05&&e.classList.contains('net-hover')),[side,target.x],{timeout:HOVER_TIMEOUT}).catch(()=>{throw new Error(side+' contact at source x='+target.x+' did not light up');});
   assert(await page.evaluate(id=>testArt.has(id,'net-hover'),target.id),
    side+' finger at source x='+target.x+' did not receive net hover');
   await page.mouse.move(5,5);

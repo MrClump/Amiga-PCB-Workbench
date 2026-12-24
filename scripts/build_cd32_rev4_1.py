@@ -4,6 +4,7 @@ import argparse,collections,hashlib,json,re,shutil,sys,urllib.request,xml.etree.
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import cd32_plane_nets
+import connector_contacts
 import source_archive
 REPO="MrClump/Amiga-PCB-explorer-Custom"
 COMMIT="aa538909b728113f8803df55653835b88385f395"
@@ -291,6 +292,9 @@ def main():
   "labelConflicts":conn["conflicts"],"locator2SplitLines":conn["splitLines"],"uniqueTargetDisagreements":conn["uniqueTargetDisagreements"],
   "uniqueTargetPadList":[{"padId":d,"line":l} for d,l in sorted(conn["uniqueTargetPads"].items())],"isolatedEndpointList":conn["isolatedEndpoints"],
   "orphanCopper":{"note":"Copper paths in the source drawing that no LINE lists, mostly the outer-layer copper pour drawn as hatch lines. A path joins a plane only if every sampled point lies inside Locator2 copper of that plane's net on the same layer and nothing it touches is on another net.","paths":orphan_copper["orphanPaths"],"attached":{k:len(v["topCopper"])+len(v["bottomCopper"]) for k,v in orphan_copper["attached"].items()},"left":orphan_copper["left"],"leftByLocator2Net":orphan_copper["leftByLocator2Net"],"contactConflicts":orphan_copper["contactConflicts"]}}}
+ # Issue #217: the expansion connector's contacts, named by pin number. The key slot takes rows 49 and 50.
+ svg,qa["generatedContacts"]=connector_contacts.add_contacts(svg,traces,"expansion connector",148.7,78.7,1271.46,
+  [row for row in range(93) if row not in (49,50)],lambda side,row:str((182 if side=="TOP" else 181)-2*(row if row<49 else row-2)),vertical=True)
  out=root/"data"/"cd32-rev4-1"; out.mkdir(parents=True,exist_ok=True)
  (out/"board.js").write_text("// CD32 Rev 4.1 SVG artwork.\nconst SVG_MARKUP = "+json.dumps(svg,ensure_ascii=False)+";\n",encoding="utf-8")
  write(out/"pads.js","CD32 Rev 4.1 source pad and net records","FULL_SET",pads)
