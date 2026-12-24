@@ -11,15 +11,21 @@ jobs:
   loop:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: steal base, app: base, run: 'node diag/steal.js' }
-          - { name: steal early, app: early, run: 'node diag/steal.js' }
-          - { name: stock steal headless, app: base, run: 'node diag/stock_steal.js headless' }
-          - { name: stock steal windows, app: base, run: 'xvfb-run -a node diag/stock_steal.js windows' }
+          - { name: same browser 1, app: base, run: 'node diag/reset_loop.js --minutes=9' }
+          - { name: same browser 2, app: base, run: 'node diag/reset_loop.js --minutes=9' }
+          - { name: own browser 1, app: base, run: 'node diag/reset_loop.js --minutes=9 --separate=1' }
+          - { name: own browser 2, app: base, run: 'node diag/reset_loop.js --minutes=9 --separate=1' }
+          - { name: own browser 3, app: base, run: 'node diag/reset_loop.js --minutes=9 --separate=1' }
+          - { name: own browser 4, app: base, run: 'node diag/reset_loop.js --minutes=9 --separate=1' }
+          - { name: fixed test repeated 1, app: base, run: 'for i in 1 2 3; do node docs/testing/opposite_overlay_browser_test.js . --browsers=firefox || echo TEST-FAILED; done' }
+          - { name: fixed test repeated 2, app: base, run: 'for i in 1 2 3; do node docs/testing/opposite_overlay_browser_test.js . --browsers=firefox || echo TEST-FAILED; done' }
+          - { name: fixed test repeated 3, app: base, run: 'for i in 1 2 3; do node docs/testing/opposite_overlay_browser_test.js . --browsers=firefox || echo TEST-FAILED; done' }
+          - { name: fixed test repeated 4, app: base, run: 'for i in 1 2 3; do node docs/testing/opposite_overlay_browser_test.js . --browsers=firefox || echo TEST-FAILED; done' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

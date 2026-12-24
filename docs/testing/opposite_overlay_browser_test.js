@@ -140,7 +140,10 @@ async function eachBoard(browser,name,errors){
  let asked='',answer=false;page.on('dialog',dialog=>{asked=dialog.message();return answer?dialog.accept():dialog.dismiss();});
  const reset=async()=>{await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();
   // Both are true only once the reset has finished. The focus alone can still be there from before the click.
-  if(answer)await page.waitForFunction(()=>overlayOpacity===0&&document.activeElement.id==='settingsToggle');};
+  if(answer)await page.waitForFunction(()=>overlayOpacity===0&&document.activeElement.id==='settingsToggle').catch(async error=>{
+   const now=await page.evaluate(()=>({overlayOpacity,focus:document.activeElement.id||document.activeElement.nodeName,menuOpen:!document.getElementById('settingsMenu').hidden}));
+   throw new Error('The reset did not finish: '+JSON.stringify({...now,asked,errors})+'\n'+error.stack);
+  });};
  await reset();await shows(page,40,'reset refused');assert.equal(asked,'Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout, and turn off this board\'s opposite transparency.');
  await page.keyboard.press('Escape');answer=true;await reset();await shows(page,0,'reset');
  await page.reload();await waitForApp(page);await shows(page,0,'reset, then reloaded');
@@ -223,11 +226,13 @@ async function layout(browser,name,errors){
  const wanted=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium,firefox').slice(11).split(',').filter(Boolean);
  for(const name of wanted){
   if(!['chromium','firefox'].includes(name))throw new Error('Unknown browser: '+name);
-  const browser=await playwright[name].launch({headless:true}),errors=[];
-  // The boards are compared two at a time, beside the checks that use the controls.
+  // The boards are compared two at a time, beside the checks that use the controls. Those have a browser of
+  // their own: in Playwright's Firefox, a click or mouse move in one page takes the keyboard focus from
+  // another page of that browser, and the app then cannot give it to a control (issue #212).
+  const [browser,comparing]=await Promise.all([1,2].map(()=>playwright[name].launch({headless:true}))),errors=[];
   const inTurn=async()=>{for(const run of [controls,layout,withShowOpposite,selectedNetStays,eachBoard,lessStorage,drawnAsSvg]){const start=Date.now();await run(browser,name,errors);console.log(`${name}: ${run.name}, ${((Date.now()-start)/1000).toFixed(0)} s`);}};
   const waiting=[...BOARDS];
-  try{await Promise.all([inTurn(),boards(browser,name,errors,waiting),boards(browser,name,errors,waiting)]);}finally{await browser.close();}
+  try{await Promise.all([inTurn(),boards(comparing,name,errors,waiting),boards(comparing,name,errors,waiting)]);}finally{await Promise.all([browser.close(),comparing.close()]);}
   assert.deepEqual(errors,[],name+': page errors');
   console.log('PASS Opposite Transparency (#58) — '+name);
  }

@@ -30,8 +30,8 @@ const look=page=>page.evaluate(()=>({now:Math.round(performance.now()),opacity:o
 const frames=page=>page.evaluate(()=>new Promise(done=>{let frames=0,ticks=0,stop=false;const f=()=>{frames++;if(!stop)requestAnimationFrame(f);};requestAnimationFrame(f);const t=setInterval(()=>ticks++,50);setTimeout(()=>{stop=true;clearInterval(t);done({frames,ticks});},3000);}));
 
 (async()=>{
- const browser=await playwright[process.env.DIAG_BROWSER||"firefox"].launch({headless:!headed,...(process.env.DIAG_EXE?{executablePath:process.env.DIAG_EXE}:{})}),errors=[];let tries=0,failures=0,shown=0;const waits=[];
- const background=async()=>{while(!over())try{await boards(browser,'load','eatx'===load?errors:errors,[load==='eatx'?'a2000-eatx-r31':'a2000-rev6a']);}catch(e){if(!over())console.log('load: '+String(e.message).split('\n')[0]);}};
+ const browser=await playwright[process.env.DIAG_BROWSER||"firefox"].launch({headless:!headed,...(process.env.DIAG_EXE?{executablePath:process.env.DIAG_EXE}:{})}),errors=[];const beside=arg('separate','')==='1'?await playwright.firefox.launch({headless:true}):browser;let tries=0,failures=0,shown=0;const waits=[];
+ const background=async()=>{while(!over())try{await boards(beside,'load','eatx'===load?errors:errors,[load==='eatx'?'a2000-eatx-r31':'a2000-rev6a']);}catch(e){if(!over())console.log('load: '+String(e.message).split('\n')[0]);}};
  const one=async()=>{
   while(!over()){
    const c=await context(browser);let page;
