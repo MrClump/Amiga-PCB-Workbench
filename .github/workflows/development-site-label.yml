@@ -1,0 +1,35 @@
+name: Notice development site label
+
+# Finishes, and does nothing else, when something happens to a pull request that has the label
+# "test on dev site" (issue #206). That starts deploy-development-site.yml, which runs from main and
+# works out for itself what to publish. This workflow runs from the pull request, so it is given nothing:
+# no permissions, no secret and no checkout.
+#
+# pull_request_target would need no second workflow, but GitHub blocks it by default in public
+# repositories, because it is easily misused. GitHub does not run this one while the pull request has
+# merge conflicts.
+
+on:
+  pull_request:
+    types:
+      - labeled
+      - unlabeled
+      - synchronize
+      - reopened
+      - closed
+
+permissions: {}
+
+jobs:
+  notice:
+    name: Update the development site
+    # Adding or removing another label changes nothing.
+    if: >-
+      github.event.label.name == 'test on dev site' ||
+      (github.event.action != 'labeled' && github.event.action != 'unlabeled' &&
+      contains(github.event.pull_request.labels.*.name, 'test on dev site'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Finish
+        run: echo "The development site will be published again."

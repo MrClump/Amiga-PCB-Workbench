@@ -1,6 +1,8 @@
-// ONLINE-ONLY. Says in the Settings menu that this is the development site, on that site only (#150).
-// Depends on: window.PCB_ENVIRONMENT (js/environment.js), developmentOrigin in js/site-config.js, and
-// the #settingsMenu element in index.html. Nothing in the core depends on this file.
+// ONLINE-ONLY. Says in the Settings menu that this is the development site, on that site only (#150), and
+// which branch and commit it shows (#206).
+// Depends on: window.PCB_ENVIRONMENT (js/environment.js), developmentOrigin in js/site-config.js, the
+// #settingsMenu element in index.html, and the development-source tag that the build adds to it, if any.
+// Nothing in the core depends on this file.
 (function () {
   'use strict';
   if (window.PCB_ENVIRONMENT !== 'ONLINE') return;
@@ -19,5 +21,14 @@
     margin: '5px 4px', padding: '9px 10px', border: '1px solid #e5bd72', borderRadius: '5px',
     color: '#e5bd72', fontSize: '12px', lineHeight: '1.4'
   });
+  const source = document.querySelector('meta[name="development-source"]');
+  if (source && source.content) {
+    const line = document.createElement('div');
+    line.id = 'developmentSource';
+    // As text: a branch name may contain almost anything, including one very long word.
+    line.textContent = 'Showing ' + source.content + '.';
+    Object.assign(line.style, { marginTop: '5px', overflowWrap: 'anywhere' });
+    notice.append(line);
+  }
   menu.prepend(notice);
 })();

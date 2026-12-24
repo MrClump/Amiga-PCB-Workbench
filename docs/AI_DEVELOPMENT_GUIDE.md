@@ -72,7 +72,7 @@ For every enhancement:
 - Check the label before starting work. If it is missing or the scope is unclear, ask the owner; do not assume a scope or label the issue yourself.
 - The label sets the scope for implementation and testing. Any change to the agreed scope needs the owner's approval first.
 - The labels apply to new enhancement requests and to significant changes to existing functionality.
-- The technical rules for online-only code are in the [online and offline architecture specification](architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). The online build is published to both websites: to the development site on every merge to `main`, and to the public site with each release.
+- The technical rules for online-only code are in the [online and offline architecture specification](architecture/ONLINE_OFFLINE_ARCHITECTURE_SPECIFICATION.md). The online build is published to both websites: to the development site on every merge to `main`, and to the public site with each release. A pull request with the label `test on dev site` is [shown on the development site](development/ONLINE_OFFLINE_CONFIGURATION.md#showing-a-branch) before it is merged.
 
 ### Security
 
@@ -135,7 +135,7 @@ Any change the owner can see in the app needs a manual test spreadsheet: applica
 
 The spreadsheet contains:
 
-- **Setup:** how to open the new version (the branch's working copy) and the comparison version. The comparison version is normally the latest published release, from its release ZIP or from `git archive` of its tag. Say how to find each pad: by search, on which side, and that the Bottom view is mirrored.
+- **Setup:** how to open the new version (the development site, with the pull request labelled `test on dev site`, or the branch's working copy) and the comparison version. The comparison version is normally the latest published release, from its release ZIP or from `git archive` of its tag. Say how to find each pad: by search, on which side, and that the Bottom view is mirrored.
 - **A table of checks.** Each row says exactly what to select or do, by component, pin, side and SVG pad ID. It gives the expected result in the latest release and in the new version. The columns go in the fixed order above.
 - **A second source, only where it helps.** Add a Locator2 column (with its net number) only for checks about which pads belong to a net, where Locator2 has the board and can settle the answer, as for the #56 plane nets. Leave it out of other checks, and out of the spreadsheet altogether when no check needs it.
 - **Coverage.** Include:

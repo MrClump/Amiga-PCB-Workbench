@@ -26,6 +26,8 @@ const TOP_LEVEL = { [NOT_FOUND_SOURCE]: NOT_FOUND, 'online-only/_headers': '_hea
 const SEARCH = 'online-only/search.json';
 const SITEMAP = 'sitemap.xml';
 const NO_INDEX_TAG = '<meta name="robots" content="noindex">';
+// What a development build was made from (issue #206). online-only/online-development-notice.js shows it.
+const SOURCE_NAME = 'development-source';
 // The content security policy in every page, and what the online build changes it to, in its own copies:
 // the same, plus Cloudflare Web Analytics, which the public website's host adds (issue #151).
 // The owner approved both. The offline application keeps the first.
@@ -60,6 +62,13 @@ function parseSearch(text) {
 // The tags for the home page.
 function searchTags({ publicAddress, description }) {
   return `\n<meta name="description" content="${description}">` + (publicAddress ? `\n<link rel="canonical" href="${publicAddress}">` : '');
+}
+
+// The tag that says what a development build was made from. A branch name may contain almost anything.
+function sourceTag(source, commit) {
+  if (typeof source !== 'string' || !source.trim() || source.length > 300 || /[\u0000-\u001f\u007f]/.test(source)) throw new Error('the development source must be one line of up to 300 characters');
+  const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+  return `<meta name="${SOURCE_NAME}" content="${source.replace(/[&<>"]/g, character => entities[character])}, commit ${commit.slice(0, 7)}">`;
 }
 
 // Only the home page: the application is one page, and the others are reports about its data.
@@ -126,9 +135,10 @@ function offlineContents(root, commit) {
 // The files of the online output at a commit: the offline files plus the scripts in online-only/, with
 // the slot filled, the online policy in every page, the TOP_LEVEL files, and the home page's search tags and
 // sitemap. With `noIndex`, for a copy that search engines should leave out, every page says so instead, and
-// there is no canonical address or sitemap. Someone hosting their own copy may have deleted online-only/;
+// there is no canonical address or sitemap; `developmentSource` then says what the copy was made from. Someone hosting their own copy may have deleted online-only/;
 // the slot then stays empty and the output is the offline application.
-function onlineContents(root, commit, { noIndex = false } = {}) {
+function onlineContents(root, commit, { noIndex = false, developmentSource } = {}) {
+  if (developmentSource !== undefined && !noIndex) throw new Error('--development-source needs --noindex; it is not for the public website');
   const contents = offlineContents(root, commit);
   const tracked = trackedFiles(root, commit);
   const scripts = tracked.filter(file => file.startsWith('online-only/') && file.endsWith('.js'));
@@ -142,11 +152,11 @@ function onlineContents(root, commit, { noIndex = false } = {}) {
   for (const [source, target] of Object.entries(TOP_LEVEL)) {
     if (tracked.includes(source)) contents.set(target, readCommitted(root, commit, [source]).get(source));
   }
-  let homeTags = '';
+  let homeTags = developmentSource === undefined ? '' : '\n' + sourceTag(developmentSource, commit);
   if (tracked.includes(SEARCH)) {
     const search = parseSearch(readCommitted(root, commit, [SEARCH]).get(SEARCH).toString('utf8'));
     if (noIndex) search.publicAddress = null;
-    homeTags = searchTags(search);
+    homeTags += searchTags(search);
     if (search.publicAddress) contents.set(SITEMAP, Buffer.from(sitemap(search.publicAddress), 'utf8'));
   }
   for (const file of [...contents.keys()].filter(name => name.endsWith('.html'))) {
@@ -232,6 +242,6 @@ function writeOutput(out, contents, { limit = MAX_FILE_BYTES } = {}) {
 }
 
 module.exports = {
-  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, NO_INDEX_TAG, parseSearch, searchTags, sitemap, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
+  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, NO_INDEX_TAG, SOURCE_NAME, sourceTag, parseSearch, searchTags, sitemap, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
   offlineContents, onlineContents, listFolder, checkSameFiles, checkSizes, contentsHash, readZip, writeOutput
 };
