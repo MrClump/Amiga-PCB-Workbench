@@ -63,7 +63,7 @@ The source frame remains the black backdrop. Automated checks verify the configu
 
 ## Inner-layer plane nets (issues #56 and #89)
 
-The CD32 Rev 4.1 board has four copper layers: top, inner1 (GND), inner2 (VCC, with split areas for +AV and AUDIO) and bottom. The AmigaPCB source captured only the top and bottom layers. As on CD32 Rev 3, most `LINE0` records are pads and vias that connect only through an inner plane, and the power nets are split into many `LINE` fragments. Before this change, Locator2's GND net was split into 631 separate Workbench nets, VCC into 359, +AV into 15 and AUDIO into 39.
+The CD32 Rev 4.1 board has four copper layers: top, inner1 (GND), inner2 (VCC, with split areas for +AV and AUDIO) and bottom. The AmigaPCB source captured the top and bottom layers and only a little of the inner copper: 145 shapes in the Top group with the class `draw2`, which the app hides, as on [CD32 Rev 3](cd32-rev3.md) (issue #71). 18 lines use 44 of the shapes, and the connection details of those nets say so. All 29 of the longer paths that belong to a net lie within one Locator2 inner2 area, though for the long audio tracks that area is named VCC. As on CD32 Rev 3, most `LINE0` records are pads and vias that connect only through an inner plane, and the power nets are split into many `LINE` fragments. Before this change, Locator2's GND net was split into 631 separate Workbench nets, VCC into 359, +AV into 15 and AUDIO into 39.
 
 The builder (`scripts/build_cd32_rev4_1.py`, with the shared module `scripts/cd32_plane_nets.py` used by both CD32 builders) resolves this from evidence. It does not rewrite any source row: `pads.js` keeps every `FULL_SET._LINE`, and each pad keeps it as `sourceTraceId`.
 

@@ -50,7 +50,7 @@ The manifest `viewBox` is the board's fit view: Fit returns to it, and the engin
 
 The `selectableGeometryFields` list identifies which canonical geometry groups can initiate a trace selection when clicked; all fields in `geometryFields` can still be highlighted. The adapter must provide both lists so the engine does not assume copper-field names.
 
-The SVG package must expose the shared artwork class vocabulary used by the renderer: `board`, `draw`, `pads`, `pads_click`, `silk`, and `hole`. A board with filled copper areas, such as a ground plane, also uses `zone` for them. Adding `filled` to a `pads` or `silk` shape fills it, where the class alone would draw only its outline (issue #166). These are the renderer's semantic artwork classes, not board-specific IDs. The adapter maps source IDs and trace-field names to the canonical contract; board-specific source conventions remain in the adapter.
+The SVG package must expose the shared artwork class vocabulary used by the renderer: `board`, `draw`, `pads`, `pads_click`, `silk`, and `hole`. A board with filled copper areas, such as a ground plane, also uses `zone` for them. The A1200 and CD32 sources also use `draw2`, for inner-layer copper stored with an outer side; the shared stylesheet hides it (issue #71). Adding `filled` to a `pads` or `silk` shape fills it, where the class alone would draw only its outline (issue #166). These are the renderer's semantic artwork classes, not board-specific IDs. The adapter maps source IDs and trace-field names to the canonical contract; board-specific source conventions remain in the adapter.
 
 ## Current A600 Rev 2A adapter
 

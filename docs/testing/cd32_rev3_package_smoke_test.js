@@ -92,4 +92,13 @@ assert(appSource.includes("const isUnconnected=BOARD.isUnconnectedTrace?.(effect
 assert(appSource.includes("Source label (not a PCB net)"),'Viewer does not distinguish source labels from PCB nets');
 assert(appSource.includes("source endpoint record(s)"),'Viewer endpoint count is misleading');
 assert(appSource.includes("geometry.orientation==='vertical'"),'Shared viewer does not support vertical connector fingers');
+// Issue #71: exactly the nets that use hidden inner-layer artwork (class draw2) say so.
+{
+ const hidden=new Set([...board.svg.matchAll(/<(?:path|circle)\b[^>]*>/g)].map(m=>m[0]).filter(tag=>/\bclass="draw2"/.test(tag)).map(tag=>/\bid="([^"]+)"/.exec(tag)[1]));
+ const uses=line=>Object.values(board.traces[line]||{}).some(ids=>ids.some(id=>hidden.has(id))),note='<li>Part of this connection is on an inner layer, which is not shown.</li>';
+ const lines=Object.keys(board.traces).filter(uses);
+ assert(lines.length===17&&[...lines].sort().join()===Object.keys(board.qa.innerLayerArtwork.lines).sort().join(),'Lines with hidden inner-layer artwork differ from the QA list: '+lines.join());
+ for(const line of Object.keys(board.traces))assert(board.traceWarnings(line).includes(note)===board.relatedTraceIds(line).some(uses),line+' has the wrong inner-layer note');
+ assert(board.traceWarnings('PLANE:AUDIO').includes(note)&&!board.traceWarnings('PLANE:VCC').includes(note),'Inner-layer note is wrong on PLANE:AUDIO or PLANE:VCC');
+}
 console.log(JSON.stringify({status:'PASS',board:board.manifest.id,pads:board.pads.length,components:board.components.length,sourceLines:board.qa.counts.lineRecords,canonicalTraceEntries:Object.keys(board.traces).length,line0Endpoints:nullPads.length,planeNets:Object.fromEntries(Object.entries(plane.planes).map(([k,v])=>[k,v.lineCount+' lines, '+v.endpointCount+' endpoints'])),qa:board.qa.counts},null,2));

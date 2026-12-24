@@ -138,7 +138,7 @@ The trace geometry arrays contain SVG element IDs, not SVG markup or electrical-
 
 The manifest must provide the board-specific identity and presentation metadata required by the architecture contract: `id`, `name`, `revision`, `viewBox`, `defaultSide`, `defaultTheme`, `geometryFields`, `selectableGeometryFields`, `layerToSide`, `svg` metadata and `sides`. Supply the relevant title/labels and viewport clipping metadata used by the current app. Side keys and SVG group IDs are board-defined; the shared app must not depend on literal `TOP`/`BOT` keys or a particular board's element IDs.
 
-The SVG must expose the shared semantic class vocabulary used by the renderer: `board`, `draw`, `pads`, `pads_click`, `silk` and `hole`. The adapter's manifest identifies the SVG root, runtime ID, outline group and pad ID prefix where applicable.
+The SVG must expose the shared semantic class vocabulary used by the renderer: `board`, `draw`, `pads`, `pads_click`, `silk` and `hole`. Inner-layer copper that a source stores with an outer side must not be drawn as `draw`; the A1200 and CD32 sources mark it `draw2`, which is hidden (issue #71). Their builders list the lines that use it with `inner_layer_artwork` in `scripts/cd32_plane_nets.py`, and the adapter adds a note to those nets. The adapter's manifest identifies the SVG root, runtime ID, outline group and pad ID prefix where applicable.
 
 ### What the existing boards demonstrate
 

@@ -30,6 +30,8 @@ EXPECTED_STRAY_PAD_LINES={"LINE445":"PLANE:AUDIO"}
 EXPECTED_SPLIT_LINES={"LINE165","LINE297","LINE301","LINE445","LINE487","LINE527"}
 # Four LINE0 vias have no Locator2 counterpart within the match limit; they stay isolated.
 EXPECTED_UNMATCHED_PADS=["click_BOT_9082","click_BOT_9083","click_TOP_3759","click_TOP_3760"]
+# Lines that use hidden inner-layer artwork (issue #71).
+EXPECTED_INNER_LAYER_LINES=18
 COLS={"COMPONENT":["LAYER","ID","COMPONENT","PART_VALUE","FINGER"],"DATA_SVG":["_LINE"],
 "FULL_SET":["_DOT","_NAME","_PARTVALUE","_PININFO","_LAYER","_FINGER","_SIGNAL","SIGNAL_LINE","_LINE"],
 "LINE":["_LINE","LINETOP","LINEBOT","flash_BOT","flash_TOP","flash_SMT","flash_SMB","CPT","CPB","PAD_TOP","PAD_BOT"]}
@@ -281,7 +283,8 @@ def main():
  "unmatchedSvgClickTargets":unmatched_click,
  "componentIndexSupplements":supplements,"componentIndexGapsNotSupplemented":unresolved,"componentFingerprintMismatches":mismatches,
  "padsNotInPadArraysByLine":{"LINE0":sorted(omitted)},"noCopperGeometryByLine":dict(sorted(no_copper.items(),key=lambda x:sortline(x[0]))),
- "sharedCopperGeometryConflicts":[],"duplicateGeometryFields":[],"expansionConnectorHoverPaths":{"top":connector_counts["topCopper"]+plane_fingers["topCopper"],"bottom":connector_counts["bottomCopper"]+plane_fingers["bottomCopper"],"fromSourceLines":{"top":connector_counts["topCopper"],"bottom":connector_counts["bottomCopper"]},"attachedToPlaneNets":{"top":plane_fingers["topCopper"],"bottom":plane_fingers["bottomCopper"]}},"outOfBoundsArtwork":out_of_bounds_artwork, "planeNets":{"note":"The CD32 inner copper planes are not in the AmigaPCB source. These groups join LINE fragments and LINE0 endpoints for selection and highlighting only; the inner-layer copper is not drawn, and a group does not establish physical continuity.",
+ "sharedCopperGeometryConflicts":[],"duplicateGeometryFields":[],"expansionConnectorHoverPaths":{"top":connector_counts["topCopper"]+plane_fingers["topCopper"],"bottom":connector_counts["bottomCopper"]+plane_fingers["bottomCopper"],"fromSourceLines":{"top":connector_counts["topCopper"],"bottom":connector_counts["bottomCopper"]},"attachedToPlaneNets":{"top":plane_fingers["topCopper"],"bottom":plane_fingers["bottomCopper"]}},"outOfBoundsArtwork":out_of_bounds_artwork, "innerLayerArtwork":cd32_plane_nets.inner_layer_artwork(sr,traces,EXPECTED_INNER_LAYER_LINES),
+ "planeNets":{"note":"The CD32 inner copper planes are not in the AmigaPCB source. These groups join LINE fragments and LINE0 endpoints for selection and highlighting only; the inner-layer copper is not drawn, and a group does not establish physical continuity.",
   "locator2":{k:LOCATOR2[k] for k in ("url","sha256","fetched","lastModified","permission")}|{"snapshotFile":LOCATOR2["snapshot"],"nets":snapshot["nets"],"fitPins":match["fitPins"],"fitMedianResidualMm":round(match["fitMedianResidualMm"],5),"matchedPads":match["matchedPads"],"maxMatchDistanceMm":round(match["maxMatchDistanceMm"],4),"transform":{k:round(v,6) for k,v in match["transform"].items()}},
   "uniqueTargetPads":len(conn["uniqueTargetPads"]),"planeEndpoints":sum(len(v["endpoints"]) for v in conn["planes"].values()),"isolatedEndpoints":len(conn["isolatedEndpoints"]),
   "planes":{k:{"name":v["name"],"evidence":v["evidence"],"labels":v["labels"],"locator2Net":v["locator2Net"],"lineCount":len(v["lines"]),"endpointCount":len(v["endpoints"]),"attachedCopperPaths":len(orphan_copper["attached"][k]["topCopper"])+len(orphan_copper["attached"][k]["bottomCopper"]),"lines":v["lines"],"endpoints":v["endpoints"],"strayPads":v["strayPads"],"locator2PadsOutsideGroup":uncovered[k]} for k,v in conn["planes"].items()},
@@ -332,7 +335,9 @@ def main():
   if(!plane&&!isUnconnectedTrace(id)&&QA_DATA.noCopperGeometryByLine[id])out.push('<li><strong>No top- or bottom-copper strokes are recorded in the source for this line.</strong> This source limitation does not establish a physical open circuit.</li>');
   return out;
  }
- window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,signalName,traceWarnings};
+ // Issue #71: the app hides inner-layer artwork, so a net that uses it says so. The builder lists the lines.
+ const innerLayerNote=id=>relatedTraceIds(id).some(line=>QA_DATA.innerLayerArtwork.lines[line])?['<li>Part of this connection is on an inner layer, which is not shown.</li>']:[];
+ window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,signalName,traceWarnings:id=>[...innerLayerNote(id),...traceWarnings(id)]};
 })();
 """
  (out/"adapter.js").write_text(adapter.replace("__CONNECTIVITY__",json.dumps(connectivity,separators=(",",":"))),encoding="utf-8")

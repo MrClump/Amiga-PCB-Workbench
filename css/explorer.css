@@ -120,6 +120,9 @@ main.panel-collapsed .panel-expand{display:block}
 .toolbar-check{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--muted);font-size:12px;cursor:pointer;margin:0 2px}
 .toolbar-check input[type="checkbox"]{appearance:auto;width:14px;height:14px;margin:0;padding:0;accent-color:var(--accent);cursor:pointer}
 .pcb-board-svg .opposite-side-ghost{visibility:visible!important;opacity:.45!important;pointer-events:none!important}
+/* Issue #71: the A1200 and CD32 sources store some inner-layer copper, class draw2, with the outer sides. It is
+   not on the surface, so it is never shown or clickable, whatever its state. Keep this after the ghost rule. */
+.pcb-board-svg .draw2{visibility:hidden!important;pointer-events:none!important}
 
 /* Issue #58: the whole opposite layer, seen through the side in view. js/app.js sets the opacity. */
 /* Its copper has a colour of its own, or it could not be told from the copper it lies over. */
