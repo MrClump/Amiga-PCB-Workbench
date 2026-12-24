@@ -121,7 +121,7 @@ async function samePicture(judge,pages,name,where,kind){
  return result.percent;
 }
 // Where a pad is on screen, from Loupe's own view. The same sum works for both renderers.
-const padPosition=(page,id)=>page.evaluate(id=>{const b=artworkBounds(artworkElement(id)),box=document.getElementById('pcbSvg').getBoundingClientRect(),k=viewScale(vb,box);return {x:box.left+box.width/2+(viewCentreX(b)-vb.x-vb.w/2)*k,y:box.top+box.height/2+(b.y+b.height/2-vb.y-vb.h/2)*k};},id);
+const padPosition=(page,id)=>page.evaluate(id=>{const b=viewBounds(artworkBounds(artworkElement(id))),box=document.getElementById('pcbSvg').getBoundingClientRect(),k=viewScale(vb,box);return {x:box.left+box.width/2+(b.x-vb.x-vb.w/2)*k,y:box.top+box.height/2+(b.y-vb.y-vb.h/2)*k};},id);
 
 async function checkBoard(browser,name,board){
  const started=Date.now(),where=text=>`${name} ${board}: ${text}`,worst=Object.fromEntries(Object.keys(LIMITS).map(kind=>[kind,0])),shot=async(judge,pages,text,kind)=>{worst[kind]=Math.max(worst[kind],await samePicture(judge,pages,name,where(text),kind));};

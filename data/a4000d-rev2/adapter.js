@@ -8,7 +8,9 @@ const CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{"LINE99:click_BOT_21729":"
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 4000D Rev 2 PCB',versionLabel:'A4000D REV 2',
   // The outline is the source's own board-edge line; the fit view is its bounding box plus 50 units.
-  viewBox:{"x":0,"y":80,"width":2014,"height":2822},viewBoxRevision:1,
+  viewBox:{"x":0,"y":80,"width":2014,"height":2822},viewBoxRevision:2,
+  // Turned a quarter clockwise from the source, so CN651 is along the bottom of the Top side.
+  rotation:90,
   viewportClip:{d:'M50 2852 V130 H223 V146 H243 V130 H289 V146 H309 V130 H325 V146 H345 V130 H391 V146 H411 V130 H1964 V2852 Z',margin:50},
   defaultSide:'TOP',defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],

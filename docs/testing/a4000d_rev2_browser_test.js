@@ -64,14 +64,26 @@ async function select(page,id,...rest){
  await page.waitForFunction(id=>testArt.has(id,'net-selected'),id,{timeout:30000});
  await expectNet(page,id,...rest);
 }
-// White pixels in the strip between the top of the view and the board edge, above CN402 and CN403.
+// White pixels in the strip between the edge of the view and the board edge, beside CN402 and CN403.
+// The points are in the source's own coordinates, where the strip is at the top.
 async function letteringAboveSockets(page){
- const box=await page.evaluate(()=>testArt.inPage(()=>{const m=testArt.shapeMatrix(),a=new DOMPoint(215,82).matrixTransform(m),b=new DOMPoint(420,126).matrixTransform(m);return {x:a.x,y:a.y,width:b.x-a.x,height:b.y-a.y};}));
+ const box=await page.evaluate(()=>testArt.inPage(()=>{const m=testArt.shapeMatrix(),a=new DOMPoint(215,82).matrixTransform(m),b=new DOMPoint(420,126).matrixTransform(m);return {x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:Math.abs(b.x-a.x),height:Math.abs(b.y-a.y)};}));
  // The app's content security policy does not allow this image, so an empty page reads it.
  const png=(await page.screenshot({clip:box})).toString('base64'),judge=await page.context().newPage();
  const found=await judge.evaluate(async png=>{const i=new Image();i.src='data:image/png;base64,'+png;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);
   const d=x.getImageData(0,0,i.width,i.height).data;let white=0;for(let k=0;k<d.length;k+=4)if(d[k]>170&&d[k+1]>170&&d[k+2]>170)white++;return {white,all:d.length/4};},png);
  await judge.close();return found;
+}
+// The board is shown a quarter turn clockwise from its source: these parts are along the bottom of the screen.
+async function checkBottomEdge(page,side,part){
+ await showSide(page,side);await page.locator('#fit').click();await page.waitForTimeout(400);
+ const at=await page.evaluate(([side,part])=>{
+  const r=document.getElementById('pcbSvg').getBoundingClientRect(),ys=PCB_BOARD.pads.filter(p=>p.layer===side).map(p=>({part:p.name,y:testArt.centre(p.id).y}));
+  const all=ys.map(p=>p.y),low=Math.min(...all),high=Math.max(...all),own=ys.filter(p=>p.part===part).map(p=>(p.y-low)/(high-low));
+  return {pads:own.length,least:Math.min(...own),onScreen:low>=r.top&&high<=r.bottom};
+ },[side,part]);
+ assert(at.pads>0&&at.least>.9&&at.onScreen,part+' is not along the bottom of '+side+': '+JSON.stringify(at));
+ return at;
 }
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
@@ -80,6 +92,7 @@ async function runBrowser(name,engine,base){
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html',{waitUntil:'load'});await waitForApp(page);await switchBoard(page,ID);
   assert.equal(await page.locator('#boardSelect option:checked').innerText(),'Amiga 4000D — Rev 2');
+  const bottomEdge={CN651:await checkBottomEdge(page,'TOP','CN651'),R311:await checkBottomEdge(page,'BOT','R311')};
   const connectors={TOP:await checkConnectors(page,'TOP'),BOT:await checkConnectors(page,'BOT')};
   await showSide(page,'TOP');await page.locator('#fit').click();await page.waitForTimeout(400);
   const strip=await letteringAboveSockets(page);assert(strip.all>400&&strip.white===0,'lettering outside the board edge: '+JSON.stringify(strip));

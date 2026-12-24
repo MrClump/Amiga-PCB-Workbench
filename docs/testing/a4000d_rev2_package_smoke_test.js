@@ -20,6 +20,8 @@ const source = vm.runInContext('FULL_SET', context), byId = new Map(board.pads.m
 assert.deepEqual([m.id, m.name, m.revision], [ID, 'Amiga 4000D', 'Rev 2']);
 assert.match(fs.readFileSync(path.join(root, 'js/board-registry.js'), 'utf8'), /id: 'a4000d-rev2', label: 'Amiga 4000D — Rev 2'/);
 assert.deepEqual({ ...m.viewBox }, { x: 0, y: 80, width: 2014, height: 2822 });
+// Shown a quarter turn clockwise from the source, at the owner's request.
+assert.deepEqual([m.rotation, m.viewBoxRevision], [90, 2]);
 assert.equal(m.viewportClip.d, 'M50 2852 V130 H223 V146 H243 V130 H289 V146 H309 V130 H325 V146 H345 V130 H391 V146 H411 V130 H1964 V2852 Z');
 
 // Every record and every reference resolves.

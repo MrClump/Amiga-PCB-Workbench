@@ -40,7 +40,7 @@ async function expectPanel(page,wanted,absent=[]){
 }
 const selecting=(side,query,pad,shows,wanted,absent)=>onBoard(side,async page=>{await pick(page,query,pad,shows);return expectPanel(page,wanted,absent);});
 // How much of the picture inside the board's outline is black: holes only, a few per cent, if no hidden artwork
-// shows. The board is taller than the window is wide, so the empty screen beside it must not be counted.
+// shows. The empty screen beside the board must not be counted.
 async function blackShare(page){
  await page.waitForTimeout(500);
  const clip=await page.evaluate(()=>testArt.inPage(()=>{const m=testArt.shapeMatrix(),a=new DOMPoint(60,150).matrixTransform(m),b=new DOMPoint(1954,2842).matrixTransform(m);return {x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:Math.abs(b.x-a.x),height:Math.abs(b.y-a.y)};}));
@@ -59,10 +59,10 @@ const GND=['PCB net: GROUND · LINE1','716 connected component pads','506 vias']
 const checks=[
  {id:1,name:'The whole board, Top side',yourCheck:true,
   steps:`Choose ${B}, show the Top side and click Fit. Look over the whole board: the outline, the connectors, the chips and the printing. Then set the colour menu to White and to Black and look each time.`,
-  release:ABSENT,branch:'The board looks right in all three colours, with an even border on all four sides. There are no black patches; drilled holes and the rings round them are black, as on the Amiga 1200. The audio sockets CN402 and CN403, at the top left, stop at the board edge.',run:wholeSide('TOP')},
+  release:ABSENT,branch:'The board lies on its side, with the CPU slot CN651 along the bottom and the rear connectors at the right. It looks right in all three colours, with an even border on all four sides. There are no black patches; drilled holes and the rings round them are black, as on the Amiga 1200. The audio sockets CN402 and CN403, at the top right, stop at the board edge.',run:wholeSide('TOP')},
  {id:2,name:'The whole board, Bottom side',yourCheck:true,
   steps:`Choose ${B}, show the Bottom side and click Fit. Look over the whole board.`,
-  release:ABSENT,branch:'The board looks right, turned over as if in your hand, so it is mirrored left to right. No black patches apart from the holes and their rings, and no lettering outside the board.',run:wholeSide('BOT')},
+  release:ABSENT,branch:'The board looks right, turned over from top to bottom, so R311 is at the bottom left and the rear connectors are still at the right. No black patches apart from the holes and their rings, and no lettering outside the board.',run:wholeSide('BOT')},
  {id:3,name:'Phone or tablet: loading, zoom and ground',yourCheck:true,
   steps:`On your phone or tablet, open the development site and choose ${B}. Pinch to zoom and drag the board on both sides. Then type J500 in the search box, tap the result J500 · TOP · pin 1, and tap Clear selection.`,
   release:ABSENT,branch:'The board loads, zooms and drags about as well as the Amiga 1200 — Rev 2B. The panel says GROUND, and the large areas of ground copper light up without a long wait.',
@@ -96,7 +96,7 @@ const checks=[
   release:ABSENT,branch:'The panel says PCB net: +AVID, with 14 connected component pads.',
   run:selecting('TOP','VAA2','click_TOP_11828','U460 · TOP · pin 34',['PCB net: +AVID · PLANE:+AVID','14 connected component pads','17 vias'])},
  {id:11,name:'Clicking the ground copper',
-  steps:`Choose ${B}, show the Top side and click Fit. Click the large plain area of copper in the middle of U890, near the bottom of the board.`,
+  steps:`Choose ${B}, show the Top side and click Fit. Click the large plain area of copper in the middle of U890, near the bottom left of the board.`,
   release:ABSENT,branch:'All of GROUND is selected.',
   run:onBoard('TOP',async page=>{await page.locator('#fit').click();await page.waitForTimeout(400);const at=await page.evaluate(()=>{const inside=PCB_BOARD.pads.filter(p=>p.name==='U890'&&p.layer==='TOP').map(p=>testArt.centre(p.id));return {x:inside.reduce((a,b)=>a+b.x,0)/inside.length,y:inside.reduce((a,b)=>a+b.y,0)/inside.length};});await page.mouse.click(at.x,at.y);await page.waitForTimeout(900);return expectPanel(page,GND);})},
  {id:12,name:'The hidden inner-layer note',
@@ -104,7 +104,7 @@ const checks=[
   release:ABSENT,branch:'The panel says PCB net: _RTCW, with the note: '+INNER,
   run:selecting('TOP','RTCWR','click_TOP_11992','U150 · TOP · pin 50',['PCB net: _RTCW · LINE182',INNER])},
  {id:13,name:'Hovering the CPU slot',
-  steps:`Choose ${B}, show the Top side and click Fit. Zoom in on the CPU slot CN651, at the right-hand edge, and move the pointer slowly down its pins without clicking. Then do the same on the Bottom side.`,
+  steps:`Choose ${B}, show the Top side and click Fit. Zoom in on the CPU slot CN651, along the bottom edge, and move the pointer slowly along its pins without clicking. Then do the same on the Bottom side.`,
   release:ABSENT,branch:'Every pin lights up as the pointer crosses it, with its number in the tooltip, and goes out when the pointer leaves.',
   run:onBoard('TOP',async page=>{const counts={};let bad=0;for(const side of ['TOP','BOT']){await showSide(page,side);await page.locator('#fit').click();const at=await page.evaluate(side=>PCB_BOARD.pads.filter(p=>p.name==='CN651'&&p.layer===side).map(p=>({id:p.id,...testArt.centre(p.id)})),side);counts[side]=at.length;
     for(const p of at){await page.mouse.move(p.x,p.y);if(await page.evaluate(()=>testArt.all('.pad-hover').map(e=>e.id).join())!==p.id)bad++;}await page.mouse.move(3,3);await page.waitForTimeout(200);if(await page.evaluate(()=>testArt.all('.pad-hover,.net-hover').length))bad++;}
