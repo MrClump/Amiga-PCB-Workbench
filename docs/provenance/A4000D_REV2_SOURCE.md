@@ -94,6 +94,8 @@ The owner approved each of these on 24 December 2026. Source records are never r
 
 `scripts/check_connectivity.py` finds 14 pads that are on `LINE1` but are also listed by one of the 12 short tracks above. They are pins of C891, C460E, C460B, C460A, C406H, C178, R511, C455, C704, C460F, EC978, R173, R171 and R510. The adapter joins those lines to GROUND, and each pad is declared in its `CONNECTIVITY_ALLOWANCES`.
 
+The same report shows Locator2's ground going from 13 pieces to 301. That is not a new fault: 300 of the pieces are the N/C records of the 150 pads that only Locator2's changed ground plane joins.
+
 ## Copper that no line lists
 
 14,301 of the 31,222 outer copper shapes belong to no source line. Most are the outer ground copper, drawn as wide hatch lines. Locator2 has no such copper, so the method used on the CD32 boards cannot work here. The owner approved this one instead: shapes that touch each other form a group, and a group joins a plane net only if it touches confirmed pads or lines of that net and nothing else.
