@@ -113,6 +113,17 @@ To see it again on a website, run this in the browser console and reload:
 PCBStorage.setPreference('lastUsedVersion', '0.18.00')
 ```
 
+### The seasonal snow
+
+`online-only/online-snow.js` draws pixel snow in the blank areas round the board, by itself from 20 December to 4 January each year, starting in December 2027. The dates are at the top of the script and go by the visitor's own clock, read when the page loads. It is on every online address.
+
+- `?snow` in the address turns it on at any time. `?snow&snowspeed=10` also makes it settle ten times faster (1 to 100).
+- It needs **Accelerated rendering**, and does not appear if the visitor's system asks for reduced motion.
+- It is never over the board: it has a canvas of its own, under the layer that receives the pointer, with the board's rectangle cut out. While the whole board is in view, snow settles on its top edge and at the foot of the viewer, until the board is moved.
+- It follows the board by wrapping `viewChanged()` of Loupe's renderer from outside. If the snow fails, or Canvas drawing does, the snow is removed and the application carries on.
+
+It stores nothing and requests nothing. The owner chose to leave it out of the README, the changelog and the Settings menu.
+
 ### The not-found page
 
 `online-only/404.html` is the page a website shows for an address that does not exist. The online build puts it at the top level as `404.html`. Without it, Cloudflare Pages answers every such address with `index.html` and status 200, so a missing file would look as if it had been found.
@@ -285,3 +296,4 @@ The owner approved both texts, and any change to either needs the owner's approv
 | `online-only/online-development-notice.js` | `window.PCB_ENVIRONMENT`, `developmentOrigin` in `js/site-config.js`, the `#settingsMenu` element in `index.html` |
 | `online-only/online-public-site.js` | `window.PCB_ENVIRONMENT`, `developmentOrigin` and `webAnalyticsOrigin` in `js/site-config.js`, `window.APP_VERSION` in `js/version.js`, the `#settingsMenu` element and its GitHub project link in `index.html` |
 | `online-only/online-update-notice.js` | `window.PCB_ENVIRONMENT`, `window.APP_VERSION` in `js/version.js`, `window.PCBStorage` in `js/storage.js`, the `.app-header`, `#status` and `#openChangelog` elements in `index.html`, `#pcbSvg` once the app has started |
+| `online-only/online-snow.js` | `window.PCB_ENVIRONMENT`, the `#status` and `#svgHost` elements in `index.html`, and from `js/app.js` `renderer` with its `viewChanged()`, `svg`, `vb`, `side`, `viewScale()`, `readBoardViewBox()` and `BENCHMARK` |
