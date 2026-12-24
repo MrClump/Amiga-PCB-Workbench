@@ -12,14 +12,14 @@ const call=async(method,url,body)=>{const r=await fetch(base+url,{method,headers
  console.log('Firefox',capabilities.browserVersion,headless?'headless':'with windows');
  const first=await call('GET',s+'/window');await load();
  await run("const real=window.PCBStorage;window.PCBStorage={...real,setBoardView:(...a)=>real.setBoardView(...a).then(v=>new Promise(r=>setTimeout(()=>r(v),1500)))};");
+ await run(`window.__n=[];const t=document.getElementById('settingsToggle');t.focus=function(){const w=()=>(document.activeElement.id||document.activeElement.nodeName)+' hasFocus='+document.hasFocus(),a=w();HTMLElement.prototype.focus.call(this);const b=w();setTimeout(()=>__n.push('before '+a+' | straight after '+b+' | 300 ms later '+w()),300);};`);
  const second=(await call('POST',s+'/window/new',{type:'window'})).handle;await to(second);await load();await to(first);
  for(const steal of [false,true]){
   const ends={};let away=0;
   for(let i=0;i<N;i++){
    await run('window.focus();');await click('settingsToggle');await click('resetViewSettings');await sleep(100);await call('POST',s+'/alert/accept');
-   if(steal){await to(second);await run('window.focus();');await click('sideToggle');await to(first);}
-   if(!await run('return document.hasFocus()'))away++;
-   await sleep(2200);const f=await run("return document.activeElement.id||document.activeElement.nodeName");ends[f]=(ends[f]||0)+1;
+   if(steal){await to(second);await run('window.focus();');await click('sideToggle');await sleep(2500);await to(first);}else await sleep(2500);
+   const n=await run('return __n.pop()');if(/before \S+ hasFocus=false/.test(n))away++;if(i<3)console.log('  '+n);const f=await run("return document.activeElement.id||document.activeElement.nodeName");ends[f]=(ends[f]||0)+1;
   }
   console.log(`${steal?'second window takes the focus':'left alone'} | first window without focus ${away}/${N} | ends on ${JSON.stringify(ends)}`);
  }
