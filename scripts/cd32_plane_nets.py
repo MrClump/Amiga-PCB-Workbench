@@ -33,12 +33,18 @@ def load_snapshot(path, sha256):
     return json.loads(raw)
 
 
-def svg_pad_positions(svg_root):
-    """Centre of every pads_click target, in SVG units."""
+def svg_pad_positions(svg_root, finger_prefixes=()):
+    """Centre of every pads_click target, in SVG units.
+
+    finger_prefixes: ID prefixes of connector fingers that are pad records but are drawn with the plain
+    class "pads" (A1200 Rev 2B trapdoor connector, issue #28). Off unless a board asks for it.
+    """
     pos = {}
     for e in svg_root.iter():
         a = e.attrib
-        if "pads_click" not in a.get("class", "").split() or not a.get("id", "").startswith("click_"):
+        ident = a.get("id", "")
+        if not ident.startswith("click_") or "pads_click" not in a.get("class", "").split() \
+                and not (finger_prefixes and ident.startswith(tuple(finger_prefixes))):
             continue
         if e.tag.endswith("circle"):
             pos[a["id"]] = (float(a["cx"]), float(a["cy"]))
