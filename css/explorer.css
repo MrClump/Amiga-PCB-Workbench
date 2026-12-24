@@ -329,7 +329,8 @@ main{height:auto;flex:1 1 0;min-height:0}
 /* Issue #140 owner request: the logo fills the bar's height (inside its padding), at its own
    proportions; the board menu is 20% wider so long board names fit; and on the stacked narrow
    layout the logo keeps that height and is centred. The search box takes what is left. */
-.app-header .header-brand{flex:0 0 auto;width:auto;height:53px}
+/* Issue #214: at the top, not the middle, so the logo stays at the top left when the toolbar wraps. */
+.app-header .header-brand{flex:0 0 auto;width:auto;height:53px;align-self:flex-start}
 .app-header .header-brand img{height:53px;width:auto;max-width:none}
 .app-header .toolbar-board-select{flex:0 1 252px;min-width:174px}
 .app-header .search-wrap{flex:1 1 120px;min-width:120px}
@@ -342,6 +343,8 @@ main{height:auto;flex:1 1 0;min-height:0}
  .app-header .toolbar-board-select,.app-header .search-wrap{flex:1 1 100%;min-width:0}
 }
 @media(max-width:420px){.app-header .header-brand{max-width:100%}.app-header .header-brand img{height:53px}}
+/* On a phone held sideways the toolbar always wraps: one row's height puts the logo level with the first. */
+@media(min-width:560px) and (max-width:900px) and (max-height:500px) and (orientation:landscape){.app-header .header-brand{height:42px}}
 /* The menu takes its full 252 px only where the full-height logo still leaves room on one row. */
 @media(min-width:1101px) and (max-width:1160px){.app-header .toolbar-board-select{flex-basis:210px}}
 /* On wide windows the menu is at least 252 px and grows to its longest board name where the system's

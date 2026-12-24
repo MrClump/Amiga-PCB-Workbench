@@ -26,6 +26,8 @@
 - Zooming out now stops when the whole board is in view, as after **Fit** ([#197](https://github.com/MrClump/Amiga-PCB-Workbench/issues/197)). It used to go on until the board was tiny. If the board is off to one side it comes back to the middle as you zoom out. A view saved with a tiny board opens fitted.
 - Changing the size of the window no longer changes the zoom ([#197](https://github.com/MrClump/Amiga-PCB-Workbench/issues/197)). When you resize the window or turn a phone or tablet, the board stays the same size on screen, with the same point in the middle. Use **Fit** to fit it to the new size. Going fullscreen, or hiding or resizing the connection details, still makes a fitted board fill the space; if you have zoomed in, your place is kept. Both changes are on every board, in both the website and the offline app.
 - The board selector now works when the address names a board with `?board=`, as a link or bookmark can ([#199](https://github.com/MrClump/Amiga-PCB-Workbench/issues/199)). Choosing another board used to reload the page and show the same one again. The address now changes to the board you choose, so reloading or sharing it opens the right one. This is in both the website and the offline app.
+- The logo now stays in the top left corner when the toolbar wraps, as on a phone held sideways ([#214](https://github.com/MrClump/Amiga-PCB-Workbench/issues/214)). It used to drop to halfway down the header. The header is unchanged where the toolbar fits on one row, and on phones and tablets held upright. This is in both the website and the offline app.
+
 
 ### Tests
 - New `address` browser checks of the board selector with and without `?board=` in the address ([#199](https://github.com/MrClump/Amiga-PCB-Workbench/issues/199)).
@@ -43,6 +45,7 @@
 - The `distributions` checks cover the new link ([#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)): its place and address on both websites, its absence on `localhost`, and that every item in each website's menu can be reached on a phone, upright and sideways.
 - The `distributions` checks cover the website's description, main address and sitemap, and the development build's request to be left out of search results ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)).
 - The `ui` checks now cover the wrapped toolbar and the sides of the open **Settings** menu at nine window sizes ([#194](https://github.com/MrClump/Amiga-PCB-Workbench/issues/194)).
+- The `ui` checks now cover the logo's place beside the toolbar at seven window sizes ([#214](https://github.com/MrClump/Amiga-PCB-Workbench/issues/214)).
 - The `distributions` checks cover the message about a new version ([#191](https://github.com/MrClump/Amiga-PCB-Workbench/issues/191)): when it appears, that it appears only once, its two buttons, its place on a phone, unreadable stored values and nothing stored offline.
 
 ## v0.19.00 — Insert Disk 2 (or just visit the website)

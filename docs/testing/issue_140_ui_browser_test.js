@@ -30,6 +30,18 @@ async function assertToolbarOnRight(page,width,height){
  assert(s.left>=0&&s.right<=s.window,`${where}: the Settings menu must be on screen across the window (${Math.round(s.left)} to ${Math.round(s.right)} of ${s.window} px)`);
  await page.keyboard.press('Escape');
 }
+// Issue #214: the logo stays at the top left, level with the toolbar's first row, however many rows there are.
+// A desktop window that is too narrow for one row may have it a few pixels lower: CSS cannot see the wrap there.
+async function assertLogoAtTopLeft(page,width,height,wrapped){
+ const where=`${width} × ${height}`;
+ await page.setViewportSize({width,height});
+ const s=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),header=r(document.querySelector('header')),logo=r(document.getElementById('appLogo')),first=r(document.getElementById('boardSelect')),last=r(document.getElementById('settingsToggle'));
+  return {wrapped:last.top>=first.bottom-1,left:logo.left-header.left,top:logo.top-header.top,low:(logo.top+logo.bottom-first.top-first.bottom)/2,beside:logo.right<=first.left};});
+ assert.equal(s.wrapped,wrapped,`${where}: the toolbar must ${wrapped?'wrap':'fit on one row'} for this check to mean anything`);
+ assert(s.beside&&s.left>=0&&s.left<=12&&s.top>=0,`${where}: the logo must be at the left of the toolbar, inside the header`);
+ const limit=wrapped&&width>900?6:1;
+ assert(Math.abs(s.low)<=limit,`${where}: the logo must be level with the toolbar's first row (${s.low.toFixed(1)} px too low)`);
+}
 async function run(browserName){
  const browser=await playwright[browserName].launch({headless:true});
  // Close the browser on failure too, or the process never exits and the CI job hangs.
@@ -144,6 +156,7 @@ async function run(browserName){
  await assertBoardFillsMain(page,'sideways phone 844 × 390');
  await page.locator('#panelExpand').click();
  for(const [width,height] of [[360,800],[390,844],[412,915],[430,932],[600,960],[820,1180],[901,700],[940,700],[808,271]])await assertToolbarOnRight(page,width,height);
+ for(const [width,height,wrapped] of [[580,320,true],[640,360,true],[808,271,true],[900,412,true],[901,700,true],[1100,700,false],[1440,900,false]])await assertLogoAtTopLeft(page,width,height,wrapped);
  assert.equal(errors.length,0,'page errors: '+errors.join('; '));
  return browserName;
  }finally{await browser.close();}
