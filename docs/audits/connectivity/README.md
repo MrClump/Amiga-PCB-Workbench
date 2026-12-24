@@ -12,6 +12,7 @@ Each board is checked twice: **before**, with the source passed straight through
 |---|---|---|---|---|---|---|---|---|---|---|
 | Amiga 600 Rev 2A | PASS | Locator2 | 0 (0 declared) | 0 | none | none | none | 1 / 1 | 0 | [a600-rev2a](a600-rev2a.md) |
 | Amiga 1200 Rev 1D.1 | PASS | Locator2 | 2 (2 declared) | 0 | `LINE1345` | VCC 176→4 | VCC 178→1, GND 22→3, VIDEO 6→6 | 13 / 13 | 13 | [a1200-rev1d1](a1200-rev1d1.md) |
+| Amiga 1200 Rev 2B | PASS | Locator2 | 4 (4 declared) | 0 | none | VCC 172→3 | VCC 171→2 | 36 / 35 | 6 | [a1200-rev2b](a1200-rev2b.md) |
 | CD32 Rev 3 | PASS | Locator2 | 0 (0 declared) | 170 | none | +AV 15→1, +VID 12→2, VCC 171→2 | VCC 258→3, GND 240→1, AUDIO 42→1, +AV 15→1, +VID 11→1 | 7 / 6 | 22 | [cd32-rev3](cd32-rev3.md) |
 | CD32 Rev 4.1 | PASS | Locator2 | 0 (0 declared) | 38 | none | +AV 15→1, +VID 14→14, GROUND 631→2, VCC 359→1 | GND 631→3, VCC 359→1, AUDIO 39→1, +AV 15→1 | 6 / 6 | 20 | [cd32-rev4-1](cd32-rev4-1.md) |
 | Amiga 500 Rev 8A | PASS | Locator2 | 0 (0 declared) | 0 | none | none | none | 3 / 3 | 0 | [a500-rev8a](a500-rev8a.md) |

@@ -62,6 +62,11 @@ BOARDS = [
      "fetched": "18 December 2026", "lastModified": "Wed, 16 Dec 2026 20:22:19 GMT",
      "json": "f0e4e7079d12d4a8027272b132a8fb63dfc312cd11705070eb2a94101058f596",
      "xz": "2e65e62a42c69bbfccc7b7fba552a1edbb55524d1335f1b4e12e9afcaca4db2a"},
+    {"id": "a1200-rev2b", "title": "Amiga 1200 Rev 2B", "slug": "a1200-rev-2b",
+     "fetched": "24 December 2026", "lastModified": "not recorded",
+     "json": "b41081891ec456dcb5100123948d95872f0816b89b2c0d6c1e9d425998bfe834",
+     "xz": "7cbc03d01e9d48ef7d9c75dd36b8c263a48cde6bf3814f2b19f322bd759acccf",
+     "fingerPrefixes": ["click_TOP_CONNT", "click_BOT_CONNB"]},
     {"id": "cd32-rev3", "title": "CD32 Rev 3", "slug": "cd32-rev-3",
      "fetched": "17 December 2026", "lastModified": "Wed, 16 Dec 2026 20:25:15 GMT",
      "json": "0e8091b296b855a60218400e3f8b26596da4f6cabd6b267cbe313e0b358e60b5",
@@ -178,7 +183,7 @@ def audit(board: dict) -> tuple[str, dict]:
     snap = load_snapshot(board)
     pkg = load_package(board["id"])
     fs, pads = pkg["fullSet"], pkg["pads"]
-    positions = matcher.svg_pad_positions(ET.fromstring(pkg["svg"]))
+    positions = matcher.svg_pad_positions(ET.fromstring(pkg["svg"]), board.get("fingerPrefixes", ()))
     match = matcher.match_pads(fs, positions, snap)
     t = match["transform"]
     to_mm = lambda p: (t["xScale"] * p[0] + t["xOffsetMm"], t["yScale"] * p[1] + t["yOffsetMm"])

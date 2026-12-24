@@ -18,7 +18,7 @@ const browserArg=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers
 const engines={chromium:['Chromium',chromium],firefox:['Firefox',firefox]};
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.md':'text/markdown; charset=utf-8'};
 // Boards whose artwork has `draw2`, with the smallest count expected.
-const EXPECTED_DRAW2={'a1200-rev1d1':400,'cd32-rev3':100,'cd32-rev4-1':100};
+const EXPECTED_DRAW2={'a1200-rev1d1':400,'a1200-rev2b':400,'cd32-rev3':100,'cd32-rev4-1':100};
 const STATES=['net-selected','net-hover','opposite-side-ghost','opposite-side-ghost opposite-side-ground-ghost','net-selected origin-pulse'];
 function assert(ok,message){if(!ok)throw new Error(message);}
 function startServer(){

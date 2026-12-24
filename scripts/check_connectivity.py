@@ -341,7 +341,7 @@ def check_board(board_id: str, l2boards: dict, root: Path = ROOT) -> dict:
     if board_id in l2boards:
         board = l2boards[board_id]
         snap = locator2.load_snapshot(board)
-        match = matcher.match_pads(after_data["fullSet"], matcher.svg_pad_positions(svg_root), snap)
+        match = matcher.match_pads(after_data["fullSet"], matcher.svg_pad_positions(svg_root, board.get("fingerPrefixes", ())), snap)
         nets = match["nets"]
         names = {int(k): v for k, v in snap.get("names", {}).items()}
         by_net = collections.defaultdict(list)
