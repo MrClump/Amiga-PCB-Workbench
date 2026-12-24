@@ -1,6 +1,6 @@
 'use strict';
 const http=require('node:http');
-const {boardContext,waitForApp,showSide}=require('./ui_helpers.js');
+const {boardContext,waitForApp,showSide,clickShape}=require('./ui_helpers.js');
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium,firefox}=require('playwright');
@@ -20,44 +20,57 @@ function startServer(){
  });
  return new Promise(resolve=>server.listen(0,'127.0.0.1',()=>resolve(server)));
 }
-async function testSide(page,side,field){
+// Every mapped finger on a side, not one representative (docs/development/ADDING_A_BOARD.md, issue #217).
+// The pointer goes to the outer half of the finger, on the connector tab, which is what the outline can cut off.
+const HOVER_TIMEOUT=20000;
+async function testSide(page,side,field,expected){
  await showSide(page,side);
- const target=await page.evaluate(field=>{
-  const board=window.PCB_BOARD,geometry=board.manifest.hoverablePadGeometry;
+ const targets=await page.evaluate(field=>{
+  const board=window.PCB_BOARD,g=board.manifest.hoverablePadGeometry,found=[];
   for(const [net,row] of Object.entries(board.traces)){
    for(const id of row[field]||[]){
     const el=testArt.el(id);
     if(!el||el.tagName.toLowerCase()!=='path')continue;
     const values=(el.getAttribute('d')||'').match(/[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g);
     if(!values||values.length!==4)continue;
-    const [x1,y1,x2,y2]=values.map(Number);
-    const pitch=(y1-geometry.yFirst)/geometry.pitch;
-    if(Math.abs(x1-geometry.x1)<=geometry.tolerance&&Math.abs(x2-geometry.x2)<=geometry.tolerance&&
-       Math.abs(y1-y2)<=geometry.tolerance&&y1>=geometry.yFirst-geometry.tolerance&&
-       y1<=geometry.yLast+geometry.tolerance&&Math.abs(pitch-Math.round(pitch))<=0.01)
-      return {id,net};
+    const [x1,y1,x2,y2]=values.map(Number),pitch=(y1-g.yFirst)/g.pitch;
+    if(Math.abs(x1-g.x1)<=g.tolerance&&Math.abs(x2-g.x2)<=g.tolerance&&Math.abs(y1-y2)<=g.tolerance&&
+       y1>=g.yFirst-g.tolerance&&y1<=g.yLast+g.tolerance&&Math.abs(pitch-Math.round(pitch))<=0.01)
+      found.push({id,net,y:y1});
    }
   }
-  return null;
+  return found.sort((a,b)=>a.y-b.y);
  },field);
- if(!target)throw new Error('No P1 finger path found for '+side);
- const diagnostic=await page.evaluate(id=>{
-  const el=testArt.el(id),c=testArt.centre(id);
-  const found=testArt.inPage(()=>{
-  const r=el.getBoundingClientRect(),svg=el.ownerSVGElement,group=el.parentElement;
-  return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},computed:{display:getComputedStyle(el).display,visibility:getComputedStyle(el).visibility,pointerEvents:getComputedStyle(el).pointerEvents,stroke:getComputedStyle(el).stroke,opacity:getComputedStyle(el).opacity},parent:{id:group?.id,visibility:group?getComputedStyle(group).visibility:null},svgRect:svg?.getBoundingClientRect().toJSON(),viewBox:svg?.getAttribute('viewBox')};
-  });
-  const hit=testArt.hit(c.x,c.y);return {...found,at:c,hit:hit?{tag:hit.tagName,id:hit.id}:null};
- },target.id);
- await page.mouse.move(diagnostic.at.x,diagnostic.at.y);
- await page.waitForFunction(id=>testArt.has(id,'net-hover'),target.id,{timeout:20000}).catch(()=>{throw new Error(side+' P1 hover did not trigger; diagnostic: '+JSON.stringify(diagnostic));});
- const state=await page.evaluate(id=>({tag:testArt.el(id).tagName,netHover:testArt.has(id,'net-hover'),padHover:testArt.has(id,'pad-hover')}),target.id);
- if(state.tag.toLowerCase()!=='path'||!state.netHover||state.padHover)throw new Error(side+' P1 path did not receive net-only hover feedback: '+JSON.stringify({state,diagnostic}));
- const highlighted=await page.evaluate(()=>testArt.all('.net-hover').length);
- if(highlighted<1)throw new Error(side+' P1 net produced no highlighted geometry');
- await page.mouse.move(8,8);
- await page.waitForFunction(id=>!testArt.has(id,'net-hover'),target.id,{timeout:20000});
- return {side,pathId:target.id,net:target.net,highlightedGeometryCount:highlighted,cleared:true};
+ if(targets.length!==expected)throw new Error(side+' expected '+expected+' mapped P1 fingers, found '+targets.length);
+ for(const target of targets){
+  const name=side+' P1 finger at y '+target.y.toFixed(1)+' ('+target.net+')';
+  const at=await page.evaluate(id=>{
+   const el=testArt.el(id),p=el.getPointAtLength(el.getTotalLength()*.75),s=new DOMPoint(p.x,p.y).matrixTransform(testArt.shapeMatrix());
+   const hit=testArt.hit(s.x,s.y);return {x:s.x,y:s.y,hit:hit?.id||hit?.tagName||null};
+  },target.id);
+  if(at.hit!==target.id)throw new Error(name+' cannot be pointed at: '+JSON.stringify(at));
+  await page.mouse.move(at.x,at.y);
+  await page.waitForFunction(id=>testArt.has(id,'net-hover'),target.id,{timeout:HOVER_TIMEOUT}).catch(()=>{throw new Error(name+' did not light up on hover');});
+  const contact='contact_'+side+'_'+((side==='TOP'?150:149)-2*(Math.round((target.y-762.4)/10)-(target.y>1262?2:0)));
+  await page.waitForFunction(id=>testArt.has(id,'net-hover'),contact,{timeout:HOVER_TIMEOUT}).catch(()=>{throw new Error(name+': its contact shape '+contact+' did not light up');});
+  if(await page.evaluate(id=>testArt.has(id,'pad-hover'),target.id))throw new Error(name+' received pad hover, not net hover');
+  await page.mouse.move(8,8);
+  await page.waitForFunction(id=>!testArt.has(id,'net-hover'),target.id,{timeout:HOVER_TIMEOUT}).catch(()=>{throw new Error(name+' stayed lit after the pointer left');});
+ }
+ // The end finger, pin 150 (Top) or 149 (Bottom), can also be clicked to select its net.
+ const end=targets[0];
+ if(Math.abs(end.y-762.4)>.05)throw new Error(side+' first finger is at y '+end.y+', not 762.4');
+ // Zoomed in first, as a person would: with the whole board in view the finger is under 3 pixels wide, and
+ // Firefox, which gives a click whole pixels, lands beside it.
+ await page.evaluate(id=>centerOnSvgElement(id,6),end.id);
+ await clickShape(page,end.id);
+ await page.waitForFunction(id=>testArt.has(id,'net-selected'),end.id,{timeout:HOVER_TIMEOUT});
+ const info=(await page.locator('#selectedInfo').innerText()).replace(/\s+/g,' ');
+ const signal=side==='TOP'?'-12V':'+12V';
+ if(!info.includes(signal))throw new Error(side+' end finger panel lacks '+signal+': '+info.slice(0,200));
+ await page.locator('#clearTrace').click();
+ await page.locator('#fit').click();
+ return {side,fingersTested:targets.length,endFinger:{id:end.id,net:end.net,signal},cleared:true};
 }
 async function testBrowser(name,type,base){
  const browser=await type.launch({headless:true});
@@ -68,8 +81,8 @@ async function testBrowser(name,type,base){
   await page.goto(base+'/index.html?board=a1200-rev1d1',{waitUntil:'load'});
   await page.waitForSelector('#pcbSvg',{timeout:30000});await waitForApp(page);
   await page.waitForFunction(()=>window.PCB_BOARD?.manifest?.hoverablePadGeometry,{timeout:30000});
-  const top=await testSide(page,'TOP','topCopper');
-  const bottom=await testSide(page,'BOT','bottomCopper');
+  const top=await testSide(page,'TOP','topCopper',67);
+  const bottom=await testSide(page,'BOT','bottomCopper',73);
   if(errors.length)throw new Error(name+' page errors: '+errors.join('; '));
   await context.close();
   return {browser:name,status:'PASS',top,bottom,pageErrors:errors};

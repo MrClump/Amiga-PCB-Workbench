@@ -108,12 +108,13 @@ async function withShowOpposite(browser,name,errors){
 }
 // A selected net is still drawn in the overlay, though "Show opposite" is off. A point on an opposite track
 // with nothing over it is plain orange at 100%, before and after its net is selected.
+// The connector fingers are left out: silver contacts cover them (issue #217).
 async function selectedNetStays(browser,name,errors){
  const c=await context(browser),judge=await c.newPage(),page=await open(c,'cd32-rev3',errors);await set(page,100);
  // The app's content security policy does not allow data: pictures, so a blank page reads them.
  const pixel=async at=>{await settle(page);const png=await page.screenshot({clip:{x:at.x-2,y:at.y-2,width:5,height:5}});return judge.evaluate(async data=>{const image=new Image();image.src='data:image/png;base64,'+data;await image.decode();const canvas=document.createElement('canvas');canvas.width=canvas.height=5;const x=canvas.getContext('2d');x.drawImage(image,0,0);return [...x.getImageData(2,2,1,1).data.slice(0,3)];},png.toString('base64'));};
  const orange=colour=>[255,154,60].every((v,i)=>Math.abs(v-colour[i])<=12);
- const tracks=await page.evaluate(()=>[...renderer.element('svg_drawbox').querySelectorAll('path.draw')].filter(el=>getElementSide(el)==='BOT'&&ELEMENT_TO_LINE.has(el.id)&&!BOARD.isGroundLine(ELEMENT_TO_LINE.get(el.id))).map(el=>({id:el.id,length:Math.max(renderer.bounds(el).width,renderer.bounds(el).height)})).filter(t=>t.length>60).slice(0,40).map(t=>t.id));
+ const tracks=await page.evaluate(()=>[...renderer.element('svg_drawbox').querySelectorAll('path.draw')].filter(el=>getElementSide(el)==='BOT'&&ELEMENT_TO_LINE.has(el.id)&&!BOARD.isGroundLine(ELEMENT_TO_LINE.get(el.id))&&!hoverablePadGeometryLine(el,el.id)).map(el=>({id:el.id,length:Math.max(renderer.bounds(el).width,renderer.bounds(el).height)})).filter(t=>t.length>60).slice(0,40).map(t=>t.id));
  let tried=0;
  for(const id of tracks){
   const at=await page.evaluate(id=>{clearTrace();centerOnSvgElement(id,2);const el=renderer.element(id),p=el.getPointAtLength(el.getTotalLength()/2),box=document.getElementById('pcbSvg').getBoundingClientRect(),k=viewScale(vb,box);return {x:Math.round(box.left+box.width/2+(p.x-vb.x-vb.w/2)*k),y:Math.round(box.top+box.height/2+(p.y-vb.y-vb.h/2)*k)};},id);

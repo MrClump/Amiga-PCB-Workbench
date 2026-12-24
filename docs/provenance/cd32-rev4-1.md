@@ -53,6 +53,10 @@ The upstream repository README identifies this as CD32 Rev 4.1 and cautions that
 
 The source-mapped vertical connector finger paths use a 10-unit pitch over the x range 1271.46–2151.46 and run from y=148.7 to y=78.7. The LINE table maps **79 top-copper fingers and 80 bottom-copper fingers**. The adapter enables hover only for mapped copper paths matching this exact geometry. The unequal counts are preserved as a source limitation; no missing finger mapping or connectivity is fabricated. Real-browser tests exercise every mapped finger on each side and verify highlight activation and clearing in Chromium and Firefox.
 
+## Expansion connector contacts
+
+The CD32 Rev 4.1 database has copper paths for the expansion connector's fingers but no solder-mask openings over them, so the builder adds 182 shapes, `contact_TOP_2` to `contact_TOP_182` and `contact_BOT_1` to `contact_BOT_181`, named by pin number and each generated from its finger's own copper path (issue #217, `scripts/connector_contacts.py`). They change the appearance only: the pointer passes through them to the copper, and each lights up with its finger's line. Twenty fingers have no line in the source, so their contacts do not light up: Top 2, 4, 6, 8, 84, 88, 100, 108, 110, 116 and 134, and Bottom 1, 3, 5, 7, 87, 95, 107, 109 and 115. The solder-mask Gerber files made from the same artwork (https://github.com/MrClump/Amiga-CD32-Rev4.1, commit e0ab500a792f501067d02995b7171987de552da3) do have 91 openings on each side, 0.89 × 6.1 mm. They are not copied: they are shorter than this package's own copper, about 8.9 mm, which the contacts follow.
+
 ## Board framing
 
 The source board-outline strokes define the main perimeter and two top-edge recesses. The adapter applies the corresponding 10-unit-margin clip polygon:
