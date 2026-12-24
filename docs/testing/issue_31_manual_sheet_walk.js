@@ -59,10 +59,10 @@ const GND=['PCB net: GROUND · LINE1','716 connected component pads','506 vias']
 const checks=[
  {id:1,name:'The whole board, Top side',yourCheck:true,
   steps:`Choose ${B}, show the Top side and click Fit. Look over the whole board: the outline, the connectors, the chips and the printing. Then set the colour menu to White and to Black and look each time.`,
-  release:ABSENT,branch:'The board looks right in all three colours, with an even border on all four sides. There are no black patches; drilled holes are black. The audio sockets CN402 and CN403, at the top left, stop at the board edge.',run:wholeSide('TOP')},
+  release:ABSENT,branch:'The board looks right in all three colours, with an even border on all four sides. There are no black patches; drilled holes and the rings round them are black, as on the Amiga 1200. The audio sockets CN402 and CN403, at the top left, stop at the board edge.',run:wholeSide('TOP')},
  {id:2,name:'The whole board, Bottom side',yourCheck:true,
   steps:`Choose ${B}, show the Bottom side and click Fit. Look over the whole board.`,
-  release:ABSENT,branch:'The board looks right, turned over as if in your hand, so it is mirrored left to right. No black patches, and no lettering outside the board.',run:wholeSide('BOT')},
+  release:ABSENT,branch:'The board looks right, turned over as if in your hand, so it is mirrored left to right. No black patches apart from the holes and their rings, and no lettering outside the board.',run:wholeSide('BOT')},
  {id:3,name:'Phone or tablet: loading, zoom and ground',yourCheck:true,
   steps:`On your phone or tablet, open the development site and choose ${B}. Pinch to zoom and drag the board on both sides. Then type J500 in the search box, tap the result J500 · TOP · pin 1, and tap Clear selection.`,
   release:ABSENT,branch:'The board loads, zooms and drags about as well as the Amiga 1200 — Rev 2B. The panel says GROUND, and the large areas of ground copper light up without a long wait.',
