@@ -14,8 +14,9 @@ second_limit=${SECOND_LIMIT:-240}
 mirrors=/etc/apt/apt-mirrors.txt
 download_only=/etc/apt/apt.conf.d/99-browser-download-only
 
+# --no-download keeps apt off the network, but then it only accepts packages in its own archive folder.
 install_from_folder() {
-  compgen -G "$packages/*.deb" > /dev/null || return 1
+  sudo cp "$packages"/*.deb /var/cache/apt/archives/ || return 1
   sudo apt-get install -y --no-install-recommends --no-download "$packages"/*.deb
 }
 
@@ -26,9 +27,12 @@ download() {
   sudo timeout --kill-after=10 "$1" "$(command -v node)" node_modules/playwright/cli.js install-deps "$browser"
 }
 
-if install_from_folder; then
-  echo "Installed the system packages from the cache."
-  exit 0
+if compgen -G "$packages/*.deb" > /dev/null; then
+  if install_from_folder; then
+    echo "Installed the system packages from the cache."
+    exit 0
+  fi
+  echo "::warning::The cached system packages could not be installed. Downloading them instead."
 fi
 
 echo 'APT::Get::Download-Only "true"; APT::Keep-Downloaded-Packages "true";' | sudo tee "$download_only" > /dev/null
