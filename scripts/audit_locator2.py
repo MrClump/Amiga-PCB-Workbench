@@ -74,7 +74,8 @@ BOARDS = [
     {"id": "a4000t-rev4", "title": "Amiga 4000T Rev 4", "slug": "a4000t-rev-4",
      "fetched": "24 December 2026", "lastModified": "Fri, 18 Dec 2026 13:41:06 GMT",
      "json": "39e43d13c7c28671b9087b47620976fe660cb76d92fd006613333ce85980b245",
-     "xz": "8a31c9585b7eabadb9a92d774b0c072d0f82fe6f6885758ac80c529450087dd7"},
+     "xz": "8a31c9585b7eabadb9a92d774b0c072d0f82fe6f6885758ac80c529450087dd7",
+     "innerPads": "the Workbench's inner pads are copied from the outer records"},
     {"id": "cd32-rev3", "title": "CD32 Rev 3", "slug": "cd32-rev-3",
      "fetched": "17 December 2026", "lastModified": "Wed, 16 Dec 2026 20:25:15 GMT",
      "json": "0e8091b296b855a60218400e3f8b26596da4f6cabd6b267cbe313e0b358e60b5",
@@ -388,7 +389,7 @@ def audit(board: dict) -> tuple[str, dict]:
     w(f"- With a target but no Locator2 pad or hole within {TOLERANCE_MM} mm: {len(unmatched):,}.")
     w(f"- Locator2 holes with no Workbench pad within {TOLERANCE_MM} mm: {len(l2_only_holes):,}.")
     w(f"- Locator2 top and bottom copper pads with no Workbench pad on that side: {len(l2_only_pads):,}.")
-    w(f"- Locator2 inner-layer pads (not compared; the Workbench has no inner layers): {inner_pads:,}.\n")
+    w(f"- Locator2 inner-layer pads (not compared; {board.get('innerPads', 'the Workbench has no inner layers')}): {inner_pads:,}.\n")
     w("### Workbench pads without an SVG target\n")
     w((", ".join(desc(r) for r in no_target) + "\n") if no_target else "None.\n")
     w(f"### Workbench pads with no Locator2 pad or hole within {TOLERANCE_MM} mm\n")
