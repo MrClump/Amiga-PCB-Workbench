@@ -132,6 +132,8 @@ The A1200 adapter maps the upstream SQL tables into the common contract. In part
 The generated A1200 QA data records missing source LINE rows, copper-free nets, pad-array omissions, orphan pad-array IDs and click targets missing from the SVG. The adapter preserves endpoint rows even when no LINE record exists by adding empty trace placeholders. It reports missing copper as a source-data limitation and never invents geometry. The board-specific report is drawn by `js/data-quality-a1200.js`.
 
 
+The A1200 Rev 2B has a package and adapter of its own, with its own report, `js/data-quality-a1200-rev2b.js`. Its trapdoor connector pins are ordinary pad records, so it declares no `hoverablePadGeometry`. See `docs/provenance/A1200_REV2B_SOURCE.md`.
+
 ## A1200 connector-specific hover behaviour
 
 The A1200 Rev 1D.1 adapter declares a narrowly scoped `hoverablePadGeometry` signature for the P1 150-pin trapdoor expansion connector. P1 contacts are not ordinary FULL_SET/COMPONENT pad records in the pinned source database; matching edge-finger copper paths are associated with their source trace IDs. The shared engine allows hover preview only when a path matches this manifest signature. Ordinary copper-track hover remains disabled.
