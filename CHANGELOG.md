@@ -1,6 +1,6 @@
 # Amiga PCB Workbench — Changelog
 
-## Unreleased
+## v0.20.00 — Ten boards and a LOAD more
 
 ### Changes
 - New board: **Amiga 2000 EATX Rev 3.1**, jasonsbeer's open-source EATX motherboard ([#166](https://github.com/MrClump/Amiga-PCB-Workbench/issues/166)). It is the first board with its inner copper layers: the side control steps through Top, Inner 1, Inner 2 and Bottom, and shows the number of the inner layer in view. Ground and power planes are drawn, and clicking one selects its net. The connection details say where a solder jumper is bridged on the board. The board data is licensed under GPL-3.0; its licence is in the new `licenses/` folder. Thanks to the user who suggested the board and supplied the source.
@@ -13,7 +13,7 @@
 - The website now helps search engines find it ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)). Its home page gives a short description and its main address, and the site has a small `sitemap.xml`. The development site and the public site's `pages.dev` copy ask search engines to leave them out. The offline app has none of this.
 - The data-quality report, the README and the changelog now open in a window over the app, like the Keyboard shortcuts window, instead of in a separate tab ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)). The close cross, Esc or a click outside closes the window, and the board's view and selection stay as they were. **View details in data quality report** still opens the report at the selected net's row. The README and changelog are now shown formatted, with the README's pictures. This is in both the website and the offline app.
 - The five separate `data-quality*.html` pages are gone, and with them the "Back to PCB Explorer" link, which used the app's old name ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)). Bookmarks to those pages no longer work.
-- Dragging and zooming are much smoother, most of all on phones and tablets ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)). The app now draws the board as a picture, on a canvas, instead of leaving the browser to paint tens of thousands of separate shapes. On an Android phone in Firefox, dragging the Amiga 1200 went from about 7 to over 100 frames a second. The boards look the same, except that a selected net has one glow round the whole of it instead of one round each track. This is in both the website and the offline app.
+- Dragging and zooming are much smoother, most of all on phones and tablets ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)). The app now draws the board as a picture, on a canvas, instead of leaving the browser to paint tens of thousands of separate shapes. On an Android phone in Firefox, dragging the Amiga 1200 went from about 7 to over 100 frames a second. Selecting a large net, such as ground, is faster too ([#65](https://github.com/MrClump/Amiga-PCB-Workbench/issues/65), [#70](https://github.com/MrClump/Amiga-PCB-Workbench/issues/70)): on the same phone and board it went from about 0.8 to 0.2 seconds. The boards look the same, except that a selected net has one glow round the whole of it instead of one round each track. This is in both the website and the offline app.
 - **Settings** has a new **Accelerated rendering** tick box, ticked to begin with ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)). Untick it to draw the board the old way, for example if part of a board looks wrong. The page reloads, your place on the board is kept, and the choice is remembered. If the new drawing cannot be used, the app goes back to the old way by itself and says so. While the new drawing settles in, small text at the foot of the menu says which is in use, and why.
 - Add `?benchmark` to the end of the app's address to time the drawing on your own device ([#189](https://github.com/MrClump/Amiga-PCB-Workbench/issues/189)). A small panel measures dragging, zooming and selecting on the board in view, and can switch between the old and new drawing to compare them. It does not change your settings, and the results are not sent anywhere. This is in both the website and the offline app.
 - The website now tells returning visitors when it has been updated ([#191](https://github.com/MrClump/Amiga-PCB-Workbench/issues/191)). A small message in the middle of the page names the new version and has **View changelog** and **Dismiss** buttons. It appears once only. Your first visit, and your first visit after this feature arrives, show nothing. The offline app has neither the message nor its code.
@@ -38,7 +38,6 @@
 - The board selector now works when the address names a board with `?board=`, as a link or bookmark can ([#199](https://github.com/MrClump/Amiga-PCB-Workbench/issues/199)). Choosing another board used to reload the page and show the same one again. The address now changes to the board you choose, so reloading or sharing it opens the right one. This is in both the website and the offline app.
 - The logo now stays in the top left corner when the toolbar wraps, as on a phone held sideways ([#214](https://github.com/MrClump/Amiga-PCB-Workbench/issues/214)). It used to drop to halfway down the header. The header is unchanged where the toolbar fits on one row, and on phones and tablets held upright. This is in both the website and the offline app.
 
-
 ### Tests
 - The core checks now fail if the root of the download ZIP holds any other file, or if a data-quality script is outside its folder or not named after its board ([#222](https://github.com/MrClump/Amiga-PCB-Workbench/issues/222)).
 - New core check, `docs/testing/connector_contacts_test.js`, that every silver contact on the Amiga 1200 Rev 1D.1 and the two CD32 boards is over its own finger, on the right net and in the right order ([#217](https://github.com/MrClump/Amiga-PCB-Workbench/issues/217)).
@@ -61,6 +60,9 @@
 - The `ui` checks now cover the logo's place beside the toolbar at seven window sizes ([#214](https://github.com/MrClump/Amiga-PCB-Workbench/issues/214)).
 - The `distributions` checks cover the message about a new version ([#191](https://github.com/MrClump/Amiga-PCB-Workbench/issues/191)): when it appears, that it appears only once, its two buttons, its place on a phone, unreadable stored values and nothing stored offline.
 - New core check, `docs/testing/licences_test.js`, that the licence texts are complete and that every board has a notice and a recorded licence ([#60](https://github.com/MrClump/Amiga-PCB-Workbench/issues/60)).
+
+### Known issues
+- [#113](https://github.com/MrClump/Amiga-PCB-Workbench/issues/113) It is not certain whether two vias on the Amiga 1200 boards connect to VCC, because the sources disagree. The app shows the one on the Rev 1D.1 on its own, and the one above U30 on the Rev 2B as VCC. Check them on a real board before relying on them.
 
 ## v0.19.00 — Insert Disk 2 (or just visit the website)
 
