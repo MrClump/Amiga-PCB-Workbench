@@ -47,7 +47,7 @@ The CD32 adapter declares this vertical geometry through `hoverablePadGeometry`.
 
 ## Inner-layer plane nets (issue #56)
 
-The CD32 Rev 3 board has four copper layers: top, inner1 (mostly GND), inner2 (mostly VCC, with split areas for +AV, +VID and AUDIO) and bottom. The AmigaPCB source captured only the top and bottom layers, and its SVG has only top and bottom layer groups. Two things follow:
+The CD32 Rev 3 board has four copper layers: top, inner1 (mostly GND), inner2 (mostly VCC, with split areas for +AV, +VID and AUDIO) and bottom. The AmigaPCB source captured the top and bottom layers and only a little of the inner copper, and its SVG has only top and bottom layer groups. The Top group holds 134 inner-layer shapes with the class `draw2` (issue #71): of the 26 longer paths that belong to a net, 24 lie on Locator2's inner2, among them RIGHT, LEFT and AUDIO tracks. The original viewer drew this class in a darker colour and had an Inner layer option. The app hides it, because it is not on the surface; the source artwork and `LINE_DATA` are unchanged. Two things follow from the missing planes:
 
 - Most `LINE0` records are pads and vias that connect only through an inner plane.
 - The power nets are split into many `LINE` fragments that are joined on the real board only by the planes. Before this change, Locator2's GND net was split into 240 separate Workbench nets and VCC into 258.
