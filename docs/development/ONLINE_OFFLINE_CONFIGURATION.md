@@ -167,7 +167,7 @@ These settings are the owner's, under **Settings → Pages** in the repository: 
 
 ### Showing a branch
 
-To test a change on a tablet or phone before it is merged, add the label **`test on dev site`** to its pull request ([#206](https://github.com/MrClump/Amiga-PCB-Workbench/issues/206)). The site shows that branch a few minutes later, and again after each push to it. When the pull request is merged or closed, or the label is removed, the site goes back to `main`. The notice at the top of the Settings menu says which branch and commit the site is showing.
+To test a change before it is merged, its pull request has the label **`test on dev site`** ([#206](https://github.com/MrClump/Amiga-PCB-Workbench/issues/206)). Every new pull request is given it when it is opened, unless another open one has it: then the owner chooses which to show ([Git workflow](GIT_WORKFLOW.md#working-rules)). The site shows that branch a few minutes later, and again after each push to it. When the pull request is merged or closed, or the label is removed, the site goes back to `main`. The notice at the top of the Settings menu says which branch and commit the site is showing.
 
 - If several open pull requests have the label, the most recently labelled one is shown. Merging a different pull request does not interrupt the test.
 - The branch is shown as it is, not merged with the latest `main`.

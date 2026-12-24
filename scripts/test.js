@@ -41,6 +41,7 @@ const steps = [
       'docs/testing/rendering_performance_regression_harness.js',
       'docs/testing/a1200_large_net_hover_test.js',
       'docs/testing/a1200_p1_expansion_hover_test.js',
+      'docs/testing/connector_contacts_test.js',
       'docs/testing/a1200_p1_expansion_hover_browser_test.js', 'docs/testing/a1200_line1345_browser_test.js', 'docs/testing/a1200_plane_nets_browser_test.js',
       'docs/testing/storage_regression_browser_test.js', 'docs/testing/a500_rev8a_browser_test.js',
       'docs/testing/a2000_rev6a_package_smoke_test.js', 'js/data-quality-a2000-rev6a.js', 'docs/testing/a2000_rev6a_browser_test.js',
@@ -57,7 +58,7 @@ const steps = [
     label: 'Python syntax',
     alone: true, // writes the __pycache__ files that the other Python steps read
     command: python,
-    args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'scripts/build_a1200_rev2b.py', 'scripts/build_a4000d_rev2.py', 'scripts/build_a4000t_rev4.py', 'scripts/build_a500_rev8a.py', 'scripts/build_a600_rev2a.py', 'docs/testing/a600_rev2a_builder_test.py', 'scripts/build_cd32_rev3.py', 'scripts/cd32_plane_nets.py', 'scripts/build_cd32_rev4_1.py', 'scripts/build_a2000_rev6a.py', 'scripts/build_a2000_eatx_r31.py', 'scripts/extract_a2000_eatx_silk_text.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py', 'docs/testing/validate_board_packages_test.py', 'docs/testing/check_documentation_test.py', 'scripts/check_connectivity.py', 'docs/testing/check_connectivity_test.py', 'scripts/source_archive.py', 'docs/testing/build_dependencies_test.py']
+    args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'scripts/connector_contacts.py', 'scripts/build_a1200_rev2b.py', 'scripts/build_a4000d_rev2.py', 'scripts/build_a4000t_rev4.py', 'scripts/build_a500_rev8a.py', 'scripts/build_a600_rev2a.py', 'docs/testing/a600_rev2a_builder_test.py', 'scripts/build_cd32_rev3.py', 'scripts/cd32_plane_nets.py', 'scripts/build_cd32_rev4_1.py', 'scripts/build_a2000_rev6a.py', 'scripts/build_a2000_eatx_r31.py', 'scripts/extract_a2000_eatx_silk_text.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py', 'docs/testing/validate_board_packages_test.py', 'docs/testing/check_documentation_test.py', 'scripts/check_connectivity.py', 'docs/testing/check_connectivity_test.py', 'scripts/source_archive.py', 'docs/testing/build_dependencies_test.py']
   },
   { label: 'App version (issue #116)', command: process.execPath, args: ['docs/testing/app_version_test.js', '.'] },
   { label: 'Online/offline environment (issue #148)', command: process.execPath, args: ['docs/testing/environment_test.js', '.'] },
@@ -85,6 +86,7 @@ const steps = [
   { label: 'Rendering regression', command: process.execPath, args: ['docs/testing/rendering_performance_regression_harness.js', '.', '2000'], slow: true },
   { label: 'A1200 large-net hover regression', command: process.execPath, args: ['docs/testing/a1200_large_net_hover_test.js', '.', '2000'], slow: true },
   { label: 'A1200 P1 geometry regression', command: process.execPath, args: ['docs/testing/a1200_p1_expansion_hover_test.js', '.'] },
+  { label: 'Generated connector contacts', command: process.execPath, args: ['docs/testing/connector_contacts_test.js', '.'] },
   { label: 'Registered-board SVG and data validation', command: python, args: ['docs/testing/validate_board_packages.py', '.'] },
   { label: 'Board validator self-tests', command: python, args: ['docs/testing/validate_board_packages_test.py'] },
   { label: 'Connectivity integrity checks (issue #83)', command: python, args: ['scripts/check_connectivity.py', '--check'], slow: true },

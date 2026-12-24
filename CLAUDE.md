@@ -63,6 +63,6 @@ When the user asks for research and a project plan to be documented on an issue 
 
 ## Pull requests
 
-Open a pull request using the template, with a summary, the exact tests run and any limitations. Update `CHANGELOG.md` for application changes and update any documentation your change makes inaccurate. See [`docs/development/GIT_WORKFLOW.md`](docs/development/GIT_WORKFLOW.md).
+Open a pull request using the template, with a summary, the exact tests run and any limitations. Add the label `test on dev site` to every new pull request, so that the owner can test it on the development site; if another open pull request already has the label, ask the owner first which to show. Update `CHANGELOG.md` for application changes and update any documentation your change makes inaccurate. See [`docs/development/GIT_WORKFLOW.md`](docs/development/GIT_WORKFLOW.md).
 
 When the work on an issue is complete, post a work record on the issue, not just a link to the change. It leads with a full description of the root cause (how the problem was reproduced and how the cause was found), then a detailed description of the resolution (what changed, why it fixes the cause, and the options considered), followed by the tests and where to look if it regresses. See "Recording completed work on the issue" in [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md).

@@ -13,6 +13,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cd32_plane_nets as matcher  # noqa: E402  (shared Locator2 pad matcher, read-only reuse)
+import connector_contacts  # noqa: E402  (silver edge-connector contacts, issue #217)
 import source_archive  # noqa: E402  (guarded source-archive extraction, issue #128)
 
 COMMIT = "99438780fec17db029e924e88ed57f86008120b5"
@@ -348,6 +349,11 @@ def main():
       "innerLayerArtwork":matcher.inner_layer_artwork(root_svg,line_data,EXPECTED_INNER_LAYER_LINES)
     }
 
+    # Issue #217: the trapdoor connector's contacts, named by pin number. The key slot takes rows 50 and 51.
+    svg, qa["generatedContacts"] = connector_contacts.add_contacts(svg, line_data, "trapdoor connector", 1984, 2054, 762.4,
+        [row for row in range(77) if row not in (50,51)],
+        lambda side,row: str((150 if side=="TOP" else 149) - 2*(row if row<50 else row-2)))
+
     out=root/"data"/"a1200-rev1d1"; out.mkdir(parents=True,exist_ok=True)
     (out/"board.js").write_text("// A1200 Rev 1D.1 SVG artwork.\nconst SVG_MARKUP = "+json.dumps(svg,ensure_ascii=False)+";\n",encoding="utf-8")
     js(out/"pads.js","A1200 Rev 1D.1 pad and net records","FULL_SET",pads)
@@ -365,7 +371,7 @@ const CONNECTIVITY_ALLOWANCES = """+json.dumps(CONNECTIVITY_ALLOWANCES,separator
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 1200 Rev 1D.1 PCB',versionLabel:'A1200 REV 1D.1',
   // Mask artwork to the PCB perimeter with a 50-unit allowance around the edge.
-  viewBox:{x:0,y:58.8,width:3153.4,height:1540},viewBoxRevision:4,viewportClip:{d:'M50 108.8 H3103 V904.4 H2550 V697.2 H1984 V769 H2054 V1531.4 H1984 V1548.8 H50 Z',margin:50},defaultSide:'TOP',defaultTheme:'green',
+  viewBox:{x:0,y:58.8,width:3153.4,height:1540},viewBoxRevision:4,viewportClip:{d:'M50 108.8 H3103 V904.4 H2550 V697.2 H1984 V753 H2054 V1261.2 H1984 V1273 H2054 V1531.4 H1984 V1548.8 H50 Z',margin:50},defaultSide:'TOP',defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
   selectableGeometryFields:['topCopper','bottomCopper'],
   // P1 is absent from FULL_SET / COMPONENT; its edge fingers are copper paths.
@@ -466,6 +472,7 @@ reportA.innerHTML='<section class="intro">This report records source-data limita
 '<section class="section"><h2>Ground handling</h2>'+ground+'</section>'+
 planes+
 '<section class="section"><h2>Hidden inner-layer artwork</h2><p>'+escA(QA_DATA.innerLayerArtwork.note)+'</p>'+tableA(['Line','Hidden tracks'],Object.entries(QA_DATA.innerLayerArtwork.lines).map(([id,n])=>'<tr id="line-'+escA(id)+'"><td>'+escA(id)+'</td><td>'+escA(n)+'</td></tr>'))+'</section>'+
+'<section class="section"><h2>Trapdoor connector contacts</h2><p>'+escA(QA_DATA.generatedContacts.note)+'</p></section>'+
 '<section class="section"><h2>Source catch-all lines</h2><p class="note">These source lines have an empty LINE row, and their via records belong to many different nets. Workbench does not treat them as nets. Vias that a Locator2 netlist snapshot places on its GND net join GROUND (LINE1), and vias it places on a plane net join that plane net; every other record is shown as an isolated endpoint, and no other connection is inferred. Locator2 is second-source evidence, not proof of physical continuity.</p>'+tableA(['Line','Via records','Source signal labels','Workbench handling'],catchAll)+'<h3>Vias joined to GROUND or a plane net</h3>'+evidence+tableA(['Pad ID','Layer','Source line','Viewer trace','Locator2 net'],joinedRows)+'</section>'+
 '<section class="section"><h2>Missing LINE records</h2><p class="note">Empty placeholders preserve endpoints without inventing geometry.</p>'+tableA(['Line','Pad records','Components / pins'],missing)+'</section>'+
 '<section class="section"><h2>Connections without copper strokes</h2><p class="note">Source exceptions, not automatic no-connect classifications.</p>'+tableA(['Line','Pads','Components','Pins','Source status'],noCopper)+'</section>'+
@@ -553,6 +560,10 @@ Install the pinned build dependency with python -m pip install -r requirements-b
 The A1200 P1 150-pin trapdoor expansion connector is not represented by ordinary COMPONENT / FULL_SET pad records in the pinned source database. Its contacts are represented as horizontal copper paths in the SVG and are indexed through the corresponding LINE records.
 
 The verified path signature is X=1984 to X=2054, on a 10-unit Y pitch from 762.4 to 1522.4. The pinned artwork contains 140 matching paths: 67 top-copper and 73 bottom-copper paths, covering 75 distinct contact positions and 128 distinct nets. Two positions have no copper path in either side's source data. The adapter uses this signature only to enable hover preview on P1; ordinary copper paths remain click-only.
+
+The outline that masks the artwork follows the source's own edge lines round the connector (issue #217). The tab starts at y 753, so pins 149 and 150 (y 762.4) are inside it: the source draws two edge lines across the top of the tab, at y 753 and y 769, and only the first clears those two fingers. The key slot, y 1261.2 to 1273, is cut out.
+
+The source has no solder-mask opening over the fingers, either in the database or in the solder-mask Gerber files made from the same artwork (https://github.com/MrClump/Amiga-1200-Rev-1D1, commit d04f7048d23e3543c72e9c2c62d7bb236e52d279). The owner, who has a Rev 1D.1 board, asked for them to look like contacts. The builder therefore adds 150 shapes, `contact_TOP_2` to `contact_TOP_150` and `contact_BOT_1` to `contact_BOT_149`, each generated from its finger's own copper path. They change the appearance only: the pointer passes through them to the copper, and each lights up with its finger's line. Ten fingers have no line in the source, so their contacts do not light up: Top 2, 4, 6, 8, 84, 88, 108 and 110, and Bottom 29 and 49.
 """
     provenance_path=root/"docs"/"provenance"/"A1200_REV1D1_SOURCE.md"
     provenance_path.parent.mkdir(parents=True,exist_ok=True)

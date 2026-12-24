@@ -52,4 +52,13 @@ assert(new Set(contacts.map(x=>x.y.toFixed(1))).size===75,'Expected 75 distinct 
 assert(contacts.filter(x=>x.side==='TOP').length===67,'Expected 67 top-side P1 finger paths');
 assert(contacts.filter(x=>x.side==='BOT').length===73,'Expected 73 bottom-side P1 finger paths');
 assert(new Set(contacts.map(x=>x.lineId)).size===128,'Expected 128 distinct P1 net IDs');
+// Issue #217: every finger must lie wholly inside the outline that masks the artwork. The fingers are 7 units wide.
+const outline=adapter.match(/viewportClip:\{d:'([^']+)'/)?.[1]||'';
+assert(builder.includes("viewportClip:{d:'"+outline+"'"),'A1200 package builder and adapter outlines differ');
+// The tab is in two parts, above and below the key slot between pins 51/52 and 49/50.
+const tab=outline.match(/ H1984 V([\d.]+) H2054 V([\d.]+) H1984 V([\d.]+) H2054 V([\d.]+) H1984 /);
+assert(tab,'Could not find the trapdoor connector tab and key slot in the A1200 outline');
+const [tabTop,slotTop,slotBottom,tabBottom]=tab.slice(1).map(Number);
+const cut=contacts.filter(x=>!(x.y-3.5>=tabTop&&x.y+3.5<=slotTop)&&!(x.y-3.5>=slotBottom&&x.y+3.5<=tabBottom));
+assert(!cut.length,'P1 fingers cut off by the outline: '+cut.map(x=>x.side+' y '+x.y.toFixed(1)+' '+x.lineId).join(', '));
 console.log('A1200 P1 hover geometry passed: 140 paths, 75 positions, 128 nets (67 top / 73 bottom).');
