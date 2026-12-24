@@ -255,7 +255,12 @@ main{height:auto;flex:1 1 0;min-height:0}
 .app-header .opposite-control .opposite-plane{fill:#cdd6de;stroke:#f4f7fa;stroke-width:.8}
 .app-header .opposite-control .opposite-trace{stroke:currentColor;stroke-width:1.8;stroke-dasharray:2.2 2.8}
 .app-header .opposite-control .opposite-pad{fill:currentColor}
-.app-header .opposite-control:has(input:checked){background:#123f70;border-color:#368de0;color:#fff;box-shadow:0 0 0 1px #368de0}
+.app-header .opposite-control .inner-trace{display:none;stroke:currentColor;stroke-width:1.8;stroke-dasharray:2.2 2.8}
+/* A board with inner layers: the inner layers' line lies between the two faces, and layers not shown are faint. */
+.app-header .opposite-control.has-inner .inner-trace{display:inline}
+.app-header .opposite-control.has-inner .opposite-plane{transform:scaleY(.72)}
+.app-header .opposite-control.shows-inner:not(.shows-opposite) :is(.opposite-trace,.opposite-pad),.app-header .opposite-control.shows-opposite:not(.shows-inner) .inner-trace{opacity:.3}
+.app-header .opposite-control:is(:has(input:checked),:has(input:indeterminate)){background:#123f70;border-color:#368de0;color:#fff;box-shadow:0 0 0 1px #368de0}
 .app-header .opposite-control:focus-within{outline:2px solid #8dc5ff;outline-offset:2px}
 .app-header .overlay-wrap{position:relative;flex:0 0 auto}
 .app-header .overlay-button.is-on{background:#123f70;border-color:#368de0;color:#fff;box-shadow:0 0 0 1px #368de0}

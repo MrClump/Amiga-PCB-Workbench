@@ -190,13 +190,14 @@ async function checkBoard(browser,name,board){
   await each(pages,page=>page.mouse.move(5,5));
  }
  // Ground on the first and last sides, and any inner ones, with the other sides showing through.
- await both(pages,page=>page.evaluate(()=>{const box=document.getElementById('showOppositeSide');box.checked=true;box.dispatchEvent(new Event('change'));}));
+ // With every layer that "Show opposite" can show: three clicks on a board with inner layers, one on the others.
+ await both(pages,page=>page.evaluate(()=>{const box=document.getElementById('showOppositeSide');do box.click();while(box.indeterminate||!box.checked);}));
  await both(pages,page=>page.evaluate(id=>traceLine(id),plan.ground));
  for(const key of plan.sides){
   await both(pages,page=>showSide(page,key));await both(pages,page=>page.locator('#fit').click());
   await shot(judge,pages,`${key}, ground with Show opposite`,'selected');
  }
- await both(pages,page=>page.evaluate(()=>{const box=document.getElementById('showOppositeSide');box.checked=false;box.dispatchEvent(new Event('change'));}));
+ await both(pages,page=>page.evaluate(()=>document.getElementById('showOppositeSide').click()));
  await shot(judge,pages,`${plan.sides.at(-1)}, ground`,'selected');
  await glow(pages,true);await shot(judge,pages,`${plan.sides.at(-1)}, ground, glowing`,'ground glow');
  // A click on the bare board clears the selection.

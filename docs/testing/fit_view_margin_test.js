@@ -22,6 +22,7 @@ const EXPECTED = {
   'a1200-rev1d1': { margin: 50, revision: 4, tolerance: 0.5 },
   'a1200-rev2b': { margin: 50, revision: 1 },
   'a4000d-rev2': { margin: 50, revision: 2 },
+  'a4000t-rev4': { margin: 50, revision: 1 },
   'cd32-rev3': { margin: 50, revision: 3 },
   'cd32-rev4-1': { margin: 50, revision: 2 },
   // The outline is 46.384 units below the top of the frame, so the margin is 40, not 50.

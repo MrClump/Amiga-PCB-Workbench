@@ -127,7 +127,7 @@ async function checkHiddenSides(page,boardId){
    break;
   }
  }finally{
-  if(await opposite.isChecked())await page.locator('label.opposite-control').click();
+  for(let i=0;i<3&&await opposite.evaluate(box=>box.checked);i++)await page.locator('label.opposite-control').click(); // Three clicks turn it off on a board with inner layers.
   await page.locator('#search').fill('');
   if(await page.locator('#clearTrace').isEnabled())await page.locator('#clearTrace').click();
  }
