@@ -43,7 +43,9 @@ async function run(name){
    reports++;
    await openItem(page,'#qualityReportLink','report');
    assert.match(await page.locator('#reportTitle').innerText(),/— Data Quality Report$/);
-   assert.doesNotMatch(await page.locator('#reportDialog').innerText(),/PCB Explorer|the Explorer/,id+': old application name');
+   // The source credit names Chris's own site, which is not this app's old name. Only that exact phrase is allowed (issue #60).
+   const reportText=(await page.locator('#reportDialog').innerText()).replace('the original Amiga PCB Explorer at amigapcb.org','');
+   assert.doesNotMatch(reportText,/PCB Explorer|the Explorer/,id+': old application name');
    await page.keyboard.press('Escape');assert.equal(await isOpen(page),false,id+': Esc closes');
    await focusReturns(page,'settingsToggle',id);
    // A net whose note has its own row in the report.
