@@ -643,7 +643,7 @@ const CONNECTIVITY_ALLOWANCES = __ALLOWANCES__;
   boardAriaLabel:'Amiga 4000D Rev 2 PCB',versionLabel:'A4000D REV 2',
   // The outline is the source's own board-edge line; the fit view is its bounding box plus 50 units.
   viewBox:__VIEWBOX__,viewBoxRevision:2,
-  // Turned a quarter clockwise from the source, so CN651 is along the bottom of the Top side.
+  // Turned a quarter clockwise from the source, so CN651 is along the bottom on both sides.
   rotation:90,
   viewportClip:{d:'__CLIP__',margin:__MARGIN__},
   defaultSide:'TOP',defaultTheme:'green',

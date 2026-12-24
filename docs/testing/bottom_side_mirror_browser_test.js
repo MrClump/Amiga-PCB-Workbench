@@ -11,8 +11,8 @@
 //   keeps its place on screen, and with nothing selected the view centre stays
 //   fixed;
 // - a reload restores the mirrored side and the same view.
-// A board whose manifest sets `rotation` (issue #31) is drawn turned by that much on every side, after the
-// flip, so after a quarter turn the flip runs from top to bottom of the screen.
+// A board whose manifest sets `rotation` (issue #31) is drawn turned by that much on every side, before the
+// flip, so the flip is from left to right of the screen on every board.
 // Issue #63, for every registered board and each side: nothing inside a side
 // group the viewer has hidden is drawn, even where the source gives elements
 // their own visibility="visible" (the A2000 Remake's top silk), while the side
@@ -50,8 +50,8 @@ async function waitBoard(page,id){
 const readViewBox=page=>page.evaluate(()=>testArt.view());
 // Where a point of the artwork must be drawn, in view coordinates, worked out here from the manifest alone.
 const place=(info,p,mirrored)=>{
- const x=(p.x-info.cx)*(mirrored?-1:1),y=p.y-info.cy,[dx,dy]={0:[x,y],90:[-y,x],180:[-x,-y],270:[y,-x]}[info.rotation];
- return {x:info.cx+dx,y:info.cy+dy};
+ const x=p.x-info.cx,y=p.y-info.cy,[dx,dy]={0:[x,y],90:[-y,x],180:[-x,-y],270:[y,-x]}[info.rotation];
+ return {x:info.cx+dx*(mirrored?-1:1),y:info.cy+dy};
 };
 // Screen centre of an element, and the centre of its unmirrored bounding box
 // mapped into the root SVG's view coordinates.
@@ -173,8 +173,6 @@ async function checkBoard(page,boardId){
  });
  if(!info.mirroredKey)return {board:boardId,status:'SKIP',reason:'no mirrored side'};
  assert(info.plainKey,boardId+': expected one unmirrored side');
- // The view axis that a flip reverses (0 is x, 1 is y), the other one, and the flip's sum along it.
- const across=info.rotation%180?1:0,along=1-across,axis=2*(across?info.cy:info.cx);
  await showSide(page,info.plainKey);
  await page.locator('#fit').click();
  const plainTransform=await page.evaluate(()=>testArt.el('svg_drawbox').getAttribute('transform')||'');
@@ -255,7 +253,7 @@ async function checkBoard(page,boardId){
  const plainView=await readViewBox(page);
  const flipped=await padGeometry(page,padId);
  assert(near(flipped.screen.x,panned.screen.x)&&near(flipped.screen.y,panned.screen.y),boardId+': selected pad moved on screen when the board was flipped: '+JSON.stringify({before:panned.screen,after:flipped.screen}));
- assert(near(plainView[along],mirroredView[along],0.01)&&near(plainView[2],mirroredView[2],0.01)&&near(plainView[3],mirroredView[3],0.01),boardId+': flipping changed the zoom, or the position along the flip: '+JSON.stringify({mirroredView,plainView}));
+ assert(near(plainView[1],mirroredView[1],0.01)&&near(plainView[2],mirroredView[2],0.01)&&near(plainView[3],mirroredView[3],0.01),boardId+': flipping changed the zoom or vertical position: '+JSON.stringify({mirroredView,plainView}));
  await showSide(page,info.mirroredKey);
  const backView=await readViewBox(page);
  assert(backView.every((v,i)=>near(v,mirroredView[i],0.01)),boardId+': switching back did not restore the view: '+JSON.stringify({mirroredView,backView}));
@@ -265,7 +263,7 @@ async function checkBoard(page,boardId){
  await page.locator('#clearTrace').click();
  await showSide(page,info.plainKey);
  const unselectedView=await readViewBox(page);
- assert(near(unselectedView[across],axis-mirroredView[across]-mirroredView[2+across],0.01)&&near(unselectedView[along],mirroredView[along],0.01)&&near(unselectedView[2],mirroredView[2],0.01),boardId+': with no selection, flipping did not keep the view centre: '+JSON.stringify({mirroredView,unselectedView}));
+ assert(near(unselectedView[0],2*info.cx-mirroredView[0]-mirroredView[2],0.01)&&near(unselectedView[1],mirroredView[1],0.01)&&near(unselectedView[2],mirroredView[2],0.01),boardId+': with no selection, flipping did not keep the view centre: '+JSON.stringify({mirroredView,unselectedView}));
  await showSide(page,info.mirroredKey);
  const restoredView=await readViewBox(page);
  assert(restoredView.every((v,i)=>near(v,mirroredView[i],0.01)),boardId+': with no selection, switching back did not restore the view: '+JSON.stringify({mirroredView,restoredView}));

@@ -42,8 +42,8 @@ function readBoardFrame(){
  return {x,y,w,h};
 }
 // A manifest may set `rotation`, in degrees clockwise, to show its board turned from the way its artwork is
-// drawn (issue #31). The whole picture is turned round the centre of the fit view, on every side alike, after
-// a mirrored side has been flipped.
+// drawn (issue #31). The picture is turned round the centre of the fit view, on every side alike, before a
+// mirrored side is flipped, so the flip is always from left to right of the screen.
 const VIEW_ROTATION=BOARD.manifest.rotation??0;
 if(![0,90,180,270].includes(VIEW_ROTATION))throw new Error('Board manifest contains an invalid rotation; expected 0, 90, 180 or 270.');
 const QUARTER_TURN=VIEW_ROTATION%180!==0;
@@ -68,11 +68,11 @@ function readSavedBoardViewBox(){
 // The flip is applied to the artwork group around the vertical centre line of
 // the board's manifest viewBox, so the fitted view is unchanged. `vb` is always
 // in displayed coordinates; saved views are stored as the unmirrored side
-// shows them, so they stay valid whichever side is shown. On a board turned by
-// a quarter, the flip runs from top to bottom of the screen instead.
-const FLIP=QUARTER_TURN?{at:'y',size:'h',sum:2*BOARD_CENTRE.y}:{at:'x',size:'w',sum:2*BOARD_CENTRE.x};
+// shows them, so they stay valid whichever side is shown.
+const MIRROR_AXIS_SUM=2*BOARD_CENTRE.x;
 function sideIsMirrored(sideKey){return BOARD.manifest.sides?.[sideKey]?.mirrored===true;}
-function mirrorViewBox(v){return {x:v.x,y:v.y,w:v.w,h:v.h,[FLIP.at]:FLIP.sum-v[FLIP.at]-v[FLIP.size]};}
+function mirrorViewBox(v){return {x:MIRROR_AXIS_SUM-v.x-v.w,y:v.y,w:v.w,h:v.h};}
+function mirrorViewX(x){return MIRROR_AXIS_SUM-x;}
 let vb=readSavedBoardViewBox(),drag=null,pointers=new Map(),pinch=null,suppressNextClick=false;
 if(sideIsMirrored(side))vb=mirrorViewBox(vb);
 let viewMirrored=null,drawboxBaseTransform=null;
@@ -307,8 +307,8 @@ function watchViewerSize(){
 // getBBox() is in the artwork's own coordinates; map a shape's centre, and its size, to the view.
 function viewBounds(b){
  let x=b.x+b.width/2-BOARD_CENTRE.x,y=b.y+b.height/2-BOARD_CENTRE.y;
- if(viewMirrored)x=-x;
  for(let turned=0;turned<VIEW_ROTATION;turned+=90)[x,y]=[-y,x];
+ if(viewMirrored)x=-x;
  return {x:BOARD_CENTRE.x+x,y:BOARD_CENTRE.y+y,width:QUARTER_TURN?b.height:b.width,height:QUARTER_TURN?b.width:b.height};
 }
 function centerOnSvgElement(id,scale=8){const el=artworkElement(id);if(!el)return;let b;try{b=artworkBounds(el)}catch{return}if(!b||!Number.isFinite(b.x))return;b=viewBounds(b);viewerRect();const aspect=(svg.clientWidth||1200)/(svg.clientHeight||700);let w=Math.max(130,b.width*scale),h=Math.max(90,b.height*scale);if(w/h<aspect)w=h*aspect;else h=w/aspect;vb={x:b.x-w/2,y:b.y-h/2,w,h};setViewBox()}
@@ -391,38 +391,37 @@ function updateOppositeGhost(el,mode='lock'){
  el.classList.toggle('opposite-side-ghost',ghost);
  el.classList.toggle('opposite-side-ground-ghost',ghost&&isGround);
 }
-// The displayed position of the selected pad, across the line that a flip turns
-// the board over (x, or y after a quarter turn), if it is inside the view. When
+// The displayed x of the selected pad, if it is inside the current view. When
 // the board is flipped, this point is kept at the same place on screen.
-function sideFlipAnchor(){
+function sideFlipAnchorX(){
  const el=selectedDot&&artworkElement(selectedDot);if(!el)return null;
  let b;try{b=artworkBounds(el)}catch{return null}if(!b||!Number.isFinite(b.x))return null;
  const at=viewBounds(b);
- return at.x>=vb.x&&at.x<=vb.x+vb.w&&at.y>=vb.y&&at.y<=vb.y+vb.h?at[FLIP.at]:null;
+ return at.x>=vb.x&&at.x<=vb.x+vb.w&&at.y>=vb.y&&at.y<=vb.y+vb.h?at.x:null;
 }
 // Flip the artwork for a mirrored side. When the flip state changes, mirror the
 // view too, so the same area of the board stays on screen, seen from the other
 // side. A selected pad in view keeps its place on screen; otherwise the centre
 // of the view stays fixed. Keeping the pad in place never shows more space
-// beyond the board's edges than the plain mirrored view would, so a fitted view
-// stays fitted and the board is not pushed off screen.
+// beyond the board's left or right edge than the plain mirrored view would, so
+// a fitted view stays fitted and the board is not pushed off screen.
 function applySideMirror(sideKey){
  const drawbox=artworkElement('svg_drawbox');if(!drawbox)return;
  if(drawboxBaseTransform===null)drawboxBaseTransform=drawbox.getAttribute('transform')||'';
  const mirrored=sideIsMirrored(sideKey);
  if(viewMirrored!==null&&mirrored!==viewMirrored){
-  const anchor=sideFlipAnchor(),before={...vb},{at,size,sum}=FLIP;
+  const anchorX=sideFlipAnchorX(),before={...vb};
   vb=mirrorViewBox(vb);
-  if(anchor!==null){
-   const board=readBoardViewBox(),plain=vb[at];
-   const lo=Math.min(board[at],plain),hi=Math.max(board[at]+board[size]-vb[size],plain);
-   vb[at]=Math.min(hi,Math.max(lo,sum-anchor-(anchor-before[at])));
+  if(anchorX!==null){
+   const board=readBoardViewBox(),plainX=vb.x;
+   const lo=Math.min(board.x,plainX),hi=Math.max(board.x+board.w-vb.w,plainX);
+   vb.x=Math.min(hi,Math.max(lo,mirrorViewX(anchorX)-(anchorX-before.x)));
   }
   setViewBox();
  }
  viewMirrored=mirrored;
  const turn=VIEW_ROTATION?`rotate(${VIEW_ROTATION} ${BOARD_CENTRE.x} ${BOARD_CENTRE.y}) `:'';
- const transform=`${turn}${mirrored?`matrix(-1 0 0 1 ${2*BOARD_CENTRE.x} 0) `:''}${drawboxBaseTransform}`.trim();
+ const transform=`${mirrored?`matrix(-1 0 0 1 ${MIRROR_AXIS_SUM} 0) `:''}${turn}${drawboxBaseTransform}`.trim();
  if(transform)drawbox.setAttribute('transform',transform);else drawbox.removeAttribute('transform');
  svg.classList?.toggle('pcb-side-mirrored',mirrored);
 }

@@ -57,7 +57,7 @@ The builder stops if any of these, or any count or correction below, changes.
 
 ## Conventions
 
-- **Orientation:** the source draws the board on its end, with the rear connectors at the top. At the owner's request the app shows it a quarter turn clockwise (`rotation: 90` in the adapter), so CN651 is along the bottom of the Top side and R311 along the bottom of the Bottom side. The committed data, and every coordinate in this document, are as in the source.
+- **Orientation:** the source draws the board on its end, with the rear connectors at the top. At the owner's request the app shows it a quarter turn clockwise (`rotation: 90` in the adapter), so CN651 is along the bottom of the screen on both sides. The committed data, and every coordinate in this document, are as in the source.
 - **Ground:** the source's ReadMe says that `LINE1` is always ground. It has 1,545 records and lists no geometry.
 - **Outline:** the top side's own closed board-edge line, with the notches for the audio sockets CN402 and CN403. The fit view is its bounding box plus 50 units on every side. The outlines of those two sockets overhang the edge and are clipped, by the owner's decision of 24 December 2026.
 - **Connectors:** all are ordinary pad records, so no finger geometry is declared.

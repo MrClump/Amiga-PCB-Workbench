@@ -74,7 +74,8 @@ async function letteringAboveSockets(page){
   const d=x.getImageData(0,0,i.width,i.height).data;let white=0;for(let k=0;k<d.length;k+=4)if(d[k]>170&&d[k+1]>170&&d[k+2]>170)white++;return {white,all:d.length/4};},png);
  await judge.close();return found;
 }
-// The board is shown a quarter turn clockwise from its source: these parts are along the bottom of the screen.
+// The board is shown a quarter turn clockwise from its source, and flips from left to right: the CPU slot is
+// along the bottom of the screen on both sides.
 async function checkBottomEdge(page,side,part){
  await showSide(page,side);await page.locator('#fit').click();await page.waitForTimeout(400);
  const at=await page.evaluate(([side,part])=>{
@@ -92,7 +93,7 @@ async function runBrowser(name,engine,base){
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html',{waitUntil:'load'});await waitForApp(page);await switchBoard(page,ID);
   assert.equal(await page.locator('#boardSelect option:checked').innerText(),'Amiga 4000D — Rev 2');
-  const bottomEdge={CN651:await checkBottomEdge(page,'TOP','CN651'),R311:await checkBottomEdge(page,'BOT','R311')};
+  const bottomEdge={TOP:await checkBottomEdge(page,'TOP','CN651'),BOT:await checkBottomEdge(page,'BOT','CN651')};
   const connectors={TOP:await checkConnectors(page,'TOP'),BOT:await checkConnectors(page,'BOT')};
   await showSide(page,'TOP');await page.locator('#fit').click();await page.waitForTimeout(400);
   const strip=await letteringAboveSockets(page);assert(strip.all>400&&strip.white===0,'lettering outside the board edge: '+JSON.stringify(strip));
