@@ -54,7 +54,7 @@ jobs:
         run: git diff --exit-code -- data/cd32-rev4-1
       - name: Check generated JavaScript syntax
         run: |
-          for file in data/cd32-rev4-1/*.js js/data-quality-cd32-rev4-1.js; do
+          for file in data/cd32-rev4-1/*.js js/data-quality/data-quality-cd32-rev4-1.js; do
             node --check "$file"
           done
       # ci.yml runs the core suite, and browser-tests.yml this board's browser regression, on the

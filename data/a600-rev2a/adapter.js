@@ -10,7 +10,7 @@ const PAD_LINE_INTEGRITY = {"aliases":{"LINE129":"LINE1"},"nullCopperLines":[]};
   layerToSide:{TOP:'TOP',BOT:'BOT'},
   svg:{rootId:'pcb_view', runtimeId:'pcbSvg', outlineId:'pcb_board', padIdPrefix:'click_'},
   sides:{TOP:{button:'front',label:'Top',groups:{layer_top:true,layer_bot:false,layer_CLT:true,layer_CLB:false,layer_CPT:true,layer_CPB:false,layer_all:true}},BOT:{button:'back',label:'Bottom',mirrored:true,groups:{layer_top:false,layer_bot:true,layer_CLT:false,layer_CLB:true,layer_CPT:false,layer_CPB:true,layer_all:true}}},
-  themes:['green','black','white'], dataQualityReport:{script:'js/data-quality.js',title:'A600 Rev 2A — Data Quality Report',subtitle:'Source-database exceptions and application-side corrections'}
+  themes:['green','black','white'], dataQualityReport:{script:'js/data-quality/data-quality-a600-rev2a.js',title:'A600 Rev 2A — Data Quality Report',subtitle:'Source-database exceptions and application-side corrections'}
  };
  const geometryMap={topCopper:'LINETOP',bottomCopper:'LINEBOT',bottomFlash:'flash_BOT',topFlash:'flash_TOP',topSolderMask:'flash_SMT',bottomSolderMask:'flash_SMB',topPadOverlay:'CPT',bottomPadOverlay:'CPB',topPadTargets:'PAD_TOP',bottomPadTargets:'PAD_BOT'};
  const pads=FULL_SET.map(r=>({id:r._DOT,traceId:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));

@@ -119,8 +119,8 @@ for (const [id, mutate] of Object.entries(mutations)) {
 
 // 3. The data-quality reports produce only their own elements when the report data carries markup.
 const PAGES = {
-  'a600 report': ['a600-rev2a', 'data-quality.js'],
-  'a1200 report': ['a1200-rev1d1', 'data-quality-a1200.js'],
+  'a600 report': ['a600-rev2a', 'data-quality-a600-rev2a.js'],
+  'a1200 report': ['a1200-rev1d1', 'data-quality-a1200-rev1d1.js'],
   'a1200-rev2b report': ['a1200-rev2b', 'data-quality-a1200-rev2b.js'],
   'a4000d-rev2 report': ['a4000d-rev2', 'data-quality-a4000d-rev2.js'],
   'a4000t-rev4 report': ['a4000t-rev4', 'data-quality-a4000t-rev4.js'],
@@ -134,7 +134,7 @@ function renderPage(boardId, script, mutateSource) {
   const context = vm.createContext({ window: {}, document: { getElementById: x => (x === 'report' ? report : null) } });
   vm.runInContext(fs.readFileSync(path.join(root, 'data', boardId, 'qa.js'), 'utf8'), context);
   if (mutateSource) vm.runInContext(mutateSource, context);
-  vm.runInContext(fs.readFileSync(path.join(root, 'js', script), 'utf8'), context, { filename: 'js/' + script });
+  vm.runInContext(fs.readFileSync(path.join(root, 'js', 'data-quality', script), 'utf8'), context, { filename: 'js/data-quality/' + script });
   return report.innerHTML;
 }
 // Appends markup to every string in QA_DATA and to every key that is a data ID (a line, plane,

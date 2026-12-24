@@ -21,6 +21,7 @@
 - **Show opposite** has a new icon, and its tooltip is now **Show opposite traces/pads**, to tell it from the new button ([#58](https://github.com/MrClump/Amiga-PCB-Workbench/issues/58)). What it does is unchanged.
 - The Amiga 600's component index now lists every part that has pads ([#193](https://github.com/MrClump/Amiga-PCB-Workbench/issues/193)): the two sides of the P9 edge connector (P9A and P9B), the mounting holes MT1 to MT7 and the pins V1 to V17 are added. The board looks and works the same, and searching already found these parts. The change shows only in the data-quality report, which now counts 612 index entries instead of 586, and 30 additions instead of 4. This is in both the website and the offline app.
 - The development site can now show a change before it is merged, so that it can be tried on a tablet or phone ([#206](https://github.com/MrClump/Amiga-PCB-Workbench/issues/206)). Its Settings menu says which branch and commit it is showing. The public website and the offline app are unchanged.
+- The scripts that draw the data-quality reports are now together in one folder, `js/data-quality/`, and each is named after its board and revision ([#222](https://github.com/MrClump/Amiga-PCB-Workbench/issues/222)). The only files in the root of the download ZIP are `index.html`, `README.md` and `CHANGELOG.md`. The reports themselves are unchanged. This is in both the website and the offline app.
 
 ### Fixes
 - The Amiga 1200 Rev 1D.1's trapdoor connector is now drawn properly ([#217](https://github.com/MrClump/Amiga-PCB-Workbench/issues/217)). Pins 149 and 150 are no longer cut off: they show in full, light up under the pointer and can be selected, like the other pins. The key slot is cut out, and the pins are silver, so they look like contacts instead of covered tracks, as on the Rev 2B. This is in both the website and the offline app.
@@ -36,6 +37,7 @@
 
 
 ### Tests
+- The core checks now fail if the root of the download ZIP holds any other file, or if a data-quality script is outside its folder or not named after its board ([#222](https://github.com/MrClump/Amiga-PCB-Workbench/issues/222)).
 - New core check, `docs/testing/connector_contacts_test.js`, that every silver contact on the Amiga 1200 Rev 1D.1 and the two CD32 boards is over its own finger, on the right net and in the right order ([#217](https://github.com/MrClump/Amiga-PCB-Workbench/issues/217)).
 - The `a1200-p1` browser check now tests every mapped finger of the Amiga 1200 Rev 1D.1's trapdoor connector on both sides, instead of one on each side, and the core checks fail if the board's outline cuts any finger off. The browser checks of all three boards also check that each contact lights up with its finger ([#217](https://github.com/MrClump/Amiga-PCB-Workbench/issues/217)).
 - New `address` browser checks of the board selector with and without `?board=` in the address ([#199](https://github.com/MrClump/Amiga-PCB-Workbench/issues/199)).

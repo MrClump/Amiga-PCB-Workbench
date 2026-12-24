@@ -526,7 +526,7 @@ ADAPTER = r"""// Amiga 2000 EATX Rev 3.1 adapter. Board data: jasonsbeer, GPL-3.
    BOT:{button:'back',label:'Bottom',mirrored:true,opposite:['TOP'],groups:groupsFor('BOT')}
   },
   themes:['green','black','white'],
-  dataQualityReport:{script:'js/data-quality-__ID__.js',title:'Amiga 2000 EATX Rev 3.1 — Data Quality Report',subtitle:'Source board file coverage and import diagnostics'}
+  dataQualityReport:{script:'js/data-quality/data-quality-__ID__.js',title:'Amiga 2000 EATX Rev 3.1 — Data Quality Report',subtitle:'Source board file coverage and import diagnostics'}
  };
  // KiCad gives a bare value ("470"); its footprint library says what the part is. The viewer's other
  // boards write "Resistor 470", which search and the pad tooltip rely on, so the type is put in front.

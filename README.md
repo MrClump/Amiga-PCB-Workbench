@@ -156,20 +156,20 @@ Each board has a datapack in `data/<board-id>/` with the same six files: `board.
 | Board | Datapack | Builder | Data-quality report |
 | --- | --- | --- | --- |
 | Amiga 500 Rev 8A | `data/a500-rev8a/` | `scripts/build_a500_rev8a.py` | None |
-| Amiga 600 Rev 2A | `data/a600-rev2a/` | `scripts/build_a600_rev2a.py` | `js/data-quality.js` |
-| Amiga 1200 Rev 1D.1 | `data/a1200-rev1d1/` | `scripts/build_a1200_rev1d1.py` | `js/data-quality-a1200.js` |
-| Amiga 1200 Rev 2B | `data/a1200-rev2b/` | `scripts/build_a1200_rev2b.py` | `js/data-quality-a1200-rev2b.js` |
-| Amiga 2000 Remake Rev 1.7 | `data/a2000-rev6a/` | `scripts/build_a2000_rev6a.py` | `js/data-quality-a2000-rev6a.js` |
-| Amiga 2000 EATX Rev 3.1 | `data/a2000-eatx-r31/` | `scripts/build_a2000_eatx_r31.py` | `js/data-quality-a2000-eatx-r31.js` |
-| Amiga 4000D Rev 2 | `data/a4000d-rev2/` | `scripts/build_a4000d_rev2.py` | `js/data-quality-a4000d-rev2.js` |
-| Amiga 4000T Rev 4 | `data/a4000t-rev4/` | `scripts/build_a4000t_rev4.py` | `js/data-quality-a4000t-rev4.js` |
-| CD32 Rev 3 | `data/cd32-rev3/` | `scripts/build_cd32_rev3.py` | `js/data-quality-cd32-rev3.js` |
-| CD32 Rev 4.1 | `data/cd32-rev4-1/` | `scripts/build_cd32_rev4_1.py` | `js/data-quality-cd32-rev4-1.js` |
+| Amiga 600 Rev 2A | `data/a600-rev2a/` | `scripts/build_a600_rev2a.py` | `js/data-quality/data-quality-a600-rev2a.js` |
+| Amiga 1200 Rev 1D.1 | `data/a1200-rev1d1/` | `scripts/build_a1200_rev1d1.py` | `js/data-quality/data-quality-a1200-rev1d1.js` |
+| Amiga 1200 Rev 2B | `data/a1200-rev2b/` | `scripts/build_a1200_rev2b.py` | `js/data-quality/data-quality-a1200-rev2b.js` |
+| Amiga 2000 Remake Rev 1.7 | `data/a2000-rev6a/` | `scripts/build_a2000_rev6a.py` | `js/data-quality/data-quality-a2000-rev6a.js` |
+| Amiga 2000 EATX Rev 3.1 | `data/a2000-eatx-r31/` | `scripts/build_a2000_eatx_r31.py` | `js/data-quality/data-quality-a2000-eatx-r31.js` |
+| Amiga 4000D Rev 2 | `data/a4000d-rev2/` | `scripts/build_a4000d_rev2.py` | `js/data-quality/data-quality-a4000d-rev2.js` |
+| Amiga 4000T Rev 4 | `data/a4000t-rev4/` | `scripts/build_a4000t_rev4.py` | `js/data-quality/data-quality-a4000t-rev4.js` |
+| CD32 Rev 3 | `data/cd32-rev3/` | `scripts/build_cd32_rev3.py` | `js/data-quality/data-quality-cd32-rev3.js` |
+| CD32 Rev 4.1 | `data/cd32-rev4-1/` | `scripts/build_cd32_rev4_1.py` | `js/data-quality/data-quality-cd32-rev4-1.js` |
 
 - The Amiga 2000 Remake's folder keeps its historical board ID, `a2000-rev6a`.
 - Each builder rebuilds its datapack from the board's pinned or supplied source archive. The A1200, A4000D, A4000T and CD32 builders also use `scripts/cd32_plane_nets.py`, which joins the boards' power and ground plane nets from the source's own labels and a committed Locator2 snapshot; it never rewrites a source record.
 - The Amiga 2000 EATX board data is licensed under GPL-3.0; its licence and notice are in `licenses/a2000-eatx-r31/`.
-- Each data-quality report is drawn by its own script, which the app loads when the report is first opened.
+- Each data-quality report is drawn by its own script in `js/data-quality/`, named after the board, which the app loads when the report is first opened.
 
 ### Tests and project files
 

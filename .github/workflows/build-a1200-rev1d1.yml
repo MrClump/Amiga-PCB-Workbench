@@ -60,12 +60,12 @@ jobs:
         run: >-
           git diff --exit-code --
           data/a1200-rev1d1
-          js/data-quality-a1200.js
+          js/data-quality/data-quality-a1200-rev1d1.js
           docs/provenance/A1200_REV1D1_SOURCE.md
 
       - name: Check generated JavaScript syntax
         run: |
-          for file in data/a1200-rev1d1/*.js js/data-quality-a1200.js; do
+          for file in data/a1200-rev1d1/*.js js/data-quality/data-quality-a1200-rev1d1.js; do
             node --check "$file"
           done
 
