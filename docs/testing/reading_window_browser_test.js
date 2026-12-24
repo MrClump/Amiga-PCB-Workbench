@@ -43,7 +43,9 @@ async function run(name){
    reports++;
    await openItem(page,'#qualityReportLink','report');
    assert.match(await page.locator('#reportTitle').innerText(),/— Data Quality Report$/);
-   assert.doesNotMatch(await page.locator('#reportDialog').innerText(),/PCB Explorer|the Explorer/,id+': old application name');
+   // The source credit names Chris's own site, which is not this app's old name. Only that exact phrase is allowed (issue #60).
+   const reportText=(await page.locator('#reportDialog').innerText()).replace('the original Amiga PCB Explorer at amigapcb.org','');
+   assert.doesNotMatch(reportText,/PCB Explorer|the Explorer/,id+': old application name');
    await page.keyboard.press('Escape');assert.equal(await isOpen(page),false,id+': Esc closes');
    await focusReturns(page,'settingsToggle',id);
    // A net whose note has its own row in the report.
@@ -69,7 +71,12 @@ async function run(name){
   await openItem(page,'#openReadme','readmeDocument');
   await page.locator('#readmeDocument a[href^="#"]').first().click();
   assert.ok(await page.locator('#readmeDocument').evaluate(e=>e.scrollTop)>0,'a link within the README moves to its heading');
-  await page.locator('#readmeDocument a[data-document="changelog"]').click();
+  // Pictures load as they come into view and move the text below them, so the link must stop moving before the click.
+  const changelogLink=page.locator('#readmeDocument a[data-document="changelog"]');await changelogLink.scrollIntoViewIfNeeded();
+  await changelogLink.evaluate(async a=>{let last,since=performance.now();const end=since+10000;
+   while(performance.now()-since<500){if(performance.now()>end)throw new Error('the Changelog link keeps moving');
+    await new Promise(r=>setTimeout(r,50));const top=a.getBoundingClientRect().top;if(top!==last){last=top;since=performance.now();}}});
+  await changelogLink.click();
   await page.waitForFunction(()=>document.getElementById('changelogDocument').childElementCount>1);
   assert.equal(await page.locator('#reportTitle').innerText(),'Changelog');assert.equal(await page.locator('#readmeDocument').isVisible(),false);
   await page.keyboard.press('Escape');assert.equal(await settled(page),before,'README and changelog leave the board and address alone');

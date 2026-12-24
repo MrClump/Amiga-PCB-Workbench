@@ -35,7 +35,7 @@ ZIP snapshots preserve files and package content, but they do not provide reliab
 
 ## Duplicate and packaging anomalies
 
-- The uploaded `Amiga-600-Rev-2A-master(1).zip` and `(2).zip` files are byte-identical. A third copy was already present in the workspace and is also byte-identical. Only one canonical source archive is retained under `docs/provenance/`.
+- The uploaded `Amiga-600-Rev-2A-master(1).zip` and `(2).zip` files are byte-identical. A third copy was already present in the workspace and is also byte-identical. Only one was kept under `docs/provenance/`, until December 2026.
 - The v0.8 100-round test-results ZIP is a supporting test artifact, not an application build. It is retained separately under `docs/testing/historical/v0.8/`.
 - The v0.14.7 initial archive and its `FIXED` repack contain the same project files after removing their enclosing ZIP folder. The initial archive's enclosing directory was labelled v0.14.6; the corrected repack was selected for the v0.14.7 import.
 - The v0.14.11 original and `REBUILT` package contain the same project snapshot. Only one application snapshot is committed/tagged.
@@ -50,7 +50,7 @@ The 40 files in the v0.14.14 release ZIP match the files in the original v0.14.1
 
 ## Source archive and test evidence
 
-- `docs/provenance/Amiga-600-Rev-2A-master.zip` retains one copy of the original Gerber/Excellon board-source archive.
+- `docs/provenance/Amiga-600-Rev-2A-master.zip` kept one copy of the original Gerber/Excellon board-source archive until December 2026, when it was removed from `main` ([#60](https://github.com/MrClump/Amiga-PCB-Workbench/issues/60)).
 - **Added 2026-12-23:** the A600 Rev 2A SQL source archive, `A600_REV2A.7z`, which was not among the reconstruction uploads, was later found and is kept at `docs/provenance/A600_REV2A.7z` ([#98](https://github.com/MrClump/Amiga-PCB-Workbench/issues/98)). Its SHA-256 matches the one in `source_manifest.json` of tag `v0.7`.
 - `docs/testing/historical/v0.8/` retains the v0.8 modular test-results report and raw ZIP archive.
 - `docs/history/ARCHIVE_INVENTORY.csv` records source archive names, sizes, SHA-256 hashes, types and duplicate relationships.

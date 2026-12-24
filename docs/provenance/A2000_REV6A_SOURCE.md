@@ -11,7 +11,7 @@ The board is **Floppie209's "Amiga 2000 Remake", Rev 1.7**: a re-trace of the Co
 - **Silkscreen evidence in our SVG:** bottom right, "Amiga 2000 Remake Rev 1 7 / Based on Amiga B2000 rev 6 2 / Reverse engineered by Floppie209 / Thks / Benny / Matthias / Dashie" with "HK 2019" (the dots in 1.7 and 6.2 are missing in the source artwork); bottom left, Commodore's original "COMMODORE 1988 · AMIGA B2000-CR · HAYNIE/FISHER · A/W 312723 REV 6". There is no EATX text anywhere.
 - **Drill match:** the 5,127 top-side pad and via click targets, scaled at 0.13333 mm per SVG unit with Y flipped, land on a drill hole for 5,125 of 5,127 in the upstream Rev 1.7 drill files (`Amiga2000rev6.2.incl.mods.1.7.zip`) and for 5,121 in Rev 1.8.5. The upstream board size, 416.95 × 346.25 mm, matches our outline's proportions.
 - **Not the B2000 EATX:** an earlier reading of this board as jasonsbeer/Amiga-2000-EATX Rev 3.1 (GPL-3.0) came from a screenshot of another copy of the app with that board imported. The EATX Rev 3.0 and Rev 3.1 layouts match only 6 of our 1,222 via positions, and about 100 of our component references do not exist in them.
-- **Still unknown:** who produced the SQL dump, and with which conversion tool.
+- **Still unknown:** which tool converted the design into the SQL dump. The dump itself is from benur75's repository (see below).
 
 
 ## Source identity
@@ -26,7 +26,7 @@ The board is **Floppie209's "Amiga 2000 Remake", Rev 1.7**: a re-trace of the Co
 - SQL SHA-256: `7c6cf07fd094391778b48f543c51ea6a8ae57074ab1e4f133916d72390a74b3d`
 - Embedded SVG marker: `pcbrev="A2000_REV6A"`
 - SVG metadata dimensions: `xx="3350"`, `yy="3050"`
-- Archive origin URL / generating tool: **not supplied or established**. The board design the archive describes was identified in Issue #80 (see above); that does not establish who produced this SQL archive.
+- Archive origin: `db/A2000_REV6A.7z` in [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) at commit `99438780fec17db029e924e88ed57f86008120b5`. Established on 24 December 2026 (#60): the Git blob hashes match. The tool that generated it is not known. The conversion has no formal licence; see [the licence table](LICENCES.md).
 
 The archive and SQL checksums were recomputed independently from the supplied file. The original archive is preserved unchanged at `docs/provenance/A2000_REV6A.7z`. The revision is identified from the `pcbrev` marker on the embedded SVG root, not from the filename alone.
 

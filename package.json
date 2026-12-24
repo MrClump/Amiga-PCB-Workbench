@@ -2,6 +2,7 @@
   "name": "amiga-pcb-workbench",
   "private": true,
   "description": "Development test commands for Amiga PCB Workbench",
+  "license": "GPL-3.0-or-later",
   "engines": {
     "node": ">=22"
   },

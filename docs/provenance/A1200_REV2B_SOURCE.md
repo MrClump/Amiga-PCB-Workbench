@@ -6,7 +6,7 @@ Tracking issue: [#28 — Add A1200 Rev 2B](https://github.com/MrClump/Amiga-PCB-
 
 - **Source repository:** [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom), a fork of benur75's project of the same name, at commit `99438780fec17db029e924e88ed57f86008120b5`, file `db/A1200_REV2B.7z` (Git blob `43cc054ded97acfd4d01ad22be08d25962438595`).
 - **Revision:** the top silkscreen reads "CHANNEL Z / A1200 REV 2B", and the artwork's own revision marker is `A1200_REV2B`.
-- **Licence:** the repository has no licence file. Its ReadMe says "You can use it, improve it, change it." This is recorded on [#60](https://github.com/MrClump/Amiga-PCB-Workbench/issues/60). This is not legal advice.
+- **Author and licence:** benur75 is the author of the archive. The artwork in it is Chris's, from the original Amiga PCB Explorer, and is shared under CC BY-SA 4.0. benur75's additions have no formal licence; the ReadMe says "You can use it, improve it, change it." See [the licence table](LICENCES.md).
 
 | File | Size | SHA-256 |
 |---|---:|---|

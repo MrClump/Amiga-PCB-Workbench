@@ -4,6 +4,8 @@
 
 - Source repository: https://github.com/MrClump/Amiga-PCB-explorer-Custom
 - Pinned source commit: https://github.com/MrClump/Amiga-PCB-explorer-Custom/commit/aa538909b728113f8803df55653835b88385f395
+- Original repository: https://github.com/benur75/Amiga-PCB-explorer-Custom, by benur75; the source repository above is the owner's fork of it
+- Licence: see [the licence table](LICENCES.md)
 - Archive path: `db/CD32_REV3.7z`
 - Git blob SHA: `e28f2d3709e5db4ef8a3f7b2568363cfa7cda3d4`
 - Archive SHA-256: `986d8b49259c481e9b23e019b8aa9eb73bee545ba71c25276bf198bba7e07bb5`

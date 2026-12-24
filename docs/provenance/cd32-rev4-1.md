@@ -6,6 +6,8 @@
 - Embedded SVG marker: **CD32_REV4_1**
 - Source repository: https://github.com/MrClump/Amiga-PCB-explorer-Custom
 - Pinned source commit: aa538909b728113f8803df55653835b88385f395 (23 May 2023)
+- Original repository: https://github.com/benur75/Amiga-PCB-explorer-Custom, by benur75; the source repository above is the owner's fork of it
+- Licence: see [the licence table](LICENCES.md)
 - Source archive: db/CD32_REV4_1.7z
 - Git blob SHA: 8a64ecdc300b53d9ee02bddd84d9308dfe75998f
 - Archive size: 978,175 bytes

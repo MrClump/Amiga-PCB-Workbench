@@ -14,13 +14,13 @@ The early v0.2–v0.6 viewer builds use the Gerber and Excellon source archive `
 - top and bottom soldermask;
 - Excellon drill locations.
 
-One canonical copy is retained at `docs/provenance/Amiga-600-Rev-2A-master.zip`. The SHA-256 of the uploaded ZIP is recorded in `docs/history/ARCHIVE_INVENTORY.csv`. The two copies in the upload batch were byte-identical; a third identical copy was already present in the workspace.
+The ZIP (1,499,629 bytes, SHA-256 `d7df0e53774bbb5f16c44547f7b6af76001b6ee77a086289d82d37c2a225d603`) was kept in this folder until December 2026. It was removed from `main` under [#60](https://github.com/MrClump/Amiga-PCB-Workbench/issues/60), because no builder or check read it and its repository has no licence file. The same files are at [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A), and the ZIP is still in the Git history. The three copies in the original uploads were byte-identical.
 
 ## Database-backed tracing source
 
 From v0.7 onward, the project changes from inferred geometry connectivity to source database pad-to-line mappings. The v0.10 source manifest and README identify the database input as the supplied `A600_REV2A.7z` / `A600_REV2A.sql` material, with tables including `DATA_SVG`, `FULL_SET` and `LINE`.
 
-Important distinction: the `Amiga-600-Rev-2A-master.zip` retained here is the Gerber/Excellon source set; it is **not** the later SQL database archive. The SQL source archive itself was not part of the 31 uploaded ZIP files in this history-reconstruction exercise. The processed application data is present in the version snapshots and current `data/a600-rev2a/` package. The archive was found and added to the repository later, on 2026-12-23 ([#98](https://github.com/MrClump/Amiga-PCB-Workbench/issues/98)).
+Important distinction: `Amiga-600-Rev-2A-master.zip` is the Gerber/Excellon source set; it is **not** the later SQL database archive. The SQL source archive itself was not part of the 31 uploaded ZIP files in this history-reconstruction exercise. The processed application data is present in the version snapshots and current `data/a600-rev2a/` package. The archive was found and added to the repository later, on 2026-12-23 ([#98](https://github.com/MrClump/Amiga-PCB-Workbench/issues/98)).
 
 ### Source identity
 
@@ -35,7 +35,7 @@ Important distinction: the `Amiga-600-Rev-2A-master.zip` retained here is the Ge
 
 - **Where this copy came from:** `db/A600_REV2A.7z` in the owner's fork, [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom), at commit `99438780fec17db029e924e88ed57f86008120b5`. On 2026-12-23 the same path in the repository it was forked from, [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom), held an identical file.
 - **Why it is the right archive:** its SHA-256 and row counts match those recorded in `source_manifest.json` of tag `v0.7`, the first build made from it, and the builder reproduced the package published in v0.19.00 from it byte for byte.
-- **Licence:** GitHub reports no licence for either repository.
+- **Licence:** neither repository has a licence file. The artwork is Chris's, from the original Amiga PCB Explorer, shared under CC BY-SA 4.0. See [the licence table](LICENCES.md).
 
 ### How the package is built
 

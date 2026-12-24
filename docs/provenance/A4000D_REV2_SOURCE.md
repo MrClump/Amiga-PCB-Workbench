@@ -6,7 +6,7 @@ Tracking issue: [#31 — Add A4000D Rev 2](https://github.com/MrClump/Amiga-PCB-
 
 - **Source repository:** [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom), a fork of benur75's project of the same name, at commit `99438780fec17db029e924e88ed57f86008120b5`, file `db/A4000D_REV2.7z` (Git blob `62831052fe6acc09efd4821e90953517d52ea74f`).
 - **Revision:** the top silkscreen reads "COMMODORE A4000 REV 2", with PCB assembly 364837, fabrication drawing 364838 and schematic 364836. The artwork's own revision marker is `A4000D_REV2`.
-- **Licence:** the repository has no licence file. Its ReadMe says "You can use it, improve it, change it." This is recorded on [#60](https://github.com/MrClump/Amiga-PCB-Workbench/issues/60). This is not legal advice.
+- **Author and licence:** benur75 is the author of the archive. The artwork in it is Chris's, from the original Amiga PCB Explorer, and is shared under CC BY-SA 4.0. benur75's additions have no formal licence; the ReadMe says "You can use it, improve it, change it." See [the licence table](LICENCES.md).
 
 | File | Size | SHA-256 |
 |---|---:|---|
@@ -17,7 +17,7 @@ Tracking issue: [#31 — Add A4000D Rev 2](https://github.com/MrClump/Amiga-PCB-
 
 The source has no inner planes. Three files of a Rev B Gerber set supply them. They are committed unmodified in `docs/provenance/a4000d-rev-b/`, with the owner's approval.
 
-- **Repository:** [MrClump/Amiga-4000D-Rev-B](https://github.com/MrClump/Amiga-4000D-Rev-B) at commit `df6ada53efd15d95348455ce8302b40092d0e4f1`. Its README says the files were "converted from SVG data at amigapcb.org". It has no licence file.
+- **Repository:** [MrClump/Amiga-4000D-Rev-B](https://github.com/MrClump/Amiga-4000D-Rev-B), a fork of [aliastra/Amiga-4000D-Rev-B](https://github.com/aliastra/Amiga-4000D-Rev-B), whose author converted the files, at commit `df6ada53efd15d95348455ce8302b40092d0e4f1`. Its README says the files were "converted from SVG data at amigapcb.org". It has no licence file.
 
 | File | Size | SHA-256 |
 |---|---:|---|

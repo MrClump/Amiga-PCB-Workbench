@@ -34,6 +34,7 @@ body:
         Commit/tag:
         SHA-256:
         Revision evidence:
+        Author and licence of each source, and where it is stated:
     validations:
       required: true
   - type: textarea
@@ -62,6 +63,8 @@ body:
       label: Progress checklist
       options:
         - label: Supplied source is preserved and exact model/revision confirmed.
+          required: false
+        - label: Licence of every source recorded in docs/provenance/LICENCES.md and licenses/, with the owner's decision if a source has none. The board is not merged without this.
           required: false
         - label: Source files inspected; missing, inconsistent or ambiguous artwork/data references documented.
           required: false

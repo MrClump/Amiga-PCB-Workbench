@@ -1,0 +1,29 @@
+Amiga PCB Workbench application
+===============================
+
+  https://github.com/MrClump/Amiga-PCB-Workbench
+
+The application is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version (GPL-3.0-or-later). The full text of version 3 is in GPL-3.0.txt
+beside this file.
+
+It is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+What this covers: the program code, including the code in each board's
+adapter.js, the build scripts, the tests and the project documentation.
+
+What it does not cover:
+
+- The board data in data/, including board data held inside an adapter.js, and
+  pictures of the boards. Each board keeps its own terms, given in the other
+  folders here.
+- Names, logos and other marks of Amiga and Commodore, including the Boing
+  Ball. No rights in them are granted.
+
+Amiga PCB Workbench is an unofficial project. It is not affiliated with or
+endorsed by any rights holder. Amiga and Commodore are trademarks of their
+respective owners.
