@@ -22,6 +22,8 @@
 - The Amiga 600's component index now lists every part that has pads ([#193](https://github.com/MrClump/Amiga-PCB-Workbench/issues/193)): the two sides of the P9 edge connector (P9A and P9B), the mounting holes MT1 to MT7 and the pins V1 to V17 are added. The board looks and works the same, and searching already found these parts. The change shows only in the data-quality report, which now counts 612 index entries instead of 586, and 30 additions instead of 4. This is in both the website and the offline app.
 - The development site can now show a change before it is merged, so that it can be tried on a tablet or phone ([#206](https://github.com/MrClump/Amiga-PCB-Workbench/issues/206)). Its Settings menu says which branch and commit it is showing. The public website and the offline app are unchanged.
 - The scripts that draw the data-quality reports are now together in one folder, `js/data-quality/`, and each is named after its board and revision ([#222](https://github.com/MrClump/Amiga-PCB-Workbench/issues/222)). The only files in the root of the download ZIP are `index.html`, `README.md` and `CHANGELOG.md`. The reports themselves are unchanged. This is in both the website and the offline app.
+- The project now has licences ([#60](https://github.com/MrClump/Amiga-PCB-Workbench/issues/60)). The application code is GPL-3.0-or-later: anyone may use, change and share it, but must share the source of a changed version under the GPL too. Each board's data keeps its own terms. The README has a new **Licences** section, and the texts and notices are in the `licenses/` folder of the download and the website.
+- The original authors of the board data are now credited properly ([#60](https://github.com/MrClump/Amiga-PCB-Workbench/issues/60)): Chris (Scrat), whose Amiga PCB Explorer the eight Commodore boards come from and whose data is shared under CC BY-SA 4.0, then benur75, John Hertell and aliastra. Every data-quality report has a **Source and licence** section. The boards themselves are unchanged.
 
 ### Fixes
 - The Amiga 1200 Rev 1D.1's trapdoor connector is now drawn properly ([#217](https://github.com/MrClump/Amiga-PCB-Workbench/issues/217)). Pins 149 and 150 are no longer cut off: they show in full, light up under the pointer and can be selected, like the other pins. The key slot is cut out, and the pins are silver, so they look like contacts instead of covered tracks, as on the Rev 2B. This is in both the website and the offline app.
@@ -57,6 +59,7 @@
 - The `ui` checks now cover the wrapped toolbar and the sides of the open **Settings** menu at nine window sizes ([#194](https://github.com/MrClump/Amiga-PCB-Workbench/issues/194)).
 - The `ui` checks now cover the logo's place beside the toolbar at seven window sizes ([#214](https://github.com/MrClump/Amiga-PCB-Workbench/issues/214)).
 - The `distributions` checks cover the message about a new version ([#191](https://github.com/MrClump/Amiga-PCB-Workbench/issues/191)): when it appears, that it appears only once, its two buttons, its place on a phone, unreadable stored values and nothing stored offline.
+- New core check, `docs/testing/licences_test.js`, that the licence texts are complete and that every board has a notice and a recorded licence ([#60](https://github.com/MrClump/Amiga-PCB-Workbench/issues/60)).
 
 ## v0.19.00 — Insert Disk 2 (or just visit the website)
 

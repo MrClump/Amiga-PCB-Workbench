@@ -1,0 +1,26 @@
+Amiga 2000 Remake Rev 1.7 board data
+====================================
+
+This notice covers data/a2000-rev6a/.
+
+The board: CC0 1.0
+  Author:  Floppie209
+  Source:  https://github.com/Floppie209/Amiga2000-remake
+           commit 25b3270bd8dbb06ab34206df5b2986971b86b263
+  Licence: CC0 1.0 Universal, a public domain dedication
+           https://creativecommons.org/publicdomain/zero/1.0/
+  CC0 does not require this credit. It is given anyway.
+
+The conversion into a database: no formal licence
+  Source:  https://github.com/benur75/Amiga-PCB-explorer-Custom
+           db/A2000_REV6A.7z
+  That repository has no licence file. Its ReadMe says: "You can use it,
+  improve it, change it." This project relies on that wording. benur75 has not
+  been asked.
+
+Changes made by the Amiga PCB Workbench project, 2026: the database was
+converted into SVG artwork and pad, net and component records for its viewer.
+
+The remake is a trace of Commodore's 1988 B2000 board. These terms do not
+cover Commodore's original board design. This project claims no rights in that
+design and cannot grant any.

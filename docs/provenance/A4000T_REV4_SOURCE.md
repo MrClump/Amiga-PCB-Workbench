@@ -6,7 +6,7 @@ Tracking issue: [#27 — Add A4000T Rev 4](https://github.com/MrClump/Amiga-PCB-
 
 - **Source repository:** [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom), a fork of benur75's project of the same name, at commit `99438780fec17db029e924e88ed57f86008120b5`, file `db/A4000T_REV4.7z` (Git blob `b546b774a7c3853bdd3f0185293abc93e4995e64`).
 - **Revision:** the top silkscreen reads "A4000T Rev 4", with artwork 365148, schematic 365149, assembly 365150 and fabrication 365151.
-- **Licence:** the repository has no licence file. Its ReadMe says "You can use it, improve it, change it." This is recorded on [#60](https://github.com/MrClump/Amiga-PCB-Workbench/issues/60). This is not legal advice.
+- **Author and licence:** benur75 is the author of the archive. The artwork in it is Chris's, from the original Amiga PCB Explorer, and is shared under CC BY-SA 4.0. benur75's additions have no formal licence; the ReadMe says "You can use it, improve it, change it." See [the licence table](LICENCES.md).
 
 | File | Size | SHA-256 |
 |---|---:|---|

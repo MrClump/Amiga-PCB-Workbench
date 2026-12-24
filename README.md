@@ -168,7 +168,7 @@ Each board has a datapack in `data/<board-id>/` with the same six files: `board.
 
 - The Amiga 2000 Remake's folder keeps its historical board ID, `a2000-rev6a`.
 - Each builder rebuilds its datapack from the board's pinned or supplied source archive. The A1200, A4000D, A4000T and CD32 builders also use `scripts/cd32_plane_nets.py`, which joins the boards' power and ground plane nets from the source's own labels and a committed Locator2 snapshot; it never rewrites a source record.
-- The Amiga 2000 EATX board data is licensed under GPL-3.0; its licence and notice are in `licenses/a2000-eatx-r31/`.
+- `licenses/` holds the licence texts and notices for the application and the board data; see [Licences](#licences).
 - Each data-quality report is drawn by its own script in `js/data-quality/`, named after the board, which the app loads when the report is first opened.
 
 ### Tests and project files
@@ -205,10 +205,34 @@ The project is maintained in Git. The `main` branch is the current development l
 
 Each release must update the consolidated README and changelog and complete the handover-document checks in [the release procedure](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/development/RELEASE_PROCESS.md). Supporting test reports and architecture material belong under `docs/`, not as version-specific files cluttering the project root. Board artwork and connectivity data should only change when explicitly required and validated.
 
+## Licences
+
+Amiga PCB Workbench is an unofficial project. It is not affiliated with or endorsed by any rights holder. Amiga and Commodore are trademarks of their respective owners.
+
+The licences given here cover the application and the board data as prepared by their authors. They do not cover Commodore's original board designs. This project claims no rights in those designs and cannot grant any.
+
+If you hold rights in this material and have a concern, please [open an issue](https://github.com/MrClump/Amiga-PCB-Workbench/issues).
+
+| Part | Licence | Notice |
+| --- | --- | --- |
+| Application code and documentation | [GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html) | `licenses/application/` |
+| Amiga 500, 600, 1200, 4000D, 4000T and CD32 board data | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) for Chris's original data and this project's changes to it; other contributions as below | `licenses/commodore-boards/` |
+| Amiga 2000 Remake Rev 1.7 board data | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) for Floppie209's design; the conversion as below | `licenses/a2000-rev6a/` |
+| Amiga 2000 EATX Rev 3.1 board data | [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html) | `licenses/a2000-eatx-r31/` |
+
+- **Changes:** this project converted the board data for its viewer, repaired some artwork, corrected some pads and joined the pieces of ground and power nets. Each board's data-quality report lists its changes; the Amiga 500 has no report, and its [provenance note](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/A500_REV8A_SOURCE.md) describes them.
+- **benur75's additions** and conversions have no formal licence. This project relies on their ReadMe: "You can use it, improve it, change it."
+- **Locator2's data** is used with John Hertell's permission, given for this project. It is not a licence for others.
+- **aliastra's files** have no formal licence.
+- **Pictures of a board**, including those in this README, have the same terms as that board's data.
+- **Names and logos** of Amiga and Commodore, including the Boing Ball, are not licensed here.
+
+Everything is provided without warranty. The [licence table](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/LICENCES.md) lists every source, its terms and the evidence.
+
 ## AI disclosure, attribution and latest release
 
 > **AI disclosure:** The application and project documentation are 100% AI-generated. The PCB source data is the exception and is attributed to the original repositories below.
 >
-> **PCB source data attribution:** [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A) · [MrClump/Amiga-PCB-explorer-Custom](https://github.com/MrClump/Amiga-PCB-explorer-Custom) (A1200 Rev 1D.1, A1200 Rev 2B, A4000D Rev 2, A4000T Rev 4 and CD32 Rev 3 / Rev 4.1 source databases) · [MrClump/Amiga-4000D-Rev-B](https://github.com/MrClump/Amiga-4000D-Rev-B) (Gerber files converted from amigapcb.org data, used to check the A4000D's inner planes) · [Floppie209/Amiga2000-remake](https://github.com/Floppie209/Amiga2000-remake) (Amiga 2000 Remake Rev 1.7 by Floppie209, a re-trace of the Commodore B2000 Rev 6.2, dedicated to the public domain under CC0-1.0) · [jasonsbeer/Amiga-2000-EATX](https://github.com/jasonsbeer/Amiga-2000-EATX) (Amiga 2000 EATX Rev 3.1 by jasonsbeer; design and board data licensed under GPL-3.0)
+> **PCB source data attribution:** Chris (Scrat), author of the original Amiga PCB Explorer at amigapcb.org: board artwork and connections of the eight Commodore boards, published by Stefan Skotte in [stefanskotte/amigapcb-data](https://github.com/stefanskotte/amigapcb-data) under CC BY-SA 4.0 · [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom): the databases made from them, with additions, and the Amiga 2000 Remake's · [Locator2](https://locator2.reamiga.info/) by John Hertell: some ground and power connections, and checks, used with permission · [aliastra/Amiga-4000D-Rev-B](https://github.com/aliastra/Amiga-4000D-Rev-B): files used for the Amiga 4000D's inner planes · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A): files used by the earliest versions · [Floppie209/Amiga2000-remake](https://github.com/Floppie209/Amiga2000-remake) (Amiga 2000 Remake Rev 1.7 by Floppie209, a re-trace of the Commodore B2000 Rev 6.2, dedicated to the public domain under CC0-1.0) · [jasonsbeer/Amiga-2000-EATX](https://github.com/jasonsbeer/Amiga-2000-EATX) (Amiga 2000 EATX Rev 3.1 by jasonsbeer; design and board data licensed under GPL-3.0)
 
 > **Latest published release:** [v0.19.00 — Insert Disk 2 (or just visit the website)](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.19.00), published 2026-12-22: the first release with a website version, at [amigapcbworkbench.app](https://amigapcbworkbench.app), published from the same source as the offline app, which gains a stricter security policy and is otherwise unchanged. See [project status](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/STATUS.md) for the authoritative release and development baseline.

@@ -11,7 +11,8 @@
 - SQL SHA-256: `c65b446884da8703dea4fc1eb207b4ae751ccfcfc1f935f26f96145e3a043fb5`
 - Embedded SVG marker: `pcbrev="A500_REV8A"`
 - SVG metadata dimensions: `xx="3080.5"`, `yy="2170.5"`
-- Archive origin URL / upstream commit: **not supplied or established**. Do not invent a source repository or pin.
+- Archive origin: `db/A500_REV8A.7z` in [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom) at commit `99438780fec17db029e924e88ed57f86008120b5`. Established on 24 December 2026 (#60): the Git blob hashes match. The owner's copy was supplied without this information.
+- Author and licence: the artwork is Chris's, from the original Amiga PCB Explorer, shared under CC BY-SA 4.0. The nets differ from Chris's published ones. benur75's additions have no formal licence. See [the licence table](LICENCES.md).
 
 The archive and SQL checksums were independently recomputed from the supplied file. The original archive is preserved unchanged in the repository at `docs/provenance/A500_REV8A.7z` on the integration branch. Its Git blob SHA-1 is `fe10d97fc85999c2e95a2dde7f3494235843123c`, matching the supplied archive identity. The builder's default clean-checkout path therefore resolves to the committed source archive.
 

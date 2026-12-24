@@ -1,0 +1,87 @@
+Board data for the eight Commodore boards
+=========================================
+
+This notice covers:
+
+  data/a500-rev8a/     Amiga 500 Rev 8A
+  data/a600-rev2a/     Amiga 600 Rev 2A
+  data/a1200-rev1d1/   Amiga 1200 Rev 1D.1
+  data/a1200-rev2b/    Amiga 1200 Rev 2B
+  data/a4000d-rev2/    Amiga 4000D Rev 2
+  data/a4000t-rev4/    Amiga 4000T Rev 4
+  data/cd32-rev3/      CD32 Rev 3
+  data/cd32-rev4-1/    CD32 Rev 4.1
+
+The data has more than one author, and not all of it has the same terms.
+
+
+1. The original board data: CC BY-SA 4.0
+----------------------------------------
+
+Author:       Chris (Scrat), for the Amiga PCB Explorer at amigapcb.org
+Published by: Stefan Skotte
+Source:       https://github.com/stefanskotte/amigapcb-data
+              commit c1e6d800eb0974feca70a45a721eebae184ade7b
+Licence:      Creative Commons Attribution-ShareAlike 4.0 International
+              https://creativecommons.org/licenses/by-sa/4.0/
+              The full text is in CC-BY-SA-4.0.txt beside this file.
+
+The copies used here came through benur75's repository (part 2), not from the
+source above. A comparison on 24 December 2026 found that the artwork is the
+same data. The A500's nets differ from the published ones.
+
+Changes made by the Amiga PCB Workbench project, 2026: the data was converted
+into SVG artwork and pad, net and component records for its viewer. Some
+artwork was repaired, hidden or restyled, connector contacts were drawn, parts
+were added to component lists, some pads were moved to another net, and the
+pieces of ground and power nets were joined. The changes for each board are
+recorded in its data-quality report, where it has one, and in the project's
+docs/provenance/ folder. These changes are shared under CC BY-SA 4.0 too.
+
+The data comes WITHOUT WARRANTY of any kind; see section 5 of the licence.
+Neither Chris nor Stefan Skotte has endorsed this project.
+
+
+2. benur75's additions and changes: no formal licence
+-----------------------------------------------------
+
+Source: https://github.com/benur75/Amiga-PCB-explorer-Custom
+
+benur75 converted the data into a database and added to it, for example by
+grouping the copper into lines. That repository has no licence file. Its
+ReadMe says: "You can use it, improve it, change it." This project relies on
+that wording. It is not a CC BY-SA licence, and benur75 has not been asked.
+
+
+3. Locator2: permission for this project
+----------------------------------------
+
+Source: https://locator2.reamiga.info/ by John Hertell
+
+Some ground and power connections of the Amiga 1200 Rev 1D.1, CD32 Rev 3 and
+CD32 Rev 4.1 were taken from Locator2. It was also used as evidence for, or as
+a check on, connections of the Amiga 1200 Rev 2B, 4000D Rev 2 and 4000T Rev 4.
+John Hertell gave permission on 16 December 2026 for Locator2's data to be
+used in this project. That is not a published licence for others.
+
+
+4. aliastra: no formal licence
+------------------------------
+
+Source: https://github.com/aliastra/Amiga-4000D-Rev-B
+        commit df6ada53efd15d95348455ce8302b40092d0e4f1
+
+The inner planes of the Amiga 4000D Rev 2 were worked out from three files
+that aliastra converted from data at amigapcb.org. That repository has no
+licence file. The files themselves are not part of the application.
+
+
+Commodore's original designs
+----------------------------
+
+These terms cover the board data as prepared by its authors. They do not cover
+Commodore's original board designs. This project claims no rights in those
+designs and cannot grant any. If you hold rights in this material and have a
+concern, please open an issue:
+
+  https://github.com/MrClump/Amiga-PCB-Workbench/issues

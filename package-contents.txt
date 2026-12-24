@@ -23,5 +23,5 @@ assets/
 css/
 js/
 data/
-# Licence texts and notices that must travel with a board's data.
+# Licence texts and notices that must travel with the application and the boards' data (issue #60).
 licenses/

@@ -2,7 +2,7 @@
 
 Unmodified, xz-compressed copies of [Locator2](https://locator2.reamiga.info/)'s `geometry` responses, used as a second source for the board data. Locator2 is John Hertell's net viewer; its server software is [ChuckyGang/Locator2](https://github.com/ChuckyGang/Locator2). Its connectivity covers every copper layer, including the inner ones.
 
-- **Permission:** given by John Hertell on 16 December 2026 for use of Locator2's data in this project (see [CD32 Rev 3 provenance](../cd32-rev3.md)).
+- **Permission:** given by John Hertell on 16 December 2026 for use of Locator2's data in this project (see [CD32 Rev 3 provenance](../cd32-rev3.md)). It is not a published licence for others; see [the licence table](../LICENCES.md).
 - **Endpoint:** `https://locator2.reamiga.info/api/boards/<slug>/geometry`. Each file is the server's JSON response, xz-compressed and otherwise unmodified.
 - **Derived data:** Locator2's download notes say its files "may have been converted from other formats, redrawn or patched to make the nets come out right". Treat it as a second source, not a reference.
 - **Network:** nothing here is fetched at build or run time. The application never reads these files.
