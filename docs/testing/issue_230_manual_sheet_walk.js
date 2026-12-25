@@ -9,7 +9,8 @@
 // Make the release copy with: git archive v0.20.00 | tar -x -C <v0.20.00 dir>
 // --control puts the release in the new version's slot, to show that the checks tell them apart.
 // Chromium only: it emulates the tablet and the laptop's touch screen. That says nothing about a real
-// on-screen keyboard, or how a real tablet reports an attached one.
+// on-screen keyboard, or how a real tablet reports an attached one. Its emulated touch screen takes the mouse
+// away, so for the laptop this script tells the page that the main pointer is a mouse.
 const fs=require('node:fs');const path=require('node:path');const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
 const {pageTools}=require('./ui_helpers.js');
@@ -20,7 +21,7 @@ if(!args.length||args.length>2){console.error('Usage: node docs/testing/issue_23
 const release=path.resolve(args[0]),versions={release,branch:control?release:path.resolve(args[1]||'.')};
 const DEVICES={
  desktop:{viewport:{width:1400,height:900}},
- laptop:{viewport:{width:1400,height:900},hasTouch:true},
+ laptop:{viewport:{width:1400,height:900},hasTouch:true}, // With a mouse: see runCheck().
  tablet:{viewport:{width:800,height:1280},hasTouch:true,isMobile:true}
 };
 const SAME='The same as v0.20.00.',KEYS='Keyboard shortcuts',TOUCH='Touch controls',ONLY_KEYS='The menu has Keyboard shortcuts, and no Touch controls.';
@@ -94,7 +95,9 @@ const checks=[
 async function runCheck(browser,check,version){
  const context=await browser.newContext(DEVICES[check.device]),errors=[];let r;
  try{
-  await context.addInitScript(pageTools,'canvas');const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
+  await context.addInitScript(pageTools,'canvas');
+  if(check.device==='laptop')await context.addInitScript(()=>{const ask=window.matchMedia.bind(window);window.matchMedia=query=>query==='(pointer: fine)'?{matches:true,media:query,addEventListener(){},removeEventListener(){}}:ask(query);});
+  const page=await context.newPage();page.setDefaultTimeout(5000); // Loading has its own limit, in ready().page.on('pageerror',error=>errors.push(error.message));
   await page.goto(pathToFileURL(path.join(versions[version],'index.html')).href);await ready(page);
   r=await check.run(page,version);if(errors.length)r={pass:false,detail:r.detail+'; page errors: '+errors.join(' | ')};
  }catch(error){r={pass:false,detail:'Error: '+String(error.message||error).split('\n')[0]};}
