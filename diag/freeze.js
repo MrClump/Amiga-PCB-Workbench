@@ -20,11 +20,13 @@ async function look(cdp,browserPid){
  let paused;cdp.on('Debugger.paused',e=>{paused=e.callFrames.map(f=>`${f.functionName}@${f.url.split('/').pop()}:${f.location.lineNumber+1}`);});
  cdp.send('Debugger.pause').catch(()=>{});await wait(3000);console.log(' script stack:',paused?paused.join(' < '):'none, not running script');
  const main=pids.filter(p=>/renderer/.test(sh(`tr '\\0' ' ' </proc/${p}/cmdline`)));
- for(const p of main)console.log(` stacks of ${p}\n`+sh(`sudo timeout 60 gdb -p ${p} -batch -ex 'set pagination off' -ex 'thread apply all bt 45' 2>/dev/null`).split('\n').filter(l=>/^(Thread|#)/.test(l)).map(l=>l.slice(0,170)).join('\n').slice(0,14000));
+ for(const p of main){const exe=sh(`sudo readlink /proc/${p}/exe`).trim(),maps=sh(`sudo cat /proc/${p}/maps`).split('\n').filter(l=>l.endsWith(exe)).map(l=>{const [r,m,o]=l.split(' '),[f,t]=r.split('-').map(x=>BigInt('0x'+x));return {f,t,x:m.includes('x'),o:BigInt('0x'+o)};}),base=maps[0]?.f;
+  const words=[...sh(`sudo timeout 60 gdb -p ${p} -batch -ex 'thread find ${p}' -ex 'thread 1' -ex 'x/700gx $sp' 2>/dev/null`).matchAll(/\t(0x[0-9a-f]+)/g)].map(m=>BigInt(m[1])),code=words.filter(w=>maps.some(m=>m.x&&w>=m.f&&w<m.t)).map(w=>'0x'+(w-base).toString(16));
+  console.log(` main thread of ${p}, ${exe.split('/').pop()}: ${code.length} code addresses on its stack: ${code.slice(0,60).join(' ')}`);}
 }
 let n=0,bad=0,looked=0,worst=0;
 async function round(){
- const browser=await chromium.launch({headless:true}),t0=Date.now(),stop=Math.min(end,t0+120000);let frozen=false;
+ const browser=await chromium.launch(variant==='seq-full'?{headless:true,channel:'chromium'}:{headless:true}),t0=Date.now(),stop=Math.min(end,t0+120000);let frozen=false;
  if(!n)console.log(variant,browser.version());
  await Promise.all([0,1].map(async k=>{
   const page=await(await boardContext(browser,{viewport:{width:1500,height:1000}})).newPage(),cdp=await page.context().newCDPSession(page);
@@ -39,7 +41,7 @@ async function round(){
    const id=ids[i%ids.length];if(await page.evaluate(()=>PCB_BOARD.manifest.id)!==id)await step('switch to '+id,switchBoard(page,id));
    if(frozen)return;await page.evaluate(()=>{window.ev=[];for(const t of ['pointermove','mousemove','pointerdown','mousedown','pointerup','mouseup','click'])window.addEventListener(t,e=>{ev.push([t,e.clientX,e.clientY]);if(ev.length>50)ev.length=0;},true);});
    for(let j=0;j<12&&Date.now()<stop&&!frozen;j++){
-    const size=(w,h)=>step(`${id} ${w}x${h}`,page.setViewportSize({width:w,height:h})),fit=what=>step(id+' Fit '+what,page.locator('#fit').click({timeout:0}));
+    const size=async(w,h)=>{await step(`${id} ${w}x${h}`,page.setViewportSize({width:w,height:h}));if(variant==='seq-settled')await step(`${id} frames after ${w}x${h}`,frames(page));},fit=what=>step(id+' Fit '+what,page.locator('#fit').click({timeout:0}));
     await size(412,915);await fit('narrow');
     if(variant!=='seq-noflip'){await size(915,412);await step(id+' frames on its side',frames(page));}
     await size(412,915);await step(id+' frames turned back',frames(page));
@@ -49,6 +51,6 @@ async function round(){
    }
   }
  })).catch(e=>{if(!frozen)throw e;});
- if(frozen)sh(`pkill -9 -f chrome-headless-shell`);else await browser.close();
+ if(frozen)sh(`pkill -9 -f ms-playwright`);else await browser.close();
 }
 (async()=>{while(Date.now()<end-20000)await round();console.log('TOTAL',variant,JSON.stringify({repeats:n,frozen:bad,worst}));process.exit(0);})().catch(e=>{console.error(e);process.exit(1);});

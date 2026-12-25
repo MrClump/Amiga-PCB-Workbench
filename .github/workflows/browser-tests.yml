@@ -11,31 +11,31 @@ jobs:
   diagnose:
     name: ${{ matrix.what }} ${{ matrix.copy }}
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 32
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { what: svg-race, copy: 1, args: 'svg race' }
-          - { what: svg-race, copy: 2, args: 'svg race' }
-          - { what: svg-race, copy: 3, args: 'svg race' }
-          - { what: svg-race, copy: 4, args: 'svg race' }
-          - { what: svg-after, copy: 1, args: 'svg after' }
-          - { what: svg-after, copy: 2, args: 'svg after' }
-          - { what: svg-after, copy: 3, args: 'svg after' }
-          - { what: svg-after, copy: 4, args: 'svg after' }
-          - { what: svg-frames, copy: 1, args: 'svg frames' }
-          - { what: svg-frames, copy: 2, args: 'svg frames' }
-          - { what: svg-frames, copy: 3, args: 'svg frames' }
-          - { what: canvas-after, copy: 1, args: 'canvas after' }
-          - { what: canvas-after, copy: 2, args: 'canvas after' }
-          - { what: plain-race, copy: 1, args: 'plain race' }
-          - { what: plain-race, copy: 2, args: 'plain race' }
-          - { what: plain-after, copy: 1, args: 'plain after' }
-          - { what: plain-after, copy: 2, args: 'plain after' }
-          - { what: plain-after, copy: 3, args: 'plain after' }
-          - { what: svg-move, copy: 1, args: 'svg move' }
-          - { what: svg-none, copy: 1, args: 'svg none' }
+          - { what: seq, copy: 1 }
+          - { what: seq, copy: 2 }
+          - { what: seq, copy: 3 }
+          - { what: seq, copy: 4 }
+          - { what: seq, copy: 5 }
+          - { what: seq, copy: 6 }
+          - { what: seq, copy: 7 }
+          - { what: seq-settled, copy: 1 }
+          - { what: seq-settled, copy: 2 }
+          - { what: seq-settled, copy: 3 }
+          - { what: seq-settled, copy: 4 }
+          - { what: seq-settled, copy: 5 }
+          - { what: seq-settled, copy: 6 }
+          - { what: seq-settled, copy: 7 }
+          - { what: seq-full, copy: 1 }
+          - { what: seq-full, copy: 2 }
+          - { what: seq-full, copy: 3 }
+          - { what: seq-full, copy: 4 }
+          - { what: seq-full, copy: 5 }
+          - { what: seq-full, copy: 6 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,4 +49,4 @@ jobs:
           browser: chromium
       - run: sudo apt-get install -y gdb >/dev/null || true
       - name: Repeat
-        run: node diag/hammer.js ${{ matrix.args }} 12 2
+        run: node diag/freeze.js ${{ matrix.what }} 24
