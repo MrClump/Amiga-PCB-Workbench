@@ -11,7 +11,15 @@ const within=(p,ms)=>Promise.race([Promise.resolve(p).then(v=>({answer:v}),e=>({
 const sh=c=>{try{return execSync(c,{encoding:'utf8',maxBuffer:1e8,stdio:['ignore','pipe','pipe']});}catch(e){return 'failed: '+(e.stderr||e.message).slice(0,300);}};
 const frames=page=>page.evaluate(()=>new Promise(d=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(d)))));
 const threads=pid=>Object.fromEntries(fs.readdirSync(`/proc/${pid}/task`).map(t=>{try{const s=fs.readFileSync(`/proc/${pid}/task/${t}/stat`,'utf8'),r=s.slice(s.lastIndexOf(')')+2).split(' ');return [t,{name:s.slice(s.indexOf('(')+1,s.lastIndexOf(')')),state:r[0],cpu:Number(r[11])+Number(r[12])}];}catch{return [t,null];}}));
+function named(){
+ for(const p of sh(`pgrep -f -- '--type=renderer'`).trim().split('\n').filter(p=>fs.existsSync(`/proc/${p}/task`))){
+  const bt=(what)=>sh(`sudo timeout 900 gdb -p ${p} -batch -iex 'set debuginfod enabled off' -ex 'set print frame-arguments none' -ex 'set pagination off' -ex '${what}' 2>/dev/null`).split('\n').filter(l=>/^(Thread|#)/.test(l)).map(l=>l.slice(0,210)).join('\n');
+  const main=bt('thread apply 1 bt 60');console.log(`NAMED main thread of ${p}\n${main}`);
+  if(/WaitForCommitCompletion|CompletionEvent/.test(main))console.log(`NAMED every thread of the frozen page, ${p}\n${bt('thread apply all bt 14').slice(0,30000)}`);
+ }
+}
 async function look(cdp,browserPid){
+ if(variant==='seq-chrome'){named();return;}
  const pids=sh(`pgrep -f -- '--type=renderer'`).trim().split('\n').concat(sh(`pgrep -f -- '--type=gpu-process'`).trim().split('\n')).filter(p=>p&&fs.existsSync(`/proc/${p}/task`));
  const a=pids.map(p=>threads(p));await wait(3000);
  pids.forEach((p,i)=>{const b=threads(p);console.log(' process',p,sh(`tr '\\0' ' ' </proc/${p}/cmdline`).match(/--type=\S+/)?.[0],Object.entries(b).map(([t,v])=>v&&{...v,t,used:v.cpu-(a[i][t]?.cpu||0)}).filter(v=>v&&(v.t===p||v.used>3||v.name==='Compositor')).map(v=>`${v.name}:${v.state}:${(v.used/3).toFixed(0)}%:${sh(`sudo cat /proc/${p}/task/${v.t}/wchan`)}`).join('  '));});
@@ -26,7 +34,7 @@ async function look(cdp,browserPid){
 }
 let n=0,bad=0,looked=0,worst=0;
 async function round(){
- const browser=await chromium.launch(variant==='seq-full'?{headless:true,channel:'chromium'}:{headless:true}),t0=Date.now(),stop=Math.min(end,t0+120000);let frozen=false;
+ const browser=await chromium.launch({headless:true,...(variant==='seq-full'?{channel:'chromium'}:variant==='seq-chrome'?{channel:'chrome'}:{}),args:variant==='seq-nobest'?['--disable-best-effort-tasks']:[]}),t0=Date.now(),stop=Math.min(end,t0+120000);let frozen=false;
  if(!n)console.log(variant,browser.version());
  await Promise.all([0,1].map(async k=>{
   const page=await(await boardContext(browser,{viewport:{width:1500,height:1000}})).newPage(),cdp=await page.context().newCDPSession(page);
@@ -35,7 +43,7 @@ async function round(){
   const ids=await page.evaluate(()=>[...document.querySelectorAll('#boardSelect option')].map(o=>o.value));
   const step=async(what,p)=>{const s=Date.now(),r=await within(p,15000);worst=Math.max(worst,Date.now()-s);if(r.none&&!frozen){
     const alive=await within(page.evaluate(()=>1),10000);if(!alive.none){console.log('SLOW, not frozen:',what);return p;}
-    frozen=true;bad++;console.log(`FROZEN round started ${((Date.now()-t0)/1000).toFixed(0)} s ago, page ${k}, in: ${what}, after ${n} repeats`);if(looked++<3){await look(cdp);console.log(' answers after the look:',JSON.stringify(await within(page.evaluate(()=>1),5000)));}}
+    frozen=true;bad++;console.log(`FROZEN round started ${((Date.now()-t0)/1000).toFixed(0)} s ago, page ${k}, in: ${what}, after ${n} repeats`);if(looked++<(variant==='seq-chrome'?1:3)){await look(cdp);console.log(' answers after the look:',JSON.stringify(await within(page.evaluate(()=>1),5000)));}}
    if(r.error&&!frozen)throw new Error(what+': '+r.error);};
   for(let i=Math.floor(Math.random()*ids.length);Date.now()<stop&&!frozen;i++){
    const id=ids[i%ids.length];if(await page.evaluate(()=>PCB_BOARD.manifest.id)!==id)await step('switch to '+id,switchBoard(page,id));
@@ -51,6 +59,6 @@ async function round(){
    }
   }
  })).catch(e=>{if(!frozen)throw e;});
- if(frozen)sh(`pkill -9 -f ms-playwright`);else await browser.close();
+ if(frozen)sh(`pkill -9 -f 'ms-playwright|/opt/google/chrome/'`);else await browser.close();
 }
 (async()=>{while(Date.now()<end-20000)await round();console.log('TOTAL',variant,JSON.stringify({repeats:n,frozen:bad,worst}));process.exit(0);})().catch(e=>{console.error(e);process.exit(1);});

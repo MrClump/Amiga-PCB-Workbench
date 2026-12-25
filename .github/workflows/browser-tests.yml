@@ -11,11 +11,11 @@ jobs:
   diagnose:
     name: ${{ matrix.what }} ${{ matrix.copy }}
     runs-on: ubuntu-latest
-    timeout-minutes: 32
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        what: [seq, seq-settled]
+        what: [seq-nobest, seq-chrome]
         copy: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,5 +29,14 @@ jobs:
         with:
           browser: chromium
       - run: sudo apt-get install -y gdb >/dev/null || true
+      - name: Chrome's published symbols
+        if: startsWith(matrix.what, 'seq-chrome')
+        continue-on-error: true
+        run: |
+          version=$(google-chrome --version | grep -oE '[0-9]+(\.[0-9]+){3}'); echo "Chrome $version"
+          curl -fsS -o /tmp/symbols.zip "https://edgedl.me.gvt1.com/chrome/linux/symbols/google-chrome-debug-info-linux64-$version.zip"
+          unzip -l /tmp/symbols.zip; mkdir /tmp/symbols; unzip -q -j /tmp/symbols.zip '*chrome.debug' -d /tmp/symbols; rm /tmp/symbols.zip
+          id=$(readelf -n /opt/google/chrome/chrome | awk '/Build ID/{print $3}'); echo "browser $id"; readelf -n /tmp/symbols/chrome.debug | grep 'Build ID'
+          sudo mkdir -p "/usr/lib/debug/.build-id/${id:0:2}"; sudo mv /tmp/symbols/chrome.debug "/usr/lib/debug/.build-id/${id:0:2}/${id:2}.debug"
       - name: Repeat
         run: node diag/freeze.js ${{ matrix.what }} 24
