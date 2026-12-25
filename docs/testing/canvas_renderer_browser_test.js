@@ -109,8 +109,10 @@ async function samePointer(pages,where,seed){
  check(!wrong.length,`${where}: ${wrong.length} of ${POINTS} points find another element, first at ${wrong[0]?.[0].slice(1)}: SVG ${wrong[0]?.[0][0]}, Canvas ${wrong[0]?.[1][0]}`);
  return wrong.length;
 }
+// The pin beside a clicked pad (issue #236) fades by itself after three seconds, which can be between the two pictures.
+const hidePin=page=>page.evaluate(()=>hideTracePin());
 async function samePicture(judge,pages,name,where,kind){
- await both(pages,settle);
+ await both(pages,settle);await both(pages,hidePin);
  const shots=await both(pages,page=>page.locator('.boardarea').screenshot());
  const result=await compare(judge,shots[0],shots[1],kind==='close');
  check(result.ink>5,`${where}: the picture is almost empty`);
@@ -273,7 +275,7 @@ async function checkFallback(browser,name){
   await both(pages,p=>p.evaluate(id=>centerOnSvgElement(id,20),pad));await both(pages,settle);
   const at=await padPosition(plain,pad);await each(pages,p=>p.mouse.click(at.x,at.y));
   const now=await both(pages,state);sameState(where('click'),now);check(now[1].marked>0,where('a click selected nothing'));
-  const shots=await both(pages,async p=>{await settle(p);return p.locator('#svgHost').screenshot();}),result=await compare(judge,...shots);
+  const shots=await both(pages,async p=>{await settle(p);await hidePin(p);return p.locator('#svgHost').screenshot();}),result=await compare(judge,...shots);
   check(result.percent<.05,where(`${result.percent.toFixed(2)}% of the picture differs from the SVG`));
   await context.close();
  }));

@@ -9,7 +9,7 @@
 //   switch and a reset; a slot pin joined only on Inner 1 shows its tracks from the bottom; and nothing the source draws outside the board edge shows;
 // - state is kept across a board switch, and the panel's link opens the net's row in the report.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {boardContext,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {drawing,boardContext,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.'),ID='a4000t-rev4',SIDES=['TOP','IN1','IN2','BOT'];
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'};
@@ -22,6 +22,10 @@ function startServer(){
  });
  return new Promise(resolve=>server.listen(0,'127.0.0.1',()=>resolve(server)));
 }
+// Clears a track selected with a click. Drawn as SVG, Chromium takes 12 to 24 seconds here to repaint the pulsing
+// selection, and a real click waits for that, so on a slow computer it can pass its 30 seconds. So the click is then
+// sent in the page.
+const clearSelected=page=>drawing==='svg'?page.evaluate(()=>document.getElementById('clearTrace').click()):page.locator('#clearTrace').click();
 const info=page=>page.locator('#selectedInfo').innerText();
 // CN160 has records on the top only, and one pin of CN752 has none there.
 const CONNECTOR_PADS={TOP:1537,IN1:1538,IN2:1538,BOT:1526};
@@ -175,14 +179,14 @@ async function runBrowser(name,engine,base){
   await checkShowOpposite(page);
   const inner={};
   for(const [side,field] of [['IN1','inner1Copper'],['IN2','inner2Copper']]){
-   await page.locator('#clearTrace').click();await showSide(page,side);await page.locator('#fit').click();await page.waitForTimeout(400);
+   await clearSelected(page);await showSide(page,side);await page.locator('#fit').click();await page.waitForTimeout(400);
    const found=await page.evaluate(field=>{for(const [line,t] of Object.entries(PCB_BOARD.traces))for(const id of t[field]){const at=testArt.reach(id);if(at)return {line,id,...at};}return null;},field);
    assert(found,side+': no track can be clicked');await page.mouse.click(found.x,found.y);
    await page.waitForFunction(id=>testArt.has(id,'net-selected'),found.id,{timeout:30000});inner[side]=found.line;
   }
 
   // A click on ground copper that only this package places on a net.
-  await page.locator('#clearTrace').click();await showSide(page,'TOP');await page.locator('#fit').click();await page.waitForTimeout(400);
+  await clearSelected(page);await showSide(page,'TOP');await page.locator('#fit').click();await page.waitForTimeout(400);
   const spot=await page.evaluate(()=>{for(const id of PCB_BOARD.traces['POUR:GROUND'].topCopper){const at=testArt.reach(id);if(at)return at;}return null;});
   assert(spot,'no ground copper can be clicked');await page.mouse.click(spot.x,spot.y);
   await page.waitForFunction(()=>testArt.all('.net-selected').length>1000,null,{timeout:30000});
