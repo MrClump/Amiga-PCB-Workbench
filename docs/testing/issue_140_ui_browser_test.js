@@ -44,6 +44,31 @@ async function assertLogoAtTopLeft(page,width,height,wrapped){
 }
 // Issue #231: on a touch phone held upright, the icons, the colour menu and Settings share one row. Everywhere else
 // the icons keep their size. Firefox has no phone emulation, so a preference makes its main pointer a finger (1).
+// Issue #234: with a large net selected, Clear stays in view and uncovered, before and after the pad list
+// is scrolled to its end. The list, not the whole panel, scrolls.
+async function assertClearInView(browserName){
+ const browser=await playwright[browserName].launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:1280,height:760}});
+  await page.goto(pathToFileURL(path.resolve(__dirname,'../../index.html')).href);await waitForApp(page,60000);
+  assert.equal(await page.locator('#clearTrace').isDisabled(),true,'Clear must be off with nothing selected');
+  await page.locator('#search').fill('GND');await page.locator('#searchResults [role=option]').first().click();
+  await page.waitForFunction(()=>document.querySelectorAll('#connectedPads tbody tr').length>500,null,{timeout:10000});
+  for(const [width,height] of [[1280,760],[820,1180],[390,844],[844,390]]){
+   await resizeWindow(page,{width,height});
+   for(const end of [false,true]){
+    const s=await page.evaluate(end=>{const list=document.getElementById('connectedPads'),panel=document.getElementById('infoPanel');list.scrollTop=end?list.scrollHeight:0;const b=document.getElementById('clearTrace').getBoundingClientRect(),l=list.getBoundingClientRect(),p=panel.getBoundingClientRect(),name=document.createRange();name.selectNodeContents(document.querySelector('#selectedInfo .signal-name'));const n=name.getBoundingClientRect();
+     return {top:Boolean(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)?.closest('#clearTrace')),inPanel:b.top>=p.top&&b.bottom<=p.bottom,scrolled:list.scrollTop,list:l.height,listInPanel:l.bottom<=p.bottom+1,panelScroll:panel.scrollHeight-panel.clientHeight,overlap:n.right>b.left&&n.bottom>b.top&&n.top<b.bottom};},end);
+    const where=`${width} × ${height}, list ${end?'at its end':'at the top'}`;
+    assert(s.top&&s.inPanel,`${where}: Clear must be in view and clickable`);assert.equal(s.overlap,false,`${where}: Clear must not cover the net name`);
+    assert(s.list>=60&&s.listInPanel&&s.panelScroll<=1,`${where}: the pad list must scroll inside the panel (${JSON.stringify(s)})`);
+    if(end)assert(s.scrolled>1000,`${where}: the pad list must scroll`);
+   }
+  }
+  await page.locator('#clearTrace').click();
+  assert.match(await page.locator('#connectedPads').innerText(),/No connection selected/);assert.equal(await page.locator('#clearTrace').isDisabled(),true);
+ }finally{await browser.close();}
+}
 async function assertPhoneToolbar(browserName){
  const browser=await playwright[browserName].launch({headless:true,...(browserName==='firefox'?{firefoxUserPrefs:{'ui.primaryPointerCapabilities':1,'ui.allPointerCapabilities':1}}:{})});
  try{
@@ -199,4 +224,4 @@ async function run(browserName){
  return browserName;
  }finally{await browser.close();}
 }
-(async()=>{const names=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium').split('=')[1].split(',');for(const name of names){await run(name);await assertPhoneToolbar(name);console.log('PASS Issue #140 UI regression — '+name);}})().catch(error=>{console.error(error.stack||error);process.exitCode=1;});
+(async()=>{const names=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium').split('=')[1].split(',');for(const name of names){await run(name);await assertPhoneToolbar(name);await assertClearInView(name);console.log('PASS Issue #140 UI regression — '+name);}})().catch(error=>{console.error(error.stack||error);process.exitCode=1;});

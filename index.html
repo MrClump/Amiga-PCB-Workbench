@@ -52,11 +52,12 @@
  <section class="boardarea"><div id="svgHost" aria-label="PCB artwork"></div></section>
  <aside class="side" id="infoPanel"><button id="panelCollapse" class="panel-collapse" title="Collapse connection panel" aria-label="Collapse connection panel"></button><div class="resize-grip" id="panelResize" title="Drag to resize connection panel"></div>
   <section class="card connection-card"><h2>Connection details</h2><div class="body">
-   <div id="selectedInfo">Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.</div>
+   <div class="selected-wrap"><div id="selectedInfo">Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.</div>
+    <button id="clearTrace" class="clear-selection" type="button" aria-label="Clear selection" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 19.5L3.6 14.6a1.6 1.6 0 0 1 0-2.3l8.2-8.2a1.6 1.6 0 0 1 2.3 0l5.8 5.8a1.6 1.6 0 0 1 0 2.3l-7.3 7.3zM8 8l7.7 7.7M8.5 19.5H21"/></svg>Clear</button>
+   </div>
    <div class="connection-divider" role="separator"></div>
    <div class="connected-heading">Connected pads</div>
    <div id="connectedPads"><span class="muted">No connection selected.</span></div>
-   <div class="connection-actions"><button id="clearTrace" disabled>Clear selection</button></div>
   </div></section>
  </aside>
  <button id="panelExpand" class="panel-expand" title="Expand connection panel" aria-label="Expand connection panel"></button>
