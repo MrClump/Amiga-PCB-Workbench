@@ -1026,21 +1026,16 @@ function setupKeyboardShortcuts(settingsToggle,closeSettings){
  };
  const shortcutsPanel=helpPanel('shortcutsDialog','shortcutsClose','openShortcuts');
  const touchPanel=helpPanel('touchDialog','touchClose','openTouchControls');
- // Which of the two the menu offers (issue #230). Checked each time the menu opens, because a mouse or a
- // folding keyboard can come and go, and when the first touch or real key press is seen.
- const matches=query=>typeof window.matchMedia==='function'&&Boolean(window.matchMedia(query)?.matches);
- let touchSeen=false,keySeen=false;
- const updateHelpItems=()=>{
-  const touch=touchSeen||(typeof navigator!=='undefined'&&Number(navigator.maxTouchPoints)>0)||matches('(any-pointer: coarse)');
-  const show=K.helpPanels({touch,finePointer:matches('(pointer: fine)'),keySeen});
-  const keyboardItem=$('openShortcuts'),touchItem=$('openTouchControls');
-  if(keyboardItem)keyboardItem.hidden=!show.keyboard;
-  if(touchItem)touchItem.hidden=!show.touch;
+ // The menu always offers the keyboard shortcuts, and the touch controls too on a device with a touch screen
+ // (issue #230). Checked each time the menu opens, because a touch screen can be plugged in, and at a touch.
+ let touchSeen=false;
+ const updateTouchItem=()=>{
+  const item=$('openTouchControls');if(!item)return;
+  item.hidden=!(touchSeen||(typeof navigator!=='undefined'&&Number(navigator.maxTouchPoints)>0)||(typeof window.matchMedia==='function'&&Boolean(window.matchMedia('(any-pointer: coarse)')?.matches)));
  };
- updateHelpItems();
- settingsToggle.addEventListener('click',updateHelpItems);
- document.addEventListener('pointerdown',event=>{if(!touchSeen&&event.pointerType==='touch'){touchSeen=true;updateHelpItems();}},true);
- document.addEventListener('keydown',event=>{if(!keySeen&&K.isPhysicalKey(event)){keySeen=true;updateHelpItems();}},true);
+ updateTouchItem();
+ settingsToggle.addEventListener('click',updateTouchItem);
+ document.addEventListener('pointerdown',event=>{if(!touchSeen&&event.pointerType==='touch'){touchSeen=true;updateTouchItem();}},true);
  const press=id=>{const button=$(id);if(button&&!button.hidden&&!button.disabled)button.click();};
  const actions={
   side:()=>press('sideToggle'),fit:()=>press('fit'),zoomIn:()=>press('zoomIn'),zoomOut:()=>press('zoomOut'),

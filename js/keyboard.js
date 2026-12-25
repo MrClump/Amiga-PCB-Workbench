@@ -16,8 +16,7 @@
 //   arrows move a highlight (the cursor stays in the search box) and Enter picks
 //   the highlighted result, or the only result; with several results and none
 //   highlighted, Enter does nothing.
-// - TOUCH_CONTROLS lists the touch gestures for the Touch controls panel, and helpPanels() says which
-//   of the two panels the Settings menu offers (issue #230).
+// - TOUCH_CONTROLS lists the touch gestures for the Touch controls panel (issue #230).
 // Classic script: defines window.PCBKeyboard.
 (function(){
  'use strict';
@@ -94,22 +93,8 @@
   if(Number.isInteger(current)&&current>=0&&current<count)return current;
   return count===1?0:-1;
  }
- // Whether a keydown shows that a real keyboard is attached: no browser will say so directly. An
- // on-screen keyboard only types into a text box, so a key pressed anywhere else is a real one.
- // Media, volume and "Unidentified" keys do not count: a phone or tablet can have those itself.
- const KEYBOARD_KEYS=new Set(['Escape','Tab','Enter','Shift','Control','Alt','Meta','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
- function isPhysicalKey(event){
-  if(!event||event.isComposing||typeof event.key!=='string'||isTextEntry(event.target))return false;
-  return event.key.length===1||KEYBOARD_KEYS.has(event.key);
- }
- // Which help the Settings menu offers. Keyboard shortcuts are the default. A touch device has the touch
- // controls instead, or both when it seems to have a keyboard: its main pointer is a mouse or trackpad,
- // as on a laptop with a touch screen, or a real key has been pressed.
- function helpPanels({touch=false,finePointer=false,keySeen=false}={}){
-  return {keyboard:!touch||finePointer||keySeen,touch:Boolean(touch)};
- }
  function shortcut(action){return SHORTCUTS.find(s=>s.action===action)||null;}
  // "Fit board (F)": a tooltip that names the key.
  function tooltip(text,action){const s=shortcut(action);return s?`${text} (${s.keys.join(' ')})`:text;}
- window.PCBKeyboard=Object.freeze({SHORTCUTS,SEARCH_KEYS,TOUCH_CONTROLS,boardAction,isPhysicalKey,helpPanels,nextResultIndex,enterResultIndex,shortcut,tooltip,isTextEntry,isPressable});
+ window.PCBKeyboard=Object.freeze({SHORTCUTS,SEARCH_KEYS,TOUCH_CONTROLS,boardAction,nextResultIndex,enterResultIndex,shortcut,tooltip,isTextEntry,isPressable});
 })();

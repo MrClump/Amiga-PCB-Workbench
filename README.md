@@ -77,7 +77,7 @@ The board shortcuts work when the search box, the board menu and the colour menu
 | Drag with one finger | Move the board |
 | Pinch with two fingers | Zoom in or out |
 
-On a phone or tablet, **Settings → Touch controls** lists these in place of the keyboard shortcuts. A laptop with a touch screen shows both, and so does a phone or tablet after you press a key on an attached keyboard.
+On a device with a touch screen, **Settings → Touch controls** lists these, under **Keyboard shortcuts**.
 
 ### Boards and saved views
 
@@ -86,7 +86,7 @@ On a phone or tablet, **Settings → Touch controls** lists these in place of th
 
 ### Settings
 
-- Open Settings for the keyboard shortcuts or touch controls, the README, changelog, active board's data-quality report, application version and GitHub project.
+- Open Settings for the keyboard shortcuts, the touch controls (with a touch screen), the README, changelog, active board's data-quality report, application version and GitHub project.
 
 ### Data-quality reports
 
@@ -153,7 +153,7 @@ The Settings menu provides links to this README, the changelog, the active board
 - `online-only/` — code for the hosted website only, left out of the offline ZIP; the **Report an issue** link, the notice that marks the development site, the message that says the site has been updated, and the public site's release links, analytics notice and not-found page.
 - `js/version.js` — the app version shown beside the logo: the latest release, with `+dev` for a build that has changes since then.
 - `js/pad-label.js` — the text of the pad tooltip: the pin function, or the value of a capacitor, resistor or diode.
-- `js/keyboard.js` — the keyboard shortcuts and search-result keys: the one list of shortcuts, and which key does what with which control focused. Also the list of touch controls, and which of the two lists Settings offers.
+- `js/keyboard.js` — the keyboard shortcuts and search-result keys: the one list of shortcuts, and which key does what with which control focused. Also the list of touch controls.
 - `js/board-registry.js` — the list of supported boards and their names in the board selector.
 - `js/bootstrap.js` — sets up storage and chooses which board to open, before anything else loads.
 - `js/board-loader.js` — loads the chosen board's datapack, then starts Loupe.
