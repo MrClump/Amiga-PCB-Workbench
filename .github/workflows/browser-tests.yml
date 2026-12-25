@@ -15,8 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [old-with, old-alone, new-with, resize-fit]
-        copy: [1, 2, 3, 4]
+        what: [base, canvas, frames-first, no-click, no-resize]
+        copy: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,15 +28,6 @@ jobs:
       - uses: ./.github/actions/install-browser
         with:
           browser: chromium
+      - run: sudo apt-get install -y gdb >/dev/null || true
       - name: Repeat
-        run: |
-          case "${{ matrix.what }}" in
-            old-with) diag/loop.sh docs/testing/zoom_old_test.js 12 with ;;
-            old-alone) diag/loop.sh docs/testing/zoom_old_test.js 12 alone ;;
-            new-with) diag/loop.sh docs/testing/zoom_limits_browser_test.js 12 with ;;
-            resize-fit) node diag/resize_fit.js "$PWD" 12 $(( ${{ matrix.copy }} + 1 )) ;;
-          esac
-      - name: Print the protocol round each failure
-        if: failure()
-        run: |
-          for f in diag/keep/*.gz; do [ -e "$f" ] || continue; echo "== $f"; zcat "$f" | grep -a -v 'Runtime.callFunctionOn' | cut -c1-420 | tail -250; done
+        run: node diag/freeze.js ${{ matrix.what }} 11
