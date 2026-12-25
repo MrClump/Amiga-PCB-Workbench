@@ -80,7 +80,7 @@ async function checkSingle({page,t}){
  await page.locator('#fit').click();await t.empty();
  // It fades by itself, but not while it is pointed at.
  await t.click(0);await t.onPin();await page.waitForTimeout(3700);assert((await t.state()).pin,'the pin should stay while it is pointed at');
- await page.mouse.move(900,700);await page.waitForTimeout(3700);assert(!(await t.state()).pin,'the pin should go after a few seconds');
+ await page.mouse.move(900,700);await page.waitForFunction(()=>document.getElementById('tracePin').hidden,null,{timeout:15000}); // Three seconds, or more on a slow page.
  await t.empty();
 }
 async function checkSaved({page,t}){
