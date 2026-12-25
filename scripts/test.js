@@ -154,8 +154,9 @@ function executeAsync(command, args, children) {
 // Runs test scripts, up to `limit` at a time, starting `slow` ones first. Results print in the given order,
 // each one whole once it and every test before it has finished. The first failure in that order stops the
 // run: other running scripts are stopped, or with `finishRunning` left to finish, so that they remove
-// their temporary folders.
-async function runConcurrently(items, limit, { finishRunning = false } = {}) {
+// their temporary folders. With `announce`, each test's name and time are printed as it starts and ends,
+// so that the log of a job stopped at its time limit names the test that was still running (issue #227).
+async function runConcurrently(items, limit, { finishRunning = false, announce = false } = {}) {
   const queue = items.map((item, index) => index).sort((a, b) => Boolean(items[b].slow) - Boolean(items[a].slow));
   const results = new Array(items.length), children = new Set();
   let next = 0, printed = 0, failed = 0;
@@ -172,14 +173,19 @@ async function runConcurrently(items, limit, { finishRunning = false } = {}) {
   };
   const worker = async () => {
     while (!failed && next < queue.length) {
-      const index = queue[next++];
+      const index = queue[next++], started = Date.now();
+      if (announce) progress('START ' + items[index].label);
       results[index] = await executeAsync(items[index].command, items[index].args, children);
+      if (announce) progress('END   ' + items[index].label + ' — ' + duration(Date.now() - started));
       flush();
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   if (failed) process.exit(failed);
 }
+
+const duration = ms => { const seconds = Math.round(ms / 1000); return seconds < 60 ? seconds + ' s' : Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s'; };
+const progress = text => process.stdout.write(new Date().toISOString().slice(11, 19) + ' ' + text + '\n');
 
 // Pad-to-LINE integrity is reported, not enforced: it describes source disagreements (issue #56).
 function reportPadLineIntegrity(stdout) {
@@ -257,8 +263,7 @@ async function main() {
       command: process.execPath,
       args: [test.file, '.', '--browsers=' + browsers.join(','), ...(test.args || []), ...(drawing === 'svg' ? ['--drawing=svg'] : [])]
     }));
-    if (jobs === 1) for (const item of items) execute(item.label, item.command, item.args);
-    else await runConcurrently(items, jobs);
+    await runConcurrently(items, jobs, { announce: true });
   }
   const partial = onlyTests || skipTests.length || browsers.length < 2;
   const kind = coreOnly ? 'Core' : browserOnly ? 'Browser' : 'Full';
