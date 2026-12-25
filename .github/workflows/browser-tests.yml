@@ -15,20 +15,27 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [seq]
-        copy: [1, 2, 3, 4, 5, 6, 7, 8]
         include:
-          - { what: seq-canvas, copy: 1 }
-          - { what: seq-canvas, copy: 2 }
-          - { what: seq-canvas, copy: 3 }
-          - { what: seq-frames, copy: 1 }
-          - { what: seq-frames, copy: 2 }
-          - { what: seq-frames, copy: 3 }
-          - { what: seq-noflip, copy: 1 }
-          - { what: seq-noflip, copy: 2 }
-          - { what: seq-noflip, copy: 3 }
-          - { what: seq-debug, copy: 1 }
-          - { what: seq-debug, copy: 2 }
+          - { what: svg-race, copy: 1, args: 'svg race' }
+          - { what: svg-race, copy: 2, args: 'svg race' }
+          - { what: svg-race, copy: 3, args: 'svg race' }
+          - { what: svg-race, copy: 4, args: 'svg race' }
+          - { what: svg-after, copy: 1, args: 'svg after' }
+          - { what: svg-after, copy: 2, args: 'svg after' }
+          - { what: svg-after, copy: 3, args: 'svg after' }
+          - { what: svg-after, copy: 4, args: 'svg after' }
+          - { what: svg-frames, copy: 1, args: 'svg frames' }
+          - { what: svg-frames, copy: 2, args: 'svg frames' }
+          - { what: svg-frames, copy: 3, args: 'svg frames' }
+          - { what: canvas-after, copy: 1, args: 'canvas after' }
+          - { what: canvas-after, copy: 2, args: 'canvas after' }
+          - { what: plain-race, copy: 1, args: 'plain race' }
+          - { what: plain-race, copy: 2, args: 'plain race' }
+          - { what: plain-after, copy: 1, args: 'plain after' }
+          - { what: plain-after, copy: 2, args: 'plain after' }
+          - { what: plain-after, copy: 3, args: 'plain after' }
+          - { what: svg-move, copy: 1, args: 'svg move' }
+          - { what: svg-none, copy: 1, args: 'svg none' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,4 +49,4 @@ jobs:
           browser: chromium
       - run: sudo apt-get install -y gdb >/dev/null || true
       - name: Repeat
-        run: node diag/freeze.js ${{ matrix.what }} 11
+        run: node diag/hammer.js ${{ matrix.args }} 12 2
