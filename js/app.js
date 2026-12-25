@@ -1099,3 +1099,4 @@ init();
 const lastSelectedPad=APP_SETTINGS.boardView?.lastSelectedPad;
 if(lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false,false,true);
 if(BENCHMARK){const script=document.createElement('script');script.src='js/benchmark.js';document.body.appendChild(script);}
+
