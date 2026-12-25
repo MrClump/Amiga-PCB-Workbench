@@ -182,8 +182,8 @@ async function run(browserName){
  assert.equal(await page.locator('#settingsMenu').isHidden(),true);
  assert.equal(await activeId(page),'shortcutsClose','focus must move into the panel');
  const boardRows=await page.locator('#shortcutsBoard tr').allInnerTexts();
- assert.equal(boardRows.length,7);
- for(const key of ['Space','F','+','−','Esc','/','?'])assert(boardRows.some(row=>row.startsWith(key)),`the panel must list ${key}`);
+ assert.equal(boardRows.length,8);
+ for(const key of ['Space','F','+','−','Esc','/','?',await page.evaluate(()=>PCBKeyboard.multiSelectKey(navigator.platform).name)])assert(boardRows.some(row=>row.startsWith(key)),`the panel must list ${key}`);
  const searchRows=await page.locator('#shortcutsSearch tr').allInnerTexts();
  assert.equal(searchRows.length,3);assert(searchRows[0].includes('↑')&&searchRows[0].includes('↓'));
  // Board keys do nothing while the panel is open.

@@ -17,6 +17,7 @@
   <button id="fit" class="icon-button" type="button" title="Fit board" aria-label="Fit board"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M15.7 15.7l5.3 5.3"/><rect x="7" y="8" width="7" height="5" rx=".6"/></svg></button>
   <button id="zoomIn" class="icon-button" type="button" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l5 5M10.8 7.5v6.6M7.5 10.8h6.6"/></svg></button>
   <button id="zoomOut" class="icon-button" type="button" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l5 5M7.5 10.8h6.6"/></svg></button>
+  <button id="multiSelect" class="icon-button multi-select-button" type="button" title="Select several traces: off" aria-label="Select several traces" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l4 4h7M3 14h5l4 4h2M19 15v6M16 18h6"/></svg></button>
   <button id="sideToggle" class="icon-button side-button" type="button" title="Top view" aria-label="Top view"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="side-direction" d="M12 19V5M6 11l6-6 6 6"/></svg></button>
   <label class="icon-button opposite-control" title="Show opposite traces/pads" aria-label="Show opposite traces/pads"><input id="showOppositeSide" type="checkbox" aria-label="Show opposite traces/pads"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="opposite-plane" d="M2.5 8L12 2.5 21.5 8 12 13.5z"/><path class="inner-trace" d="M4 14h16"/><path class="opposite-trace" d="M6.2 19.5h11.6"/><circle class="opposite-pad" cx="3.6" cy="19.5" r="2"/><circle class="opposite-pad" cx="20.4" cy="19.5" r="2"/></svg></label>
   <div class="overlay-wrap" hidden>
@@ -49,11 +50,17 @@
 </header>
 <div id="status" class="app-status" role="status" aria-live="polite">Loading board data…</div>
 <main>
- <section class="boardarea"><div id="svgHost" aria-label="PCB artwork"></div></section>
+ <section class="boardarea"><div id="svgHost" aria-label="PCB artwork"></div>
+  <svg id="tracePulse" class="pcb-board-svg trace-pulse" aria-hidden="true"></svg>
+  <div id="traceCards" class="trace-cards" role="group" aria-label="Selected traces"><button id="clearAllTraces" class="trace-card trace-card-clear" type="button" title="Clear all" aria-label="Clear all" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 19.5L3.6 14.6a1.6 1.6 0 0 1 0-2.3l8.2-8.2a1.6 1.6 0 0 1 2.3 0l5.8 5.8a1.6 1.6 0 0 1 0 2.3l-7.3 7.3zM8 8l7.7 7.7M8.5 19.5H21"/></svg></button></div>
+  <button id="tracePin" class="trace-pin" type="button" title="Keep this trace" aria-label="Keep this trace" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4-1-6zM12 13v8"/></svg></button>
+  <div id="boardMessage" class="board-message" role="status" hidden></div>
+ </section>
  <aside class="side" id="infoPanel"><button id="panelCollapse" class="panel-collapse" title="Collapse connection panel" aria-label="Collapse connection panel"></button><div class="resize-grip" id="panelResize" title="Drag to resize connection panel"></div>
   <section class="card connection-card"><h2>Connection details</h2><div class="body">
    <div class="selected-wrap"><div id="selectedInfo">Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.</div>
-    <button id="clearTrace" class="clear-selection" type="button" aria-label="Clear selection" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 19.5L3.6 14.6a1.6 1.6 0 0 1 0-2.3l8.2-8.2a1.6 1.6 0 0 1 2.3 0l5.8 5.8a1.6 1.6 0 0 1 0 2.3l-7.3 7.3zM8 8l7.7 7.7M8.5 19.5H21"/></svg></button>
+    <div class="selection-buttons"><button id="keepTrace" class="clear-selection" type="button" title="Keep this trace" aria-label="Keep this trace" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4-1-6zM12 13v8"/></svg></button>
+    <button id="clearTrace" class="clear-selection" type="button" aria-label="Clear selection" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 19.5L3.6 14.6a1.6 1.6 0 0 1 0-2.3l8.2-8.2a1.6 1.6 0 0 1 2.3 0l5.8 5.8a1.6 1.6 0 0 1 0 2.3l-7.3 7.3zM8 8l7.7 7.7M8.5 19.5H21"/></svg></button></div>
    </div>
    <div class="connection-divider" role="separator"></div>
    <div class="connected-heading">Connected pads</div>

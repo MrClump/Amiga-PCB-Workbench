@@ -182,11 +182,11 @@ function startRenderer(){
 // Changing the drawing reloads the page: with Canvas the artwork is out of the page, so starting again is
 // safer than swapping. Everything is saved first, so the board, side, view and selected pad come back.
 async function setAcceleratedRendering(on){
- const box=$('acceleratedRendering');box.disabled=true;
+ const box=$('acceleratedRendering');box.disabled=true;keepSelectionsForReload();
  await flushPreferenceSaves();await persistBoardViewNow();
  if(APP_SETTINGS.storage?.mode==='memory'){const url=new URL(window.location.href);carrySettings(url,BOARD.manifest.id,on);url.searchParams.set('boardSwitch','1');window.location.href=url.toString();return;}
  try{await window.PCBStorage.setPreference('acceleratedRendering',on);}
- catch(error){console.warn('Unable to save the drawing choice.',error);box.checked=!on;box.disabled=false;$('status').textContent='Unable to save the Accelerated rendering setting';return;}
+ catch(error){console.warn('Unable to save the drawing choice.',error);box.checked=!on;box.disabled=false;forgetKeptSelections();$('status').textContent='Unable to save the Accelerated rendering setting';return;}
  window.location.reload();
 }
 
@@ -206,12 +206,13 @@ function applyTheme(name){
  root.style.setProperty('--pad-edge',t.padEdge);root.style.setProperty('--silk',t.silk);
  root.style.setProperty('--highlight',t.highlight);root.style.setProperty('--highlight-accent',t.highlightAccent);
  root.style.setProperty('--highlight-glow',t.highlightGlow);
+ document.body.setAttribute('data-pcb-colour',THEMES[name]?name:'green'); // The colours of several selected traces.
  // Explicitly pin both the page and the viewer backdrop to black.
  document.body.style.backgroundColor='#000';document.querySelector('.boardarea').style.backgroundColor='#000';
  if(svg)svg.style.backgroundColor=renderer?'transparent':'#000';
  renderer?.stylesChanged();
 }
-function writeViewBox(){if(renderer)renderer.viewChanged();else if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
+function writeViewBox(){hideTracePin();syncTracePulse();if(renderer)renderer.viewChanged();else if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
 // Keep immediate updates for discrete actions (selection, fit and toolbar zoom),
 // but collapse bursts of wheel/pointer movement into one SVG update per frame.
 function setViewBox(){
@@ -432,7 +433,10 @@ function turnOnGhosts(){
 }
 function refreshOppositeGhosts(){
  const enabled=ghostOpposite||ghostInner;
- for(const [elements,isGround] of [[selectedElements,!!selectedLine&&BOARD.isGroundLine(selectedLine)],[hoverElements,!!hoverLine&&BOARD.isGroundLine(hoverLine)]]){
+ // A ground net with a card is shown in the card's colour on the other side too, not in amber.
+ const selected=selections.map(item=>[item.els,item.isGround&&selections.length===1&&!item.saved]);
+ if(!activeSelection)selected.push([selectedElements,!!selectedLine&&BOARD.isGroundLine(selectedLine)]);
+ for(const [elements,isGround] of [...selected,[hoverElements,!!hoverLine&&BOARD.isGroundLine(hoverLine)]]){
   for(const el of elements){
    if(!enabled){el.classList.remove('opposite-side-ghost','opposite-side-ground-ghost');continue;}
    const ghost=isGhostSide(getElementSide(el));
@@ -482,7 +486,7 @@ function applySideMirror(sideKey){
  if(transform)drawbox.setAttribute('transform',transform);else drawbox.removeAttribute('transform');
  svg.classList?.toggle('pcb-side-mirrored',mirrored);
 }
-function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;const changed=side!==next;side=next;applySideMirror(next);for(const [id,on] of Object.entries(config.groups||{})){const e=artworkElement(id);if(e)e.setAttribute('visibility',on?'visible':'hidden');}
+function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;const changed=side!==next;hideTracePin();stopTracePulse();side=next;applySideMirror(next);for(const [id,on] of Object.entries(config.groups||{})){const e=artworkElement(id);if(e)e.setAttribute('visibility',on?'visible':'hidden');}
  updateSideToggle();showGhostControl();
  refreshOppositeGhosts();refreshOverlay();if(changed)scheduleBoardViewSave();
 }
@@ -501,7 +505,8 @@ function updateSideToggle(){
 }
 function cancelPendingHoverRender(){hoverRenderGeneration++;if(pendingHoverFrame){cancelAnimationFrame(pendingHoverFrame);pendingHoverFrame=0;}}
 function clearHover(){cancelPendingHoverRender();for(const el of hoverElements){el.classList.remove('net-hover','opposite-side-ghost','opposite-side-ground-ghost');}hoverElements=[];hoverElementIds.clear();hoverLine=null;if(hoverPad){hoverPad.classList.remove('pad-hover');hoverPad=null;}refreshOppositeGhosts();if(lockedInfoHtml){$('selectedInfo').innerHTML=lockedInfoHtml;$('connectedPads').innerHTML=lockedPadsHtml;}else{$('selectedInfo').innerHTML='Click a component pad or trace, or use the combined search.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';}}
-function clearTrace(){clearHover();if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lastSelectedPadForPersistence=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;scheduleBoardViewSave();}
+// Clears every selected trace.
+function clearTrace(){for(const item of selections)dropSelection(item);clearHover();if(selectedOriginElement)selectedOriginElement.classList.remove('origin-pulse');selectedOriginElement=null;for(const el of selectedElements)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost');selectedElements=[];selectedElementIds.clear();selectedLine=null;selectedDot=null;lastSelectedPadForPersistence=null;lockedInfoHtml='';lockedPadsHtml='';$('selectedInfo').innerHTML='Click a component pad on the PCB, or search for a pin function or signal. The complete route and connected pads will be displayed here.';$('connectedPads').innerHTML='<span class="muted">No connection selected.</span>';$('clearTrace').disabled=true;showTraceCards();scheduleBoardViewSave();}
 function markElement(id,mode='lock'){const isHover=mode==='hover',els=isHover?hoverElements:selectedElements,ids=isHover?hoverElementIds:selectedElementIds;if(ids.has(id))return;const el=renderer?renderer.element(id):document.getElementById(id);if(el&&(renderer||svg.contains(el))){el.classList.add(isHover?'net-hover':'net-selected');els.push(el);ids.add(id);updateOppositeGhost(el,mode)}}
 const HOVER_BATCH_THRESHOLD=300,HOVER_BATCH_SIZE=600;
 function scheduleHoverElements(ids){
@@ -615,20 +620,287 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
 }
 function canonicalLineId(lineId){return BOARD.canonicalTraceId(lineId);}
 function isLockedNet(lineId){return !!selectedLine&&canonicalLineId(lineId)===selectedLine;}
-function selectDot(dot,center=false,fromConnectedList=false,preserveSide=false){clearHover();const row=DOT_MAP.get(dot);if(!row){$('selectedInfo').innerHTML=`<strong>No pin record</strong><p>${esc(dot)}</p>`;return}
- // Clicking any pad already included in the locked highlight toggles that
- // selection off. This also covers every endpoint on the same selected net.
- if(!fromConnectedList&&(selectedElementIds.has(dot)||isLockedNet(row.traceId))){clearTrace();return;}
+// at: where the board was clicked, or nothing when the pad was chosen in another way.
+function selectDot(dot,center=false,fromConnectedList=false,preserveSide=false,at=null){clearHover();const row=DOT_MAP.get(dot);if(!row){$('selectedInfo').innerHTML=`<strong>No pin record</strong><p>${esc(dot)}</p>`;return}
+ // This also covers every endpoint on the same selected net.
+ const selected=fromConnectedList?null:findSelection(canonicalLineId(row.traceId),dot);
+ if(selected){
+  chooseSelection(selected,center===true);
+  if(center!==true||activeSelection!==selected)return;
+ }
  const targetLayer=BOARD.manifest.layerToSide[row.layer]||BOARD.manifest.defaultSide;if(!preserveSide&&targetLayer!==side)setSide(targetLayer);
- traceLine(row.traceId,dot,center===true);
+ if(selected)centerOnSvgElement(dot,9);
+ else if(fromConnectedList&&activeSelection){Object.assign(activeSelection,{rawLine:row.traceId,dot});traceSelection(activeSelection);showSelections();}
+ else addSelection(row.traceId,dot,null,{center:center===true,at});
  if(center==='preserve-zoom')panCenterOnSvgElement(dot);
 }
-function selectSvgTrack(id){clearHover();const line=ELEMENT_TO_LINE.get(id);
- // Every copper/flash object in a selected net is recorded in
- // selectedElementIds, so clicking any highlighted segment clears the lock.
- // The line comparison is retained as a fallback for shared/mapped geometry.
- if(selectedElementIds.has(id)||isLockedNet(line)){clearTrace();return;}
- if(line)traceLine(line,null,false,'lock',id);
+function selectSvgTrack(id,at=null){clearHover();const line=ELEMENT_TO_LINE.get(id);
+ // Every copper/flash object in a selected net is recorded with it, so any highlighted segment counts as
+ // the trace. The line comparison is retained as a fallback for shared/mapped geometry.
+ const selected=findSelection(line?canonicalLineId(line):null,id);
+ if(selected)chooseSelection(selected,false);
+ else if(line)addSelection(line,null,id,{at});
+}
+// ---- Several selected traces (issue #236) ----
+// Every selected trace is an item in this list, in the order picked. selectedLine, selectedDot, selectedElements,
+// selectedElementIds and selectedOriginElement always describe the active one, which "Connection details" shows.
+// An item that is not saved is an ordinary single selection: it has no card, and the next click replaces it.
+const MAX_SELECTIONS=12;        // the number of trace colours in css/explorer.css
+const LARGE_SELECTION=2000;     // a net with more shapes than this does not pulse
+let selections=[],activeSelection=null,multiSelect=false,multiSelectHeld=false,selectionOrder=0;
+const platform=()=>typeof navigator==='undefined'?'':navigator.platform;
+const selectingSeveral=()=>multiSelect||multiSelectHeld;
+const traceColour=item=>'trace-colour-'+(item.colour+1);
+const findSelection=(line,id)=>selections.find(item=>item.line===line)||selections.find(item=>item.ids.has(id))||null;
+const unsavedSelection=()=>selections.find(item=>!item.saved)||null;
+// Leaves the active trace highlighted, and lets the variables describe another.
+function releaseActive(){selectedOriginElement?.classList.remove('origin-pulse');selectedOriginElement=null;selectedElements=[];selectedElementIds=new Set();activeSelection=null;}
+function traceSelection(item,center=false){
+ traceLine(item.rawLine,item.dot,center,'lock',item.origin);
+ item.els=selectedElements;item.ids=selectedElementIds;item.info=lockedInfoHtml;item.pads=lockedPadsHtml;activeSelection=item;
+}
+function activateSelection(item){
+ clearHover();item.used=++selectionOrder;if(item===activeSelection)return;
+ releaseActive();activeSelection=item;
+ selectedLine=item.line;selectedDot=item.dot;selectedElements=item.els;selectedElementIds=item.ids;lastSelectedPadForPersistence=item.dot;
+ selectedOriginElement=artworkElement(item.dot||item.origin);selectedOriginElement?.classList.add('origin-pulse');
+ lockedInfoHtml=item.info;lockedPadsHtml=item.pads;$('selectedInfo').innerHTML=item.info;$('connectedPads').innerHTML=item.pads;
+ scheduleBoardViewSave();
+}
+// at: where the board was clicked, for the pin.
+function addSelection(rawLine,dot,origin,{center=false,at=null}={}){
+ const line=canonicalLineId(rawLine);if(!LINE_BY_ID[line]){traceLine(rawLine);return;}
+ const previous=unsavedSelection(),saved=selectingSeveral();
+ if(previous){if(saved)previous.saved=true;else dropSelection(previous);}
+ if(selections.length>=MAX_SELECTIONS){showSelections();showBoardMessage(`You can select up to ${MAX_SELECTIONS} traces. Remove one first.`);return;}
+ let colour=0;while(selections.some(item=>item.colour===colour))colour++;
+ const item={rawLine,line,dot,origin,home:dot||origin,colour,saved,used:++selectionOrder,isGround:BOARD.isGroundLine(line)};
+ releaseActive();traceSelection(item,center);selections.push(item);showSelections();
+ if(!saved&&at)showTracePin(item,at);
+}
+// Takes the highlight off one trace. A shape that it shares with another selected trace stays highlighted.
+function dropSelection(item){
+ stopTracePulse();hideTracePin();
+ for(const el of item.els)el.classList.remove('net-selected','opposite-side-ghost','opposite-side-ground-ghost','trace-quiet',traceColour(item));
+ item.card?.remove();selections=selections.filter(other=>other!==item);
+ for(const other of selections)for(const el of other.els)if(item.ids.has(el.id))el.classList.add('net-selected');
+ if(item===activeSelection)releaseActive();
+}
+function removeSelection(item){
+ if(selections.length===1){clearTrace();return;}
+ const wasActive=item===activeSelection;dropSelection(item);
+ if(wasActive)activateSelection(selections.reduce((a,b)=>b.used>a.used?b:a));
+ showSelections();
+}
+// A click on a selected trace, or a search result on one. While several are being selected a click removes it;
+// otherwise it removes an ordinary selection, as ever, and makes a saved trace the active one.
+function chooseSelection(item,searched){
+ if(selectingSeveral()?!searched:!item.saved){removeSelection(item);return;}
+ activateSelection(item);showSelections();
+}
+// A click on an empty part of the board clears an ordinary selection only.
+function clickEmptyBoard(){
+ if(selectingSeveral()){clearHover();return;}
+ const item=unsavedSelection();
+ if(item)removeSelection(item);else if(!selections.length)clearTrace();else clearHover();
+}
+// Colours, glow and cards. A single ordinary selection keeps the highlight colour of the PCB palette. Only the active
+// trace glows: the glow is what makes many traces slow to draw as live SVG. The active one is done last, so
+// that it keeps the glow on a shape it shares.
+function showSelections(){
+ const coloured=selections.length>1||selections.some(item=>item.saved);
+ for(const item of [...selections.filter(other=>other!==activeSelection),activeSelection]){
+  if(!item)continue;
+  const colour=traceColour(item),quiet=item!==activeSelection;
+  for(const el of item.els){el.classList.toggle(colour,coloured);el.classList.toggle('trace-quiet',quiet);}
+ }
+ refreshOppositeGhosts();showTraceCards();
+}
+function saveSelection(){const item=unsavedSelection();if(!item)return;item.saved=true;hideTracePin();showSelections();}
+function showMultiSelect(){
+ const button=$('multiSelect');if(!button)return;
+ const on=selectingSeveral(),key=window.PCBKeyboard?.multiSelectKey(platform());
+ button.classList.toggle('is-on',on);button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label','Select several traces');
+ button.title='Select several traces: '+(on?'on':'off'+(key?` (or hold ${key.name})`:''));
+}
+let boardMessageTimer=0;
+function showBoardMessage(text){
+ const box=$('boardMessage');if(!box)return;
+ box.textContent=text;box.hidden=false;clearTimeout(boardMessageTimer);boardMessageTimer=setTimeout(()=>{box.hidden=true;},4000);
+}
+
+// The cards over the board, one for each saved trace.
+function cardText(item){
+ const pads=PADS_BY_LINE.get(item.line)||[],row=item.dot?DOT_MAP.get(item.dot):null,pin=row?getPinParts(row.pinInfo):{number:'',function:''};
+ let signal=item.isGround?'GROUND':signalName(row||pads[0]||{});
+ // A name made up by the PCB software says nothing, so the pin's function is shown when there is one.
+ if(!signal||/^(N\$|NET|LINE)/i.test(signal))signal=pin.function||signal||item.line;
+ return {part:row?row.name:'Track',pin:row&&row.name!=='Via'?pin.number:'',signal};
+}
+const DOUBLE_CLICK_MS=500,HOVER_PULSE_DELAY_MS=120,TOUCH_PULSE_MS=3000;
+// Shows a selected trace in the panel and zooms to all of it, with "Show opposite" on, because the view makes room
+// for the other sides too.
+function showWholeSelection(item){
+ hidePadTooltip();turnOnGhosts();activateSelection(item);showSelections();
+ return zoomToSelection();
+}
+// For a middle press: stops the browser's autoscroll. That also stops the press from taking the cursor out of the
+// search box, which the board shortcuts need, so do that here.
+function stopAutoscroll(ev){
+ if(ev.button!==1)return;
+ ev.preventDefault();
+ if(document.activeElement!==document.body)document.activeElement?.blur?.();
+}
+function makeTraceCard(item){
+ const element=(tag,name,text='')=>{const el=document.createElement(tag);el.className=name;el.textContent=text;return el;};
+ const text=cardText(item),card=element('div','trace-card '+traceColour(item)),open=element('button','trace-card-open'),close=element('button','trace-card-close','×');
+ const part=element('span','trace-card-part',text.part);
+ if(text.pin)part.append(element('span','trace-card-pin',` · pin ${text.pin}`));
+ open.type=close.type='button';open.append(part,element('span','trace-card-signal',text.signal));
+ close.title='Remove this trace';close.setAttribute('aria-label',`Remove ${text.part}${text.pin?` pin ${text.pin}`:''}, ${text.signal}`);
+ let touched=false,lastClick=-Infinity,delay=0;
+ // The whole card, with its coloured edge, but not the cross.
+ const onCard=ev=>!close.contains(ev.target);
+ card.addEventListener('pointerdown',ev=>{touched=ev.pointerType!=='mouse';});
+ card.addEventListener('click',ev=>{
+  if(!onCard(ev))return;
+  // Counted here, because not every touch browser sends a double click event.
+  const twice=ev.timeStamp-lastClick<DOUBLE_CLICK_MS;lastClick=twice?-Infinity:ev.timeStamp;
+  hideTracePin();activateSelection(item);showSelections();
+  if(twice)showSelectionHome(item);
+  if(touched)pulseTrace(item,TOUCH_PULSE_MS);
+ });
+ // A middle click zooms to the whole trace, as it does on the board.
+ card.addEventListener('mousedown',stopAutoscroll);
+ card.addEventListener('auxclick',ev=>{
+  if(ev.button!==1||!onCard(ev))return;
+  ev.preventDefault();lastClick=-Infinity;hideTracePin();showWholeSelection(item);
+ });
+ close.addEventListener('click',()=>{
+  const cards=[...$('traceCards').querySelectorAll('.trace-card-close')],next=cards[cards.indexOf(close)+1]||cards[cards.indexOf(close)-1],focused=document.activeElement===close;
+  removeSelection(item);if(focused&&next)next.focus();
+ });
+ card.addEventListener('pointerenter',ev=>{if(ev.pointerType==='mouse'){clearTimeout(delay);delay=setTimeout(()=>pulseTrace(item),HOVER_PULSE_DELAY_MS);}});
+ card.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse'){clearTimeout(delay);stopTracePulse();}});
+ open.addEventListener('focus',()=>{if(open.matches(':focus-visible'))pulseTrace(item);});
+ open.addEventListener('blur',stopTracePulse);
+ card.append(open,close);return card;
+}
+function showTraceCards(){
+ const box=$('traceCards'),clear=$('clearAllTraces');
+ if(box&&clear){
+  const saved=selections.filter(item=>item.saved);
+  for(const item of saved){
+   if(!item.card){item.card=makeTraceCard(item);box.insertBefore(item.card,clear);}
+   item.card.classList.toggle('is-active',item===activeSelection);item.card.firstChild.setAttribute('aria-pressed',String(item===activeSelection));
+  }
+  clear.hidden=saved.length<2;
+ }
+ const keep=$('keepTrace');if(keep)keep.hidden=!activeSelection||activeSelection.saved;
+}
+// Brings the pad or track first clicked to the middle of the view, on its own side, at the same zoom.
+function showSelectionHome(item){
+ const el=artworkElement(item.home);if(!el)return;
+ const owner=getElementSide(el);if(owner&&owner!==side)setSide(owner);
+ panCenterOnSvgElement(item.home);
+}
+
+// The pulse shown while a card is pointed at: a copy of the trace in the pulse colour, laid over the board, fades in
+// and out. So the board is drawn once more, to dim the other traces, and not for every step of the pulse.
+let pulsingTrace=null,tracePulseTimer=0;
+function syncTracePulse(){if(pulsingTrace)$('tracePulse').setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);}
+function pulseTrace(item,duration=0){
+ const layer=$('tracePulse');if(!layer||!selections.includes(item))return;
+ stopTracePulse();pulsingTrace=item;
+ for(const other of selections)if(other!==item&&other.els.length<=LARGE_SELECTION)for(const el of other.els)if(!item.ids.has(el.id))el.classList.add('trace-dim');
+ if(item.els.length<=LARGE_SELECTION){
+  const board=artworkElement('svg_drawbox')?.cloneNode(false),groups=new Map();if(!board)return;
+  board.removeAttribute('id');
+  for(const el of item.els){
+   let group=groups.get(el.parentNode);
+   if(!group){group=el.parentNode.cloneNode(false);group.removeAttribute('id');groups.set(el.parentNode,group);board.append(group);}
+   const copy=el.cloneNode(false);copy.removeAttribute('id');copy.classList.remove('origin-pulse','trace-quiet',...Array.from({length:MAX_SELECTIONS},(_,colour)=>traceColour({colour})));group.append(copy);
+  }
+  layer.replaceChildren(board);layer.classList.toggle('is-dark',item.card?.classList.contains('trace-colour-7')===true);layer.style.display='block';syncTracePulse();
+ }
+ if(duration)tracePulseTimer=setTimeout(stopTracePulse,duration);
+}
+function stopTracePulse(){
+ clearTimeout(tracePulseTimer);if(!pulsingTrace)return;
+ pulsingTrace=null;const layer=$('tracePulse');layer.style.display='none';layer.replaceChildren();
+ for(const item of selections)if(item.els.length<=LARGE_SELECTION)for(const el of item.els)el.classList.remove('trace-dim');
+}
+
+// The pin beside an ordinary selection saves it as a card. It goes after a few seconds, or when the view moves.
+const TRACE_PIN_MS=3000,TRACE_PIN_FADE_MS=350;
+let tracePinTimer=0,padPositions=null;
+function hideTracePin(){const pin=$('tracePin');if(!pin||pin.hidden)return;clearTimeout(tracePinTimer);pin.hidden=true;pin.classList.remove('is-leaving');}
+function startTracePinTimer(){
+ const pin=$('tracePin');clearTimeout(tracePinTimer);
+ tracePinTimer=setTimeout(()=>{pin.classList.add('is-leaving');tracePinTimer=setTimeout(hideTracePin,TRACE_PIN_FADE_MS);},TRACE_PIN_MS);
+}
+function showTracePin(item,at){
+ const pin=$('tracePin');if(!pin)return;
+ const rect=viewerRect(),scale=viewScale(vb,rect),middle=b=>{const v=viewBounds(b);return {x:(v.x-vb.x-vb.w/2)*scale+rect.width/2,y:(v.y-vb.y-vb.h/2)*scale+rect.height/2,r:Math.max(v.width,v.height)*scale/2};};
+ const own=item.dot&&artworkBounds(artworkElement(item.dot)),from=own?middle(own):{x:at.x-rect.left,y:at.y-rect.top,r:6};
+ pin.classList.remove('is-leaving');pin.hidden=false;
+ const size=pin.offsetWidth,gap=Math.min(from.r,40)*.75+4;
+ // Of the four corners round the pad, the one that covers the fewest other pads, starting above and to the right.
+ // The pads are measured once, because measuring them is slow with live SVG.
+ if(!padPositions)padPositions=[...DOT_MAP.keys()].map(artworkElement).filter(Boolean).map(el=>[getElementSide(el),artworkBounds(el)]).filter(([,box])=>box);
+ const near=[];
+ for(const [owner,box] of padPositions){if(owner&&owner!==side)continue;const p=middle(box);if(Math.abs(p.x-from.x)<90&&Math.abs(p.y-from.y)<90)near.push(p);}
+ let best=null;
+ for(const [x,y] of [[from.x+gap,from.y-gap-size],[from.x-gap-size,from.y-gap-size],[from.x+gap,from.y+gap],[from.x-gap-size,from.y+gap]]){
+  const outside=x<4||y<4||x+size>rect.width-4||y+size>rect.height-4;
+  const covers=near.filter(p=>p.x>x-3&&p.x<x+size+3&&p.y>y-3&&p.y<y+size+3).length+(outside?1000:0);
+  if(!best||covers<best.covers)best={x,y,covers};
+ }
+ pin.style.left=Math.round(best.x)+'px';pin.style.top=Math.round(best.y)+'px';startTracePinTimer();
+}
+
+// Changing "Accelerated rendering" reloads the page. The set is kept for that one reload, in the tab's own storage.
+const SELECTIONS_KEY='amigaPcbWorkbench.selections',SELECTIONS_MAX_AGE_MS=60000;
+function keepSelectionsForReload(){
+ try{sessionStorage.setItem(SELECTIONS_KEY,JSON.stringify({board:BOARD.manifest.id,time:Date.now(),multiSelect,active:selections.indexOf(activeSelection),items:selections.map(({rawLine,dot,origin,home,colour,saved,used})=>({rawLine,dot,origin,home,colour,saved,used}))}));}
+ catch{} // Without storage only the last pad comes back.
+}
+function forgetKeptSelections(){try{sessionStorage.removeItem(SELECTIONS_KEY);}catch{}}
+// What was stored is untrusted: anything that does not fit this board is left out. True if a trace came back.
+function restoreSelections(){
+ let kept=null;try{kept=JSON.parse(sessionStorage.getItem(SELECTIONS_KEY));}catch{}
+ forgetKeptSelections();
+ const age=Date.now()-kept?.time;
+ if(!kept||kept.board!==BOARD.manifest.id||!(age>=0&&age<SELECTIONS_MAX_AGE_MS)||!Array.isArray(kept.items))return false;
+ let active=null;
+ const shape=id=>typeof id==='string'&&artworkElement(id)?id:null;
+ for(const [index,entry] of kept.items.slice(0,MAX_SELECTIONS).entries()){
+  if(!entry||typeof entry.rawLine!=='string')continue;
+  const line=canonicalLineId(entry.rawLine),colour=entry.colour,dot=DOT_MAP.has(entry.dot)?entry.dot:null,origin=shape(entry.origin);
+  if(!Object.prototype.hasOwnProperty.call(LINE_BY_ID,line)||!Number.isInteger(colour)||colour<0||colour>=MAX_SELECTIONS)continue;
+  if(selections.some(item=>item.line===line||item.colour===colour)||(entry.saved!==true&&unsavedSelection()))continue;
+  const item={rawLine:entry.rawLine,line,dot,origin,home:shape(entry.home)||dot||origin,colour,saved:entry.saved===true,used:Number.isInteger(entry.used)?entry.used:0,isGround:BOARD.isGroundLine(line)};
+  selectionOrder=Math.max(selectionOrder,item.used);releaseActive();traceSelection(item);selections.push(item);
+  if(index===kept.active)active=item;
+ }
+ if(!selections.length)return false;
+ multiSelect=kept.multiSelect===true;if(active)activateSelection(active);showMultiSelect();showSelections();return true;
+}
+function setupMultiSelect(){
+ const button=$('multiSelect'),pin=$('tracePin'),keep=$('keepTrace'),clear=$('clearAllTraces');if(!button||!pin||!keep||!clear)return;
+ button.onclick=()=>{multiSelect=!multiSelect;if(multiSelect)saveSelection();hideTracePin();showMultiSelect();};
+ pin.onclick=keep.onclick=saveSelection;clear.onclick=clearTrace;
+ pin.addEventListener('pointerenter',()=>{clearTimeout(tracePinTimer);pin.classList.remove('is-leaving');});
+ pin.addEventListener('pointerleave',()=>{if(!pin.hidden)startTracePinTimer();});
+ $('tracePulse')?.setAttribute('preserveAspectRatio','xMidYMid meet');
+ // Holding the key turns it on until the key is let go. A window that loses focus never hears that.
+ const key=window.PCBKeyboard?.multiSelectKey(platform())?.key;
+ const hold=on=>{if(multiSelectHeld===on)return;multiSelectHeld=on;if(on)hideTracePin();showMultiSelect();};
+ document.addEventListener('keydown',ev=>{if(key&&ev.key===key&&!window.PCBKeyboard.isTextEntry(ev.target)&&!document.querySelector('dialog[open]'))hold(true);});
+ document.addEventListener('keyup',ev=>{if(ev.key===key)hold(false);});
+ window.addEventListener('blur',()=>hold(false));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hold(false);});
+ showMultiSelect();
 }
 // Search results (issue #93). The arrow keys move a highlight through the results while the cursor
 // stays in the search box (aria-activedescendant), so Space and letters still type. Enter, like a
@@ -735,10 +1007,10 @@ function loadSvg(){
   if(suppressNextClick){suppressNextClick=false;return;}
   const target=identifiedTarget(ev);
   if(!target)return;
-  const id=target.id;
-  if(id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)){ev.stopPropagation();selectDot(id,false);return;}
-  if(ELEMENT_TO_LINE.has(id)){selectSvgTrack(id);return;}
-  if(target===svg||id===svg.id||(BOARD.manifest.svg.outlineId&&id===BOARD.manifest.svg.outlineId)){clearTrace();}
+  const id=target.id,at={x:ev.clientX,y:ev.clientY};
+  if(id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)){ev.stopPropagation();selectDot(id,false,false,false,at);return;}
+  if(ELEMENT_TO_LINE.has(id)){selectSvgTrack(id,at);return;}
+  if(target===svg||id===svg.id||(BOARD.manifest.svg.outlineId&&id===BOARD.manifest.svg.outlineId)){clickEmptyBoard();}
  });
  // A middle click, or a long press on a touch screen, selects like a left click and then zooms to the whole
  // connection. On a connection that is already selected it only zooms: unlike a left click, it never
@@ -748,19 +1020,14 @@ function loadSvg(){
   const isPad=id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id);
   const line=isPad?DOT_MAP.get(id).traceId:ELEMENT_TO_LINE.get(id);
   if(!line)return false;
-  const isSelected=()=>selectedElementIds.has(id)||isLockedNet(line);
+  const selected=()=>findSelection(canonicalLineId(line),id);
+  if(selected())return showWholeSelection(selected());
   hidePadTooltip();turnOnGhosts();
-  if(isSelected())clearHover();else if(isPad)selectDot(id,false);else selectSvgTrack(id);
-  return isSelected()&&zoomToSelection();
+  if(isPad)selectDot(id,false);else selectSvgTrack(id);
+  return !!selected()&&zoomToSelection();
  };
  let middlePress=null;
- svg.addEventListener('mousedown',ev=>{
-  if(ev.button!==1)return;
-  // Stops the browser's autoscroll. That also stops the click from taking the cursor out of the search
-  // box, which the board shortcuts need, so do that here.
-  ev.preventDefault();
-  if(document.activeElement!==document.body)document.activeElement?.blur?.();
- });
+ svg.addEventListener('mousedown',stopAutoscroll);
  svg.addEventListener('auxclick',ev=>{
   if(ev.button!==1)return;
   ev.preventDefault();
@@ -984,6 +1251,7 @@ function init(){
   if(target instanceof Element&&(target.closest('#search')||target.closest('#searchResults')))return;
   closeSearchResults();
  });
+ setupMultiSelect();
  setupKeyboardShortcuts(settingsToggle,closeSettings);
  setupReadingWindow(settingsToggle,closeSettings);
  // The bootstrap loads the selected board's own saved view. Restoring that
@@ -1000,7 +1268,7 @@ function setupKeyboardShortcuts(settingsToggle,closeSettings){
  updateSideToggle();
  const fillTable=(table,rows,fillFirst)=>{if(!table||typeof document.createElement!=='function')return;table.textContent='';for(const row of rows){const tr=document.createElement('tr'),first=document.createElement('td'),label=document.createElement('td');fillFirst(first,row);label.textContent=row.label;tr.append(first,label);table.append(tr);}};
  const showKeys=(cell,row)=>row.keys.forEach((key,i)=>{if(i)cell.append(' ');const kbd=document.createElement('kbd');kbd.textContent=key;cell.append(kbd);});
- fillTable($('shortcutsBoard'),K.SHORTCUTS,showKeys);fillTable($('shortcutsSearch'),K.SEARCH_KEYS,showKeys);
+ fillTable($('shortcutsBoard'),[...K.SHORTCUTS,{keys:[K.multiSelectKey(platform()).name],label:'Hold to select several traces'}],showKeys);fillTable($('shortcutsSearch'),K.SEARCH_KEYS,showKeys);
  fillTable($('touchControls'),K.TOUCH_CONTROLS,(cell,row)=>{cell.textContent=row.gesture;});
  // A help panel: its dialog, its close button and the Settings menu item that opens it.
  const helpPanel=(dialogId,closeId,menuItemId)=>{
@@ -1114,5 +1382,5 @@ init();
 // Restore the saved pad without changing sides. The saved side wins: a pad can
 // stay selected after the user flips to the other side (issue #66).
 const lastSelectedPad=APP_SETTINGS.boardView?.lastSelectedPad;
-if(lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false,false,true);
+if(!restoreSelections()&&lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false,false,true);
 if(BENCHMARK){const script=document.createElement('script');script.src='js/benchmark.js';document.body.appendChild(script);}

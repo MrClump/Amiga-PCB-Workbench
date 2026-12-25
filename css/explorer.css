@@ -431,9 +431,11 @@ main{height:auto;flex:1 1 0;min-height:0}
 @media(max-width:650px){.report-dialog{width:calc(100vw - 16px);height:calc(100vh - 16px)}.report-body{padding:10px}}
 
 /* Issue #58: room for the overlay button on one row; the logo gives up the space. */
-@media(min-width:901px) and (max-width:1240px){.app-header .header-brand img{height:auto;width:clamp(191px,calc(100vw - 880px),317px)}}
+@media(min-width:901px) and (max-width:1286px){.app-header .header-brand img{height:auto;width:clamp(191px,calc(100vw - 926px),317px)}}
 /* The logo is at its smallest here, so the search box can give some too: fonts are wider on some systems. */
 @media(min-width:901px) and (max-width:1060px){.app-header .search-wrap{flex-basis:100px;min-width:100px}}
+/* Issue #236: the icon for several traces would push the narrowest one-row bars on to two rows. */
+@media(min-width:901px) and (max-width:1023px){.app-header .toolbar{column-gap:4px}.app-header .toolbar .icon-button{width:36px!important;min-width:36px}.app-header .overlay-wrap{width:36px}}
 /* In narrow and short windows the panel lines up with the toolbar, so it stays on the screen. */
 @media(max-width:900px){.app-header .overlay-wrap{position:static}.overlay-panel{top:100%;margin-top:6px}}
 
@@ -449,4 +451,83 @@ main{height:auto;flex:1 1 0;min-height:0}
  .app-header .toolbar .icon-button svg{width:min(21px,calc(100% - 6px));height:auto}
  .app-header .toolbar-colour{flex:0 0 78px}
  .app-header .toolbar-colour select{width:100%;min-width:0;min-height:42px}
+}
+/* The smallest phones: with nine icons (issue #236), the gaps and the colour menu give up the space. */
+@media(max-width:351px) and (pointer:coarse){
+ .app-header .toolbar{column-gap:2px}
+ .app-header .toolbar-colour{flex-basis:68px}
+ .app-header .toolbar-colour select{padding-inline:4px 0}
+}
+
+/* Several selected traces (issue #236): js/app.js gives each one's shapes and card one of these colours. The
+   White palette has its own set, because the others are too weak on white. --card-edge is the card's. */
+.trace-colour-1{--highlight:#fff000;--highlight-accent:#ff18d0;--card-edge:#fff000}
+.trace-colour-2{--highlight:#00e5ff;--highlight-accent:#003cff;--card-edge:#00e5ff}
+.trace-colour-3{--highlight:#ff8a1f;--highlight-accent:#7a1fff;--card-edge:#ff8a1f}
+.trace-colour-4{--highlight:#ff6bd6;--highlight-accent:#fff;--card-edge:#ff6bd6}
+.trace-colour-5{--highlight:#b79bff;--highlight-accent:#fff;--card-edge:#b79bff}
+.trace-colour-6{--highlight:#e00030;--highlight-accent:#fff;--card-edge:#e00030}
+.trace-colour-7{--highlight:#fff;--highlight-accent:#000;--card-edge:#fff}
+.trace-colour-8{--highlight:#3d7bff;--highlight-accent:#fff;--card-edge:#3d7bff}
+.trace-colour-9{--highlight:#ffd0a8;--highlight-accent:#5a2a00;--card-edge:#ffd0a8}
+.trace-colour-10{--highlight:#c800ff;--highlight-accent:#fff;--card-edge:#c800ff}
+.trace-colour-11{--highlight:#00ffc8;--highlight-accent:#004a3a;--card-edge:#00ffc8}
+.trace-colour-12{--highlight:#ff5a4f;--highlight-accent:#fff;--card-edge:#ff5a4f}
+[data-pcb-colour="white"] .trace-colour-1{--highlight:#0047ab;--highlight-accent:#fff;--highlight-glow:#0047ab;--card-edge:#2f6fd6}
+[data-pcb-colour="white"] .trace-colour-2{--highlight:#d4001a;--highlight-accent:#fff;--highlight-glow:#d4001a;--card-edge:#d4001a}
+[data-pcb-colour="white"] .trace-colour-3{--highlight:#008a2e;--highlight-accent:#fff;--highlight-glow:#008a2e;--card-edge:#008a2e}
+[data-pcb-colour="white"] .trace-colour-4{--highlight:#e06500;--highlight-accent:#fff;--highlight-glow:#e06500;--card-edge:#e06500}
+[data-pcb-colour="white"] .trace-colour-5{--highlight:#8a00cc;--highlight-accent:#fff;--highlight-glow:#8a00cc;--card-edge:#8a00cc}
+[data-pcb-colour="white"] .trace-colour-6{--highlight:#008fa3;--highlight-accent:#fff;--highlight-glow:#008fa3;--card-edge:#008fa3}
+[data-pcb-colour="white"] .trace-colour-7{--highlight:#e6007e;--highlight-accent:#fff;--highlight-glow:#e6007e;--card-edge:#e6007e}
+[data-pcb-colour="white"] .trace-colour-8{--highlight:#7a4300;--highlight-accent:#fff;--highlight-glow:#7a4300;--card-edge:#7a4300}
+[data-pcb-colour="white"] .trace-colour-9{--highlight:#1f9dff;--highlight-accent:#fff;--highlight-glow:#1f9dff;--card-edge:#1f9dff}
+[data-pcb-colour="white"] .trace-colour-10{--highlight:#7d8500;--highlight-accent:#fff;--highlight-glow:#7d8500;--card-edge:#7d8500}
+[data-pcb-colour="white"] .trace-colour-11{--highlight:#d19a00;--highlight-accent:#fff;--highlight-glow:#d19a00;--card-edge:#d19a00}
+[data-pcb-colour="white"] .trace-colour-12{--highlight:#62d000;--highlight-accent:#fff;--highlight-glow:#62d000;--card-edge:#62d000}
+/* Only the active trace glows, and the others dim while one pulses. */
+.pcb-board-svg .trace-quiet.net-selected{filter:none!important}
+.pcb-board-svg .trace-dim{opacity:.4!important}
+/* The pulse: a copy of the trace over the board. On white it is yellow, as white would hide the trace. */
+.trace-pulse{display:none;position:absolute;inset:0;width:100%;height:100%;z-index:3;background:transparent;pointer-events:none;--highlight:#fff;--highlight-accent:#fff;--highlight-glow:#fff;animation:tracePulse 1s ease-in-out infinite}
+.trace-pulse *{pointer-events:none!important}
+.trace-pulse.is-dark{--highlight:#222;--highlight-accent:#222;--highlight-glow:#222}
+[data-pcb-colour="white"] .trace-pulse{--highlight:#ffe600;--highlight-accent:#111;--highlight-glow:#000}
+@keyframes tracePulse{0%,100%{opacity:0}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.trace-pulse{animation:none;opacity:.9}}
+
+.app-header .multi-select-button.is-on{background:#123f70;border-color:#368de0;color:#fff;box-shadow:0 0 0 1px #368de0}
+.trace-cards{position:absolute;left:10px;right:10px;top:10px;z-index:5;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.trace-card{cursor:pointer;display:flex;align-items:stretch;padding:0;overflow:hidden;color:#fff;background:#0d141cb3;border:1px solid var(--card-edge,#ffffff55);border-radius:6px;box-shadow:0 1px 5px #0009;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;pointer-events:auto}
+.trace-card[hidden],.trace-pin[hidden],.board-message[hidden],.clear-selection[hidden]{display:none}
+.trace-card:not(.trace-card-clear)::before{content:"";flex:0 0 5px;background:var(--card-edge)}
+.trace-card.is-active{border-color:#fff;box-shadow:0 0 0 1px #fff,0 1px 5px #0009}
+.trace-card button{background:transparent;border:0;border-radius:0;color:#fff;font:inherit;cursor:pointer;touch-action:manipulation}
+.trace-card-open{padding:6px 3px 6px 9px;text-align:left}
+.trace-card-part,.trace-card-signal{display:block}
+.trace-card-signal{margin-top:4px;font-weight:500}
+.trace-card .trace-card-close{padding:0 9px 0 6px;font-size:16px;font-weight:400}
+.trace-card .trace-card-close:hover{background:#ffffff26}
+.trace-card-clear{align-items:center;padding:0 9px;cursor:pointer}
+.trace-card-clear:hover{background:#293746}
+.trace-card button:focus-visible,.trace-card-clear:focus-visible,.trace-pin:focus-visible{outline:2px solid #8dc5ff;outline-offset:-2px}
+.trace-card-clear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.trace-pin{position:absolute;z-index:4;width:26px;height:26px;padding:0;display:flex;align-items:center;justify-content:center;background:#0d141cb3;border:1px solid #ffffff80;border-radius:6px;box-shadow:0 1px 4px #0008;cursor:pointer;transition:opacity .3s}
+.trace-pin.is-leaving{opacity:0}
+.trace-pin:hover{background:#123f70;border-color:#368de0}
+.trace-pin svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media(pointer:coarse){.trace-pin{width:34px;height:34px}.trace-pin svg{width:20px;height:20px}}
+.selection-buttons{flex:none;display:flex;gap:6px}
+.board-message{position:absolute;left:50%;bottom:18px;z-index:6;transform:translateX(-50%);max-width:calc(100% - 24px);padding:9px 14px;background:#0d141ce6;border:1px solid #8ba0b3;border-radius:7px;color:#fff;font-size:13px}
+/* Slim cards of one line on a phone. */
+@media(max-width:700px),(max-height:500px){
+ .trace-cards{left:6px;right:6px;top:6px;gap:4px}
+ .trace-card{min-height:24px;border-radius:5px;font-size:11px}
+ .trace-card:not(.trace-card-clear)::before{flex-basis:4px}
+ .trace-card-open{display:flex;align-items:center;gap:6px;padding:0 2px 0 6px}
+ .trace-card-signal{margin:0}
+ .trace-card-pin{display:none}
+ .trace-card .trace-card-close{padding:0 9px 0 5px;font-size:14px}
+ .trace-card-clear{padding:0 8px}
+ .trace-card-clear svg{width:16px;height:16px}
 }

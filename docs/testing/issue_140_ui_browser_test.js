@@ -86,7 +86,7 @@ async function assertPhoneToolbar(browserName){
    const where=`touch phone ${width} × ${height}, Opposite Transparency ${hidden?'hidden':'shown'}`;
    await page.locator('.overlay-wrap').evaluate((e,hidden)=>{e.hidden=hidden;},hidden);await resizeWindow(page,{width,height});
    const s=await measure();
-   assert.equal(s.count,hidden?7:8,`${where}: every icon must be there`);
+   assert.equal(s.count,hidden?8:9,`${where}: every icon must be there`);
    assert(Math.max(...s.tops)-Math.min(...s.tops)<=1&&Math.max(...s.bottoms)-Math.min(...s.bottoms)<=1,`${where}: the icons and the colour menu must be on one row, at one height`);
    assert(Math.min(...s.tops)>=s.search,`${where}: the search box must keep its own row`);
    assert(Math.min(...s.widths)>=24&&Math.min(...s.bottoms)-Math.max(...s.tops)>=24,`${where}: every icon must be at least 24 × 24 px (${Math.min(...s.widths).toFixed(1)} px wide)`);
