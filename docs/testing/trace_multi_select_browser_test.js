@@ -233,22 +233,22 @@ async function checkTurned(browser){
  await page.locator('#zoomIn').click();await t.twice(0);assert(await t.fromMiddle(0)<.5,'two clicks on a card should centre the pad on a turned board');
  assert(!errors.length,'page errors on a turned board: '+errors.join('; '));await context.close();
 }
-// Each group has a page of its own, and two groups run at a time.
-async function checkAll(browser){
- const group=(...checks)=>async()=>{
+// Each group has a page of its own, and two groups run at a time, each in a browser of its own: in Firefox, using one
+// page takes the focus from the others in the same browser, and a card that loses the focus stops the pulse.
+async function checkAll(engine){
+ const group=(...checks)=>async browser=>{
   const at=await open(browser,'a500-rev8a');
   for(const check of checks){const start=Date.now();await check(at);if(process.env.STEPS)console.error(check.name+' '+(Date.now()-start)+' ms');}
   assert(!at.errors.length,'page errors: '+at.errors.join('; '));await at.context.close();
  };
- const groups=[group(checkSingle),group(checkSaved,checkSeveral,checkCards),...(drawing==='canvas'?[group(checkDrawingChanges)]:[]),group(checkLimit),()=>checkPhone(browser),()=>checkTurned(browser)];
- const lane=async()=>{for(let next;(next=groups.shift());)await next();};
+ const groups=[group(checkSingle),group(checkSaved,checkSeveral,checkCards),...(drawing==='canvas'?[group(checkDrawingChanges)]:[]),group(checkLimit),checkPhone,checkTurned];
+ const lane=async()=>{const browser=await engine.launch({headless:true});try{for(let next;(next=groups.shift());)await next(browser);}finally{await browser.close();}};
  await Promise.all([lane(),lane()]);
 }
 (async()=>{
  const results=[];
  for(const name of option('browsers','chromium,firefox').split(',')){
-  assert(engines[name],'Unknown browser: '+name);const browser=await engines[name].launch({headless:true});
-  try{await checkAll(browser);results.push(name);}finally{await browser.close();}
+  assert(engines[name],'Unknown browser: '+name);await checkAll(engines[name]);results.push(name);
  }
  console.log(JSON.stringify({status:'PASS',drawing,browsers:results}));
 })().catch(error=>{console.error('Trace multi-select browser test FAILED:',error.stack||error);process.exitCode=1;});
