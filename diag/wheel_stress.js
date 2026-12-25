@@ -30,7 +30,15 @@ const frames=p=>p.evaluate(()=>new Promise(d=>requestAnimationFrame(()=>requestA
    }}};
  const moveLoop=async me=>{while(Date.now()<stop){me.last='move';await me.p.mouse.move(300+Math.random()*500,300+Math.random()*300);await sleep(5);}};
  const busyLoop=async me=>{while(Date.now()<stop){me.last='draw';await me.p.evaluate(()=>{const f=readBoardViewBox(),k=.2+Math.random()*.8;vb={x:f.x,y:f.y,w:f.w*k,h:f.h*k};setViewBox();});await frames(me.p);}};
- await Promise.all([wheelLoop(a,b),MODE==='two'||MODE==='twobrowsers'?wheelLoop(b,a):MODE==='twomove'?moveLoop(b):MODE==='twobusy'?busyLoop(b):null]);
+ const other={
+  twodrag:async me=>{const {p}=me;me.last='move';await p.mouse.move(600,500);me.last='down';await p.mouse.down();me.last='held';await p.mouse.move(640,470,{steps:3});await frames(p);await p.mouse.move(660,470,{steps:3});me.last='up';await p.mouse.up();me.last='after up';await frames(p);},
+  tworesize:async me=>{const {p}=me;for(const [width,height] of [[1100,700],[1500,1000],[412,915],[915,412],[1500,1000]]){me.last='resize '+width;await p.setViewportSize({width,height});await frames(p);}},
+  tworeload:async me=>{me.last='reload';await me.p.reload({waitUntil:'load'});me.last='wait for app';await waitForApp(me.p,60000);},
+  twoclick:async me=>{for(const id of ['#zoomIn','#zoomOut','#fit','#panelCollapse','#panelExpand']){me.last='click '+id;await me.p.locator(id).click();await frames(me.p);}},
+  twokey:async me=>{me.last='key';await me.p.keyboard.press('-');await frames(me.p);await me.p.keyboard.press('+');await frames(me.p);}
+ }[MODE];
+ const otherLoop=async me=>{while(Date.now()<stop)await other(me);};
+ await Promise.all([wheelLoop(a,b),other?otherLoop(b):MODE==='two'||MODE==='twobrowsers'?wheelLoop(b,a):MODE==='twomove'?moveLoop(b):MODE==='twobusy'?busyLoop(b):null]);
  for(const m of [a,b])if(m)log('RESULT',MODE,m.board,'sent',m.sent,'received',await m.p.evaluate(()=>got),'lost',m.lost,'late',m.late);
  await browser.close();if(second!==browser)await second.close();
 })().catch(e=>{console.error('STRESS FAILED',e);process.exit(1);});
