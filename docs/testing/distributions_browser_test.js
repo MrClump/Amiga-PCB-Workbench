@@ -144,7 +144,7 @@ async function publicSite(browser,folder){
     const reach=await page.evaluate(()=>{const menu=document.getElementById('settingsMenu'),box=menu.getBoundingClientRect();
      // scrollTop, not scrollIntoView, which could also scroll a menu that the visitor cannot.
      const scrolls=['auto','scroll'].includes(getComputedStyle(menu).overflowY);
-     return {onScreen:box.top>=0&&box.bottom<=innerHeight,unreachable:[...menu.children].filter(item=>{if(scrolls)menu.scrollTop+=item.getBoundingClientRect().top-box.top;const r=item.getBoundingClientRect();return r.top<box.top-1||r.bottom>box.bottom+1;}).map(item=>item.textContent.trim()),sideways:menu.scrollWidth>menu.clientWidth};});
+     return {onScreen:box.top>=0&&box.bottom<=innerHeight,unreachable:[...menu.children].filter(item=>{if(item.hidden)return false;if(scrolls)menu.scrollTop+=item.getBoundingClientRect().top-box.top;const r=item.getBoundingClientRect();return r.top<box.top-1||r.bottom>box.bottom+1;}).map(item=>item.textContent.trim()),sideways:menu.scrollWidth>menu.clientWidth};});
     assert.deepEqual(reach,{onScreen:true,unreachable:[],sideways:false},`${origin}: phone held ${held}: every item can be scrolled into view`);
     await page.keyboard.press('Escape');
    }

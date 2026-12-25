@@ -16,6 +16,7 @@
 //   arrows move a highlight (the cursor stays in the search box) and Enter picks
 //   the highlighted result, or the only result; with several results and none
 //   highlighted, Enter does nothing.
+// - TOUCH_CONTROLS lists the touch gestures for the Touch controls panel (issue #230).
 // Classic script: defines window.PCBKeyboard.
 (function(){
  'use strict';
@@ -35,6 +36,14 @@
   {keys:['↑','↓'],label:'Move through the results'},
   {keys:['Enter'],label:'Select the highlighted result, or the only result'},
   {keys:['Esc'],label:'Close the results'}
+ ].map(Object.freeze));
+ // What a finger does on the board; the handlers are in setupSvg() in js/app.js.
+ const TOUCH_CONTROLS=Object.freeze([
+  {gesture:'Tap a pad or track',label:'Select its connection'},
+  {gesture:'Press and hold a pad or track',label:'Select it and zoom to its whole connection'},
+  {gesture:'Tap an empty part of the board',label:'Clear the selection'},
+  {gesture:'Drag with one finger',label:'Move the board'},
+  {gesture:'Pinch with two fingers',label:'Zoom in or out'}
  ].map(Object.freeze));
  // event.key values. "=" is the unshifted + key on UK and US keyboards; the
  // numeric keypad gives "+" and "-".
@@ -87,5 +96,5 @@
  function shortcut(action){return SHORTCUTS.find(s=>s.action===action)||null;}
  // "Fit board (F)": a tooltip that names the key.
  function tooltip(text,action){const s=shortcut(action);return s?`${text} (${s.keys.join(' ')})`:text;}
- window.PCBKeyboard=Object.freeze({SHORTCUTS,SEARCH_KEYS,boardAction,nextResultIndex,enterResultIndex,shortcut,tooltip,isTextEntry,isPressable});
+ window.PCBKeyboard=Object.freeze({SHORTCUTS,SEARCH_KEYS,TOUCH_CONTROLS,boardAction,nextResultIndex,enterResultIndex,shortcut,tooltip,isTextEntry,isPressable});
 })();

@@ -1,5 +1,10 @@
 # Amiga PCB Workbench — Changelog
 
+## Unreleased
+
+### Changes
+- On a device with a touch screen, the Settings menu now also has **Touch controls**, under **Keyboard shortcuts** ([#230](https://github.com/MrClump/Amiga-PCB-Workbench/issues/230)). It opens a window that lists what a tap, a press and hold, a drag and a pinch do on the board. This is in both the website and the offline app.
+
 ## v0.20.00 — Ten boards and a LOAD more
 
 Published 2026-12-24.

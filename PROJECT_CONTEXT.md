@@ -23,7 +23,7 @@ Board-specific source conventions, plane nets, connector geometry and the mandat
 - `js/board-registry.js`, `js/bootstrap.js`, `js/board-loader.js`: board selection and sequential package loading.
 - `js/storage.js`: browser persistence service.
 - `js/pad-label.js`: the pad tooltip text, shared by every board: designation, pin and the pin function, or a capacitor's, resistor's or diode's value (with polarity for polarised parts), all from the pad's own source record (issue #59).
-- `js/keyboard.js`: the keyboard rules, shared by every board: the one list of board shortcuts (Space, F, +, −, Esc, /, ?) that the tooltips and the Keyboard shortcuts panel are built from, which shortcut a key press asks for given the focused control, and the search-result arrow and Enter rules (issues #93 and #124).
+- `js/keyboard.js`: the keyboard rules, shared by every board: the one list of board shortcuts (Space, F, +, −, Esc, /, ?) that the tooltips and the Keyboard shortcuts panel are built from, which shortcut a key press asks for given the focused control, and the search-result arrow and Enter rules (issues #93 and #124). It also has the list of touch controls (issue #230).
 - `js/version.js`: the app version shown beside the logo (`v<release>`, or `v<release>+dev` while `CHANGELOG.md` has Unreleased entries); see the release process.
 - `scripts/build_documents.js`: writes `js/document-readme.js` and `js/document-changelog.js`, the README and changelog as the app shows them. Run it after changing `README.md` or `CHANGELOG.md` (issue #164).
 - `js/app.js`: Loupe, the shared viewer and interaction engine.

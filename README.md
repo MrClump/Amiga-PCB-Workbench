@@ -67,6 +67,18 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 The board shortcuts work when the search box, the board menu and the colour menu do not have the cursor, and not with Ctrl, Alt or Cmd held. After you pick a search result the cursor leaves the search box, so they work straight away. The toolbar tooltips name each key, and **Settings → Keyboard shortcuts** lists them all.
 
+### Touch controls
+
+| Gesture | Action |
+|---|---|
+| Tap a pad or track | Select its connection |
+| Press and hold a pad or track | Select it and zoom to its whole connection |
+| Tap an empty part of the board | Clear the selection |
+| Drag with one finger | Move the board |
+| Pinch with two fingers | Zoom in or out |
+
+On a device with a touch screen, **Settings → Touch controls** lists these, under **Keyboard shortcuts**.
+
 ### Boards and saved views
 
 - Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 1200 Rev 2B, Amiga 2000 Remake Rev 1.7, Amiga 2000 EATX Rev 3.1, Amiga 4000D Rev 2, Amiga 4000T Rev 4, CD32 Rev 3 and CD32 Rev 4.1 in the toolbar.
@@ -74,7 +86,7 @@ The board shortcuts work when the search box, the board menu and the colour menu
 
 ### Settings
 
-- Open Settings for the keyboard shortcuts, the README, changelog, active board's data-quality report, application version and GitHub project.
+- Open Settings for the keyboard shortcuts, the touch controls (with a touch screen), the README, changelog, active board's data-quality report, application version and GitHub project.
 
 ### Data-quality reports
 
@@ -141,7 +153,7 @@ The Settings menu provides links to this README, the changelog, the active board
 - `online-only/` — code for the hosted website only, left out of the offline ZIP; the **Report an issue** link, the notice that marks the development site, the message that says the site has been updated, and the public site's release links, analytics notice and not-found page.
 - `js/version.js` — the app version shown beside the logo: the latest release, with `+dev` for a build that has changes since then.
 - `js/pad-label.js` — the text of the pad tooltip: the pin function, or the value of a capacitor, resistor or diode.
-- `js/keyboard.js` — the keyboard shortcuts and search-result keys: the one list of shortcuts, and which key does what with which control focused.
+- `js/keyboard.js` — the keyboard shortcuts and search-result keys: the one list of shortcuts, and which key does what with which control focused. Also the list of touch controls.
 - `js/board-registry.js` — the list of supported boards and their names in the board selector.
 - `js/bootstrap.js` — sets up storage and chooses which board to open, before anything else loads.
 - `js/board-loader.js` — loads the chosen board's datapack, then starts Loupe.

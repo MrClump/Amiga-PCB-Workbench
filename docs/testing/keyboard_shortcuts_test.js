@@ -5,6 +5,7 @@
 // - nextResultIndex() and enterResultIndex(): the search-result highlight and Enter rules.
 // - The one list of shortcuts: every key it shows maps to its action, and the tooltips name them.
 // - Loupe (js/app.js) and index.html use the list and the rules rather than their own copies.
+// - The list of touch controls (issue #230).
 // Simulated: runs the classic script in Node's vm with plain objects for elements; no browser or DOM.
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
 const root=path.resolve(process.argv[2]||'.');
@@ -74,14 +75,17 @@ assert.strictEqual(K.tooltip('Plain','nope'),'Plain');
 assert.strictEqual(JSON.stringify(K.SEARCH_KEYS.map(s=>s.keys.join(' '))),JSON.stringify(['↑ ↓','Enter','Esc']));
 assert(Object.isFrozen(K.SHORTCUTS)&&Object.isFrozen(K.SHORTCUTS[0]),'the list must not be changeable at run time');
 
+// The touch controls (issue #230).
+assert(K.TOUCH_CONTROLS.length>0&&K.TOUCH_CONTROLS.every(t=>t.gesture&&t.label&&Object.isFrozen(t)));
+
 // Loupe and the page use the shared rules, not copies.
 const app=fs.readFileSync(path.join(root,'js/app.js'),'utf8'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 assert(/K\.boardAction\(event\)/.test(app),'js/app.js must decide board shortcuts with PCBKeyboard.boardAction');
 assert(/K\.nextResultIndex\(/.test(app)&&/K\.enterResultIndex\(/.test(app),'js/app.js must use the shared search-result rules');
-assert(/K\.SHORTCUTS/.test(app)&&/K\.SEARCH_KEYS/.test(app),'the panel must be built from the shared lists');
+assert(/K\.SHORTCUTS/.test(app)&&/K\.SEARCH_KEYS/.test(app)&&/K\.TOUCH_CONTROLS/.test(app),'the panel must be built from the shared lists');
 assert(!/keyCode/.test(app),'use event.key, not the obsolete keyCode');
 const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
 assert(scripts.includes('js/keyboard.js'),'index.html must load js/keyboard.js');
 assert(scripts.indexOf('js/keyboard.js')<scripts.indexOf('js/bootstrap.js'),'js/keyboard.js must load before the bootstrap starts Loupe');
-for(const id of ['shortcutsDialog','shortcutsBoard','shortcutsSearch','shortcutsClose','openShortcuts'])assert(html.includes(`id="${id}"`),`index.html must have #${id}`);
+for(const id of ['shortcutsDialog','shortcutsBoard','shortcutsSearch','shortcutsClose','openShortcuts','touchDialog','touchControls','touchClose','openTouchControls'])assert(html.includes(`id="${id}"`),`index.html must have #${id}`);
 console.log('PASS Keyboard rules (issues #93 and #124): '+K.SHORTCUTS.length+' board shortcuts, '+K.SEARCH_KEYS.length+' search keys');

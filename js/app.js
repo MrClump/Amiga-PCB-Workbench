@@ -993,41 +993,58 @@ function init(){
 }
 // Keyboard shortcuts (issue #124). Each shortcut does what its toolbar button does, by pressing that
 // button, so a hidden side control (a one-sided board) or a disabled Clear selection does nothing.
-// The tooltips and the Keyboard shortcuts panel come from the one list in js/keyboard.js.
+// The tooltips and the Keyboard shortcuts panel come from the one list in js/keyboard.js. The Touch controls panel (issue #230) works the same way.
 function setupKeyboardShortcuts(settingsToggle,closeSettings){
  const K=window.PCBKeyboard;if(!K)return;
  for(const s of K.SHORTCUTS){const button=s.button&&$(s.button);if(!button)continue;button.setAttribute('aria-keyshortcuts',s.ariaKeys);if(s.tooltip)button.title=K.tooltip(s.tooltip,s.action);}
  updateSideToggle();
- const dialog=$('shortcutsDialog');let returnFocus=null;
- const fillTable=(table,rows)=>{if(!table||typeof document.createElement!=='function')return;table.textContent='';for(const row of rows){const tr=document.createElement('tr'),keys=document.createElement('td'),label=document.createElement('td');row.keys.forEach((key,i)=>{if(i)keys.append(' ');const kbd=document.createElement('kbd');kbd.textContent=key;keys.append(kbd);});label.textContent=row.label;tr.append(keys,label);table.append(tr);}};
- fillTable($('shortcutsBoard'),K.SHORTCUTS);fillTable($('shortcutsSearch'),K.SEARCH_KEYS);
- const isOpen=()=>Boolean(dialog&&dialog.open);
- const openShortcuts=from=>{
-  if(!dialog||isOpen())return;
-  returnFocus=from||document.activeElement;
-  closeSearchResults();
-  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
-  const close=$('shortcutsClose');if(close)close.focus();
+ const fillTable=(table,rows,fillFirst)=>{if(!table||typeof document.createElement!=='function')return;table.textContent='';for(const row of rows){const tr=document.createElement('tr'),first=document.createElement('td'),label=document.createElement('td');fillFirst(first,row);label.textContent=row.label;tr.append(first,label);table.append(tr);}};
+ const showKeys=(cell,row)=>row.keys.forEach((key,i)=>{if(i)cell.append(' ');const kbd=document.createElement('kbd');kbd.textContent=key;cell.append(kbd);});
+ fillTable($('shortcutsBoard'),K.SHORTCUTS,showKeys);fillTable($('shortcutsSearch'),K.SEARCH_KEYS,showKeys);
+ fillTable($('touchControls'),K.TOUCH_CONTROLS,(cell,row)=>{cell.textContent=row.gesture;});
+ // A help panel: its dialog, its close button and the Settings menu item that opens it.
+ const helpPanel=(dialogId,closeId,menuItemId)=>{
+  const dialog=$(dialogId),closeButton=$(closeId),menuItem=$(menuItemId);let returnFocus=null;
+  const isOpen=()=>Boolean(dialog&&dialog.open);
+  const open=from=>{
+   if(!dialog||isOpen())return;
+   returnFocus=from||document.activeElement;
+   closeSearchResults();
+   if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+   if(closeButton)closeButton.focus();
+  };
+  const restoreFocus=()=>{const target=returnFocus;returnFocus=null;if(target&&typeof target.focus==='function'&&target.isConnected!==false)target.focus();};
+  const close=()=>{if(!isOpen())return;if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');restoreFocus();}};
+  if(dialog){
+   dialog.addEventListener('close',restoreFocus);
+   // The dialog's content fills it, so a click on the dialog element itself is a click on the backdrop.
+   dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
+  }
+  if(closeButton)closeButton.addEventListener('click',close);
+  if(menuItem)menuItem.addEventListener('click',()=>{closeSettings(false);open(settingsToggle);});
+  return {open,isOpen};
  };
- const closeShortcuts=()=>{if(!isOpen())return;if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');restoreFocus();}};
- const restoreFocus=()=>{const target=returnFocus;returnFocus=null;if(target&&typeof target.focus==='function'&&target.isConnected!==false)target.focus();};
- if(dialog){
-  dialog.addEventListener('close',restoreFocus);
-  // The dialog's content fills it, so a click on the dialog element itself is a click on the backdrop.
-  dialog.addEventListener('click',event=>{if(event.target===dialog)closeShortcuts();});
- }
- const closeButton=$('shortcutsClose');if(closeButton)closeButton.addEventListener('click',closeShortcuts);
- const menuItem=$('openShortcuts');
- if(menuItem)menuItem.addEventListener('click',()=>{closeSettings(false);openShortcuts(settingsToggle);});
+ const shortcutsPanel=helpPanel('shortcutsDialog','shortcutsClose','openShortcuts');
+ const touchPanel=helpPanel('touchDialog','touchClose','openTouchControls');
+ // The menu always offers the keyboard shortcuts, and the touch controls too on a device with a touch screen
+ // (issue #230). Checked each time the menu opens, because a touch screen can be plugged in, and at a touch.
+ let touchSeen=false;
+ const updateTouchItem=()=>{
+  const item=$('openTouchControls');if(!item)return;
+  item.hidden=!(touchSeen||(typeof navigator!=='undefined'&&Number(navigator.maxTouchPoints)>0)||(typeof window.matchMedia==='function'&&Boolean(window.matchMedia('(any-pointer: coarse)')?.matches)));
+ };
+ updateTouchItem();
+ settingsToggle.addEventListener('click',updateTouchItem);
+ document.addEventListener('pointerdown',event=>{if(!touchSeen&&event.pointerType==='touch'){touchSeen=true;updateTouchItem();}},true);
  const press=id=>{const button=$(id);if(button&&!button.hidden&&!button.disabled)button.click();};
  const actions={
   side:()=>press('sideToggle'),fit:()=>press('fit'),zoomIn:()=>press('zoomIn'),zoomOut:()=>press('zoomOut'),
   clear:()=>press('clearTrace'),
   search:()=>{const input=$('search');if(input){input.focus();if(typeof input.select==='function')input.select();}},
-  help:()=>openShortcuts(null)
+  help:()=>shortcutsPanel.open(null)
  };
  document.addEventListener('keydown',event=>{
-  if(isOpen()||$('reportDialog')?.open)return; // An open window handles its own keys; Esc closes it.
+  if(shortcutsPanel.isOpen()||touchPanel.isOpen()||$('reportDialog')?.open)return; // An open window handles its own keys; Esc closes it.
   const action=K.boardAction(event);if(!action)return;
   // Space must not scroll the page, / must not open the browser's quick find, and the key must not
   // also type into the search box that / focuses.
