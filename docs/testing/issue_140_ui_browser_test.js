@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {boardContext,clickShape,waitForApp,switchBoard}=require('./ui_helpers.js');
+const {boardContext,clickShape,waitForApp,switchBoard,resizeWindow}=require('./ui_helpers.js');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
@@ -20,7 +20,7 @@ async function assertBoardFillsMain(page,where){
 // which lines up with its button's right edge, stays on screen. The menu's bottom edge is not checked.
 async function assertToolbarOnRight(page,width,height){
  const where=`${width} × ${height}`;
- await page.setViewportSize({width,height});
+ await resizeWindow(page,{width,height});
  await page.locator('#settingsToggle').click();await page.locator('#settingsMenu').waitFor();
  const s=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),bar=r(document.getElementById('toolbar')),menu=r(document.getElementById('settingsMenu')),rows=[];
   for(const box of [...document.getElementById('toolbar').children].map(e=>r(e.classList.contains('toolbar-colour')?e.querySelector('select'):e)).filter(box=>box.width)){const middle=(box.top+box.bottom)/2,row=rows.find(row=>Math.abs(row.middle-middle)<12);if(row)row.boxes.push(box);else rows.push({middle,boxes:[box]});}
@@ -34,7 +34,7 @@ async function assertToolbarOnRight(page,width,height){
 // A desktop window that is too narrow for one row may have it a few pixels lower: CSS cannot see the wrap there.
 async function assertLogoAtTopLeft(page,width,height,wrapped){
  const where=`${width} × ${height}`;
- await page.setViewportSize({width,height});
+ await resizeWindow(page,{width,height});
  const s=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),header=r(document.querySelector('header')),logo=r(document.getElementById('appLogo')),first=r(document.getElementById('boardSelect')),last=r(document.getElementById('settingsToggle'));
   return {wrapped:last.top>=first.bottom-1,left:logo.left-header.left,top:logo.top-header.top,low:(logo.top+logo.bottom-first.top-first.bottom)/2,beside:logo.right<=first.left};});
  assert.equal(s.wrapped,wrapped,`${where}: the toolbar must ${wrapped?'wrap':'fit on one row'} for this check to mean anything`);
@@ -107,7 +107,7 @@ async function run(browserName){
  const switchedDesktopWidth=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().width);
  assert(Math.abs(switchedDesktopWidth-savedDesktopWidth)<3,'desktop panel width must be shared across board switches');
  await switchBoard(page,'a600-rev2a');
- await page.setViewportSize({width:600,height:900});
+ await resizeWindow(page,{width:600,height:900});
  const phone=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,panel:document.getElementById('infoPanel').getBoundingClientRect(),board:document.querySelector('.boardarea').getBoundingClientRect(),cursor:getComputedStyle(document.getElementById('panelResize')).cursor}));
  assert.equal(phone.overflow,false);assert(phone.panel.width>0&&phone.panel.height>0);assert(phone.board.height>0);assert.equal(phone.cursor,'ns-resize');
  const mobileGrip=await page.locator('#panelResize').boundingBox(),mobileHeight=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().height);
@@ -118,7 +118,7 @@ async function run(browserName){
  const switchedMobileHeight=await page.locator('#infoPanel').evaluate(e=>e.getBoundingClientRect().height);
  assert(Math.abs(switchedMobileHeight-savedMobileHeight)<3,'mobile panel height must be shared across board switches');
  await switchBoard(page,'a600-rev2a');
- await page.setViewportSize({width:820,height:1180});
+ await resizeWindow(page,{width:820,height:1180});
  const tablet=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,panel:document.getElementById('infoPanel').getBoundingClientRect()}));
  assert.equal(tablet.overflow,false);assert(tablet.panel.width>0&&tablet.panel.height>0);assert.equal(await page.locator('#panelResize').evaluate(e=>getComputedStyle(e).cursor),'ns-resize','portrait tablet panel grip must resize vertically');
  // Issue #142: in the stacked layout the panel is a grid row under the board. Collapsing it must
@@ -133,7 +133,7 @@ async function run(browserName){
  assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),true,'collapsed panel must be restored on reload');
  await assertBoardFillsMain(page,'portrait tablet 820 × 1180 after reload');
  // The reported case: an Android phone in portrait (1080 × 2400 at 2.625 device pixels per CSS pixel).
- await page.setViewportSize({width:412,height:915});
+ await resizeWindow(page,{width:412,height:915});
  await assertBoardFillsMain(page,'phone 412 × 915');
  await page.locator('#panelExpand').click();
  const phoneExpanded=await page.evaluate(()=>({board:document.querySelector('.boardarea').getBoundingClientRect().toJSON(),panel:document.getElementById('infoPanel').getBoundingClientRect().toJSON(),main:document.querySelector('main').getBoundingClientRect().toJSON()}));
@@ -141,7 +141,7 @@ async function run(browserName){
  assert(phoneExpanded.board.height<phoneExpanded.main.height-100,'expanding on a phone must give the panel its row back');
  // A phone held sideways (844 × 390): the stacked header and two rows would push the panel off the
  // screen, so short landscape screens use the side-by-side layout, and the grip resizes sideways.
- await page.setViewportSize({width:844,height:390});
+ await resizeWindow(page,{width:844,height:390});
  const landscape=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect().toJSON();return {overflow:document.documentElement.scrollWidth>innerWidth,header:r(document.querySelector('header')),board:r(document.querySelector('.boardarea')),panel:r(document.getElementById('infoPanel')),cursor:getComputedStyle(document.getElementById('panelResize')).cursor,h:innerHeight};});
  assert.equal(landscape.overflow,false,'sideways phone: no sideways scrolling');
  assert(landscape.header.height<=110,`sideways phone: header must leave room for the board (${Math.round(landscape.header.height)} px)`);

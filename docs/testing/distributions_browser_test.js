@@ -20,7 +20,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
-const {pageTools,drawing,clickShape,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {pageTools,drawing,clickShape,waitForApp,showSide,switchBoard,resizeWindow}=require('./ui_helpers.js');
 const {LOADER,readZip}=require('../../scripts/online_build.js');
 const {buildOnline}=require('../../scripts/build_online.js');
 const {buildReleaseZip}=require('../../scripts/build_release_zip.js');
@@ -139,7 +139,7 @@ async function publicSite(browser,folder){
    }
    if(expected.includes('analyticsNotice'))assert.equal((await page.locator('#analyticsNotice').textContent()).trim(),ANALYTICS_TEXT);
    for(const [held,viewport] of [['sideways',{width:740,height:360}],['upright',{width:360,height:640}]]){
-    await page.setViewportSize(viewport);
+    await resizeWindow(page,viewport);
     await page.locator('#settingsToggle').click();await page.locator('#settingsMenu').waitFor();
     const reach=await page.evaluate(()=>{const menu=document.getElementById('settingsMenu'),box=menu.getBoundingClientRect();
      // scrollTop, not scrollIntoView, which could also scroll a menu that the visitor cannot.

@@ -7,7 +7,8 @@ The single source of truth for the current release and project status. Per-relea
 - **v0.20.00 — Ten boards and a LOAD more**, published 2026-12-24. Tag [v0.20.00](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.20.00) → `71e7651940c1b942ff7f58fa919aea6ab79b8923`. Later commits on `main` must not be assumed to match its ZIP.
 - **Known issues:**
   - [#113](https://github.com/MrClump/Amiga-PCB-Workbench/issues/113): two Amiga 1200 vias to check on real boards.
-  - Tests only, as far as is known: [#227](https://github.com/MrClump/Amiga-PCB-Workbench/issues/227). With **Accelerated rendering** off, the CI job for the two zoom tests timed out in Firefox on the release commit and failed once in Chromium. The Firefox timeout was a fault in the test, not the app, and is fixed after the release. The cause of the Chromium failure is not known.
+  - [#227](https://github.com/MrClump/Amiga-PCB-Workbench/issues/227): with **Accelerated rendering** off, the CI job for the two zoom tests timed out in Firefox on the release commit. The fault was in the test, not the app, and is fixed after the release.
+  - [#238](https://github.com/MrClump/Amiga-PCB-Workbench/issues/238): with **Accelerated rendering** off, a Chromium page can freeze when a click comes straight after the window changes size. It is a fault in Chromium, seen rarely, only in automated tests, and not with **Accelerated rendering** on. The tests now wait for a redraw after the release.
 
 ## Project
 

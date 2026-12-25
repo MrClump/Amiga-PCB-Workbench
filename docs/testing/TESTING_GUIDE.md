@@ -150,6 +150,7 @@ With Canvas drawing the board's shapes are not in the page, so `document.getElem
 
 - `boardContext(browser, options)` instead of `browser.newContext(options)`. It sets the drawing asked for by `--drawing=` and adds `window.testArt` to the page. `waitForApp()` then fails if the board is drawn the other way, for example because Canvas failed.
 - `clickShape()` and `hoverShape()` use the real mouse; `sendClick()` sends an event, for very large nets.
+- `resizeWindow(page, size)` instead of `page.setViewportSize(size)` when the mouse or keyboard is used next. It waits until the page has been redrawn. Without that wait, Chromium can freeze a page that draws its board as SVG, and the next click times out ([#238](https://github.com/MrClump/Amiga-PCB-Workbench/issues/238)).
 - In the page, `testArt.el(id)`, `all(selector)` and `has(id, class)` find shapes, `centre(id)` and `hit(x, y)` give positions and what is there, and `view()` gives the view. `inPage(fn)` runs `fn` with the artwork briefly in the page, for the browser's own styles and boxes.
 
 Older manual sheet walks look for shapes in the page and were written for releases that draw SVG. They would need these helpers to run on a later version.

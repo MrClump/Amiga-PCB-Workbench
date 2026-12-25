@@ -9,7 +9,7 @@
 //   within the pages stay in the window.
 const assert=require('node:assert/strict');const path=require('node:path');const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
-const {boardContext,waitForApp,switchBoard}=require('./ui_helpers.js');
+const {boardContext,waitForApp,switchBoard,resizeWindow}=require('./ui_helpers.js');
 
 const isOpen=page=>page.locator('#reportDialog').evaluate(d=>d.open);
 const state=page=>page.evaluate(()=>JSON.stringify([testArt.viewText(),selectedDot,document.getElementById('sideToggle').dataset.side,location.href]));
@@ -82,7 +82,7 @@ async function run(name){
   await page.keyboard.press('Escape');assert.equal(await settled(page),before,'README and changelog leave the board and address alone');
   await openItem(page,'#openChangelog','changelogDocument');await page.keyboard.press('Escape');
   // On a phone.
-  await page.setViewportSize({width:390,height:800});
+  await resizeWindow(page,{width:390,height:800});
   await openItem(page,'#openReadme','readmeDocument');await page.locator('#reportClose').click();
   await openItem(page,'#openChangelog','changelogDocument');await page.locator('#reportClose').click();
   assert.deepEqual(errors,[],'page errors');
