@@ -291,12 +291,12 @@ main{height:auto;flex:1 1 0;min-height:0}
 .connection-card>.body{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;padding:10px}
 .connection-divider{height:1px;flex:0 0 1px;background:#465564;margin:12px 0}
 .connected-heading{font-size:12px;font-weight:650;color:#d7e0e8;margin:0 0 6px}
-.selected-wrap{position:relative;flex:0 0 auto}
-#selectedInfo{max-height:min(28vh,300px)}
-/* Keeps the net name and the text beside it clear of the button. */
-#selectedInfo::before{content:"";float:right;width:50px;height:44px}
+/* The button has a column of its own, so no text goes under or below it, whatever width the browser's
+   scrollbars take. */
+.selected-wrap{display:flex;align-items:flex-start;gap:8px;flex:0 0 auto}
+#selectedInfo{flex:1 1 0;min-width:0;max-height:min(28vh,300px)}
 /* The same size and look as the toolbar's icon buttons. */
-.clear-selection{position:absolute;top:0;right:20px;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;padding:7px;border-radius:6px;color:#dce5ed}
+.clear-selection{flex:none;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;padding:7px;border-radius:6px;color:#dce5ed}
 .clear-selection:not(:disabled):hover{border-color:#8ba0b3;background:#293746}
 .clear-selection svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .clear-selection:disabled{color:#66737f;border-color:var(--line);cursor:default}

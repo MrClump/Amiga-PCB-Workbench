@@ -27,11 +27,11 @@ async function pick(page,text){
 }
 // Where the button is: its words, whether it can be seen and pressed without scrolling, and what it covers.
 const look=page=>page.evaluate(()=>{
- const button=document.getElementById('clearTrace'),b=button.getBoundingClientRect(),name=document.querySelector('#selectedInfo .signal-name');let covers=false;
- if(name){const range=document.createRange();range.selectNodeContents(name);const n=range.getBoundingClientRect();covers=n.right>b.left&&n.bottom>b.top&&n.top<b.bottom;}
+ const button=document.getElementById('clearTrace'),b=button.getBoundingClientRect(),name=document.querySelector('#selectedInfo .signal-name'),range=document.createRange();range.selectNodeContents(document.getElementById('selectedInfo'));
+ const covers=[...range.getClientRects()].some(t=>t.right>b.left);
  const box=e=>{const r=e.getBoundingClientRect(),i=e.querySelector('svg')?.getBoundingClientRect();return [r.width,r.height,i?.width,i?.height].map(n=>Math.round(n)).join('/');};
  return {size:box(button),toolbar:box(document.getElementById('zoomIn')),label:button.getAttribute('aria-label')||button.textContent.trim(),text:button.textContent.trim(),icon:Boolean(button.querySelector('svg')),disabled:button.disabled,seen:Boolean(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)?.closest('#clearTrace')),top:Math.round(b.top),covers,name:name?.textContent||'',rows:document.querySelectorAll('#connectedPads tbody tr').length};});
-const say=s=>`${s.icon?`icon ${s.size} px`:'button'} "${s.text}", ${s.seen?'in view':'out of view'} at ${s.top} px${s.covers?', covering the net name':''}; ${s.name||'nothing selected'}, ${s.rows} pads`;
+const say=s=>`${s.icon?`icon ${s.size} px`:'button'} "${s.text}", ${s.seen?'in view':'out of view'} at ${s.top} px${s.covers?', in the same column as text':''}; ${s.name||'nothing selected'}, ${s.rows} pads`;
 const good=s=>s.text===''&&s.icon&&s.label==='Clear selection'&&s.size==='40/40/21/21'&&s.seen&&!s.covers;
 // Scrolls whatever holds the last row, as a wheel or a finger would, until that row is in view.
 const toEnd=page=>page.evaluate(()=>{const row=document.querySelector('#connectedPads tbody tr:last-child');row.scrollIntoView({block:'end'});const r=row.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1;});
@@ -47,7 +47,7 @@ const FAR='The Clear selection button is not on screen. It is at the bottom of t
 const checks=[
  {id:1,name:'Clear a large net',yourCheck:true,device:'desktop',
   steps:PICK+' Without scrolling, look at the right of the net name GROUND in the connection panel. Then click the button there.',
-  release:FAR,branch:'An eraser icon with no text is beside GROUND, the same size as the icons in the top bar. It is easy to see and looks right. Clicking it clears the selection.',run:ground('click')},
+  release:FAR,branch:'An eraser icon with no text is beside GROUND, the same size as the icons in the top bar. It looks right, and no text goes under or below it. Clicking it clears the selection.',run:ground('click')},
  {id:2,name:'Clear a large net on your phone',yourCheck:true,device:'phone',
   steps:'Hold your phone upright. '+PICK+' Look at the panel under the board, scroll the list of pads with a finger, then tap the eraser icon.',
   release:FAR,branch:'The eraser icon is beside GROUND and stays there while the list scrolls. At least two pads show in the list. Tapping the icon clears the selection.',
@@ -65,9 +65,9 @@ const checks=[
    return {pass:end&&(version==='release'?after[0]<0:same&&good(await look(page))),detail:`net name, button and heading at ${before.join('/')} px, then ${after.join('/')} px`};}},
  {id:4,name:'Nothing selected',device:'desktop',
   steps:'Open the Amiga 600 with nothing selected and look at the connection panel.',
-  release:'A dimmed Clear selection button is under "No connection selected."',branch:'A dimmed eraser icon with no text is at the top right of the panel\'s text, and the text does not run under it.',
-  async run(page,version){const s=await look(page),clear=await page.evaluate(()=>{const b=document.getElementById('clearTrace').getBoundingClientRect(),r=document.createRange();r.selectNodeContents(document.getElementById('selectedInfo'));return [...r.getClientRects()].every(t=>t.right<=b.left||t.left>=b.right||t.bottom<=b.top||t.top>=b.bottom);});
-   return {pass:s.disabled&&clear&&(version==='release'?s.text==='Clear selection':s.text===''&&s.icon),detail:`${say(s)}; dimmed: ${s.disabled}; clear of the text: ${clear}`};}},
+  release:'A dimmed Clear selection button is under "No connection selected."',branch:'A dimmed eraser icon with no text is at the top right of the panel\'s text, and no text goes under or below it.',
+  async run(page,version){const s=await look(page),clear=await page.evaluate(()=>{const b=document.getElementById('clearTrace').getBoundingClientRect(),r=document.createRange();r.selectNodeContents(document.getElementById('selectedInfo'));return [...r.getClientRects()].every(t=>t.right<=b.left);});
+   return {pass:s.disabled&&(version==='release'?s.text==='Clear selection':clear&&s.text===''&&s.icon),detail:`${say(s)}; dimmed: ${s.disabled}; clear of the text: ${clear}`};}},
  {id:5,name:'Keyboard and tooltip',device:'desktop',
   steps:PICK+' Rest the pointer on the button, or read its tooltip, then press Esc.',
   release:'The tooltip is "Clear selection (Esc)", and Esc clears the selection.',branch:SAME,

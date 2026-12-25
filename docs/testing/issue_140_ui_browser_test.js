@@ -54,16 +54,17 @@ async function assertClearInView(browserName){
   assert.equal(await page.locator('#clearTrace').isDisabled(),true,'Clear must be off with nothing selected');
   // It is an icon with no words, so its name comes from its label, and it matches the toolbar's icons.
   const icon=await page.evaluate(()=>{const size=id=>{const b=document.getElementById(id),r=b.getBoundingClientRect(),s=b.querySelector('svg').getBoundingClientRect();return [r.width,r.height,s.width,s.height];},b=document.getElementById('clearTrace');return {text:b.textContent.trim(),label:b.getAttribute('aria-label'),size:size('clearTrace'),toolbar:size('zoomIn')};});
+  assert.equal(await page.evaluate(()=>document.getElementById('selectedInfo').getBoundingClientRect().right<=document.getElementById('clearTrace').getBoundingClientRect().left),true,'with nothing selected, no text may go under or below Clear');
   assert.equal(icon.text,'');assert.equal(icon.label,'Clear selection');assert.deepEqual(icon.size,icon.toolbar,'Clear must be the size of the toolbar icons');
   await page.locator('#search').fill('GND');await page.locator('#searchResults [role=option]').first().click();
   await page.waitForFunction(()=>document.querySelectorAll('#connectedPads tbody tr').length>500,null,{timeout:10000});
   for(const [width,height] of [[1280,760],[820,1180],[390,844],[844,390]]){
    await resizeWindow(page,{width,height});
    for(const end of [false,true]){
-    const s=await page.evaluate(end=>{const list=document.getElementById('connectedPads'),panel=document.getElementById('infoPanel');list.scrollTop=end?list.scrollHeight:0;const b=document.getElementById('clearTrace').getBoundingClientRect(),l=list.getBoundingClientRect(),p=panel.getBoundingClientRect(),name=document.createRange();name.selectNodeContents(document.querySelector('#selectedInfo .signal-name'));const n=name.getBoundingClientRect();
-     return {top:Boolean(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)?.closest('#clearTrace')),inPanel:b.top>=p.top&&b.bottom<=p.bottom,scrolled:list.scrollTop,list:l.height,listInPanel:l.bottom<=p.bottom+1,panelScroll:panel.scrollHeight-panel.clientHeight,overlap:n.right>b.left&&n.bottom>b.top&&n.top<b.bottom};},end);
+    const s=await page.evaluate(end=>{const list=document.getElementById('connectedPads'),panel=document.getElementById('infoPanel');list.scrollTop=end?list.scrollHeight:0;const b=document.getElementById('clearTrace').getBoundingClientRect(),l=list.getBoundingClientRect(),p=panel.getBoundingClientRect(),text=document.createRange();text.selectNodeContents(document.getElementById('selectedInfo'));const right=Math.max(document.getElementById('selectedInfo').getBoundingClientRect().right,...[...text.getClientRects()].map(t=>t.right));
+     return {top:Boolean(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)?.closest('#clearTrace')),inPanel:b.top>=p.top&&b.bottom<=p.bottom,scrolled:list.scrollTop,list:l.height,listInPanel:l.bottom<=p.bottom+1,panelScroll:panel.scrollHeight-panel.clientHeight,overlap:right>b.left};},end);
     const where=`${width} × ${height}, list ${end?'at its end':'at the top'}`;
-    assert(s.top&&s.inPanel,`${where}: Clear must be in view and clickable`);assert.equal(s.overlap,false,`${where}: Clear must not cover the net name`);
+    assert(s.top&&s.inPanel,`${where}: Clear must be in view and clickable`);assert.equal(s.overlap,false,`${where}: no text may go under or below Clear`);
     assert(s.list>=60&&s.listInPanel&&s.panelScroll<=1,`${where}: the pad list must scroll inside the panel (${JSON.stringify(s)})`);
     if(end)assert(s.scrolled>1000,`${where}: the pad list must scroll`);
    }
