@@ -11,6 +11,10 @@
 // - The Keyboard shortcuts panel opens from the Settings menu and from ?, lists every shortcut,
 //   closes with Esc, its close button or a click outside, and returns focus.
 // - Tooltips name their keys; accessible names are unchanged.
+// Issue #230, with the device's touch screen and main pointer set by the test: Settings offers Keyboard
+// shortcuts without a touch screen, Touch controls on a touch device, and both once a real key is pressed
+// or with a mouse as the main pointer. Typing in the search box does not count. The Touch controls panel
+// opens, lists its gestures, ignores board keys, closes each way and returns focus.
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
@@ -212,4 +216,48 @@ async function run(browserName){
  assert.equal(errors.length,0,'page errors: '+errors.join('; '));
  }finally{await browser.close();}
 }
-(async()=>{const names=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium,firefox').split('=')[1].split(',');for(const name of names){await run(name);console.log('PASS Keyboard navigation and shortcuts (#93, #124) — '+name);}})().catch(error=>{console.error(error.stack||error);process.exitCode=1;});
+// The pointers are set here, because Firefox cannot emulate a phone.
+async function runTouch(browserName){
+ const browser=await playwright[browserName].launch({headless:true});
+ try{
+  const open=async(touch,fine)=>{
+   const context=await boardContext(browser,{viewport:{width:412,height:800}});
+   await context.addInitScript(({touch,fine})=>{
+    Object.defineProperty(Navigator.prototype,'maxTouchPoints',{configurable:true,get:()=>touch?5:0});
+    const ask=window.matchMedia.bind(window),answers={'(pointer: fine)':fine,'(any-pointer: coarse)':touch};
+    window.matchMedia=query=>query in answers?{matches:answers[query],media:query,addEventListener(){},removeEventListener(){}}:ask(query);
+   },{touch,fine});
+   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+   await page.goto(pathToFileURL(path.resolve('index.html')).href);await waitForApp(page,60000);
+   return {page,errors,close:()=>context.close()};
+  };
+  const offered=async page=>{
+   await page.locator('#settingsToggle').click();
+   const shown=[];for(const id of ['openShortcuts','openTouchControls'])if(await page.locator('#'+id).isVisible())shown.push(id);
+   await page.locator('#settingsToggle').click();return shown;
+  };
+  for(const [touch,fine,want] of [[false,true,['openShortcuts']],[true,true,['openShortcuts','openTouchControls']]]){
+   const {page,errors,close}=await open(touch,fine);
+   assert.deepEqual(await offered(page),want,`touch ${touch}, mouse ${fine}`);assert.deepEqual(errors,[]);await close();
+  }
+  const {page,errors,close}=await open(true,false),dialog=page.locator('#touchDialog');
+  assert.deepEqual(await offered(page),['openTouchControls'],'a touch device has the touch controls instead');
+  await page.locator('#search').click();await page.keyboard.type('u6');await page.locator('#search').evaluate(e=>e.blur());
+  assert.deepEqual(await offered(page),['openTouchControls'],'typing in the search box does not show a real keyboard');
+  const openPanel=async()=>{await page.locator('#settingsToggle').click();await page.locator('#openTouchControls').click();assert.equal(await dialog.evaluate(d=>d.open),true);};
+  await openPanel();
+  assert.equal(await page.locator('#settingsMenu').isHidden(),true);assert.equal(await activeId(page),'touchClose');
+  assert.deepEqual(await page.locator('#touchControls tr').evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent))),await page.evaluate(()=>PCBKeyboard.TOUCH_CONTROLS.map(t=>[t.gesture,t.label])));
+  const fits=await dialog.evaluate(d=>{const r=d.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&d.scrollWidth<=d.clientWidth;});
+  assert.equal(fits,true,'the panel must fit a phone');
+  await page.locator('#touchClose').click();assert.equal(await dialog.evaluate(d=>d.open),false);
+  await page.waitForFunction(()=>document.activeElement?.id==='settingsToggle',null,{timeout:5000});
+  await openPanel();await page.mouse.click(5,790);assert.equal(await dialog.evaluate(d=>d.open),false,'a tap outside must close the panel');
+  await openPanel();const before=await viewBox(page);await page.keyboard.press('+');
+  assert.equal(await viewBox(page),before,'board keys do nothing while the panel is open');
+  await page.keyboard.press('Escape');assert.equal(await dialog.evaluate(d=>d.open),false);
+  assert.deepEqual(await offered(page),['openShortcuts','openTouchControls'],'a real key press must bring the shortcuts back');
+  assert.deepEqual(errors,[]);await close();
+ }finally{await browser.close();}
+}
+(async()=>{const names=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium,firefox').split('=')[1].split(',');for(const name of names){await run(name);console.log('PASS Keyboard navigation and shortcuts (#93, #124) — '+name);await runTouch(name);console.log('PASS Touch controls panel (#230) — '+name);}})().catch(error=>{console.error(error.stack||error);process.exitCode=1;});

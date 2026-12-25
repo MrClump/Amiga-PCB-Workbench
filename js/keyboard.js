@@ -16,6 +16,8 @@
 //   arrows move a highlight (the cursor stays in the search box) and Enter picks
 //   the highlighted result, or the only result; with several results and none
 //   highlighted, Enter does nothing.
+// - TOUCH_CONTROLS lists the touch gestures for the Touch controls panel, and helpPanels() says which
+//   of the two panels the Settings menu offers (issue #230).
 // Classic script: defines window.PCBKeyboard.
 (function(){
  'use strict';
@@ -35,6 +37,14 @@
   {keys:['↑','↓'],label:'Move through the results'},
   {keys:['Enter'],label:'Select the highlighted result, or the only result'},
   {keys:['Esc'],label:'Close the results'}
+ ].map(Object.freeze));
+ // What a finger does on the board; the handlers are in setupSvg() in js/app.js.
+ const TOUCH_CONTROLS=Object.freeze([
+  {gesture:'Tap a pad or track',label:'Select its connection'},
+  {gesture:'Press and hold a pad or track',label:'Select it and zoom to its whole connection'},
+  {gesture:'Tap an empty part of the board',label:'Clear the selection'},
+  {gesture:'Drag with one finger',label:'Move the board'},
+  {gesture:'Pinch with two fingers',label:'Zoom in or out'}
  ].map(Object.freeze));
  // event.key values. "=" is the unshifted + key on UK and US keyboards; the
  // numeric keypad gives "+" and "-".
@@ -84,8 +94,22 @@
   if(Number.isInteger(current)&&current>=0&&current<count)return current;
   return count===1?0:-1;
  }
+ // Whether a keydown shows that a real keyboard is attached: no browser will say so directly. An
+ // on-screen keyboard only types into a text box, so a key pressed anywhere else is a real one.
+ // Media, volume and "Unidentified" keys do not count: a phone or tablet can have those itself.
+ const KEYBOARD_KEYS=new Set(['Escape','Tab','Enter','Shift','Control','Alt','Meta','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
+ function isPhysicalKey(event){
+  if(!event||event.isComposing||typeof event.key!=='string'||isTextEntry(event.target))return false;
+  return event.key.length===1||KEYBOARD_KEYS.has(event.key);
+ }
+ // Which help the Settings menu offers. Keyboard shortcuts are the default. A touch device has the touch
+ // controls instead, or both when it seems to have a keyboard: its main pointer is a mouse or trackpad,
+ // as on a laptop with a touch screen, or a real key has been pressed.
+ function helpPanels({touch=false,finePointer=false,keySeen=false}={}){
+  return {keyboard:!touch||finePointer||keySeen,touch:Boolean(touch)};
+ }
  function shortcut(action){return SHORTCUTS.find(s=>s.action===action)||null;}
  // "Fit board (F)": a tooltip that names the key.
  function tooltip(text,action){const s=shortcut(action);return s?`${text} (${s.keys.join(' ')})`:text;}
- window.PCBKeyboard=Object.freeze({SHORTCUTS,SEARCH_KEYS,boardAction,nextResultIndex,enterResultIndex,shortcut,tooltip,isTextEntry,isPressable});
+ window.PCBKeyboard=Object.freeze({SHORTCUTS,SEARCH_KEYS,TOUCH_CONTROLS,boardAction,isPhysicalKey,helpPanels,nextResultIndex,enterResultIndex,shortcut,tooltip,isTextEntry,isPressable});
 })();
