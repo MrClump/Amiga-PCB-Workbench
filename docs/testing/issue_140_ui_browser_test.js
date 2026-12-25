@@ -52,6 +52,9 @@ async function assertClearInView(browserName){
   const page=await browser.newPage({viewport:{width:1280,height:760}});
   await page.goto(pathToFileURL(path.resolve(__dirname,'../../index.html')).href);await waitForApp(page,60000);
   assert.equal(await page.locator('#clearTrace').isDisabled(),true,'Clear must be off with nothing selected');
+  // It is an icon with no words, so its name comes from its label, and it matches the toolbar's icons.
+  const icon=await page.evaluate(()=>{const size=id=>{const b=document.getElementById(id),r=b.getBoundingClientRect(),s=b.querySelector('svg').getBoundingClientRect();return [r.width,r.height,s.width,s.height];},b=document.getElementById('clearTrace');return {text:b.textContent.trim(),label:b.getAttribute('aria-label'),size:size('clearTrace'),toolbar:size('zoomIn')};});
+  assert.equal(icon.text,'');assert.equal(icon.label,'Clear selection');assert.deepEqual(icon.size,icon.toolbar,'Clear must be the size of the toolbar icons');
   await page.locator('#search').fill('GND');await page.locator('#searchResults [role=option]').first().click();
   await page.waitForFunction(()=>document.querySelectorAll('#connectedPads tbody tr').length>500,null,{timeout:10000});
   for(const [width,height] of [[1280,760],[820,1180],[390,844],[844,390]]){

@@ -1,5 +1,5 @@
 'use strict';
-// Issue #234 manual test sheet walk: the Clear button beside the selected net's name, and the pad list that
+// Issue #234 manual test sheet walk: the Clear selection icon beside the selected net's name, and the pad list that
 // scrolls inside the panel. It follows each check of the owner's sheet as worded, in a fresh page opened from
 // disk, on the latest release and on the new version, and prints one result per check and version. A pass means
 // that version did what the sheet's expected column for it says. The sheet's Automated columns are filled from
@@ -29,9 +29,10 @@ async function pick(page,text){
 const look=page=>page.evaluate(()=>{
  const button=document.getElementById('clearTrace'),b=button.getBoundingClientRect(),name=document.querySelector('#selectedInfo .signal-name');let covers=false;
  if(name){const range=document.createRange();range.selectNodeContents(name);const n=range.getBoundingClientRect();covers=n.right>b.left&&n.bottom>b.top&&n.top<b.bottom;}
- return {text:button.textContent.trim(),icon:Boolean(button.querySelector('svg')),disabled:button.disabled,seen:Boolean(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)?.closest('#clearTrace')),top:Math.round(b.top),covers,name:name?.textContent||'',rows:document.querySelectorAll('#connectedPads tbody tr').length};});
-const say=s=>`"${s.text}"${s.icon?' with an icon':''}, ${s.seen?'in view':'out of view'} at ${s.top} px${s.covers?', covering the net name':''}; ${s.name||'nothing selected'}, ${s.rows} pads`;
-const good=s=>s.text==='Clear'&&s.icon&&s.seen&&!s.covers;
+ const box=e=>{const r=e.getBoundingClientRect(),i=e.querySelector('svg')?.getBoundingClientRect();return [r.width,r.height,i?.width,i?.height].map(n=>Math.round(n)).join('/');};
+ return {size:box(button),toolbar:box(document.getElementById('zoomIn')),label:button.getAttribute('aria-label')||button.textContent.trim(),text:button.textContent.trim(),icon:Boolean(button.querySelector('svg')),disabled:button.disabled,seen:Boolean(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)?.closest('#clearTrace')),top:Math.round(b.top),covers,name:name?.textContent||'',rows:document.querySelectorAll('#connectedPads tbody tr').length};});
+const say=s=>`${s.icon?`icon ${s.size} px`:'button'} "${s.text}", ${s.seen?'in view':'out of view'} at ${s.top} px${s.covers?', covering the net name':''}; ${s.name||'nothing selected'}, ${s.rows} pads`;
+const good=s=>s.text===''&&s.icon&&s.label==='Clear selection'&&s.size==='40/40/21/21'&&s.seen&&!s.covers;
 // Scrolls whatever holds the last row, as a wheel or a finger would, until that row is in view.
 const toEnd=page=>page.evaluate(()=>{const row=document.querySelector('#connectedPads tbody tr:last-child');row.scrollIntoView({block:'end'});const r=row.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1;});
 const cleared=page=>page.evaluate(()=>/No connection selected/.test(document.getElementById('connectedPads').textContent)&&selectedLine===null&&document.getElementById('clearTrace').disabled);
@@ -39,17 +40,17 @@ const ground=(tap)=>async(page,version)=>{
  await pick(page,'GND');const s=await look(page);
  if(version==='release')return {pass:s.rows===528&&!s.seen,detail:say(s)};
  await page.locator('#clearTrace')[tap]();const off=await cleared(page);
- return {pass:s.rows===528&&good(s)&&off,detail:`${say(s)}; cleared: ${off}`};};
+ return {pass:s.rows===528&&good(s)&&off&&(tap==='tap'||s.size===s.toolbar),detail:`${say(s)}; cleared: ${off}`};};
 const PICK='On the Amiga 600, type GND in the search box and choose the first result (U6, pin 12).';
 const FAR='The Clear selection button is not on screen. It is at the bottom of the panel, below all 528 pads.';
 
 const checks=[
  {id:1,name:'Clear a large net',yourCheck:true,device:'desktop',
   steps:PICK+' Without scrolling, look at the right of the net name GROUND in the connection panel. Then click the button there.',
-  release:FAR,branch:'A Clear button with an eraser icon is beside GROUND, easy to see and to understand. Clicking it clears the selection.',run:ground('click')},
+  release:FAR,branch:'An eraser icon with no text is beside GROUND, the same size as the icons in the top bar. It is easy to see and looks right. Clicking it clears the selection.',run:ground('click')},
  {id:2,name:'Clear a large net on your phone',yourCheck:true,device:'phone',
-  steps:'Hold your phone upright. '+PICK+' Look at the panel under the board, scroll the list of pads with a finger, then tap Clear.',
-  release:FAR,branch:'Clear is beside GROUND and stays there while the list scrolls. At least two pads show in the list. Tapping Clear clears the selection.',
+  steps:'Hold your phone upright. '+PICK+' Look at the panel under the board, scroll the list of pads with a finger, then tap the eraser icon.',
+  release:FAR,branch:'The eraser icon is beside GROUND and stays there while the list scrolls. At least two pads show in the list. Tapping the icon clears the selection.',
   async run(page,version){
    if(version==='release')return ground('tap')(page,version);
    await pick(page,'GND');const before=await look(page),shown=await page.evaluate(()=>{const l=document.getElementById('connectedPads').getBoundingClientRect(),h=document.querySelector('#connectedPads thead').getBoundingClientRect();return [...document.querySelectorAll('#connectedPads tbody tr')].slice(0,20).filter(r=>{const b=r.getBoundingClientRect();return b.top>=h.bottom-1&&b.bottom<=l.bottom+1;}).length;});
@@ -57,22 +58,22 @@ const checks=[
    return {pass:good(before)&&good(after)&&after.top===before.top&&shown>=2&&end&&off,detail:`${say(before)}; ${shown} whole pads showing; after scrolling ${after.top} px; cleared: ${off}`};}},
  {id:3,name:'Scroll the pad list to its end',device:'desktop',
   steps:PICK+' Scroll the list of connected pads down to the last pad.',
-  release:'The whole panel scrolls, so the net name GROUND goes off the top.',branch:'Only the list scrolls. GROUND, the Clear button and the Connected pads heading stay where they are.',
+  release:'The whole panel scrolls, so the net name GROUND goes off the top.',branch:'Only the list scrolls. GROUND, the eraser icon and the Connected pads heading stay where they are.',
   async run(page,version){await pick(page,'GND');
    const at=()=>page.evaluate(()=>['.signal-name','#clearTrace','.connected-heading'].map(q=>Math.round(document.querySelector(q).getBoundingClientRect().top)));
    const before=await at(),end=await toEnd(page),after=await at(),same=JSON.stringify(before)===JSON.stringify(after);
    return {pass:end&&(version==='release'?after[0]<0:same&&good(await look(page))),detail:`net name, button and heading at ${before.join('/')} px, then ${after.join('/')} px`};}},
  {id:4,name:'Nothing selected',device:'desktop',
   steps:'Open the Amiga 600 with nothing selected and look at the connection panel.',
-  release:'A dimmed Clear selection button is under "No connection selected."',branch:'A dimmed Clear button with an eraser icon is at the top right of the panel\'s text, and the text does not run under it.',
+  release:'A dimmed Clear selection button is under "No connection selected."',branch:'A dimmed eraser icon with no text is at the top right of the panel\'s text, and the text does not run under it.',
   async run(page,version){const s=await look(page),clear=await page.evaluate(()=>{const b=document.getElementById('clearTrace').getBoundingClientRect(),r=document.createRange();r.selectNodeContents(document.getElementById('selectedInfo'));return [...r.getClientRects()].every(t=>t.right<=b.left||t.left>=b.right||t.bottom<=b.top||t.top>=b.bottom);});
-   return {pass:s.disabled&&clear&&(version==='release'?s.text==='Clear selection':s.text==='Clear'&&s.icon),detail:`${say(s)}; dimmed: ${s.disabled}; clear of the text: ${clear}`};}},
+   return {pass:s.disabled&&clear&&(version==='release'?s.text==='Clear selection':s.text===''&&s.icon),detail:`${say(s)}; dimmed: ${s.disabled}; clear of the text: ${clear}`};}},
  {id:5,name:'Keyboard and tooltip',device:'desktop',
   steps:PICK+' Rest the pointer on the button, or read its tooltip, then press Esc.',
   release:'The tooltip is "Clear selection (Esc)", and Esc clears the selection.',branch:SAME,
   async run(page){await pick(page,'GND');const title=await page.locator('#clearTrace').getAttribute('title');await page.keyboard.press('Escape');const off=await cleared(page);return {pass:title==='Clear selection (Esc)'&&off,detail:`"${title}"; cleared: ${off}`};}},
- {id:6,name:'A phone held sideways',device:'sideways',steps:'Turn your phone on its side. '+PICK,release:FAR,branch:'The Clear button is beside GROUND, on screen. Tapping it clears the selection.',run:ground('tap')},
- {id:7,name:'A tablet held upright',device:'tablet',steps:'Hold a tablet upright. '+PICK,release:FAR,branch:'The Clear button is beside GROUND, on screen. Tapping it clears the selection.',run:ground('tap')},
+ {id:6,name:'A phone held sideways',device:'sideways',steps:'Turn your phone on its side. '+PICK,release:FAR,branch:'The eraser icon is beside GROUND, on screen. Tapping it clears the selection.',run:ground('tap')},
+ {id:7,name:'A tablet held upright',device:'tablet',steps:'Hold a tablet upright. '+PICK,release:FAR,branch:'The eraser icon is beside GROUND, on screen. Tapping it clears the selection.',run:ground('tap')},
  {id:8,name:'A small net',device:'desktop',
   steps:'On the Amiga 600, type _CC_BUSY_IREQ in the search box and choose the first result (CN15, pin 16). Click the button that clears the selection.',
   release:'The panel lists 4 connected pads, and the button clears the selection.',branch:SAME,
