@@ -43,6 +43,13 @@ function tools(page,touch=false){
   // its time again, in the same step as measuring it. checkSingle checks that a click alone shows it.
   async onPin(){const at=await page.evaluate(()=>{if(activeSelection&&!activeSelection.saved)showTracePin(activeSelection);const r=document.getElementById('tracePin').getBoundingClientRect();return r.width?{x:r.x+r.width/2,y:r.y+r.height/2}:null;});assert(at,'there should be a pin to point at');await page.mouse.move(at.x,at.y);return at;},
   async pressPin(){const at=await t.onPin();await page.mouse.click(at.x,at.y);await t.frames();return t.state();},
+  // Two real clicks on a card. Playwright's Firefox gives the second its time only when the page has finished with the
+  // first, so on a slow computer drawing as SVG they can seem further apart than the half second the app allows. So the
+  // second, once the browser itself counts it as a double click, is given a time 100 ms after the first.
+  async twice(n){
+   await page.evaluate(()=>{let first=0;const near=ev=>{if(ev.detail===1){first=ev.timeStamp;return;}Object.defineProperty(ev,'timeStamp',{value:first+100});window.removeEventListener('click',near,true);};window.addEventListener('click',near,true);});
+   await page.locator('.trace-card-open').nth(n).dblclick();await t.frames();return t.state();
+  },
   // Every highlighted shape, and whether its trace is the only one that glows, asked of the stylesheet.
   glow:()=>page.evaluate(()=>testArt.inPage(()=>{
    const glows=el=>getComputedStyle(el).filter!=='none',plain=el=>/^(circle|rect)$/.test(el.localName)&&el.classList.contains('draw')||el.classList.contains('pads')||el.localName==='path'&&el.classList.contains('draw');
@@ -135,7 +142,7 @@ async function checkCards({page,t}){
  // Twice in a row: back to the first pad, on its own side, at the same zoom.
  await page.locator('#zoomIn').click();const home=await page.evaluate(()=>getElementSide(artworkElement(selections[1].home)));if((await t.state()).side===home)await page.locator('#sideToggle').click();
  const zoom=(await t.state()).view.w;assert((await t.state()).side!==home,'the test should start on the other side');
- await page.locator('.trace-card-open').nth(1).dblclick();await t.frames();s=await t.state();
+ s=await t.twice(1);
  assert(await t.fromMiddle(1)<.5&&Math.abs(s.view.w-zoom)<.01&&s.side===home,'two clicks on a card should bring back the pad first clicked',s);
  // The coloured edge is part of the card.
  const edge=await page.locator('.trace-card').first().boundingBox();await page.mouse.click(edge.x+2,edge.y+edge.height/2);await t.frames();s=await t.state();
@@ -219,7 +226,7 @@ async function checkTurned(browser){
  await t.pressPin();await page.locator('.trace-card-open').hover();await page.waitForTimeout(300);
  const off=await t.pulseOffset();assert(off<1.5,'the pulse should lie over the trace on a turned board',off);
  assert(await page.evaluate(()=>{const s=getComputedStyle(document.getElementById('tracePulse'));return s.animationName==='none'&&Number(s.opacity)>.5;}),'with reduced motion the trace should stay bright');
- await page.locator('#zoomIn').click();await page.locator('.trace-card-open').dblclick();assert(await t.fromMiddle(0)<.5,'two clicks on a card should centre the pad on a turned board');
+ await page.locator('#zoomIn').click();await t.twice(0);assert(await t.fromMiddle(0)<.5,'two clicks on a card should centre the pad on a turned board');
  assert(!errors.length,'page errors on a turned board: '+errors.join('; '));await context.close();
 }
 // Each group has a page of its own, and two groups run at a time.
