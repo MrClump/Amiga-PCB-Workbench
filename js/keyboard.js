@@ -16,6 +16,8 @@
 //   arrows move a highlight (the cursor stays in the search box) and Enter picks
 //   the highlighted result, or the only result; with several results and none
 //   highlighted, Enter does nothing.
+// - multiSelectKey() names the key that selects several traces while it is held (issue #236): Cmd on a Mac,
+//   where Ctrl and a click is a right click, and Ctrl elsewhere. js/app.js follows the key.
 // - TOUCH_CONTROLS lists the touch gestures for the Touch controls panel (issue #230).
 // Classic script: defines window.PCBKeyboard.
 (function(){
@@ -41,7 +43,7 @@
  const TOUCH_CONTROLS=Object.freeze([
   {gesture:'Tap a pad or track',label:'Select its connection'},
   {gesture:'Press and hold a pad or track',label:'Select it and zoom to its whole connection'},
-  {gesture:'Tap an empty part of the board',label:'Clear the selection'},
+  {gesture:'Tap an empty part of the board',label:'Clear the selection, but not kept connections'},
   {gesture:'Drag with one finger',label:'Move the board'},
   {gesture:'Pinch with two fingers',label:'Zoom in or out'}
  ].map(Object.freeze));
@@ -94,7 +96,8 @@
   return count===1?0:-1;
  }
  function shortcut(action){return SHORTCUTS.find(s=>s.action===action)||null;}
+ function multiSelectKey(platform){return /Mac|iPhone|iPad/.test(String(platform||''))?{key:'Meta',name:'Cmd'}:{key:'Control',name:'Ctrl'};}
  // "Fit board (F)": a tooltip that names the key.
  function tooltip(text,action){const s=shortcut(action);return s?`${text} (${s.keys.join(' ')})`:text;}
- window.PCBKeyboard=Object.freeze({SHORTCUTS,SEARCH_KEYS,TOUCH_CONTROLS,boardAction,nextResultIndex,enterResultIndex,shortcut,tooltip,isTextEntry,isPressable});
+ window.PCBKeyboard=Object.freeze({SHORTCUTS,SEARCH_KEYS,TOUCH_CONTROLS,boardAction,nextResultIndex,enterResultIndex,shortcut,tooltip,multiSelectKey,isTextEntry,isPressable});
 })();
