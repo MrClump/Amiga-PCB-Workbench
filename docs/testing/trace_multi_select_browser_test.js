@@ -50,6 +50,8 @@ function tools(page,touch=false){
    await page.evaluate(()=>{let first=0;const near=ev=>{if(ev.detail===1){first=ev.timeStamp;return;}Object.defineProperty(ev,'timeStamp',{value:first+100});window.removeEventListener('click',near,true);};window.addEventListener('click',near,true);});
    await page.locator('.trace-card-open').nth(n).dblclick();await t.frames();return t.state();
   },
+  // Waits for the pulse to start or stop. A fixed time can be too short on a slow computer drawing as SVG.
+  pulse:(on,what)=>page.waitForFunction(on=>!!pulsingTrace===on,on).catch(()=>{throw new Error(what);}),
   // Every highlighted shape, and whether its trace is the only one that glows, asked of the stylesheet.
   glow:()=>page.evaluate(()=>testArt.inPage(()=>{
    const glows=el=>getComputedStyle(el).filter!=='none',plain=el=>/^(circle|rect)$/.test(el.localName)&&el.classList.contains('draw')||el.classList.contains('pads')||el.localName==='path'&&el.classList.contains('draw');
@@ -131,12 +133,12 @@ async function checkCards({page,t}){
  const before=await t.state();let s=await t.press('.trace-card-open',1);
  assert(s.active===NETS[1][0]&&s.activeCards===1&&/A_1/.test(s.info)&&/U2/.test(s.pads)&&JSON.stringify(s.view)===JSON.stringify(before.view),'a card should switch the panel and leave the view',s);
  await page.mouse.move(900,700);await page.waitForTimeout(80);
- await page.locator('.trace-card-open').first().hover();await page.waitForTimeout(500);s=await t.state();
+ await page.locator('.trace-card-open').first().hover();await t.pulse(true,'pointing at a card should pulse its trace');s=await t.state();
  assert(s.pulsing&&s.active===NETS[1][0],'pointing at a card should pulse its trace and leave the panel',s);
  const off=await t.pulseOffset();assert(off<1.5,'the pulse should lie over the trace',off);
  assert(await page.evaluate(()=>testArt.all('.trace-dim').length>0&&!testArt.all('.trace-dim').some(el=>pulsingTrace.ids.has(el.id))),'the other traces should dim');
  await t.picture('pulse');
- await page.mouse.move(900,700);await page.waitForTimeout(80);assert(!(await t.state()).pulsing&&await page.evaluate(()=>!testArt.all('.trace-dim').length),'the pulse should stop');
+ await page.mouse.move(900,700);await t.pulse(false,'the pulse should stop');assert(await page.evaluate(()=>!testArt.all('.trace-dim').length),'and dim nothing');
  // Tab does the same.
  await page.locator('.trace-card-close').first().focus();await page.keyboard.press('Tab');assert((await t.state()).pulsing,'reaching a card with Tab should pulse its trace');await page.evaluate(()=>document.activeElement.blur());assert(!(await t.state()).pulsing,'leaving the card should stop the pulse');
  // Twice in a row: back to the first pad, on its own side, at the same zoom.
@@ -214,8 +216,10 @@ async function checkPhone(browser){
  await t.picture('phone');
  const cards=await page.evaluate(()=>{const area=document.querySelector('.boardarea').getBoundingClientRect();return [...document.querySelectorAll('.trace-card')].map(c=>c.getBoundingClientRect()).map(r=>({height:r.height,inside:r.left>=area.left&&r.right<=area.right}));});
  assert(cards.length===7&&cards.every(c=>c.height<=28&&c.inside),'the cards on a phone should be slim and wrap',cards);
- await page.evaluate(()=>{window.pointers=[];});let s=await t.press('.trace-card-open',1);assert(s.active===NETS[1][0]&&s.pulsing,'a tap on a card should switch the panel and pulse the trace',s);
- await page.waitForTimeout(3200);assert(!(await t.state()).pulsing,'the pulse after a tap should end');
+ // The pulse lasts three seconds, which can pass before the next step, so it is noted as it starts.
+ await page.evaluate(()=>{const start=pulseTrace;window.pulsed=null;pulseTrace=(...given)=>{start(...given);window.pulsed=pulsingTrace?.line||null;};});
+ let s=await t.press('.trace-card-open',1);assert(s.active===NETS[1][0]&&await page.evaluate(()=>window.pulsed)===NETS[1][0],'a tap on a card should switch the panel and pulse the trace',s);
+ await t.pulse(false,'the pulse after a tap should end');
  assert(!errors.length,'page errors on a phone: '+errors.join('; '));await context.close();
 }
 async function checkTurned(browser){
@@ -223,7 +227,7 @@ async function checkTurned(browser){
  const id=await page.evaluate(()=>{const v=viewerRect();return BOARD.pads.find(p=>{const line=canonicalLineId(p.traceId),n=(PADS_BY_LINE.get(line)||[]).length;if(p.name==='Via'||n<4||n>20||!LINE_BY_ID[line]||BOARD.isGroundLine(line))return false;const c=testArt.centre(p.id);return testArt.hit(c.x,c.y)===testArt.el(p.id)&&c.x>v.left+300&&c.y>v.top+200;}).id;});
  const at=await page.evaluate(id=>testArt.centre(id),id);await page.mouse.click(at.x,at.y);await t.frames();
  const far=await page.evaluate(({x,y})=>{showTracePin(activeSelection);const p=document.getElementById('tracePin').getBoundingClientRect();return Math.hypot(p.x+p.width/2-x,p.y+p.height/2-y);},at);assert(far>5&&far<70,'the pin should be beside the pad on a turned board',far);
- await t.pressPin();await page.locator('.trace-card-open').hover();await page.waitForTimeout(300);
+ await t.pressPin();await page.locator('.trace-card-open').hover();await t.pulse(true,'pointing at a card should pulse its trace on a turned board');
  const off=await t.pulseOffset();assert(off<1.5,'the pulse should lie over the trace on a turned board',off);
  assert(await page.evaluate(()=>{const s=getComputedStyle(document.getElementById('tracePulse'));return s.animationName==='none'&&Number(s.opacity)>.5;}),'with reduced motion the trace should stay bright');
  await page.locator('#zoomIn').click();await t.twice(0);assert(await t.fromMiddle(0)<.5,'two clicks on a card should centre the pad on a turned board');
