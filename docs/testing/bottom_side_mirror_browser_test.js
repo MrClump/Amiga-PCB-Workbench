@@ -24,7 +24,7 @@
 // Fit the band of board colour round the outline is the same width on all four sides
 // on screen (boards with a source outline), with black beyond it.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {boardContext,waitForApp,showSide}=require('./ui_helpers.js');
+const {boardContext,waitForApp,showSide,resizeWindow}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const browserArg=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium,firefox').slice('--browsers='.length).split(',').filter(Boolean);
@@ -139,7 +139,7 @@ async function checkHiddenSides(page,boardId){
 async function checkBackdrop(page,boardId){
  const out=[];
  for(const size of [{width:1500,height:1000},{width:900,height:1200}]){
-  await page.setViewportSize(size);
+  await resizeWindow(page,size);
   for(const key of await page.evaluate(()=>Object.keys(window.PCB_BOARD.manifest.sides))){
    await showSide(page,key);await page.locator('#fit').click();await page.waitForTimeout(150);
    const m=await page.evaluate(()=>testArt.inPage(()=>{
@@ -162,7 +162,7 @@ async function checkBackdrop(page,boardId){
    out.push({size:size.width+'x'+size.height,side:key,band:m.band&&m.band.map(x=>+x.toFixed(1))});
   }
  }
- await page.setViewportSize({width:1500,height:1000});
+ await resizeWindow(page,{width:1500,height:1000});
  return out;
 }
 async function checkBoard(page,boardId){

@@ -118,4 +118,12 @@ async function switchBoard(page,id,timeout=60000){
  await waitForApp(page,timeout);
 }
 
-module.exports={drawing,pageTools,boardContext,hoverShape,clickShape,sendClick,waitForApp,showSide,switchBoard};
+// Changes the size of the window, then waits for the page to be drawn at the new size. Use it wherever the
+// mouse or keyboard follows. With a board drawn as SVG, Chromium can freeze the page for good when a click
+// comes straight after a resize: the page's main thread waits inside the browser and never wakes (issue #238).
+async function resizeWindow(page,size){
+ await page.setViewportSize(size);
+ await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done)))));
+}
+
+module.exports={drawing,pageTools,boardContext,hoverShape,clickShape,sendClick,waitForApp,showSide,switchBoard,resizeWindow};

@@ -18,7 +18,7 @@
 // keys and the drag are real input. The pinch is made of events dispatched in the page, so it runs Loupe's
 // handlers but is not a test of a touch screen. --boards=<ids> checks only those boards.
 const path=require('node:path');const {pathToFileURL}=require('node:url');
-const {boardContext,waitForApp,switchBoard}=require('./ui_helpers.js');
+const {boardContext,waitForApp,switchBoard,resizeWindow}=require('./ui_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const list=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).split('=')[1].split(',').filter(Boolean);
@@ -86,7 +86,7 @@ async function checkResize(page,board){
   assert(now.box.width!==before.box.width||now.box.height!==before.box.height,where+': the viewer did not change size');
   assert(same(now.scale,before.scale),`${where}: the zoom changed from ${before.scale} to ${now.scale}`);
   assert(apart(before,now)<TOL,`${where}: the middle of the view moved by ${apart(before,now).toFixed(1)} px`);return now;};
- const size=(width,height)=>()=>page.setViewportSize({width,height});
+ const size=(width,height)=>()=>resizeWindow(page,{width,height});
  const fitted=await fit(page);
  const small=await keeps(board+', window made smaller',fitted,size(1100,700));
  assert(small.hidden>TOL,board+': the smaller window should hide part of the board');
@@ -111,7 +111,7 @@ async function checkResize(page,board){
 async function checkLayout(page,board){
  const collapse=()=>page.locator('#panelCollapse').click(),expand=()=>page.locator('#panelExpand').click();
  // Changes of the window within a second of these count as part of them.
- const settle=()=>page.waitForTimeout(1050),size=(width,height)=>page.setViewportSize({width,height});
+ const settle=()=>page.waitForTimeout(1050),size=(width,height)=>resizeWindow(page,{width,height});
  const narrow=await fit(page);
  await collapse();const wide=await look(page);isFitted(wide,board+', panel hidden');assert(wide.box.width>narrow.box.width,board+': hiding the panel gave no room');
  await expand();isFitted(await look(page),board+', panel shown');

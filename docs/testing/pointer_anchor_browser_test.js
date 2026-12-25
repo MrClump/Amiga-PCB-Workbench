@@ -18,7 +18,7 @@
 // Every drift found is reported, not only the first. --boards=<ids> checks only those boards, so that
 // boards can be run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {boardContext,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {boardContext,waitForApp,showSide,switchBoard,resizeWindow}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const browserArg=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium,firefox').slice('--browsers='.length).split(',').filter(Boolean);
@@ -104,13 +104,13 @@ async function checkView(page,where){
 }
 // A search selection makes the view the viewer's shape. Changing the window's shape brings margins back.
 async function checkResized(page,board){
- await page.setViewportSize(LANDSCAPE);await fit(page);
+ await resizeWindow(page,LANDSCAPE);await fit(page);
  const pad=await page.evaluate(()=>{const b=window.PCB_BOARD,side=document.getElementById('sideToggle').dataset.side;return b.pads.find(p=>p.name&&p.name!=='Via'&&b.manifest.layerToSide[p.layer]===side&&testArt.el(p.id));});
  await page.locator('#search').fill(pad.name);
  await page.locator('#searchResults button[data-dot]').first().click();await nextFrames(page);
  const filled=(await layout(page)).margin;
  assert(Math.max(Math.abs(filled.x),Math.abs(filled.y))<1,board+': a search selection should fill the viewer: '+JSON.stringify(filled));
- await page.setViewportSize(PORTRAIT);await nextFrames(page);
+ await resizeWindow(page,PORTRAIT);
  const l=await layout(page),where=board+' after the window changed shape';
  assert(Math.max(l.margin.x,l.margin.y)>5,where+': expected blank margins');
  await follows(page,where,'wheel in',l.near,l.near,()=>wheel(page,l.near,3,-1));
@@ -129,11 +129,11 @@ async function runBrowser(name,engine,base){
   const boards=boardArg.length?boardArg:registered;
   assert(boards.length>0,'no boards to check');
   for(const id of boards){
-   await page.setViewportSize(LANDSCAPE);
+   await resizeWindow(page,LANDSCAPE);
    if(await page.evaluate(()=>window.PCB_BOARD.manifest.id)!==id)await switchBoard(page,id);
    const sides=await page.evaluate(()=>Object.keys(window.PCB_BOARD.manifest.sides));
    for(const size of FULL.includes(id)?[LANDSCAPE,PORTRAIT]:[LANDSCAPE]){
-    await page.setViewportSize(size);
+    await resizeWindow(page,size);
     for(const side of FULL.includes(id)?[sides[0],sides[sides.length-1]]:[sides[sides.length-1]]){await showSide(page,side);views.push(await checkView(page,`${id} ${side} ${size.width}x${size.height}`));}
    }
    if(FULL.includes(id))await checkResized(page,id);
