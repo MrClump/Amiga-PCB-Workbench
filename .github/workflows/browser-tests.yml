@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [app, plain]
-        n: [1, 2]
+        what: [old, new]
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,9 +25,10 @@ jobs:
       - uses: ./.github/actions/install-browser
         with:
           browser: firefox
-      - name: Wheel stress
+      - name: Run the limits test
         env:
-          MODE: ${{ matrix.what }}
-          SECONDS: 420
-          PAGE: ${{ matrix.what }}
-        run: node diag/wheel_pairs.js
+          WHAT: ${{ matrix.what }}
+        run: |
+          file=docs/testing/zoom_limits_browser_test.js
+          if [ "$WHAT" = old ]; then file=docs/testing/zoom_old_test.js; fi
+          STUCK=25 node -r ./diag/probe.js "$file" . --browsers=firefox --drawing=svg

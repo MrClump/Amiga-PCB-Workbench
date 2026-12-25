@@ -46,14 +46,20 @@ const pinch=(page,at,ratio)=>page.evaluate(({at,ratio})=>{
  for(let i=1;i<=10;i++){const d=start*(1+(ratio-1)*i/10);send('pointermove',101,at.x-d);send('pointermove',102,at.x+d);}
  send('pointerup',101,at.x-start*ratio);send('pointerup',102,at.x+start*ratio);
 },{at,ratio});
+// Runs one action at a time, although two boards are tested at once. Firefox can lose a wheel event when two
+// windows are sent one at the same moment, which no one with a single mouse can do (issue #227).
+let turn=Promise.resolve();
+const alone=action=>{const mine=turn.then(action);turn=mine.catch(()=>{});return mine;};
 // Each way to zoom out by one step, with the pointer off centre where there is one.
 const point=box=>({x:Math.round(box.x+box.width*.3),y:Math.round(box.y+box.height*.7)});
 const ways={
  button:page=>page.locator('#zoomOut').click(),
  key:async page=>{await page.evaluate(()=>document.activeElement?.blur());await page.keyboard.press('-');},
- wheel:async(page,box)=>{const p=point(box);await page.mouse.move(p.x,p.y);
-  await page.evaluate(()=>{window.wheeled=new Promise(done=>document.getElementById('pcbSvg').addEventListener('wheel',()=>done(),{once:true}));});
-  await page.mouse.wheel(0,120);await page.evaluate(()=>window.wheeled);},
+ wheel:(page,box)=>alone(async()=>{const p=point(box);await page.mouse.move(p.x,p.y);
+  await page.evaluate(()=>{window.wheeled=new Promise(done=>document.getElementById('pcbSvg').addEventListener('wheel',()=>done(true),{once:true}));});
+  await page.mouse.wheel(0,120);
+  // Without a limit, an event that never came would hold the test up until its CI job was cancelled.
+  assert(await page.evaluate(()=>Promise.race([window.wheeled,new Promise(done=>setTimeout(()=>done(false),30000))])),'a wheel event did not reach the board within 30 seconds');}),
  pinch:(page,box)=>pinch(page,point(box),.8)
 };
 // Close in on the board's corner, so most of the view is beyond the board.
