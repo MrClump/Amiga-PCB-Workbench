@@ -27,6 +27,29 @@ concurrency:
 # (issue #75). ci.yml runs everything that needs no browser.
 
 jobs:
+  # Whether a pull request can affect how a board is drawn, and so needs the "svg" jobs (issue #232).
+  # The list of files that cannot is in scripts/affects_drawing.js.
+  changes:
+    name: Can this change affect drawing?
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      drawing: ${{ steps.files.outputs.drawing }}
+    steps:
+      # GitHub checks out the merge of the pull request into main. Its first parent is main.
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Look at the changed files
+        id: files
+        run: |
+          git rev-parse --verify --quiet 'HEAD^2'
+          node scripts/affects_drawing.js 'HEAD^1' HEAD >> "$GITHUB_OUTPUT"
+
   browser:
     name: Browser tests (${{ matrix.browser }}, ${{ matrix.part }})
     runs-on: ubuntu-latest
@@ -36,8 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The slowest tests have jobs of their own. The "svg" jobs run the board tests again with
-        # "Accelerated rendering" off (issue #189). "others" skips what the same browser's other jobs
+        # The slowest tests have jobs of their own. "others" skips what the same browser's other jobs
         # run, so a new test is picked up without a change here.
         include:
           - { browser: chromium, part: a2000, select: '--only=a2000' }
@@ -45,11 +67,6 @@ jobs:
           - { browser: chromium, part: a4000t, select: '--only=a4000t' }
           - { browser: chromium, part: canvas-1-2, select: '--only=canvas-1,canvas-2' }
           - { browser: chromium, part: canvas-3-4, select: '--only=canvas-3,canvas-4' }
-          - { browser: chromium, part: svg-a2000, select: '--drawing=svg --only=a2000' }
-          - { browser: chromium, part: svg-a2000-eatx, select: '--drawing=svg --only=a2000-eatx' }
-          - { browser: chromium, part: svg-a4000t, select: '--drawing=svg --only=a4000t' }
-          - { browser: chromium, part: svg-zoom, select: '--drawing=svg --only=limits,zoom-selection' }
-          - { browser: chromium, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,a4000t,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,rendering,overlay,storage,environment,online-snow' }
           - { browser: chromium, part: others, select: '--skip=a2000,a2000-eatx,a4000t,canvas-1,canvas-2,canvas-3,canvas-4' }
           - { browser: firefox, part: a2000, select: '--only=a2000' }
           - { browser: firefox, part: a2000-eatx, select: '--only=a2000-eatx' }
@@ -57,15 +74,8 @@ jobs:
           - { browser: firefox, part: cd32, select: '--only=cd32-rev3,cd32-rev4-1' }
           - { browser: firefox, part: canvas-1-2, select: '--only=canvas-1,canvas-2' }
           - { browser: firefox, part: canvas-3-4, select: '--only=canvas-3,canvas-4' }
-          - { browser: firefox, part: svg-a2000, select: '--drawing=svg --only=a2000' }
-          - { browser: firefox, part: svg-a2000-eatx, select: '--drawing=svg --only=a2000-eatx' }
-          - { browser: firefox, part: svg-a4000t, select: '--drawing=svg --only=a4000t' }
-          - { browser: firefox, part: svg-cd32, select: '--drawing=svg --only=cd32-rev3,cd32-rev4-1' }
-          - { browser: firefox, part: svg-limits, select: '--drawing=svg --only=limits' }
-          - { browser: firefox, part: svg-zoom-selection, select: '--drawing=svg --only=zoom-selection' }
-          - { browser: firefox, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,rendering,overlay,storage,environment,online-snow' }
           - { browser: firefox, part: others, select: '--skip=a2000,a2000-eatx,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4' }
-    steps:
+    steps: &browser-test-steps
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -100,6 +110,34 @@ jobs:
 
       - name: Run browser regressions
         run: node scripts/test.js --browser-only --browsers=${{ matrix.browser }} ${{ matrix.select }}
+
+  # The board tests again, with "Accelerated rendering" off (issue #189). A pull request that cannot affect
+  # drawing skips them (issue #232). Every other run has them: on main the changes job is skipped and gives
+  # no answer, and if it fails there is no answer either.
+  svg:
+    # GitHub shows a skipped job's name with the ${{ }} parts as they are written here.
+    name: Accelerated rendering off (${{ matrix.browser }}, ${{ matrix.part }})
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.drawing != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, part: svg-a2000, select: '--drawing=svg --only=a2000' }
+          - { browser: chromium, part: svg-a2000-eatx, select: '--drawing=svg --only=a2000-eatx' }
+          - { browser: chromium, part: svg-a4000t, select: '--drawing=svg --only=a4000t' }
+          - { browser: chromium, part: svg-zoom, select: '--drawing=svg --only=limits,zoom-selection' }
+          - { browser: chromium, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,a4000t,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,rendering,overlay,storage,environment,online-snow' }
+          - { browser: firefox, part: svg-a2000, select: '--drawing=svg --only=a2000' }
+          - { browser: firefox, part: svg-a2000-eatx, select: '--drawing=svg --only=a2000-eatx' }
+          - { browser: firefox, part: svg-a4000t, select: '--drawing=svg --only=a4000t' }
+          - { browser: firefox, part: svg-cd32, select: '--drawing=svg --only=cd32-rev3,cd32-rev4-1' }
+          - { browser: firefox, part: svg-limits, select: '--drawing=svg --only=limits' }
+          - { browser: firefox, part: svg-zoom-selection, select: '--drawing=svg --only=zoom-selection' }
+          - { browser: firefox, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,rendering,overlay,storage,environment,online-snow' }
+    steps: *browser-test-steps
 
   walk:
     name: Interface walk (${{ matrix.browser }})
