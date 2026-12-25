@@ -242,7 +242,7 @@ async function runTouch(browserName){
   }
   const {page,errors,close}=await open(true,false),dialog=page.locator('#touchDialog');
   assert.deepEqual(await offered(page),['openTouchControls'],'a touch device has the touch controls instead');
-  await page.locator('#search').click();await page.keyboard.type('u6');await page.locator('#search').evaluate(e=>e.blur());
+  await page.locator('#search').click();await page.keyboard.type('u6');await page.keyboard.press('Escape');await page.locator('#search').evaluate(e=>e.blur());
   assert.deepEqual(await offered(page),['openTouchControls'],'typing in the search box does not show a real keyboard');
   const openPanel=async()=>{await page.locator('#settingsToggle').click();await page.locator('#openTouchControls').click();assert.equal(await dialog.evaluate(d=>d.open),true);};
   await openPanel();
