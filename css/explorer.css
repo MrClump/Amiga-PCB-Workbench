@@ -498,7 +498,7 @@ main{height:auto;flex:1 1 0;min-height:0}
 
 .app-header .multi-select-button.is-on{background:#123f70;border-color:#368de0;color:#fff;box-shadow:0 0 0 1px #368de0}
 .trace-cards{position:absolute;left:10px;right:10px;top:10px;z-index:5;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
-.trace-card{display:flex;align-items:stretch;padding:0;overflow:hidden;color:#fff;background:#0d141cb3;border:1px solid var(--card-edge,#ffffff55);border-radius:6px;box-shadow:0 1px 5px #0009;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;pointer-events:auto}
+.trace-card{cursor:pointer;display:flex;align-items:stretch;padding:0;overflow:hidden;color:#fff;background:#0d141cb3;border:1px solid var(--card-edge,#ffffff55);border-radius:6px;box-shadow:0 1px 5px #0009;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;pointer-events:auto}
 .trace-card[hidden],.trace-pin[hidden],.board-message[hidden],.clear-selection[hidden]{display:none}
 .trace-card:not(.trace-card-clear)::before{content:"";flex:0 0 5px;background:var(--card-edge)}
 .trace-card.is-active{border-color:#fff;box-shadow:0 0 0 1px #fff,0 1px 5px #0009}

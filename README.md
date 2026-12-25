@@ -36,7 +36,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - Select a pad or copper track to highlight its complete connected route and list connected pads and vias.
 - Select up to twelve connections at once, each in its own colour: turn on **Select several traces** in the toolbar, or hold **Ctrl** (**Cmd** on a Mac), and click each one. Click one again to take it off. Turning it off keeps them.
 - Or click a trace as usual and then the pin that appears beside it, or the one beside **Clear selection**, to keep it while you look at others.
-- Each kept connection has a card over the board. Click it to show that connection in the panel, click it twice to go back to the pad you first clicked, and point at it or tap it to make the connection pulse. Its cross removes it, and the eraser after the cards removes them all.
+- Each kept connection has a card over the board. Click it to show that connection in the panel, click it twice to go back to the pad you first clicked, middle-click it to zoom to the whole connection, and point at it or tap it to make the connection pulse. Its cross removes it, and the eraser after the cards removes them all.
 - Middle-click a pad or copper track, or press and hold it on a touch screen, to select it and zoom to its whole connection on every side. This also turns on **Show opposite traces/pads**, with the inner layers on a board that has them. On a connection that is already selected, it only zooms.
 - Click a connected pad in the right-hand list to centre it in the viewport without changing zoom; the viewer switches PCB side when necessary.
 

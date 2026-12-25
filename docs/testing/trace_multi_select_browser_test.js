@@ -136,6 +136,15 @@ async function checkCards({page,t}){
  const zoom=(await t.state()).view.w;assert((await t.state()).side!==home,'the test should start on the other side');
  await page.locator('.trace-card-open').nth(1).dblclick();await t.frames();s=await t.state();
  assert(await t.fromMiddle(1)<.5&&Math.abs(s.view.w-zoom)<.01&&s.side===home,'two clicks on a card should bring back the pad first clicked',s);
+ // The coloured edge is part of the card.
+ const edge=await page.locator('.trace-card').first().boundingBox();await page.mouse.click(edge.x+2,edge.y+edge.height/2);await t.frames();s=await t.state();
+ assert(s.active===NETS[0][0]&&s.activeCards===1,'one click on a card\'s coloured edge should select its trace',s);
+ // Middle click: the same view as a middle click on the board gives, and nothing added or removed.
+ const count=s.lines.length;await page.locator('.trace-card-open').nth(1).click({button:'middle'});await t.frames();s=await t.state();
+ const whole=await page.evaluate(()=>{const v=viewBounds(selectionBounds()),view={...vb};zoomToSelection();return {fits:(()=>{const r=viewerRect(),k=viewScale(view,r),w=r.width/k,h=r.height/k,cx=view.x+view.w/2,cy=view.y+view.h/2;return Math.abs(v.x-cx)+v.width/2<=w/2&&Math.abs(v.y-cy)+v.height/2<=h/2;})(),same:JSON.stringify(view)===JSON.stringify(vb),opposite:ghostOpposite};});
+ assert(s.active===NETS[1][0]&&s.lines.length===count&&s.view.w!==zoom&&whole.fits&&whole.same&&whole.opposite,'a middle click on a card should select its trace and zoom to all of it',{s,whole});
+ await page.locator('.trace-card-close').nth(1).click({button:'middle'});assert((await t.state()).lines.length===count,'a middle click on the cross should do nothing');
+ await page.evaluate(()=>{const box=document.getElementById('showOppositeSide');if(box.checked)box.click();});
  await page.mouse.move(900,700);await page.locator('#fit').click();
  // Closing one keeps the rest as they were, and shows the last one used.
  const colour=await t.colour(NETS[2][0]);s=await t.press('.trace-card-close',1);

@@ -738,6 +738,19 @@ function cardText(item){
  return {part:row?row.name:'Track',pin:row&&row.name!=='Via'?pin.number:'',signal};
 }
 const DOUBLE_CLICK_MS=500,HOVER_PULSE_DELAY_MS=120,TOUCH_PULSE_MS=3000;
+// Shows a selected trace in the panel and zooms to all of it, with "Show opposite" on, because the view makes room
+// for the other sides too.
+function showWholeSelection(item){
+ hidePadTooltip();turnOnGhosts();activateSelection(item);showSelections();
+ return zoomToSelection();
+}
+// For a middle press: stops the browser's autoscroll. That also stops the press from taking the cursor out of the
+// search box, which the board shortcuts need, so do that here.
+function stopAutoscroll(ev){
+ if(ev.button!==1)return;
+ ev.preventDefault();
+ if(document.activeElement!==document.body)document.activeElement?.blur?.();
+}
 function makeTraceCard(item){
  const element=(tag,name,text='')=>{const el=document.createElement(tag);el.className=name;el.textContent=text;return el;};
  const text=cardText(item),card=element('div','trace-card '+traceColour(item)),open=element('button','trace-card-open'),close=element('button','trace-card-close','×');
@@ -746,13 +759,22 @@ function makeTraceCard(item){
  open.type=close.type='button';open.append(part,element('span','trace-card-signal',text.signal));
  close.title='Remove this trace';close.setAttribute('aria-label',`Remove ${text.part}${text.pin?` pin ${text.pin}`:''}, ${text.signal}`);
  let touched=false,lastClick=-Infinity,delay=0;
- open.addEventListener('pointerdown',ev=>{touched=ev.pointerType!=='mouse';});
- open.addEventListener('click',ev=>{
+ // The whole card, with its coloured edge, but not the cross.
+ const onCard=ev=>!close.contains(ev.target);
+ card.addEventListener('pointerdown',ev=>{touched=ev.pointerType!=='mouse';});
+ card.addEventListener('click',ev=>{
+  if(!onCard(ev))return;
   // Counted here, because not every touch browser sends a double click event.
   const twice=ev.timeStamp-lastClick<DOUBLE_CLICK_MS;lastClick=twice?-Infinity:ev.timeStamp;
   hideTracePin();activateSelection(item);showSelections();
   if(twice)showSelectionHome(item);
   if(touched)pulseTrace(item,TOUCH_PULSE_MS);
+ });
+ // A middle click zooms to the whole trace, as it does on the board.
+ card.addEventListener('mousedown',stopAutoscroll);
+ card.addEventListener('auxclick',ev=>{
+  if(ev.button!==1||!onCard(ev))return;
+  ev.preventDefault();lastClick=-Infinity;hideTracePin();showWholeSelection(item);
  });
  close.addEventListener('click',()=>{
   const cards=[...$('traceCards').querySelectorAll('.trace-card-close')],next=cards[cards.indexOf(close)+1]||cards[cards.indexOf(close)-1],focused=document.activeElement===close;
@@ -999,18 +1021,13 @@ function loadSvg(){
   const line=isPad?DOT_MAP.get(id).traceId:ELEMENT_TO_LINE.get(id);
   if(!line)return false;
   const selected=()=>findSelection(canonicalLineId(line),id);
+  if(selected())return showWholeSelection(selected());
   hidePadTooltip();turnOnGhosts();
-  if(selected()){activateSelection(selected());showSelections();}else if(isPad)selectDot(id,false);else selectSvgTrack(id);
+  if(isPad)selectDot(id,false);else selectSvgTrack(id);
   return !!selected()&&zoomToSelection();
  };
  let middlePress=null;
- svg.addEventListener('mousedown',ev=>{
-  if(ev.button!==1)return;
-  // Stops the browser's autoscroll. That also stops the click from taking the cursor out of the search
-  // box, which the board shortcuts need, so do that here.
-  ev.preventDefault();
-  if(document.activeElement!==document.body)document.activeElement?.blur?.();
- });
+ svg.addEventListener('mousedown',stopAutoscroll);
  svg.addEventListener('auxclick',ev=>{
   if(ev.button!==1)return;
   ev.preventDefault();
