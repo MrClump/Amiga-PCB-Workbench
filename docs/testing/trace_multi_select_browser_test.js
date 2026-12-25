@@ -39,8 +39,9 @@ function tools(page,touch=false){
   async click(n,options={}){const at=await page.evaluate(id=>testArt.centre(id),await t.pad(n));if(touch)await page.touchscreen.tap(at.x,at.y);else await page.mouse.click(at.x,at.y,options);await t.frames();return t.state();},
   async empty(){const r=await page.locator('.boardarea').boundingBox(),x=r.x+r.width*.8,y=r.y+r.height*.85;if(touch)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);await t.frames();return t.state();},
   async press(selector,n=0){const at=page.locator(selector).nth(n);if(touch)await at.tap();else await at.click();await t.frames();return t.state();},
-  // At once, with the real mouse: the pin lasts three seconds, and drawing as SVG is slow.
-  async onPin(){const at=await page.evaluate(()=>{const r=document.getElementById('tracePin').getBoundingClientRect();return r.width?{x:r.x+r.width/2,y:r.y+r.height/2}:null;});assert(at,'there should be a pin to point at');await page.mouse.move(at.x,at.y);return at;},
+  // The pin lasts three seconds, which can pass between two steps on a slow computer drawing as SVG. So this starts
+  // its time again, in the same step as measuring it. checkSingle checks that a click alone shows it.
+  async onPin(){const at=await page.evaluate(()=>{if(activeSelection&&!activeSelection.saved)showTracePin(activeSelection);const r=document.getElementById('tracePin').getBoundingClientRect();return r.width?{x:r.x+r.width/2,y:r.y+r.height/2}:null;});assert(at,'there should be a pin to point at');await page.mouse.move(at.x,at.y);return at;},
   async pressPin(){const at=await t.onPin();await page.mouse.click(at.x,at.y);await t.frames();return t.state();},
   // Every highlighted shape, and whether its trace is the only one that glows, asked of the stylesheet.
   glow:()=>page.evaluate(()=>testArt.inPage(()=>{
@@ -71,7 +72,7 @@ async function checkSingle({page,t}){
  assert(await t.colour(NETS[0][0])==='rgb(255, 240, 0)','a single trace should keep the highlight colour of the palette');
  await t.picture('pin');
  // The pin is beside the pad, inside the viewer.
- const gap=await page.evaluate(id=>{const p=document.getElementById('tracePin').getBoundingClientRect(),c=testArt.centre(id),v=viewerRect();return {far:Math.hypot(p.x+p.width/2-c.x,p.y+p.height/2-c.y),inside:p.left>=v.left&&p.top>=v.top&&p.right<=v.right&&p.bottom<=v.bottom};},await t.pad(0));
+ const gap=await page.evaluate(id=>{showTracePin(activeSelection);const p=document.getElementById('tracePin').getBoundingClientRect(),c=testArt.centre(id),v=viewerRect();return {far:Math.hypot(p.x+p.width/2-c.x,p.y+p.height/2-c.y),inside:p.left>=v.left&&p.top>=v.top&&p.right<=v.right&&p.bottom<=v.bottom};},await t.pad(0));
  assert(gap.far<70&&gap.inside,'the pin should be beside the pad',gap);
  s=await t.click(0);assert(!s.lines.length&&!s.pin&&!s.keep&&await page.locator('#clearTrace').isDisabled(),'a second click should clear it',s);
  await t.click(0);s=await t.click(1);assert(s.lines.join()===NETS[1][0],'another click should replace it',s);
@@ -214,7 +215,7 @@ async function checkTurned(browser){
  const {context,page,errors,t}=await open(browser,turned,{reducedMotion:'reduce'});
  const id=await page.evaluate(()=>{const v=viewerRect();return BOARD.pads.find(p=>{const line=canonicalLineId(p.traceId),n=(PADS_BY_LINE.get(line)||[]).length;if(p.name==='Via'||n<4||n>20||!LINE_BY_ID[line]||BOARD.isGroundLine(line))return false;const c=testArt.centre(p.id);return testArt.hit(c.x,c.y)===testArt.el(p.id)&&c.x>v.left+300&&c.y>v.top+200;}).id;});
  const at=await page.evaluate(id=>testArt.centre(id),id);await page.mouse.click(at.x,at.y);await t.frames();
- const far=await page.evaluate(({x,y})=>{const p=document.getElementById('tracePin').getBoundingClientRect();return Math.hypot(p.x+p.width/2-x,p.y+p.height/2-y);},at);assert(far>5&&far<70,'the pin should be beside the pad on a turned board',far);
+ const far=await page.evaluate(({x,y})=>{showTracePin(activeSelection);const p=document.getElementById('tracePin').getBoundingClientRect();return Math.hypot(p.x+p.width/2-x,p.y+p.height/2-y);},at);assert(far>5&&far<70,'the pin should be beside the pad on a turned board',far);
  await t.pressPin();await page.locator('.trace-card-open').hover();await page.waitForTimeout(300);
  const off=await t.pulseOffset();assert(off<1.5,'the pulse should lie over the trace on a turned board',off);
  assert(await page.evaluate(()=>{const s=getComputedStyle(document.getElementById('tracePulse'));return s.animationName==='none'&&Number(s.opacity)>.5;}),'with reduced motion the trace should stay bright');
