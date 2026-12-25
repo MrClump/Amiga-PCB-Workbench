@@ -30,7 +30,8 @@ jobs:
   browser:
     name: Browser tests (${{ matrix.browser }}, ${{ matrix.part }})
     runs-on: ubuntu-latest
-    # Stops a stuck job, such as a browser install that hangs. Jobs normally take under 4 minutes.
+    # Stops a stuck job, such as a browser install that hangs. Most jobs take under 8 minutes, and the
+    # slowest about 10. The log of a stopped job names the tests that had started and not ended.
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -60,7 +61,8 @@ jobs:
           - { browser: firefox, part: svg-a2000-eatx, select: '--drawing=svg --only=a2000-eatx' }
           - { browser: firefox, part: svg-a4000t, select: '--drawing=svg --only=a4000t' }
           - { browser: firefox, part: svg-cd32, select: '--drawing=svg --only=cd32-rev3,cd32-rev4-1' }
-          - { browser: firefox, part: svg-zoom, select: '--drawing=svg --only=limits,zoom-selection' }
+          - { browser: firefox, part: svg-limits, select: '--drawing=svg --only=limits' }
+          - { browser: firefox, part: svg-zoom-selection, select: '--drawing=svg --only=zoom-selection' }
           - { browser: firefox, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,rendering,overlay,storage,environment,online-snow' }
           - { browser: firefox, part: others, select: '--skip=a2000,a2000-eatx,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4' }
     steps:
