@@ -4,6 +4,7 @@
 
 ### Changes
 - On a device with a touch screen, the Settings menu now also has **Touch controls**, under **Keyboard shortcuts** ([#230](https://github.com/MrClump/Amiga-PCB-Workbench/issues/230)). It opens a window that lists what a tap, a press and hold, a drag and a pinch do on the board. This is in both the website and the offline app.
+- On a phone held upright, the toolbar icons now fit on one row, instead of leaving **Settings** on a row of its own ([#231](https://github.com/MrClump/Amiga-PCB-Workbench/issues/231)). They get narrower to fit the screen, and the board gets the space. Phones held sideways, tablets and desktop windows are unchanged. This is in both the website and the offline app.
 
 ## v0.20.00 — Ten boards and a LOAD more
 

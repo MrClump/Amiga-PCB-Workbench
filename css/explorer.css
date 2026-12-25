@@ -428,3 +428,17 @@ main{height:auto;flex:1 1 0;min-height:0}
 @media(min-width:901px) and (max-width:1060px){.app-header .search-wrap{flex-basis:100px;min-width:100px}}
 /* In narrow and short windows the panel lines up with the toolbar, so it stays on the screen. */
 @media(max-width:900px){.app-header .overlay-wrap{position:static}.overlay-panel{top:100%;margin-top:6px}}
+
+/* Issue #231: on a phone held upright the icons share one row, and get narrower to fit it. 24 px is the
+   smallest touch target (WCAG 2.5.8). There is no orientation test: the on-screen keyboard can make an
+   upright page wider than it is tall, and a phone held sideways is already wider than 559 px. */
+@media(max-width:559px) and (pointer:coarse){
+ .app-header .toolbar{column-gap:clamp(4px,1.25vw,6px)}
+ .app-header .toolbar>.icon-button,.app-header .overlay-wrap,.app-header .settings-wrap{flex:1 1 24px;width:auto;min-width:24px;max-width:40px}
+ .app-header .settings-wrap{max-width:42px}
+ .app-header .toolbar .icon-button{height:42px;padding:0}
+ .app-header :is(.overlay-wrap,.settings-wrap)>.icon-button{width:100%!important;min-width:0}
+ .app-header .toolbar .icon-button svg{width:min(21px,calc(100% - 6px));height:auto}
+ .app-header .toolbar-colour{flex:0 0 78px}
+ .app-header .toolbar-colour select{width:100%;min-width:0;min-height:42px}
+}
