@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [twodrag, tworesize, tworeload, twoclick, twokey, real, real2]
+        what: [app, plain]
         n: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,9 +29,5 @@ jobs:
         env:
           MODE: ${{ matrix.what }}
           SECONDS: 420
-          STUCK: 25
-        run: |
-          case "$MODE" in
-            real*) node -r ./diag/probe.js docs/testing/zoom_limits_browser_test.js . --browsers=firefox --drawing=svg ;;
-            *) node diag/wheel_stress.js ;;
-          esac
+          PAGE: ${{ matrix.what }}
+        run: node diag/wheel_pairs.js
