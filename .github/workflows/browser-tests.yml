@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - demo/issue-232-base
     # Skipped when only documentation changes: Markdown outside docs/provenance, where builders write.
     paths:
       - '**'
