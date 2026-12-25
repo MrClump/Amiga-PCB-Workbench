@@ -116,7 +116,7 @@ jobs:
   # drawing skips them (issue #232). Every other run has them: on main the changes job is skipped and gives
   # no answer, and if it fails there is no answer either.
   svg:
-    name: Browser tests (${{ matrix.browser }}, ${{ matrix.part }})
+    name: ${{ matrix.part && format('Browser tests ({0}, {1})', matrix.browser, matrix.part) || 'Browser tests (Accelerated rendering off)' }}
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.drawing != 'false' }}
     runs-on: ubuntu-latest
