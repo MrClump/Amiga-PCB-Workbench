@@ -99,13 +99,13 @@ const checks=[
    return {pass:await count(page,'#settingsToggle')===0&&all(links),detail:'No cog; README, Changelog and Data quality report links at top right'};}
   await page.locator('#settingsToggle').click();const open=await page.locator('#settingsMenu').isVisible();
   // #93/#124 added "Keyboard shortcuts" (with a ? key) after Reset view settings; a release before it has none.
-  // #189 added "Accelerated rendering" in the same way.
-  const items=await page.locator('#settingsMenu .settings-link').evaluateAll(es=>es.map(e=>{const c=e.cloneNode(true);c.querySelectorAll('kbd').forEach(k=>k.remove());return c.textContent.replace('↗','').trim();}));
+  // #189 added "Accelerated rendering" in the same way, and #230 "Touch controls", hidden without a touch screen.
+  const items=await page.locator('#settingsMenu .settings-link:not([hidden])').evaluateAll(es=>es.map(e=>{const c=e.cloneNode(true);c.querySelectorAll('kbd').forEach(k=>k.remove());return c.textContent.replace('↗','').trim();}));
   const ver=(await page.locator('#settingsMenu #appVersion').innerText()).trim(),label=(await page.locator('#settingsMenu .settings-version span').first().innerText()).trim();
   // The version shown must be the one js/version.js sets, so the check holds for release builds
   // (vX.Y.Z) and development builds (vX.Y.Z+dev) alike.
   const want_ver=await page.evaluate(()=>window.APP_VERSION&&window.APP_VERSION.label);
-  const want=['Reset view settings',...(items.includes('Accelerated rendering')?['Accelerated rendering']:[]),...(items.includes('Keyboard shortcuts')?['Keyboard shortcuts']:[]),'README','Changelog','Data quality report','GitHub project'];
+  const want=['Reset view settings',...(items.includes('Accelerated rendering')?['Accelerated rendering']:[]),...(items.includes('Keyboard shortcuts')?['Keyboard shortcuts']:[]),...(items.includes('Touch controls')?['Touch controls']:[]),'README','Changelog','Data quality report','GitHub project'];
   return {pass:open&&JSON.stringify(items)===JSON.stringify(want)&&label==='Application version'&&ver===want_ver,detail:`items: ${items.join(', ')}; "${label}" ${ver} (js/version.js: ${want_ver})`};}},
  {id:6,name:'Escape closes Settings',async run(page,v){
   if(v==='release')return {pass:await count(page,'#settingsToggle')===0,detail:'No cog in the release'};

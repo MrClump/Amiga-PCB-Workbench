@@ -54,7 +54,7 @@ async function run(browserName){
  assert.equal(await page.locator('#boardVersion').count(),0);
  assert.equal(await page.locator('#infoPanel .card').count(),1);
  assert.equal(await page.locator('#appVersion').evaluate(e=>e.closest('#settingsMenu')!==null),true);
- assert.equal(await page.locator('#settingsMenu .settings-link').count(),7);assert.equal(await page.locator('#resetViewSettings').count(),1);
+ assert.equal(await page.locator('#settingsMenu .settings-link').count(),8);assert.equal(await page.locator('#resetViewSettings').count(),1);
  await page.locator('#settingsToggle').click();assert.equal(await page.locator('#settingsMenu').isVisible(),true);
  await page.locator('#search').click();assert.equal(await page.locator('#settingsMenu').isHidden(),true);
  await page.locator('#settingsToggle').click();await page.keyboard.press('Escape');assert.equal(await page.locator('#settingsMenu').isHidden(),true);
