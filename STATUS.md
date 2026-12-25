@@ -10,6 +10,13 @@ The single source of truth for the current release and project status. Per-relea
   - [#227](https://github.com/MrClump/Amiga-PCB-Workbench/issues/227): with **Accelerated rendering** off, the CI job for the two zoom tests timed out in Firefox on the release commit. The fault was in the test, not the app, and is fixed after the release.
   - [#238](https://github.com/MrClump/Amiga-PCB-Workbench/issues/238): with **Accelerated rendering** off, a Chromium page can freeze when a click comes straight after the window changes size. It is a fault in Chromium, seen rarely, only in automated tests, and not with **Accelerated rendering** on. The tests now wait for a redraw after the release.
 
+## Release in preparation
+
+- **v0.21.00 — Pick a trace, any trace**: everything on `main` since v0.20.00.
+- **Scope:** select up to twelve traces at once, each in its own colour and with a card ([#236](https://github.com/MrClump/Amiga-PCB-Workbench/issues/236)); **Clear selection** as an icon that stays in view beside the net name ([#234](https://github.com/MrClump/Amiga-PCB-Workbench/issues/234)); the toolbar on one row on a phone held upright ([#231](https://github.com/MrClump/Amiga-PCB-Workbench/issues/231)); **Touch controls** in Settings ([#230](https://github.com/MrClump/Amiga-PCB-Workbench/issues/230)). Tests and CI only: [#227](https://github.com/MrClump/Amiga-PCB-Workbench/issues/227), [#232](https://github.com/MrClump/Amiga-PCB-Workbench/issues/232) and [#238](https://github.com/MrClump/Amiga-PCB-Workbench/issues/238).
+- **Known issue to be listed with the release:** [#113](https://github.com/MrClump/Amiga-PCB-Workbench/issues/113), two Amiga 1200 vias to check on real boards.
+- **Next steps:** merge this change; read every job of the **Browser tests** run on the resulting `main` commit; build `Amiga_PCB_Workbench_v0.21.00.zip` from it and verify it; obtain the owner's manual acceptance and publication approval; tag and publish, which also publishes the public website; then check the live site.
+
 ## Project
 
 - **Supported boards:** Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 1200 Rev 2B, Amiga 2000 Remake Rev 1.7 (internal ID `a2000-rev6a`, labelled Amiga 2000 Rev 6A before [#80](https://github.com/MrClump/Amiga-PCB-Workbench/issues/80)), Amiga 2000 EATX Rev 3.1, Amiga 4000D Rev 2, Amiga 4000T Rev 4, CD32 Rev 3 and CD32 Rev 4.1. Technical detail: [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md).

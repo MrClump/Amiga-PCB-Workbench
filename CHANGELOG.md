@@ -1,6 +1,6 @@
 # Amiga PCB Workbench — Changelog
 
-## Unreleased
+## v0.21.00 — Pick a trace, any trace
 
 ### Changes
 - On a device with a touch screen, the Settings menu now also has **Touch controls**, under **Keyboard shortcuts** ([#230](https://github.com/MrClump/Amiga-PCB-Workbench/issues/230)). It opens a window that lists what a tap, a press and hold, a drag and a pinch do on the board. This is in both the website and the offline app.
@@ -9,6 +9,9 @@
 - You can now select up to twelve traces at once, each in its own colour ([#236](https://github.com/MrClump/Amiga-PCB-Workbench/issues/236)). Click the new **Select several traces** icon in the toolbar, or hold **Ctrl** (**Cmd** on a Mac), then click the pads or tracks you want. Click one again to take it off. Turning the icon off keeps the traces. This is in both the website and the offline app.
 - Clicking without the icon still selects one trace at a time, but a small pin now appears beside it for a few seconds ([#236](https://github.com/MrClump/Amiga-PCB-Workbench/issues/236)). Click the pin to keep that trace while you look at others. The same pin is beside **Clear selection** for as long as the trace is selected.
 - Each trace you keep has a card over the board, with its part, pin and signal ([#236](https://github.com/MrClump/Amiga-PCB-Workbench/issues/236)). Click a card to see that trace in **Connection details**, or click it twice to go back to the pad you first clicked. Middle-click it to zoom to the whole trace. Point at a card, or tap it, and its trace pulses. The cross removes one trace; the eraser after the cards, **Clear selection** and **Esc** remove them all. The traces stay when you change **Accelerated rendering**, but not when you close or reload the page.
+
+### Known issues
+- [#113](https://github.com/MrClump/Amiga-PCB-Workbench/issues/113) It is not certain whether two vias on the Amiga 1200 boards connect to VCC, because the sources disagree. The app shows the one on the Rev 1D.1 on its own, and the one above U30 on the Rev 2B as VCC. Check them on a real board before relying on them.
 
 ## v0.20.00 — Ten boards and a LOAD more
 
