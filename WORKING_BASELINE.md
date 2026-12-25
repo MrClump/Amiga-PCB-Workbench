@@ -2,7 +2,7 @@
 
 - Canonical remote repository: `https://github.com/MrClump/Amiga-PCB-Workbench` (public).
 - Stable branch: `main`.
-- Current published release, candidate verification and development status: see [`STATUS.md`](STATUS.md). v0.20.00 (ten boards, Canvas drawing, licences) is the latest published release. Do not copy release numbers or commit SHAs into this baseline; inspect the live repository when a task requires exact Git state.
+- Current published release, candidate verification and development status: see [`STATUS.md`](STATUS.md). v0.20.00 (ten boards, Canvas drawing, licences) is the latest published release; v0.21.00 (several traces selected at once) is in preparation on `main` and not yet published. Do not copy release numbers or commit SHAs into this baseline; inspect the live repository when a task requires exact Git state.
 - See [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) for the authoritative supported-board list and technical boundaries.
 
 Use the GitHub repository as the shared source of truth. `STATUS.md` is the single project-level record of the current release and development status; this file describes working practices, not a second version ledger. Start each task by checking the branch and working-tree state, then create a dedicated branch from the current `main`. Do not commit experimental or unreviewed work directly to `main`.

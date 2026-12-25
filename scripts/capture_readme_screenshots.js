@@ -78,6 +78,15 @@ const pictures={
   await page.mouse.move(0,0);
   await save(page,name);
  },
+ // Four nets chosen with "Select several traces", the last one in the panel.
+ async 'a500-several-traces.png'(browser,name){
+  const page=await openBoard(browser,'a500-rev8a',{width:1440,height:900,scale:FULL});
+  await page.locator('#multiSelect').click();
+  // One pad of each trace, given to the app's own selection so that no other pad can be in the way.
+  await page.evaluate(()=>{for(const [line,part] of [['LINE471','U1'],['LINE190','U2'],['LINE314','U7'],['LINE401','U4']])selectDot(PADS_BY_LINE.get(line).find(pad=>pad.name===part).id,false,false,true);});
+  await page.mouse.move(0,0);
+  await save(page,name);
+ },
  // The whole CD32 Rev 4.1 bottom side in black.
  async 'cd32-bottom-black.png'(browser,name){
   const page=await openBoard(browser,'cd32-rev4-1',{width:1440,height:900,scale:FULL});
