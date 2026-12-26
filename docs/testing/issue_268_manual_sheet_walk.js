@@ -43,7 +43,7 @@ const absent=async page=>{const seen={landing:await page.locator('#landing').cou
 const check=(id,name,yourCheck,steps,release,branch,runs,more={})=>({id,name,yourCheck,device:'desktop',steps,release,branch,runs,...more});
 
 const checks=[
- check(1,'First visit',true,'Open the site in a private window.',
+ check(1,'First visit',true,'Open https://dev.amigapcbworkbench.app/ in a private window.',
   'The Amiga 600 Rev 2A opens in the viewer.','A page opens with the large logo, “Interactive Amiga PCB viewer” and its overview, and “Choose a board” with ten pictures. There is no green Continue button. The layout looks right and the pictures are sharp and match their names.',
   {release:async page=>({pass:await viewer(page)==='a600-rev2a',detail:await at(page)}),
    branch:async page=>{const cards=await page.locator('.board').count(),pictures=await page.evaluate(()=>[...document.images].every(i=>i.complete&&i.naturalWidth>0)),go=await page.locator('#continueBoard').isVisible().catch(()=>null);
@@ -56,17 +56,17 @@ const checks=[
   {release:async page=>{await viewer(page);const before=address(page);await page.locator('#appLogo').click();await page.waitForTimeout(500);const linked=await page.locator('a #appLogo').count();return {pass:!linked&&address(page)===before,detail:`logo is a link: ${Boolean(linked)}`};},
    branch:async page=>{await follow(page,card(page,'cd32-rev3'));const logo=page.locator('#allBoards');await logo.hover();const title=await logo.getAttribute('title'),outline=await logo.evaluate(e=>getComputedStyle(e).outlineStyle);await follow(page,logo);
     return {pass:title==='All boards'&&outline==='none'&&address(page)==='/'&&await page.locator('#landing').count()===1,detail:`label “${title}”, outline ${outline}, then ${await at(page)}`};}}),
- check(4,'Continue with the last board',true,'Open Amiga 500 — Rev 8A, click the logo, then click the green button at the right of “Choose a board”.',
+ check(4,'Continue with the last board',true,'On the page with all the boards, open Amiga 500 — Rev 8A, click the logo, then click the green button at the right of “Choose a board”.',
   'There is no such page. Opening the site again opens the last board by itself.','The button says “Continue with Amiga 500 — Rev 8A” and has a small picture of that board. It opens the Amiga 500.',
   {release:async page=>{await viewer(page);await choose(page,'a500-rev8a');await page.goto(PUBLIC+'/');return {pass:await viewer(page)==='a500-rev8a',detail:await at(page)};},
    branch:async page=>{await follow(page,card(page,'a500-rev8a'));await follow(page,page.locator('#allBoards'));const go=page.locator('#continueBoard');await go.waitFor();const words=await text(go);await follow(page,go);
     return {pass:words==='Continue with Amiga 500 — Rev 8A'&&await viewer(page)==='a500-rev8a',detail:`“${words}”, then ${await at(page)}`};}}),
- check(5,'The browser’s Back button',true,'Open CD32 — Rev 3. In the board menu choose Amiga 600 — Rev 2A. Press the browser’s Back button, then use the board menu again to choose Amiga 1200 — Rev 2B.',
-  'Changing board does not change the address and adds no step to go back to, so Back does not return to the CD32.','Back shows the CD32 Rev 3, and the board menu says so. Choosing the Amiga 1200 Rev 2B then opens it.',
-  {release:async page=>{await viewer(page);const steps=()=>page.evaluate(()=>history.length),before=await steps();await choose(page,'cd32-rev3');await choose(page,'a600-rev2a');const added=await steps()-before;return {pass:address(page)==='/'&&added===0&&await viewer(page)==='a600-rev2a',detail:`${await at(page)}, ${added} steps added`};},
+ check(5,'The browser’s Back button',true,'On the page with all the boards, open CD32 — Rev 3. In the board menu choose Amiga 600 — Rev 2A. Press the browser’s Back button, then use the board menu again to choose Amiga 1200 — Rev 2B.',
+  'Changing board does not change the address. Back opens the Amiga 600 again, not the CD32. The Amiga 1200 Rev 2B then opens.','Back shows the CD32 Rev 3, and the board menu says so. Choosing the Amiga 1200 Rev 2B then opens it.',
+  {release:async page=>{await viewer(page);await choose(page,'cd32-rev3');await choose(page,'a600-rev2a');await page.goBack();const back=await viewer(page),where=address(page);await choose(page,'a1200-rev2b');return {pass:where==='/'&&back==='a600-rev2a'&&await viewer(page)==='a1200-rev2b',detail:`Back: ${back} at ${where}, then ${await at(page)}`};},
    branch:async page=>{await follow(page,card(page,'cd32-rev3'));await choose(page,'a600-rev2a');await page.goBack();const back=await viewer(page),menu=await page.locator('#boardSelect').evaluate(e=>[e.value,e.disabled]);await choose(page,'a1200-rev2b');
     return {pass:back==='cd32-rev3'&&same(menu,['cd32-rev3',false])&&await viewer(page)==='a1200-rev2b',detail:`Back: ${back}, menu ${menu[0]}, then ${await at(page)}`};}}),
- check(6,'The landing page on a phone',true,'On a phone, open the site in a private tab. Look at it upright and sideways, and scroll to the bottom.',NONE,
+ check(6,'The landing page on a phone',true,'On a phone, open https://dev.amigapcbworkbench.app/ in a private tab. Look at it upright and sideways, and scroll to the bottom.',NONE,
   'The boards are in two columns when upright. Nothing runs off the side, the text is easy to read, and the links and text at the bottom are centred.',
   {branch:async page=>{const seen=[];for(const [width,height] of [[390,844],[844,390]]){await page.setViewportSize({width,height});seen.push(await page.evaluate(()=>({columns:new Set([...document.querySelectorAll('.board')].map(e=>Math.round(e.getBoundingClientRect().x))).size,wide:document.documentElement.scrollWidth>innerWidth,foot:document.querySelector('.foot')&&getComputedStyle(document.querySelector('.foot')).textAlign})));}
     return {pass:seen[0].columns===2&&seen.every(s=>!s.wide&&s.foot==='center'),detail:`upright ${seen[0].columns} columns, sideways ${seen[1].columns}; runs off the side: ${seen.some(s=>s.wide)}; foot ${seen[0].foot}`};}},{device:'phone'}),
@@ -74,18 +74,18 @@ const checks=[
   'The board opens and works as usual. The logo takes you back, and the Continue button is now there, below “Choose a board”.',
   {branch:async page=>{await follow(page,card(page,'cd32-rev3'),'tap');const board=await viewer(page);await follow(page,page.locator('#allBoards'),'tap');await page.locator('#continueBoard').waitFor();
     const below=await page.evaluate(()=>document.getElementById('continueBoard').getBoundingClientRect().top>=document.getElementById('chooseTitle').getBoundingClientRect().bottom);return {pass:board==='cd32-rev3'&&address(page)==='/'&&below,detail:`${board}, then ${await at(page)}, button below the heading: ${below}`};}},{device:'phone'}),
- check(8,'The board menu and reload',false,'Open CD32 — Rev 3. In the board menu choose Amiga 600 — Rev 2A, then press F5.',
+ check(8,'The board menu and reload',false,'On the page with all the boards, open CD32 — Rev 3. In the board menu choose Amiga 600 — Rev 2A, then press F5.',
   'The Amiga 600 opens and stays after F5. The address does not change.','The Amiga 600 opens and stays after F5. The address ends /board/a600-rev2a/.',
   Object.fromEntries(['release','branch'].map(version=>[version,async page=>{if(version==='release'){await viewer(page);await choose(page,'cd32-rev3');}else await follow(page,card(page,'cd32-rev3'));
    await choose(page,'a600-rev2a');await page.reload();return {pass:await viewer(page)==='a600-rev2a'&&address(page)===(version==='release'?'/':'/board/a600-rev2a/'),detail:await at(page)};}]))),
- check(9,'An old link to a board',false,'Add ?board=cd32-rev3 to the site’s address and press Enter.',
+ check(9,'An old link to a board',false,'Open https://dev.amigapcbworkbench.app/?board=cd32-rev3',
   'The CD32 Rev 3 opens. The address keeps ?board=cd32-rev3.','The CD32 Rev 3 opens. The address becomes /board/cd32-rev3/.',
   Object.fromEntries([['release','/?board=cd32-rev3'],['branch','/board/cd32-rev3/']].map(([version,wanted])=>[version,async(page,site)=>{await page.goto(site+'/?board=cd32-rev3');await page.waitForURL(url=>url.pathname+url.search===wanted,{timeout:10000}).catch(()=>{});return {pass:await viewer(page)==='cd32-rev3'&&address(page)===wanted,detail:await at(page)};}]))),
- check(10,'An old link to a board that does not exist',false,'Add ?board=nothing to the site’s address and press Enter.',
+ check(10,'An old link to a board that does not exist',false,'In a private window, open https://dev.amigapcbworkbench.app/?board=nothing',
   'The Amiga 600 Rev 2A opens, with no message.',`The page with all the boards opens, and says “${UNKNOWN}”`,
   {release:async(page,site)=>{await page.goto(site+'/?board=nothing');return {pass:await viewer(page)==='a600-rev2a',detail:await at(page)};},
    branch:async(page,site)=>{await page.goto(site+'/?board=nothing');await page.waitForLoadState('load');const message=page.locator('#unknownBoard'),words=await message.count()?await text(message):'no message';return {pass:words===UNKNOWN,detail:`“${words}”`};}}),
- check(11,'An address that does not exist',false,'Add /nothing to the site’s address and press Enter.',
+ check(11,'An address that does not exist',false,'Open https://dev.amigapcbworkbench.app/nothing',
   '“Page not found”, with the link “Open Amiga PCB Workbench”.','“Page not found”, with the link “See all boards”.',
   Object.fromEntries([['release','Open Amiga PCB Workbench'],['branch','See all boards']].map(([version,wanted])=>[version,async(page,site)=>{await page.goto(site+'/nothing');const seen=[await text(page.locator('h1')),await text(page.locator('a').first())];return {pass:same(seen,['Page not found',wanted]),detail:seen.join(', ')};}]))),
  check(12,'The development notice',false,'On the development site, look at the top of the landing page. Then open a board and look at the top of the Settings menu.',
@@ -93,7 +93,7 @@ const checks=[
   {release:async page=>{await viewer(page);await page.locator('#developmentNotice').waitFor({state:'attached'});return {pass:await page.locator('#settingsMenu #developmentNotice').count()===1,detail:'in the Settings menu'};},
    branch:async page=>{const wanted=/^Development site, for testing\..*Showing the walk of issue 268, commit [0-9a-f]{7}\.$/,home=page.locator('#landingNotices #developmentNotice');const first=await home.count()?await text(home):'none';if(first!=='none')await follow(page,card(page,'cd32-rev3'));
     await page.locator('#settingsToggle').click();const menu=await text(page.locator('#settingsMenu #developmentNotice'));return {pass:wanted.test(first)&&wanted.test(menu),detail:`landing page “${first}”; menu “${menu}”`};}},{site:DEV}),
- check(13,'Links and analytics notice on the public site',false,'On the public site, look at the bottom of the landing page. Then open a board and look at the end of the Settings menu.',
+ check(13,'Links and analytics notice on the public site',false,'This shows only on the public site, so you cannot see it until a release. Look at the bottom of the landing page. Then open a board and look at the end of the Settings menu.',
   `The Settings menu says “${OLD_NOTICE}”`,`Both say “${NOTICE}” The landing page has Download offline version, Release notes, GitHub project and Report an issue.`,
   {release:async page=>{await viewer(page);const words=(await page.locator('#analyticsNotice').textContent()).trim();return {pass:words===OLD_NOTICE,detail:`“${words}”`};},
    branch:async page=>{const links=await page.locator('#siteLinks a').evaluateAll(all=>all.map(a=>a.firstChild.textContent.trim())),first=await page.locator('#siteNotes #analyticsNotice').count()?await text(page.locator('#analyticsNotice')):'none';if(first!=='none')await follow(page,card(page,'cd32-rev3'));
@@ -102,13 +102,13 @@ const checks=[
   {release:async page=>{await viewer(page);await page.keyboard.press('Tab');const id=await page.evaluate(()=>document.activeElement.id);return {pass:!await page.locator('a #appLogo').count(),detail:'focus on '+id};},
    branch:async page=>{await follow(page,card(page,'cd32-rev3'));await page.keyboard.press('Tab');const seen=await page.evaluate(()=>[document.activeElement.id,getComputedStyle(document.activeElement).outlineStyle]);await Promise.all([page.waitForEvent('load'),page.keyboard.press('Enter')]);
     return {pass:seen[0]==='allBoards'&&seen[1]!=='none'&&address(page)==='/',detail:`focus on ${seen[0]}, outline ${seen[1]}, then ${await at(page)}`};}}),
- check(15,'Unchanged: README pictures',false,'Open a board, then Settings, then README.','The README opens with its pictures.','The same.',
+ check(15,'Unchanged: README pictures',false,'Open a board, then Settings, then README.','The same.','The README opens with its pictures.',
   Object.fromEntries(['release','branch'].map(version=>[version,async page=>{if(version==='branch')await follow(page,card(page,'cd32-rev3'));else await viewer(page);await page.locator('#settingsToggle').click();await page.locator('#openReadme').click();await page.waitForFunction(()=>document.querySelectorAll('#readmeDocument img').length>0);
    const seen=await page.locator('#readmeDocument img').evaluateAll(all=>Promise.all(all.map(async i=>{i.loading='eager';await i.decode().catch(()=>{});return i.naturalWidth>0;})));return {pass:seen.every(Boolean),detail:`${seen.filter(Boolean).length} of ${seen.length} pictures load`};}]))),
- check(16,'Unchanged: selecting a net',false,'Open Amiga 1200 — Rev 2B. Type CCK in the search box and choose the first result.','The Connection details panel lists the six pads of the CCK net.','The same.',
+ check(16,'Unchanged: selecting a net',false,'Open Amiga 1200 — Rev 2B. Type CCK in the search box and choose the first result.','The same.','The Connection details panel lists the six pads of the CCK net.',
   Object.fromEntries(['release','branch'].map(version=>[version,async page=>{if(version==='branch')await follow(page,card(page,'a1200-rev2b'));else{await viewer(page);await choose(page,'a1200-rev2b');}await page.locator('#search').fill('CCK');await page.locator('#searchResults [role=option]').first().click();
    await page.waitForFunction(()=>document.querySelectorAll('#connectedPads tbody tr').length>0);const rows=await page.locator('#connectedPads tbody tr').count();return {pass:rows===6,detail:rows+' pads'};}]))),
- check(17,'Unchanged: the offline app',false,'Open index.html from the folder on your computer, not from the website.','The viewer opens at once, with no landing page.','The same.',
+ check(17,'Unchanged: the offline app',false,'Open index.html from the folder on your computer, not from the website.','The same.','The viewer opens at once, with no landing page.',
   Object.fromEntries(['release','branch'].map(version=>[version,async(page,site,folder)=>{await page.goto(pathToFileURL(path.join(folder,'offline','index.html')).href);const board=await viewer(page);return {pass:board==='a600-rev2a'&&!await page.locator('#landing,#allBoards').count(),detail:'opens '+(board||'another page')};}])))
 ];
 
