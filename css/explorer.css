@@ -557,7 +557,8 @@ main.panel-floating :is(.panel-collapse,.resize-grip){display:none}
 main.panel-floating .connection-card{flex:0 1 auto;min-height:0;background:#171d25d9;border-color:#8ba0b3;box-shadow:0 12px 32px #000c}
 main.panel-floating .panel-bar{background:#1c2631e6;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 main.panel-floating .panel-bar.is-moving{cursor:grabbing}
-main.panel-floating .connection-card>.body{padding-top:10px}
+/* Where even that does not fit, as on a phone held sideways, the area under the bar scrolls and the bar stays put. */
+main.panel-floating .connection-card>.body{padding-top:10px;overflow-y:auto}
 main.panel-floating #padsToggle{display:inline-flex}
 /* Low on the screen, the list gives up height first, down to a few rows; then the details above it scroll.
    Otherwise the details of a large net push the list off the screen. */

@@ -163,8 +163,14 @@ async function checkTouch(browser,engine,viewport){
  const docked=await state(page);
  await page.locator('#panelUndock').tap();await frames(page);
  let s=await state(page);assert(s.floating,'a tap should undock the panel',s);onScreen(s,'the undocked panel should be on the screen');
- await selectGround(page);const shown=await listShown(page);
- assert(shown.height>=80,'the list of a large net should be in view',{shown,s:await state(page)});s=await state(page);
+ // By search: on a small screen a ground pad can be too small to click.
+ await page.locator('#search').fill('GND');await page.locator('#searchResults [role=option]').first().click();
+ await page.locator('#connectedPads tbody tr').nth(3).waitFor({state:'attached'});await frames(page);const shown=await listShown(page);
+ // On a phone held sideways there is less room, and the area under the bar scrolls.
+ assert(shown.height>=(viewport.height<500?40:80),'the list of a large net should be in view',{shown,s:await state(page)});
+ // Bringing a row into view, as a click on it can, must not push the title bar out of the panel.
+ await page.locator('#connectedPads tbody tr').nth(3).evaluate(row=>row.scrollIntoView({block:'end'}));await frames(page);
+ s=await state(page);assert(Math.abs(s.bar.y-s.panel.y)<=2,'the title bar should stay at the top of the panel',s);
  if(engine==='chromium'){
   const session=await at.context.newCDPSession(page),x=s.bar.x+60,y=s.bar.y+s.bar.h/2,before=place(s),step=before.y<200?30:-30;
   const touch=(type,points)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:points});
@@ -187,7 +193,8 @@ async function checkTouch(browser,engine,viewport){
   const browser=await engines[name].launch({headless:true});
   try{
    for(const [label,check] of [['desktop',checkDesktop],['cards',checkCards],['no storage',checkNoStorage],
-    ['tablet across',b=>checkTouch(b,name,{width:1180,height:820})],['tablet upright',b=>checkTouch(b,name,{width:820,height:1180})],['phone',b=>checkTouch(b,name,{width:390,height:844})]]){
+    ['tablet across',b=>checkTouch(b,name,{width:1180,height:820})],['tablet upright',b=>checkTouch(b,name,{width:820,height:1180})],['phone',b=>checkTouch(b,name,{width:390,height:844})],
+    ['phone sideways',b=>checkTouch(b,name,{width:667,height:375})]]){
     const start=Date.now();await check(browser);if(process.env.STEPS)console.error(name+' '+label+' '+(Date.now()-start)+' ms');
    }
   }finally{await browser.close();}
