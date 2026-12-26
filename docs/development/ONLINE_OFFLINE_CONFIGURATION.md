@@ -138,6 +138,19 @@ The online build tells search engines about the public site ([#182](https://gith
 
 There is no `robots.txt`. Cloudflare serves its own at the public address. Do not block the development site or `pages.dev` in one: a search engine that may not read a page never sees its request to be left out.
 
+### The landing page and board addresses
+
+The online build can publish a landing page as the website's home page, and give each board an address of its own, `board/<id>/`, so that visitor statistics and search engines can tell the boards apart ([#268](https://github.com/MrClump/Amiga-PCB-Workbench/issues/268)). It does so when `online-only/landing.html` exists. Without that file, the viewer stays at the home address, as it was before.
+
+- **`online-only/landing.html`** is the page. It needs the loader's slot, like `index.html`, and one line where the links to the boards go: `<!-- boards: added by the online build -->`.
+- **`online-only/boards/<id>.jpg`** is the picture of each board. The build fails if one is missing.
+- **The boards** come from `js/board-registry.js`. The build reads it as text and never runs it, because the development site is built from branches whose code must not run in the workflow. Keep each board on one line, written like the others; anything else stops the build.
+- **Each board's page** is a copy of `index.html` with its own title, description, main address and board. Two attributes on its `<body>` say where things are: `data-app-root`, the way to the site's top level, and `data-board-address`, the address of a board, with `{board}` for its ID. The repository's `index.html` has neither.
+- **`boardDescription`** in `online-only/search.json` describes a board's page to search engines, with `{board}` for the board's name. Without it, the page has the home page's description.
+- Every address is relative, so the site still works in a subfolder.
+
+Scripts, `.css`, `.jpg`, `.png` and `.svg` files in `online-only/` are published under their own names. Nothing in the folder reaches the offline ZIP.
+
 ### Removing online-only code
 
 To remove one feature, delete its script and its entry in the loader's list. To remove all of it, delete the `online-only/` folder, and `--noindex` from `deploy-development-site.yml` if you use that workflow. No core file needs to change, and the tests then skip the online-only cases.

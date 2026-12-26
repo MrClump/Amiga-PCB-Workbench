@@ -26,6 +26,15 @@ const TOP_LEVEL = { [NOT_FOUND_SOURCE]: NOT_FOUND, 'online-only/_headers': '_hea
 const SEARCH = 'online-only/search.json';
 const SITEMAP = 'sitemap.xml';
 const NO_INDEX_TAG = '<meta name="robots" content="noindex">';
+// The website's landing page, and an address for each board (issue #268). If online-only/ has the landing
+// page, the build publishes it as the top-level index.html, fills its slot with a link to each board in the
+// registry, and makes the viewer a page of its own for each board, board/<id>/index.html. Without it, the
+// viewer stays at the top level. Every address is relative, so the site also works in a subfolder.
+const LANDING = 'online-only/landing.html';
+const BOARDS_SLOT = '<!-- boards: added by the online build -->';
+const REGISTRY = 'js/board-registry.js';
+const BOARD_PICTURES = 'online-only/boards/';
+const boardPage = id => `board/${id}/index.html`;
 // What a development build was made from (issue #206). online-only/online-development-notice.js shows it.
 const SOURCE_NAME = 'development-source';
 // The content security policy in every page, and what the online build changes it to, in its own copies:
@@ -53,13 +62,16 @@ function fillSlot(html) {
 
 // Reads online-only/search.json. Throws unless both values can go into a page or the sitemap as they are.
 function parseSearch(text) {
-  const { publicAddress, description } = JSON.parse(text);
+  const { publicAddress, description, boardDescription } = JSON.parse(text);
   if (publicAddress !== null && !/^https:\/\/[a-z0-9.-]+(:\d+)?\/([\w.~-]+\/)*$/.test(publicAddress)) throw new Error(`${SEARCH}: publicAddress must be null or an https address ending in /`);
-  if (typeof description !== 'string' || !description.trim() || /[<>&"\r\n]/.test(description)) throw new Error(`${SEARCH}: description must be one line of text without < > & or "`);
-  return { publicAddress, description };
+  const isText = value => typeof value === 'string' && value.trim() && !/[<>&"\r\n]/.test(value);
+  if (!isText(description)) throw new Error(`${SEARCH}: description must be one line of text without < > & or "`);
+  if (boardDescription === undefined) return { publicAddress, description };
+  if (!isText(boardDescription) || count(boardDescription, '{board}') !== 1) throw new Error(`${SEARCH}: boardDescription must be one line of text without < > & or ", with {board} in it once`);
+  return { publicAddress, description, boardDescription };
 }
 
-// The tags for the home page.
+// The tags for one page: its description and its main address.
 function searchTags({ publicAddress, description }) {
   return `\n<meta name="description" content="${description}">` + (publicAddress ? `\n<link rel="canonical" href="${publicAddress}">` : '');
 }
@@ -71,9 +83,53 @@ function sourceTag(source, commit) {
   return `<meta name="${SOURCE_NAME}" content="${source.replace(/[&<>"]/g, character => entities[character])}, commit ${commit.slice(0, 7)}">`;
 }
 
-// Only the home page: the application is one page, and the others are reports about its data.
-function sitemap(publicAddress) {
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${publicAddress}</loc></url>\n</urlset>\n`;
+// The home page, and the page of each board that has one.
+function sitemap(publicAddress, boards = []) {
+  const addresses = [publicAddress, ...boards.map(({ id }) => `${publicAddress}board/${id}/`)];
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${addresses.map(address => `  <url><loc>${address}</loc></url>\n`).join('')}</urlset>\n`;
+}
+
+// The boards in js/board-registry.js, as { id, label }. The file is read as text and never run: the
+// development site is built from branches, whose code must not run in the workflow (issue #206). So each
+// board must be on a line of its own, written as the others are; anything else stops the build.
+function parseRegistry(text) {
+  const list = text.match(/PCB_BOARD_REGISTRY = Object\.freeze\(\[\r?\n([\s\S]*?)\r?\n\s*\]\);/);
+  if (!list) throw new Error(`${REGISTRY}: cannot find the list of boards`);
+  const boards = list[1].split(/\r?\n/).map(line => {
+    const board = line.match(/^\s*\{ id: '([a-z0-9]+(?:-[a-z0-9]+)*)', label: '([^'\\<>&"]+)' \},?$/);
+    if (!board) throw new Error(`${REGISTRY}: cannot read this line as a board: ${line.trim()}`);
+    return { id: board[1], label: board[2] };
+  });
+  if (new Set(boards.map(({ id }) => id)).size !== boards.length) throw new Error(`${REGISTRY}: a board is listed twice`);
+  return boards;
+}
+
+// 'Amiga 600 — Rev 2A' as a page title says it.
+const plainLabel = label => label.replace(' — ', ' ');
+
+// The landing page with a link to each board. They are ordinary links, so they work without scripts.
+function fillBoards(html, boards) {
+  const found = count(html, BOARDS_SLOT);
+  if (found !== 1) throw new Error(`${LANDING} must have the slot for the boards exactly once, but has it ${found} times: ${BOARDS_SLOT}`);
+  const links = boards.map(({ id, label }) => {
+    const [name, ...revision] = label.split(' — ');
+    const words = revision.length ? `${name} <span class="revision">— ${revision.join(' — ')}</span>` : name;
+    return `<a class="board" href="board/${id}/"><span class="picture"><img src="${BOARD_PICTURES}${id}.jpg" alt=""></span><span class="name">${words}</span></a>`;
+  });
+  return html.replace(BOARDS_SLOT, () => links.join('\n'));
+}
+
+// The viewer's page for one board, from index.html: its title, its board, where the site's top level is, and
+// where the other boards are. js/bootstrap.js, js/board-loader.js and js/loupe.js read the last two.
+function boardViewer(html, { id, label }) {
+  const change = (text, pattern, replacement) => {
+    const found = (text.match(new RegExp(pattern, 'g')) || []).length;
+    if (found !== 1) throw new Error(`index.html must match ${pattern} exactly once, but does so ${found} times`);
+    return text.replace(pattern, () => replacement);
+  };
+  let page = change(html, /<title>[^<]*<\/title>/, `<title>${plainLabel(label)} | Amiga PCB Workbench</title>`);
+  page = change(page, /<body data-pcb-board="[^"]*">/, `<body data-pcb-board="${id}" data-app-root="../../" data-board-address="../{board}/">`);
+  return page.replace(/(\s(?:src|href)=")(?![a-z][a-z0-9+.-]*:|[/#])/gi, '$1../../');
 }
 
 // Returns the page with the online policy in place of the offline one, and any extra tags after it.
@@ -132,35 +188,54 @@ function offlineContents(root, commit) {
   return contents;
 }
 
-// The files of the online output at a commit: the offline files plus the scripts in online-only/, with
-// the slot filled, the online policy in every page, the TOP_LEVEL files, and the home page's search tags and
-// sitemap. With `noIndex`, for a copy that search engines should leave out, every page says so instead, and
-// there is no canonical address or sitemap; `developmentSource` then says what the copy was made from. Someone hosting their own copy may have deleted online-only/;
-// the slot then stays empty and the output is the offline application.
+// The files of the online output at a commit: the offline files plus the files in online-only/, with
+// the slot filled, the online policy in every page, the TOP_LEVEL files, the landing page and a page for each
+// board if there is a landing page, and the search tags and sitemap. With `noIndex`, for a copy that search
+// engines should leave out, every page says so instead, and there is no canonical address or sitemap;
+// `developmentSource` then says what the copy was made from. Someone hosting their own copy may have deleted
+// online-only/; the slot then stays empty and the output is the offline application.
 function onlineContents(root, commit, { noIndex = false, developmentSource } = {}) {
   if (developmentSource !== undefined && !noIndex) throw new Error('--development-source needs --noindex; it is not for the public website');
   const contents = offlineContents(root, commit);
   const tracked = trackedFiles(root, commit);
-  const scripts = tracked.filter(file => file.startsWith('online-only/') && file.endsWith('.js'));
-  if (!scripts.length) {
+  const readText = file => readCommitted(root, commit, [file]).get(file).toString('utf8');
+  if (!tracked.some(file => file.startsWith('online-only/') && file.endsWith('.js'))) {
     if (noIndex) throw new Error('--noindex needs the online-only/ folder');
     return contents;
   }
-  if (!scripts.includes(LOADER)) throw new Error(`online-only/ has scripts but no ${LOADER}`);
-  for (const [file, bytes] of readCommitted(root, commit, scripts)) contents.set(file, bytes);
-  contents.set('index.html', Buffer.from(fillSlot(contents.get('index.html').toString('utf8')), 'utf8'));
+  if (!tracked.includes(LOADER)) throw new Error(`online-only/ has scripts but no ${LOADER}`);
+  // The build itself uses the others: they are not files of the website under their own names.
+  const published = tracked.filter(file => /^online-only\/.+\.(?:js|css|jpg|png|svg)$/.test(file));
+  for (const [file, bytes] of readCommitted(root, commit, published)) contents.set(file, bytes);
   for (const [source, target] of Object.entries(TOP_LEVEL)) {
     if (tracked.includes(source)) contents.set(target, readCommitted(root, commit, [source]).get(source));
   }
-  let homeTags = developmentSource === undefined ? '' : '\n' + sourceTag(developmentSource, commit);
-  if (tracked.includes(SEARCH)) {
-    const search = parseSearch(readCommitted(root, commit, [SEARCH]).get(SEARCH).toString('utf8'));
-    if (noIndex) search.publicAddress = null;
-    homeTags += searchTags(search);
-    if (search.publicAddress) contents.set(SITEMAP, Buffer.from(sitemap(search.publicAddress), 'utf8'));
+
+  const pages = new Map([['index.html', fillSlot(contents.get('index.html').toString('utf8'))]]);
+  const boards = tracked.includes(LANDING) ? parseRegistry(contents.get(REGISTRY).toString('utf8')) : [];
+  if (boards.length) {
+    const missing = boards.filter(({ id }) => !contents.has(`${BOARD_PICTURES}${id}.jpg`));
+    if (missing.length) throw new Error(`no picture for the landing page: ${missing.map(({ id }) => `${BOARD_PICTURES}${id}.jpg`).join(', ')}`);
+    for (const board of boards) pages.set(boardPage(board.id), boardViewer(pages.get('index.html'), board));
+    pages.set('index.html', fillBoards(fillSlot(readText(LANDING)), boards));
   }
+
+  const search = tracked.includes(SEARCH) ? parseSearch(readText(SEARCH)) : null;
+  if (search && noIndex) search.publicAddress = null;
+  if (search && search.publicAddress) contents.set(SITEMAP, Buffer.from(sitemap(search.publicAddress, boards), 'utf8'));
+  const sourceLine = developmentSource === undefined ? '' : '\n' + sourceTag(developmentSource, commit);
+  const tagsFor = file => {
+    if (!pages.has(file)) return '';
+    const board = boards.find(({ id }) => boardPage(id) === file);
+    if (!search || !board) return sourceLine + (search ? searchTags(search) : '');
+    return sourceLine + searchTags({
+      publicAddress: search.publicAddress && `${search.publicAddress}board/${board.id}/`,
+      description: (search.boardDescription || search.description).replace('{board}', () => plainLabel(board.label))
+    });
+  };
+  for (const [file, html] of pages) contents.set(file, Buffer.from(html, 'utf8'));
   for (const file of [...contents.keys()].filter(name => name.endsWith('.html'))) {
-    const tags = (noIndex ? '\n' + NO_INDEX_TAG : '') + (file === 'index.html' ? homeTags : '');
+    const tags = (noIndex ? '\n' + NO_INDEX_TAG : '') + tagsFor(file);
     contents.set(file, Buffer.from(extendPolicy(file, contents.get(file).toString('utf8'), tags), 'utf8'));
   }
   return contents;
@@ -242,6 +317,6 @@ function writeOutput(out, contents, { limit = MAX_FILE_BYTES } = {}) {
 }
 
 module.exports = {
-  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, NO_INDEX_TAG, SOURCE_NAME, sourceTag, parseSearch, searchTags, sitemap, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
+  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, SOURCE_NAME, sourceTag, parseSearch, searchTags, sitemap, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
   offlineContents, onlineContents, listFolder, checkSameFiles, checkSizes, contentsHash, readZip, writeOutput
 };

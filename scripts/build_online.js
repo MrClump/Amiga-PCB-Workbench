@@ -7,8 +7,9 @@
 // --noindex asks search engines to leave this copy out, as for the development site (issue #182).
 // --development-source says what this copy was made from, such as a branch; the site shows it (issue #206).
 //
-// It holds the same files as the offline ZIP, plus the scripts, not-found page and host headers in
-// online-only/ and a sitemap. Its copy of index.html loads the online loader, and its pages allow Cloudflare Web Analytics. Everything is read from the commit (default HEAD), not the
+// It holds the same files as the offline ZIP, plus the website's own files, not-found page and host headers
+// from online-only/ and a sitemap. If online-only/ has a landing page, that is the home page, and each board has
+// a page of its own at board/<id>/ (issue #268). Its copy of index.html loads the online loader, and its pages allow Cloudflare Web Analytics. Everything is read from the commit (default HEAD), not the
 // working tree, so uncommitted changes never reach the output. If anything fails, the command exits
 // with an error and leaves nothing at --out. It publishes nothing.
 
