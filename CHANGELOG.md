@@ -1,6 +1,6 @@
 # Amiga PCB Workbench — Changelog
 
-## Unreleased
+## v0.30.00 — Twelve traces and a front door
 
 ### Changes
 - **Connection details** can now be undocked ([#251](https://github.com/MrClump/Amiga-PCB-Workbench/issues/251)). Click the new icon at the right of its title bar. It becomes slightly smaller and see-through, the board takes the space, and you can drag it by its title bar, with a mouse, finger or pen. The arrow beside **Connected pads** then hides or shows the list, and the cards of kept connections move aside so that they are not hidden under it. The same icon docks it again, at the size it was. Its place is remembered, and **Reset view settings** docks it.
@@ -14,6 +14,9 @@
 - The website now opens on a page that introduces the app and shows a picture of every board to choose from ([#268](https://github.com/MrClump/Amiga-PCB-Workbench/issues/268)). If you have been before, a button there continues with the board you last used. Beside the introduction, ten close-ups of the boards show what the app can do, one after another. The logo in the viewer takes you back to the page, and so does the browser's **Back** button, however many boards you have looked at. The offline app still opens straight into the viewer.
 - On the website, each board now has an address of its own, such as `amigapcbworkbench.app/board/a1200-rev2b/`, which you can bookmark or share ([#268](https://github.com/MrClump/Amiga-PCB-Workbench/issues/268)). Older links with `?board=` still work. The visitor statistics can now show which boards are opened, and the notice in the Settings menu says so.
 - The script that runs the board viewer, `js/app.js`, is now called `js/loupe.js`, after the project's name for the viewer, Loupe ([#255](https://github.com/MrClump/Amiga-PCB-Workbench/issues/255)). The app looks and works the same. This is in both the website and the offline app.
+
+### Known issues
+- [#113](https://github.com/MrClump/Amiga-PCB-Workbench/issues/113) It is not certain whether two vias on the Amiga 1200 boards connect to VCC, because the sources disagree. The app shows the one on the Rev 1D.1 on its own, and the one above U30 on the Rev 2B as VCC. Check them on a real board before relying on them.
 
 ## v0.20.00 — Ten boards and a LOAD more
 

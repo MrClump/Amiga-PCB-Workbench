@@ -8,7 +8,7 @@ An offline, browser-based Amiga PCB inspection tool for component, pad and elect
 
 ## How to run
 
-**Online:** open [amigapcbworkbench.app](https://amigapcbworkbench.app). It always has the latest release.
+**Online:** open [amigapcbworkbench.app](https://amigapcbworkbench.app). It always has the latest release. It opens on a page with a picture of every board to choose from, and each board has an address of its own that you can bookmark or share.
 
 **Offline:**
 
@@ -90,7 +90,7 @@ On a device with a touch screen, **Settings → Touch controls** lists these, un
 ### Boards and saved views
 
 - Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 1200 Rev 2B, Amiga 2000 Remake Rev 1.7, Amiga 2000 EATX Rev 3.1, Amiga 4000D Rev 2, Amiga 4000T Rev 4, CD32 Rev 3 and CD32 Rev 4.1 in the toolbar.
-- The application remembers the last-used board. Each board retains its own zoom, position, selected side and opposite transparency; PCB colour, the **Show opposite** choice and panel layout are shared.
+- The application remembers the last-used board. Each board retains its own zoom, position, selected side, selected traces and opposite transparency; PCB colour, the **Show opposite** choice and panel layout are shared.
 
 ### Settings
 

@@ -4,7 +4,7 @@
 // a branch reads "v<release>+dev". The release pull request sets it to false; the first change
 // after a release sets it back to true. docs/testing/app_version_test.js enforces both.
 (function () {
-  const APP_VERSION = { release: '0.20.00', development: true };
+  const APP_VERSION = { release: '0.30.00', development: false };
 
   function versionLabel(version) {
     return 'v' + version.release + (version.development ? '+dev' : '');
