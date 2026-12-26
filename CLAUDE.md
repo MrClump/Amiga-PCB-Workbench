@@ -53,6 +53,7 @@ Keep test runs on the owner's laptop small; CI runs the core suite on every pull
 - Let CI and the local checks run at the same time: open a draft pull request early, push when a change is ready to check, then run the local checks. Push at sensible points, because a new push cancels the pull request's unfinished runs.
 - After a fix, rerun only the check that failed.
 - Run one test command at a time on the laptop, counting other sessions' runs that you know of.
+- Keep the browser tests that the owner waits for quick and reliable. Wait for the event itself, not a fixed time. Test shared behaviour on one board unless the board matters. Do not widen what a pull request runs without the owner's approval. How long a nightly run takes does not matter.
 
 Before saying the work is ready, check that CI passed on the last commit. Report exactly what ran, what passed, what failed and what was not run. Distinguish simulated-DOM tests, real-browser tests and manual testing. Read [`docs/testing/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md) before changing tests. Do not weaken coverage to shorten output.
 

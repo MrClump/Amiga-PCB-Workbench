@@ -111,6 +111,7 @@ async function checkResize(page,board){
 async function checkLayout(page,board){
  const collapse=()=>page.locator('#panelCollapse').click(),expand=()=>page.locator('#panelExpand').click();
  // Changes of the window within a second of these count as part of them.
+ // fixed wait: that second has to pass
  const settle=()=>page.waitForTimeout(1050),size=(width,height)=>resizeWindow(page,{width,height});
  const narrow=await fit(page);
  await collapse();const wide=await look(page);isFitted(wide,board+', panel hidden');assert(wide.box.width>narrow.box.width,board+': hiding the panel gave no room');

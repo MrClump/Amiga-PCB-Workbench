@@ -100,6 +100,7 @@ async function checkRules(page,board){
 
  const touch=(type,id,x,y)=>page.evaluate(({type,id,x,y})=>{const s=document.getElementById('pcbSvg'),on=testArt.drawnAs()==='svg'&&document.elementFromPoint(x,y)||s;on.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',isPrimary:id===101,clientX:x,clientY:y,bubbles:true,cancelable:true}));},{type,id,x,y});
  const click=(x,y)=>page.evaluate(({x,y})=>{const s=document.getElementById('pcbSvg'),on=testArt.drawnAs()==='svg'&&document.elementFromPoint(x,y)||s;on.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:x,clientY:y}));},{x,y});
+ // fixed wait: long enough for a long press, which must not happen
  const find=async()=>{await start(page,pad,30);return page.evaluate(id=>testArt.reach(id),pad);},hold=()=>page.waitForTimeout(700);
  let p=await find();await touch('pointerdown',101,p.x,p.y);await page.waitForFunction(()=>selectedLine);zoomed(at=await look(page),'long press');
  const held=at.view;await touch('pointerup',101,p.x,p.y);await click(p.x,p.y);at=await look(page);assert(at.line&&at.view===held,'lifting the finger after a long press did something');
