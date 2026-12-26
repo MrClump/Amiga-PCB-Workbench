@@ -27,9 +27,10 @@ const state=page=>page.evaluate(()=>{
 });
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 async function press(page,selector){await page.locator(selector).click();await frames(page);return state(page);}
+// The pointer stops at the window's edges: Firefox only partly follows a move to a point far outside it.
 async function drag(page,dx,dy){
- const s=await state(page),x=s.bar.x+40,y=s.bar.y+s.bar.h/2;
- await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:5});await page.mouse.up();await frames(page);
+ const s=await state(page),x=s.bar.x+40,y=s.bar.y+s.bar.h/2,size=page.viewportSize(),within=(value,most)=>Math.max(0,Math.min(most-1,value));
+ await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(within(x+dx,size.width),within(y+dy,size.height),{steps:5});await page.mouse.up();await frames(page);
  return state(page);
 }
 // Waits until the place and choices are in browser storage, so that a reload cannot come first.
@@ -138,7 +139,7 @@ async function checkCards(browser){
  let c=await hiddenCards(page);assert(c.cards===13&&!c.hidden,'no card should be under the panel where it undocks',c);
  let s=await drag(page,-3000,0);c=await hiddenCards(page);assert(!c.hidden,'no card should be under the panel at the left',{c,s});
  s=await drag(page,3000,500);c=await hiddenCards(page);assert(!c.hidden,'no card should be under the panel lower at the right',{c,s});
- assert(Math.abs((await page.locator('#traceCards').boundingBox()).width-(s.board.w-20))<=1,'the cards should use the full width when clear of the panel');
+ assert(Math.abs((await page.locator('#traceCards').boundingBox()).width-(s.board.w-20))<=1,'the cards should use the full width when clear of the panel',{cards:await page.locator('#traceCards').boundingBox(),s});
  await press(page,'#panelUndock');
  assert(await page.evaluate(()=>{const box=document.getElementById('traceCards');return !box.style.left&&!box.style.right;}),'docking should leave the cards as they were');
  await done(at);
