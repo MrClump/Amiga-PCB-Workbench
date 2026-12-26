@@ -214,7 +214,9 @@ Some issues have a script that walks the owner's manual test spreadsheet step by
 
 The board builders need one Python package, py7zr, pinned in `requirements-build.txt`. Every builder extracts its SQL dump through `scripts/source_archive.py`, which refuses an archive that holds anything but that one regular file or whose dump is over 32 MiB. [`BUILD_DEPENDENCIES.md`](../development/BUILD_DEPENDENCIES.md) records the pinned version, the advisories it was checked against, an accepted risk and how to upgrade.
 
-The A1200 Rev 1D.1 package is generated from its pinned source archive. To rebuild it:
+Every source archive is committed in `docs/provenance/`, so no builder uses the network and a busy server cannot fail a build ([#248](https://github.com/MrClump/Amiga-PCB-Workbench/issues/248)). `docs/testing/build_dependencies_test.py` checks this.
+
+The A1200 Rev 1D.1 package is generated from `docs/provenance/A1200_REV1D1.7z`, and the CD32 Rev 3 and Rev 4.1 packages, in the same way, from `CD32_REV3.7z` and `CD32_REV4_1.7z` beside it. To rebuild the A1200:
 
 ```sh
 python -m pip install -r requirements-build.txt

@@ -100,7 +100,7 @@ The source drawing has 6,724 copper paths on the top and bottom layers that no L
 
 ## Reproducible generation
 
-Run `python scripts/build_cd32_rev3.py` from the repository root. The builder downloads the archive from the pinned upstream commit, verifies its SHA-256, extracts the SQL dump, validates its structure and SVG references, and generates the six classic scripts under `data/cd32-rev3/`. It also reads the committed Locator2 snapshot (see above), which needs no network access. Its assertions fix the unique-target and plane-membership counts, the Locator2 split lines and the pad-match tolerance, so any change to the source or the snapshot stops the build.
+Run `python scripts/build_cd32_rev3.py` from the repository root. The builder reads the archive committed unchanged at `docs/provenance/CD32_REV3.7z`, a copy of the file in the pinned upstream commit, verifies its SHA-256, extracts the SQL dump, validates its structure and SVG references, and generates the six classic scripts under `data/cd32-rev3/`. It also reads the committed Locator2 snapshot (see above), which needs no network access. Its assertions fix the unique-target and plane-membership counts, the Locator2 split lines and the pad-match tolerance, so any change to the source or the snapshot stops the build.
 
 For offline builder testing with an already-extracted SQL dump, run:
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Reproducibly build CD32 Rev 4.1 from the pinned upstream SQL archive."""
-import argparse,collections,hashlib,json,re,shutil,sys,urllib.request,xml.etree.ElementTree as ET
+"""Reproducibly build CD32 Rev 4.1 from the committed copy of the pinned upstream SQL archive."""
+import argparse,collections,hashlib,json,re,sys,xml.etree.ElementTree as ET
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import cd32_plane_nets
@@ -9,7 +9,6 @@ import source_archive
 REPO="MrClump/Amiga-PCB-explorer-Custom"
 COMMIT="aa538909b728113f8803df55653835b88385f395"
 ARCHIVE="db/CD32_REV4_1.7z"
-URL="https://raw.githubusercontent.com/"+REPO+"/"+COMMIT+"/"+ARCHIVE
 SHA256="9a9c7a5749b45fd29964ca72b2bb1b8cc1acd9e7e169b811f8adffd7f0bc9513"
 BLOB="8a64ecdc300b53d9ee02bddd84d9308dfe75998f"
 # Locator2 (https://locator2.reamiga.info/, board cd32-rev-4-1) is a second source for the
@@ -81,8 +80,7 @@ def main():
  root=Path(__file__).resolve().parents[1]; work=root/".build"/"cd32-rev4-1"; work.mkdir(parents=True,exist_ok=True)
  if a.sql: sql=Path(a.sql).read_text(encoding="utf-8")
  else:
-  arc=work/"CD32_REV4_1.7z"; req=urllib.request.Request(URL,headers={"User-Agent":"Amiga-PCB-Workbench-data-builder"})
-  with urllib.request.urlopen(req,timeout=60) as r,arc.open("wb") as f: shutil.copyfileobj(r,f)
+  arc=root/"docs"/"provenance"/"CD32_REV4_1.7z"
   if hashlib.sha256(arc.read_bytes()).hexdigest()!=SHA256: raise RuntimeError("Pinned archive checksum mismatch")
   sql=source_archive.extract_sql(arc,"CD32_REV4_1.sql",work).read_text(encoding="utf-8")
  t={n:parse(sql,n,c) for n,c in COLS.items()}

@@ -114,7 +114,7 @@ The source drawing has 7,542 copper paths on the top and bottom layers that no L
 
 ## Reproducible generation
 
-Run python scripts/build_cd32_rev4_1.py from the repository root. The builder downloads the archive from the pinned upstream commit, verifies its SHA-256, extracts the SQL dump, validates source identity, row counts, SVG IDs, geometry references, pad arrays, component supplements and connector mappings, matches every pad to the committed Locator2 snapshot and checks the plane-net membership counts, then generates the six classic scripts under data/cd32-rev4-1/.
+Run python scripts/build_cd32_rev4_1.py from the repository root. The builder reads the archive committed unchanged at `docs/provenance/CD32_REV4_1.7z`, a copy of the file in the pinned upstream commit, verifies its SHA-256, extracts the SQL dump, validates source identity, row counts, SVG IDs, geometry references, pad arrays, component supplements and connector mappings, matches every pad to the committed Locator2 snapshot and checks the plane-net membership counts, then generates the six classic scripts under data/cd32-rev4-1/.
 
 For an offline builder run with an already-extracted SQL dump:
 
