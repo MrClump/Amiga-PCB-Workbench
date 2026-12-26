@@ -30,8 +30,8 @@ h1,h2{margin:0;font-weight:600;line-height:1.25}
 .name{padding:11px 12px 13px;font-size:15px;font-weight:600;line-height:1.35}
 .revision{white-space:nowrap}
 footer{background:var(--bar);border-top:1px solid var(--line)}
-.foot{max-width:1240px;margin:0 auto;padding:18px 16px 24px;color:var(--muted);font-size:14px}
-#siteLinks{display:flex;flex-wrap:wrap;gap:4px 24px;margin-bottom:10px}
+.foot{max-width:1240px;margin:0 auto;padding:18px 16px 24px;color:var(--muted);font-size:14px;text-align:center}
+#siteLinks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 24px;margin-bottom:10px}
 #siteLinks a{display:inline-flex;align-items:center;gap:4px;min-height:44px}
-#analyticsNotice{max-width:760px;margin-bottom:6px}
+#analyticsNotice{max-width:760px;margin:0 auto 6px}
 @media(max-width:700px){.about-picture{display:none}}
