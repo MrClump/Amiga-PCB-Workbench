@@ -9,7 +9,8 @@ Fails if:
 - a workflow installs py7zr other than through requirements-build.txt, or a workflow that
   runs a board builder does not install it;
 - a builder, workflow or document names a py7zr version other than the pinned one;
-- a board builder opens a 7z archive itself instead of through scripts/source_archive.py.
+- a board builder opens a 7z archive itself instead of through scripts/source_archive.py;
+- a board builder uses the network, or reads an archive that is not in docs/provenance (issue #248).
 
 It also runs scripts/source_archive.py against hostile archives built on the fly: extra
 files, a symbolic link, a path outside the destination and an oversized entry. That part
@@ -112,6 +113,11 @@ def check_repository(root):
             errors.append(rel + " opens a 7z archive itself; use source_archive.extract_sql")
         if ".7z" in text and "source_archive.extract_sql(" not in text:
             errors.append(rel + " handles a .7z archive but does not call source_archive.extract_sql")
+        if re.search(r"^\s*(?:import|from)\b[^\n#]*\b(?:urllib\.request|http\.client|requests|socket)\b", text, re.M):
+            errors.append(rel + " uses the network; commit the source archive to docs/provenance instead")
+        for name in sorted(set(re.findall(r"\b\w+\.7z\b", text))):
+            if not (root / "docs" / "provenance" / name).is_file():
+                errors.append(rel + " names " + name + ", which is not in docs/provenance")
     return pinned, errors
 
 
@@ -261,7 +267,7 @@ def main():
         return 1
     print("Build dependency check passed: py7zr==" + pinned + " is pinned in requirements-build.txt, "
           "installed through it by every workflow, named consistently, and clear of every advisory "
-          "with a fixed release; every builder extracts through scripts/source_archive.py.")
+          "with a fixed release; every builder extracts through scripts/source_archive.py and uses no network.")
     print(extraction_tests(root))
     return 0
 

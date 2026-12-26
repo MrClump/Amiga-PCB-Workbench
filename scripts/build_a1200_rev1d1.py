@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""Build the offline A1200 Rev 1D.1 package from the pinned upstream SQL archive."""
+"""Build the offline A1200 Rev 1D.1 package from the committed copy of the pinned upstream SQL archive."""
 import collections
 import hashlib
 import json
 import re
-import shutil
 import sys
-import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -17,7 +15,6 @@ import connector_contacts  # noqa: E402  (silver edge-connector contacts, issue 
 import source_archive  # noqa: E402  (guarded source-archive extraction, issue #128)
 
 COMMIT = "99438780fec17db029e924e88ed57f86008120b5"
-URL = "https://raw.githubusercontent.com/MrClump/Amiga-PCB-explorer-Custom/" + COMMIT + "/db/A1200_REV1D1.7z"
 SHA256 = "bbac721e1597e82c474d46e9015d8555652b1689aad79bb22f1278eefd7b4139"
 BLOB_SHA = "0084a783d517babcbc7249a17870b8e9fd250a97"
 COLS = {
@@ -132,10 +129,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     work = root / ".build" / "a1200-rev1d1"
     work.mkdir(parents=True, exist_ok=True)
-    archive_path = work / "A1200_REV1D1.7z"
-    req = urllib.request.Request(URL, headers={"User-Agent":"Amiga-PCB-Workbench-data-builder"})
-    with urllib.request.urlopen(req, timeout=60) as response, archive_path.open("wb") as out:
-        shutil.copyfileobj(response, out)
+    archive_path = root / "docs" / "provenance" / "A1200_REV1D1.7z"
     actual = hashlib.sha256(archive_path.read_bytes()).hexdigest()
     if actual != SHA256: raise RuntimeError("Pinned source SHA-256 mismatch: " + actual)
     sql_bytes = source_archive.extract_sql(archive_path, "A1200_REV1D1.sql", work).read_bytes()
@@ -556,7 +550,7 @@ The builder joins the fragments into virtual plane groups through the adapter's 
 """+"".join("| `"+k+"` | "+v+" |\n" for k,v in CONNECTIVITY_ALLOWANCES["padLineMismatches"].items())+"""
 ## Rebuilding
 
-Install the pinned build dependency with python -m pip install -r requirements-build.txt (py7zr==1.1.4), then run python scripts/build_a1200_rev1d1.py. The script downloads the archive from the pinned source commit, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.
+Install the pinned build dependency with python -m pip install -r requirements-build.txt (py7zr==1.1.4), then run python scripts/build_a1200_rev1d1.py. The script reads the archive committed unchanged at docs/provenance/A1200_REV1D1.7z, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.
 
 ## P1 expansion edge connector
 

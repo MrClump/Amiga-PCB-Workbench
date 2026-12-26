@@ -60,7 +60,7 @@ None of these is in the application ZIP or on the website. They are kept because
 
 | Files in `docs/provenance/` | Source |
 |---|---|
-| `A500_REV8A.7z`, `A600_REV2A.7z`, `A1200_REV2B.7z`, `A4000D_REV2.7z`, `A4000T_REV4.7z` | benur75, holding Chris's data |
+| `A500_REV8A.7z`, `A600_REV2A.7z`, `A1200_REV1D1.7z`, `A1200_REV2B.7z`, `A4000D_REV2.7z`, `A4000T_REV4.7z`, `CD32_REV3.7z`, `CD32_REV4_1.7z` | benur75, holding Chris's data |
 | `A2000_REV6A.7z` | benur75, holding Floppie209's design |
 | `A2000_EATX_R31.7z`, `A2000_EATX_R31_SILK_TEXT.json` | jasonsbeer |
 | `a4000d-rev-b/` | aliastra, holding data from amigapcb.org |
