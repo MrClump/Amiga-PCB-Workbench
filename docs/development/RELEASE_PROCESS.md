@@ -24,7 +24,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 
 ### 1. Confirm the release candidate
 1. Read the current project context and release workflow documentation.
-2. Inspect the current `main` commit, open PRs/issues and relevant GitHub Actions runs.
+2. Inspect the current `main` commit, open PRs/issues and relevant GitHub Actions runs. Look for an open issue with the label `nightly-failure` (`gh issue list --label nightly-failure`). It blocks the release until it is fixed or the user accepts it as a known issue.
 3. Confirm all changes intended for the release are merged into `main`; check that no unrelated or unfinished work is included.
 4. Agree the version number and release scope with the user.
 5. Obtain the user's explicit release approval. A request to prepare a build is not, by itself, approval to publish.
@@ -34,7 +34,14 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 ### 2. Complete acceptance checks
 1. Confirm relevant automated GitHub Actions checks have passed for the release candidate.
 2. Run applicable local regression checks against the candidate where the environment permits: JavaScript syntax, board-loader and board-package smoke tests, rendering regression, board-specific hover tests, and SVG/data ID integrity.
-3. Open the **Browser tests** run for the push of the release commit to `main` and read the result of every job. All must have passed, including the `svg-*` jobs, which test with **Accelerated rendering** off. A pull request's run is not enough: it [runs fewer tests, on fewer boards](../testing/TESTING_GUIDE.md#what-a-pull-request-runs) ([#248](https://github.com/MrClump/Amiga-PCB-Workbench/issues/248)). If the run is unfinished, cancelled or missing jobs, rerun it, or start the workflow by hand on `main` while the release commit is its latest commit. Do not publish until every job has passed, or the user has accepted a failure as a known issue. A job also passes when a test failed and then passed on its second try, so look for **Flaky browser test** warnings on the run's page and tell the user about each one ([flaky tests](../testing/TESTING_GUIDE.md#flaky-tests)).
+3. Start a full run by hand on the exact release commit, and read the result of every job. The previous night's run, a push's run or a pull request's run is not enough ([#248](https://github.com/MrClump/Amiga-PCB-Workbench/issues/248)).
+   - Do this after every change for the release is merged, including the version and changelog in step 5. If the release commit changes, start a new run.
+   - If the release commit is the latest on `main`, run `gh workflow run nightly.yml --ref main`. This runs the browser tests and the core suite in full, in about 14 minutes.
+   - GitHub starts a run on a branch or tag, not on a commit. If `main` has moved on, push a temporary branch, `diag/release-vX.Y.Z`, at the release commit, start the run there, and delete the branch afterwards.
+   - Check that the run used the release commit: `gh run view <run id> --json headSha,jobs`.
+   - Every job must have passed, including the `svg-*` jobs, which test with **Accelerated rendering** off. Only **Choose what to run** and the **small set** job are skipped in a full run. A cancelled or missing job is not a pass.
+   - Do not publish until every job has passed, or the user has accepted a failure as a known issue. A failed run on `main` also opens a `nightly-failure` issue.
+   - A job also passes when a test failed and then passed on its second try. Look for **Flaky browser test** warnings on the run's page, and tell the user about each one ([flaky tests](../testing/TESTING_GUIDE.md#flaky-tests)).
 4. Obtain the user's confirmation that required manual desktop/tablet acceptance checks are complete. For a release, the user's explicit confirmation in the assistant chat session is an accepted proxy for a separately written manual acceptance record (see *Manual acceptance confirmed in chat* below).
 5. Record tests that could not be run. Distinguish automated, browser-workflow and manual results; never describe simulated-DOM tests as real-browser tests.
 
@@ -82,13 +89,13 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 2. Update release/version references in `README.md` and version-history documentation as appropriate.
 3. Consider whether `README.md` should describe significant new features in the release. Where a feature is visual, consider adding or updating a screenshot in `assets/readme/`, placed beside the feature it shows. If the interface has changed, retake the existing screenshots with `node scripts/capture_readme_screenshots.js` and check each one by eye.
 4. **Refresh all three handover documents on every release:** `AI_CONTEXT.md`, `PROJECT_CONTEXT.md` and `WORKING_BASELINE.md`. Verify the latest numbered release and publication date, release tag/source commit, current `main` head and any difference between the released application snapshot and later unreleased changes. Recheck supported boards, implemented behaviour, architecture, test commands and relevant constraints against the actual repository; do not merely change the version string.
-5. Record the source commit SHA, application ZIP filename, SHA-256, package size/file count and test results in the appropriate release records.
+5. Record the source commit SHA, application ZIP filename, SHA-256, package size/file count and test results in the appropriate release records. Include the link to the full run from step 2 and any flaky tests it reported.
 6. Do not mark a release as published in project documentation until the GitHub Release exists and its asset is verified.
 
 **Owner:** Assistant prepares and checks documentation; user confirms the release scope.
 
 ### 6. Create the tag and GitHub Release
-1. Create the version tag on the exact source commit used to build the application ZIP. Do not move or delete an existing tag.
+1. Create the version tag on the exact source commit used to build the application ZIP. Do not move or delete an existing tag. This must also be the commit that the full run in step 2 tested. Check again for an open `nightly-failure` issue before publishing.
 2. Create the GitHub Release from that tag.
 3. **Use GitHub's “Generate release notes” feature. This is the standard release-notes method for this project.** It automatically cross-links merged pull requests and associated issues, preserving traceability of the work included in the release.
 4. Group the generated entries under a heading per section, in this order: **Features**, **Fixes**, **Docs**, **Security**, then **Everything else**. Entries of any other type (for example `ci:`, `test:`, `data:` or entries with no type prefix) go under **Everything else**. Keep every generated entry, with its pull request link and author, and leave out empty sections. The **Full Changelog** link, known issues and forthcoming boards follow the sections unchanged.
