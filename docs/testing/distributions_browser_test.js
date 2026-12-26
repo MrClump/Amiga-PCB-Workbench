@@ -210,7 +210,8 @@ async function landingPage(browser,folder){
   await page.locator('#settingsToggle').click();await page.locator('#openReadme').click();
   await page.waitForFunction(()=>document.querySelectorAll('#readmeDocument img').length>0);
   assert.ok(await page.locator('#readmeDocument img').evaluateAll(images=>Promise.all(images.map(async image=>{image.loading='eager';await image.decode().catch(()=>{});return image.naturalWidth>0;}))).then(seen=>seen.every(Boolean)),label+': the README\'s pictures');
-  await page.locator('#reportClose').click();
+  // The window gives the focus back to Settings just after it closes, which could take it from the logo below.
+  await page.locator('#reportClose').click();await page.waitForFunction(()=>document.activeElement.id==='settingsToggle');
   const logo=page.getByRole('link',{name:'All boards',exact:true});
   assert.equal(await logo.getAttribute('title'),'All boards');await logo.focus();assert.equal(await logo.evaluate(link=>document.activeElement===link),true,label+': the logo can be reached with the keyboard');
   await logo.click();await home(page);assert.equal(at(page),base);
