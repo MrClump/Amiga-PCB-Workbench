@@ -288,7 +288,7 @@ To see the answer for a branch that is up to date with `main`, run `node scripts
 
 Jobs that are not needed show as **skipped**, not as passed, and GitHub shows `${{ matrix.browser }}` in the name of a skipped job. Say in the pull request which set ran. **To run everything on a branch**, start **Browser tests** by hand (**Actions → Browser tests → Run workflow**). Do that for a change to `js/app.js` that alters how shapes are drawn or lit.
 
-A fault on another board, or only with **Accelerated rendering** off, can therefore first appear on `main`, after the merge. The owner accepted that on 2026-12-26. Every push to `main` runs everything, and the [release process](../development/RELEASE_PROCESS.md#2-complete-acceptance-checks) requires that run to be read.
+A fault on another board, or only with **Accelerated rendering** off, can therefore first appear on `main`, after the merge. The owner accepted that on 2026-12-26. Every push to `main` runs everything, and the [release process](../development/RELEASE_PROCESS.md#2-complete-acceptance-checks) requires a full run started by hand on the release commit, with every job read.
 
 **Every job stops after 15 minutes** (`timeout-minutes`) and is reported as failed or cancelled. Most browser jobs take under 8 minutes and the slowest about 10, so one that reaches the limit is usually stuck, for example installing a browser. In a browser test job, look for a test with a `START` line and no `END` line. Otherwise check which step it stopped in, then rerun it. Give any new job a limit too.
 
@@ -311,7 +311,7 @@ A green run can therefore hide a real fault that happens only sometimes. When yo
 
 ### Nightly run
 
-`.github/workflows/nightly.yml` runs `browser-tests.yml` and `ci.yml` in full on `main`, at 03:17 UTC ([#248](https://github.com/MrClump/Amiga-PCB-Workbench/issues/248)). It skips a commit that has already passed a nightly run, and tries a failed one again the next night. To start it by hand, use **Actions → Nightly tests → Run workflow**; that is never skipped.
+`.github/workflows/nightly.yml` runs `browser-tests.yml` and `ci.yml` in full on `main`, at 03:17 UTC ([#248](https://github.com/MrClump/Amiga-PCB-Workbench/issues/248)). It skips a commit that has already passed a nightly run, and tries a failed one again the next night. To start it by hand, use **Actions → Nightly tests → Run workflow**; that is never skipped. A [release](../development/RELEASE_PROCESS.md#2-complete-acceptance-checks) starts it by hand and does not rely on the scheduled run.
 
 The owner has GitHub's emails about failed runs turned off, so a failure is reported by an issue with the label `nightly-failure`, assigned to the owner:
 
