@@ -12,7 +12,7 @@ The single source of truth for the current release and project status. Per-relea
 
 ## Release in preparation
 
-- **v0.30.00 — Pick a trace, any trace**: everything on `main` since v0.20.00. v0.21.00 was prepared on 2026-12-25 and withdrawn before publication; its changes are in this release, and that number is not used.
+- **v0.30.00 — Twelve traces and a front door**: everything on `main` since v0.20.00. v0.21.00 was prepared on 2026-12-25 and withdrawn before publication; its changes are in this release, and that number is not used.
 - **Scope:**
   - In both versions: select up to twelve traces at once, each in its own colour and with a card ([#236](https://github.com/MrClump/Amiga-PCB-Workbench/issues/236), [#250](https://github.com/MrClump/Amiga-PCB-Workbench/issues/250)); each board remembers its selected traces ([#254](https://github.com/MrClump/Amiga-PCB-Workbench/issues/254)); **Connection details** can be undocked ([#251](https://github.com/MrClump/Amiga-PCB-Workbench/issues/251)); **Clear selection** as an icon that stays in view ([#234](https://github.com/MrClump/Amiga-PCB-Workbench/issues/234)); the toolbar on one row on a phone held upright ([#231](https://github.com/MrClump/Amiga-PCB-Workbench/issues/231)); **Touch controls** in Settings ([#230](https://github.com/MrClump/Amiga-PCB-Workbench/issues/230)).
   - On the website only: a landing page, and an address for each board ([#268](https://github.com/MrClump/Amiga-PCB-Workbench/issues/268)).

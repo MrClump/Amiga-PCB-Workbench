@@ -1,6 +1,6 @@
 # Amiga PCB Workbench — Changelog
 
-## v0.30.00 — Pick a trace, any trace
+## v0.30.00 — Twelve traces and a front door
 
 ### Changes
 - **Connection details** can now be undocked ([#251](https://github.com/MrClump/Amiga-PCB-Workbench/issues/251)). Click the new icon at the right of its title bar. It becomes slightly smaller and see-through, the board takes the space, and you can drag it by its title bar, with a mouse, finger or pen. The arrow beside **Connected pads** then hides or shows the list, and the cards of kept connections move aside so that they are not hidden under it. The same icon docks it again, at the size it was. Its place is remembered, and **Reset view settings** docks it.
