@@ -131,6 +131,8 @@ async function resizeWindow(page,size){
 async function viewDrawn(page){
  await page.evaluate(()=>new Promise(done=>{const wait=()=>document.getElementById('pcbSvg').classList.contains('viewport-moving')?setTimeout(wait,20):requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done)));wait();}));
 }
+// It asks with page.evaluate(), which waits for a promise. page.waitForFunction() does not: it takes the promise itself
+// as a yes, and ends at once (issue #257).
 async function saved(page,check,wanted,what){
  for(const end=Date.now()+15000;Date.now()<end;await page.waitForTimeout(50))if(await page.evaluate(check,wanted))return;
  throw new Error(what+' was not saved within 15 seconds');
@@ -144,7 +146,7 @@ const viewSaved=page=>saved(page,async()=>{
 },null,'The board view');
 // Waits until these preferences have these values in browser storage.
 const preferencesSaved=(page,wanted)=>saved(page,async wanted=>{
- const kept=await PCBStorage.getPreferences();return Object.keys(wanted).every(key=>kept[key]===wanted[key]);
+ const kept=await PCBStorage.getPreferences();return Object.keys(wanted).every(key=>JSON.stringify(kept[key])===JSON.stringify(wanted[key]));
 },wanted,'The preference '+Object.keys(wanted).join(', '));
 // Presses a control while a selection is pulsing. Drawn as SVG, Chromium can take 12 to 24 seconds to repaint some
 // of them, and a real click waits for that, so on a slow computer it can pass its 30 seconds (PR #249, issue #248).

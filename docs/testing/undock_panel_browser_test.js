@@ -8,7 +8,7 @@
 // - a narrower window keeps it on the screen, and Reset view settings docks it;
 // - on tablet and phone sizes it undocks, and in Chromium is dragged by touch.
 const path=require('node:path');const {pathToFileURL}=require('node:url');
-const {boardContext,waitForApp,switchBoard,resizeWindow,drawing}=require('./ui_helpers.js');
+const {boardContext,waitForApp,switchBoard,resizeWindow,preferencesSaved,drawing}=require('./ui_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
@@ -33,11 +33,6 @@ async function drag(page,dx,dy){
  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(within(x+dx,size.width),within(y+dy,size.height),{steps:5});await page.mouse.up();await frames(page);
  return state(page);
 }
-// Waits until the place and choices are in browser storage, so that a reload cannot come first.
-const saved=(page,want)=>page.waitForFunction(async want=>{
- const prefs=await window.PCBStorage.getPreferences();
- return Object.entries(want).every(([key,value])=>JSON.stringify(prefs[key])===JSON.stringify(value));
-},want);
 const place=s=>({x:s.panel.x-s.main.x,y:s.panel.y-s.main.y});
 function onScreen(s,message){
  assert(s.bar.x>=s.main.x&&s.bar.right<=s.main.right+1&&s.bar.y>=s.main.y&&s.bar.bottom<=s.main.bottom+1,message,s);
@@ -109,7 +104,7 @@ async function checkDesktop(browser){
  assert(!s.list&&s.panel.h<tall&&await page.locator('#padsToggle').getAttribute('aria-expanded')==='false','the list should be hidden',s);
 
  const kept=place(s);
- await saved(page,{panelUndocked:true,panelPosition:kept,padsCollapsed:true});
+ await preferencesSaved(page,{panelUndocked:true,panelPosition:kept,padsCollapsed:true});
  await page.reload({waitUntil:'load'});await waitForApp(page,90000);await frames(page);
  s=await state(page);assert(s.floating&&!s.list&&same(place(s),kept),'a reload should keep the panel',{kept,s});
  await switchBoard(page,'a500-rev8a',90000);await frames(page);

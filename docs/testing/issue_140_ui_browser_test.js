@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {boardContext,clickShape,waitForApp,switchBoard,resizeWindow}=require('./ui_helpers.js');
+const {boardContext,clickShape,waitForApp,switchBoard,resizeWindow,preferencesSaved}=require('./ui_helpers.js');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
@@ -192,7 +192,7 @@ async function run(browserName){
  const tabletCollapsed=await assertBoardFillsMain(page,'portrait tablet 820 × 1180');
  assert(tabletCollapsed.board.height>stackedBoardHeight+150,'collapsing the stacked panel must make the board taller');
  // A saved collapsed panel applies the same layout on load.
- await page.waitForFunction(()=>window.PCBStorage.getPreference('panelCollapsed',false),null,{timeout:5000}); // Saving is not instant.
+ await preferencesSaved(page,{panelCollapsed:true}); // Saving is not instant.
  await page.reload();await waitForApp(page,60000);
  assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),true,'collapsed panel must be restored on reload');
  await assertBoardFillsMain(page,'portrait tablet 820 × 1180 after reload');
