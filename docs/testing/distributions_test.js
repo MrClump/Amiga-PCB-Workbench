@@ -120,7 +120,7 @@ let repositories = 0;
 function repository(changes = {}) {
   const folder = inWork('repository-' + ++repositories);
   const files = {
-    'package-contents.txt': 'index.html\njs/\n', 'index.html': page, 'js/app.js': '// app\n', 'notes.md': 'not packaged',
+    'package-contents.txt': 'index.html\njs/\n', 'index.html': page, 'js/loupe.js': '// app\n', 'notes.md': 'not packaged',
     [LOADER]: '// ONLINE-ONLY\n', ...changes
   };
   for (const [file, text] of Object.entries(files)) {
@@ -161,7 +161,7 @@ function checkFailures() {
   // A file of exactly the limit is allowed, and a good repository builds.
   const good = repository({ 'js/large.js': 'x'.repeat(1000) });
   buildOnline({ root: good, out: inWork('good'), limit: 1000 });
-  assert.deepEqual(listFolder(inWork('good')).sort(), ['index.html', 'js/app.js', 'js/large.js', LOADER].sort());
+  assert.deepEqual(listFolder(inWork('good')).sort(), ['index.html', 'js/loupe.js', 'js/large.js', LOADER].sort());
 
   // An existing output is refused and left as it was.
   assert.throws(() => buildOnline({ root: good, out: inWork('good') }), /already exists/);

@@ -4,7 +4,7 @@
 //   text box or drop-down, or with Ctrl, Alt or Cmd; Space left to a focused button or checkbox).
 // - nextResultIndex() and enterResultIndex(): the search-result highlight and Enter rules.
 // - The one list of shortcuts: every key it shows maps to its action, and the tooltips name them.
-// - Loupe (js/app.js) and index.html use the list and the rules rather than their own copies.
+// - Loupe (js/loupe.js) and index.html use the list and the rules rather than their own copies.
 // - The list of touch controls (issue #230).
 // Simulated: runs the classic script in Node's vm with plain objects for elements; no browser or DOM.
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
@@ -79,9 +79,9 @@ assert(Object.isFrozen(K.SHORTCUTS)&&Object.isFrozen(K.SHORTCUTS[0]),'the list m
 assert(K.TOUCH_CONTROLS.length>0&&K.TOUCH_CONTROLS.every(t=>t.gesture&&t.label&&Object.isFrozen(t)));
 
 // Loupe and the page use the shared rules, not copies.
-const app=fs.readFileSync(path.join(root,'js/app.js'),'utf8'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-assert(/K\.boardAction\(event\)/.test(app),'js/app.js must decide board shortcuts with PCBKeyboard.boardAction');
-assert(/K\.nextResultIndex\(/.test(app)&&/K\.enterResultIndex\(/.test(app),'js/app.js must use the shared search-result rules');
+const app=fs.readFileSync(path.join(root,'js/loupe.js'),'utf8'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+assert(/K\.boardAction\(event\)/.test(app),'js/loupe.js must decide board shortcuts with PCBKeyboard.boardAction');
+assert(/K\.nextResultIndex\(/.test(app)&&/K\.enterResultIndex\(/.test(app),'js/loupe.js must use the shared search-result rules');
 assert(/K\.SHORTCUTS/.test(app)&&/K\.SEARCH_KEYS/.test(app)&&/K\.TOUCH_CONTROLS/.test(app),'the panel must be built from the shared lists');
 assert(!/keyCode/.test(app),'use event.key, not the obsolete keyCode');
 const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);

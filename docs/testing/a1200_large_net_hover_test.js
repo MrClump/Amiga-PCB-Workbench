@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const root = path.resolve(process.argv[2]);
-const optimized = fs.readFileSync(path.join(root,'js/app.js'),'utf8').includes('function scheduleViewBox()');
+const optimized = fs.readFileSync(path.join(root,'js/loupe.js'),'utf8').includes('function scheduleViewBox()');
 const rounds = Number(process.argv[3] || 2000);
 
 class ClassList {
@@ -69,7 +69,7 @@ for(const rel of [
 ]) vm.runInContext(read(rel),context,{filename:rel});
 const BOARD=window.PCB_BOARD;
 if(!BOARD)throw new Error('board adapter did not initialise');
-// Probe Loupe (js/app.js) with deliberately non-A1200 side keys, runtime SVG
+// Probe Loupe (js/loupe.js) with deliberately non-A1200 side keys, runtime SVG
 // IDs, outline IDs and layer-group IDs. Electrical records remain the real A1200
 // dataset, but the UI metadata is changed to expose accidental board coupling.
 for(const line of Object.values(BOARD.traces)){
@@ -126,7 +126,7 @@ nodes.get('svgHost').svg=svg;
 nodes.get('svgHost').querySelector=sel=>sel==='svg'?svg:null;
 
 // Initialize the real app source against the simulated DOM.
-vm.runInContext(read('js/app.js'),context,{filename:'js/app.js'});
+vm.runInContext(read('js/loupe.js'),context,{filename:'js/loupe.js'});
 function ev(code){return vm.runInContext(code,context);}
 function assert(ok,msg){if(!ok)throw new Error(msg);}
 assert(svg.id==='test-board-svg','runtime SVG ID was not taken from the manifest');

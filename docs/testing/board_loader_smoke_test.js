@@ -36,9 +36,9 @@ const expected = [
   'data/test-board-r2a/components.js',
   'data/test-board-r2a/qa.js',
   'data/test-board-r2a/adapter.js',
-  'js/app.js'
+  'js/loupe.js'
 ];
-assert(JSON.stringify(valid.appended) === JSON.stringify(expected), 'board package files were not loaded in standard order before app.js');
+assert(JSON.stringify(valid.appended) === JSON.stringify(expected), 'board package files were not loaded in standard order before loupe.js');
 assert(valid.errors.length === 0, 'valid board ID unexpectedly produced an error');
 
 const invalid = run('../outside');

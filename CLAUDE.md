@@ -30,7 +30,7 @@ gh run list --workflow=nightly.yml --branch=main --limit=1
 - Keep the app offline: it must work when `index.html` is opened from disk, with no server or network. Do not add runtime network dependencies. It does this with classic scripts and SVG artwork, normally drawn on a canvas; moving away from either needs the user's prior approval.
 - Before starting an enhancement, check its `enhancement (offline)` or `enhancement (online)` label. If it is missing or the scope is unclear, ask.
 - Assess the security of every change and record the assessment in the pull request, including whether the change affects offline operation.
-- Keep board-specific conventions in that board's adapter, not in Loupe, the shared viewer engine (`js/app.js`).
+- Keep board-specific conventions in that board's adapter, not in Loupe, the shared viewer engine (`js/loupe.js`).
 - Do not mark manual desktop or tablet acceptance as complete; the user performs and records it. For a release, the user's explicit confirmation in chat counts, as set out in `docs/development/RELEASE_PROCESS.md`.
 
 ## Working on a board

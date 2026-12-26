@@ -1,4 +1,4 @@
-// The benchmark (issue #189), loaded by js/app.js only when the address has ?benchmark. It times the same
+// The benchmark (issue #189), loaded by js/loupe.js only when the address has ?benchmark. It times the same
 // actions with SVG and with Canvas drawing, on a real PC, phone or tablet, and shows the results in a panel.
 // ?benchmark=svg, =gpu or =cpu chooses the drawing for this page only: the saved setting is not changed.
 // Nothing is sent anywhere. Results stay in the browser tab.

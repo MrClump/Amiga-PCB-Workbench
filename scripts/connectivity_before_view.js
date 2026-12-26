@@ -1,6 +1,6 @@
 // "Before" view for connectivity A/B comparison (issue #83). It is never part of the app.
 //
-// Run after a board's adapter.js and before js/app.js. It replaces the adapter's
+// Run after a board's adapter.js and before js/loupe.js. It replaces the adapter's
 // connectivity with the source passed straight through: each pad joins the net of
 // its own FULL_SET _LINE, every source LINE is its own net, and no alias, plane
 // group, null-line isolation or catch-all join applies. Artwork, components,

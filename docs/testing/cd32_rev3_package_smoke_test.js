@@ -5,7 +5,7 @@ const context=vm.createContext({window:{}});
 for(const file of ['board.js','pads.js','traces.js','components.js','qa.js','adapter.js'])
  vm.runInContext(fs.readFileSync(path.join(dir,file),'utf8'),context,{filename:'data/cd32-rev3/'+file});
 const board=context.window.PCB_BOARD;
-const appSource=fs.readFileSync(path.join(root,'js','app.js'),'utf8');
+const appSource=fs.readFileSync(path.join(root,'js','loupe.js'),'utf8');
 function assert(ok,message){if(!ok)throw new Error(message);}
 assert(board,'Adapter did not publish PCB_BOARD');
 assert(board.manifest.id==='cd32-rev3'&&board.manifest.name==='CD32'&&board.manifest.revision==='Rev 3','Wrong board identity');

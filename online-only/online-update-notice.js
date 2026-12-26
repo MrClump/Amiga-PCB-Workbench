@@ -71,7 +71,7 @@
     if (last && isNewer(loaded, last)) show();
   }
 
-  // js/app.js clears or replaces the text of #status when it has started, and only then does
+  // js/loupe.js clears or replaces the text of #status when it has started, and only then does
   // #openChangelog work. If the app fails to start there is no #pcbSvg, and nothing is shown or stored.
   const started = () => document.getElementById('pcbSvg') && status.textContent !== 'Loading board data…';
   const run = () => check().catch(error => console.warn('Unable to check for a new version', error));

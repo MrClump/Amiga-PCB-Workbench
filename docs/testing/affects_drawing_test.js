@@ -27,10 +27,10 @@ const full = [
   'scripts/connector_contacts.py', 'scripts/source_archive.py',
   // Not known, or only like a known name.
   'new-file', 'docs/new.svg', 'docs/testing/new_helper.js', 'data/LICENSE', 'data/new-board/board.js', 'scripts/build_new_board.py',
-  'js/version.js.js', 'js/new/app.js', 'x/assets/a.png', 'data/licenses/a.js', 'x/js/app.js', 'README.md\njs/app.js'
+  'js/version.js.js', 'js/new/loupe.js', 'x/assets/a.png', 'data/licenses/a.js', 'x/js/loupe.js', 'README.md\njs/loupe.js'
 ];
 const small = [
-  'js/app.js', 'js/bootstrap.js', 'js/board-registry.js', 'js/new.js', 'css/explorer.css', 'index.html', 'online-only/online-snow.js',
+  'js/loupe.js', 'js/bootstrap.js', 'js/board-registry.js', 'js/new.js', 'css/explorer.css', 'index.html', 'online-only/online-snow.js',
   'scripts/test.js', 'scripts/online_build.js', 'data/a600-rev2a/board.js', 'scripts/build_a500_rev8a.py', 'docs/provenance/A500_REV8A.7z',
   'docs/testing/new_browser_test.js', 'docs/testing/keyboard_browser_test.js'
 ];
@@ -44,16 +44,16 @@ for (const file of full) assert.equal(svgFor([file]), 'full', file + ' must run 
 for (const file of small) assert.equal(svgFor([file]), 'small', file + ' must run the small set');
 for (const file of safe) assert.equal(svgFor([file]), 'none', file + ' need not run the svg-* jobs');
 assert.equal(svgFor(safe), 'none');
-assert.equal(svgFor([...safe, 'js/app.js']), 'small', 'one file is enough');
+assert.equal(svgFor([...safe, 'js/loupe.js']), 'small', 'one file is enough');
 assert.equal(svgFor([...safe, ...small, 'js/canvas-renderer.js']), 'full', 'one file is enough');
-assert.deepEqual(affecting([...safe, 'js/app.js']), ['js/app.js']);
+assert.deepEqual(affecting([...safe, 'js/loupe.js']), ['js/loupe.js']);
 assert.deepEqual([svgFor([]), choose([], boards).boards], ['full', ''], 'no files is not an answer to trust');
 
 // --- The boards and the small set ---
 const chosen = files => { const { boards: normal, svgBoards, svgTests } = choose(files, boards); return [normal, svgBoards, svgTests]; };
 const inOrder = ids => boards.filter(id => ids.includes(id)).join(',');
 for (const id of [...REPRESENTATIVE, ...SVG_BOARDS]) assert.ok(boards.includes(id), 'not registered: ' + id);
-assert.deepEqual(chosen(['js/app.js']), [inOrder(REPRESENTATIVE), inOrder(SVG_BOARDS), SVG_TESTS.join(',')]);
+assert.deepEqual(chosen(['js/loupe.js']), [inOrder(REPRESENTATIVE), inOrder(SVG_BOARDS), SVG_TESTS.join(',')]);
 for (const file of full) assert.equal(chosen([file])[0], '', file + ' must run on every board');
 // A changed board joins both lists, with the tests about it, whichever of its files changed.
 const boardFiles = {
