@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<!-- ONLINE-ONLY. The website's landing page (#268). The online build publishes it as the home page, and puts
+     a link to each board in the slot below. The offline application opens straight into the viewer. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amiga PCB Workbench</title>
+<link rel="stylesheet" href="online-only/landing.css">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+</head>
+<body>
+<header><img src="assets/amiga-pcb-workbench-banner.svg" alt="Amiga PCB Workbench"></header>
+<main id="landing">
+ <div id="landingNotices"></div>
+ <section class="about" aria-labelledby="aboutTitle">
+  <div class="about-text">
+   <h1 id="aboutTitle">Interactive Amiga PCB viewer</h1>
+   <p>Free to use, for anyone repairing or studying Amiga motherboards. Click a pad or track to highlight its whole connection and list every pad on it. You can also search for components, pin functions and signals, see both sides of the board, and compare several connections at once. It runs in your browser, on a computer, tablet or phone, and can be downloaded to use offline.</p>
+  </div>
+  <div class="about-picture"><img src="online-only/traced-connection.jpg" alt="A connection highlighted in yellow on the Amiga 500 board"></div>
+ </section>
+ <div class="choose"><h2 id="chooseTitle">Choose a board</h2><a id="continueBoard" class="continue" hidden></a></div>
+ <nav class="boards" aria-labelledby="chooseTitle">
+<!-- boards: added by the online build -->
+ </nav>
+</main>
+<footer><div class="foot">
+ <nav id="siteLinks" aria-label="More"><a class="settings-link" href="https://github.com/MrClump/Amiga-PCB-Workbench" target="_blank" rel="noopener noreferrer">GitHub project <span aria-hidden="true">↗</span></a></nav>
+ <div id="siteNotes"><div>Version <span id="appVersion"></span></div></div>
+</div></footer>
+<script src="js/site-config.js"></script>
+<script src="js/environment.js"></script>
+<script src="js/version.js"></script>
+<script src="js/board-registry.js"></script>
+<script src="js/storage.js"></script>
+<!-- online-only scripts: added by the online build -->
+</body>
+</html>

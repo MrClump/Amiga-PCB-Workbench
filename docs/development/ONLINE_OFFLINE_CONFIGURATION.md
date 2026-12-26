@@ -8,7 +8,7 @@ You need Git, Node 22 or later, and any host that can serve a folder of static f
 
 1. **Get the source.** Fork or clone the repository. The release ZIP is not enough: it has no build scripts.
 2. **Set your addresses** in `js/site-config.js`, as in [Changing the approved origins](#changing-the-approved-origins). If you skip this, the app still works on your site, but as OFFLINE: without the **Report an issue** and release links. Also set `publicAddress` in `online-only/search.json` to your main address, or to `null`; left alone, it tells search engines that this project's site is the main copy of yours.
-3. **Choose where the GitHub links go.** **Report an issue** is made from the GitHub project link in `index.html`; **Download offline version** and **Release notes** are made from that link and the version in `js/version.js`. Left alone, they open this project's issues and release. If you point the link at your own repository, publish a release there with the same tag (`vX.Y.Z`) and the ZIP that `scripts/build_release_zip.js` makes, and update `RELEASES` and `NEW_ISSUE` in `docs/testing/distributions_browser_test.js`.
+3. **Choose where the GitHub links go.** **Report an issue** is made from the GitHub project link in `index.html` and `online-only/landing.html`; **Download offline version** and **Release notes** are made from that link and the version in `js/version.js`. Left alone, they open this project's issues and release. If you point the link at your own repository, publish a release there with the same tag (`vX.Y.Z`) and the ZIP that `scripts/build_release_zip.js` makes, and update `RELEASES` and `NEW_ISSUE` in `docs/testing/distributions_browser_test.js`.
 4. **Commit, then build.** The builds use the commit, not your unsaved changes:
 
    ```sh
@@ -44,8 +44,8 @@ The two `deploy-` workflows publish to this project's hosts. In a fork, delete o
 | Addresses at which the application is ONLINE | `approvedOnlineOrigins` in [`js/site-config.js`](../../js/site-config.js) |
 | Which of those addresses is the development site, or `null` for none | `developmentOrigin` in the same file |
 | Which of those addresses has Cloudflare Web Analytics added by its host, or `null` for none | `webAnalyticsOrigin` in the same file |
-| The main address and the home page's description, for search engines | [`online-only/search.json`](../../online-only/search.json) |
-| The GitHub project link in the Settings menu, from which the **Report an issue** link and the public site's release links are made | [`index.html`](../../index.html) |
+| The main address, and the descriptions of the home page and of a board's page, for search engines | [`online-only/search.json`](../../online-only/search.json) |
+| The GitHub project link, from which the **Report an issue** link and the public site's release links are made | [`index.html`](../../index.html) for the Settings menu, and [`online-only/landing.html`](../../online-only/landing.html) for the landing page |
 | The Cloudflare Pages project name and the public address | [`deploy-public-site.yml`](../../.github/workflows/deploy-public-site.yml) |
 | The GitHub Pages custom domain | the repository's Pages settings; the [`CNAME`](../../CNAME) file is used only if Pages publishes from a branch |
 
@@ -89,11 +89,11 @@ The core test fails if the list and the folder disagree.
 
 ### The development notice
 
-`online-only/online-development-notice.js` puts a notice at the top of the Settings menu saying that the site is for testing ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). It appears only when the flag is ONLINE and the page's origin is `developmentOrigin`. Every website gets the same files, so the script is also on the public website, where it does nothing. If the build was given `--development-source`, as the development site's is, the notice also says which branch and commit the site is [showing](#showing-a-branch) ([#206](https://github.com/MrClump/Amiga-PCB-Workbench/issues/206)). The offline ZIP holds the `developmentOrigin` setting, which it does not use, but not the script.
+`online-only/online-development-notice.js` puts a notice at the top of the Settings menu, and of the [landing page](#the-landing-page-and-board-addresses), saying that the site is for testing ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). It appears only when the flag is ONLINE and the page's origin is `developmentOrigin`. Every website gets the same files, so the script is also on the public website, where it does nothing. If the build was given `--development-source`, as the development site's is, the notice also says which branch and commit the site is [showing](#showing-a-branch) ([#206](https://github.com/MrClump/Amiga-PCB-Workbench/issues/206)). The offline ZIP holds the `developmentOrigin` setting, which it does not use, but not the script.
 
 ### The websites' links and the analytics notice
 
-`online-only/online-public-site.js` adds to the Settings menu ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151), [#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)):
+`online-only/online-public-site.js` adds to the Settings menu, and to the foot of the [landing page](#the-landing-page-and-board-addresses) ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151), [#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)):
 
 - **Report an issue**, at every online address, including `developmentOrigin`. It opens a new, blank issue at the GitHub project's `/issues/new`. That works while the repository allows blank issues; do not set `blank_issues_enabled: false` in an issue template `config.yml`.
 - **Download offline version** and **Release notes**, at every online address except `developmentOrigin`. They point to the ZIP and the GitHub Release of the version being served (`js/version.js`), so they are still right after a rollback. A development build has no release, so it shows neither.
@@ -132,7 +132,7 @@ It stores nothing and requests nothing. The owner chose to leave it out of the R
 
 The online build tells search engines about the public site ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)). Nothing here makes the application contact anything, and the offline ZIP has none of it.
 
-- `online-only/search.json` holds `publicAddress` and `description`. The build puts both in its copy of `index.html`, as the description and the canonical address (the main address of the page), and makes a `sitemap.xml` that lists the home page. With `publicAddress` set to `null` there is no canonical address or sitemap. The build fails if either value is unsuitable.
+- `online-only/search.json` holds `publicAddress` and `description`. The build puts both in the home page, as the description and the canonical address (the main address of the page), and makes a `sitemap.xml` that lists the home page. Each board's page has [its own](#the-landing-page-and-board-addresses), and is in the sitemap too. With `publicAddress` set to `null` there is no canonical address or sitemap. The build fails if either value is unsuitable.
 - `online-only/_headers` goes to the top level of the output. Cloudflare Pages reads it and adds `X-Robots-Tag: noindex` at the project's `pages.dev` addresses only, so that search engines leave that copy out. Never add a rule there for the public address. Other hosts ignore the file.
 - The development site is built with `--noindex`. Every page then asks to be left out, and there is no canonical address or sitemap, because GitHub Pages cannot send such a header.
 
@@ -140,14 +140,16 @@ There is no `robots.txt`. Cloudflare serves its own at the public address. Do no
 
 ### The landing page and board addresses
 
-The online build can publish a landing page as the website's home page, and give each board an address of its own, `board/<id>/`, so that visitor statistics and search engines can tell the boards apart ([#268](https://github.com/MrClump/Amiga-PCB-Workbench/issues/268)). It does so when `online-only/landing.html` exists. Without that file, the viewer stays at the home address, as it was before.
+The online build can publish a landing page as the website's home page, and give each board an address of its own, `board/<id>/`, so that visitor statistics and search engines can tell the boards apart ([#268](https://github.com/MrClump/Amiga-PCB-Workbench/issues/268)). It does so when `online-only/landing.html` exists. Without that file, the viewer is at the home address. The offline application has no landing page and opens straight into the viewer.
 
 - **`online-only/landing.html`** is the page. It needs the loader's slot, like `index.html`, and one line where the links to the boards go: `<!-- boards: added by the online build -->`.
-- **`online-only/boards/<id>.jpg`** is the picture of each board. The build fails if one is missing.
+- **`online-only/boards/<id>.jpg`** is the picture of each board, taken by `node scripts/capture_board_pictures.js`. The build fails if one is missing.
 - **The boards** come from `js/board-registry.js`. The build reads it as text and never runs it, because the development site is built from branches whose code must not run in the workflow. Keep each board on one line, written like the others; anything else stops the build.
 - **Each board's page** is a copy of `index.html` with its own title, description, main address and board. Two attributes on its `<body>` say where things are: `data-app-root`, the way to the site's top level, and `data-board-address`, the address of a board, with `{board}` for its ID. The repository's `index.html` has neither.
 - **`boardDescription`** in `online-only/search.json` describes a board's page to search engines, with `{board}` for the board's name. Without it, the page has the home page's description.
-- Every address is relative, so the site still works in a subfolder.
+- **`online-only/online-landing.js`** sends an old `?board=<id>` link to that board's address, keeping any other options, or says that there is no such board. It shows **Continue with** and the last board used, from the `lastBoardId` preference, and on a board's page makes the logo a link to the landing page. IDs from the address and from storage are only compared with the registry's own.
+- On a board's page, the page's own board wins over `?board=` and over the last board used, and the board selector goes to the other board's address.
+- Every address is relative, so the site still works in a subfolder. The boards are ordinary links, so they can be followed without scripts.
 
 Scripts, `.css`, `.jpg`, `.png` and `.svg` files in `online-only/` are published under their own names. Nothing in the folder reaches the offline ZIP.
 
@@ -162,7 +164,7 @@ Both versions are built from a commit (`HEAD` unless `--commit=` names another),
 | Version | Command | Result |
 | --- | --- | --- |
 | Offline | `node scripts/build_release_zip.js --version=vX.Y.Z --out=<folder>` | The release ZIP: the files listed in [`package-contents.txt`](../../package-contents.txt) |
-| Online | `node scripts/build_online.js --out=<new folder>` | A folder with the same files, plus the scripts, not-found page and `_headers` in `online-only/`, and `sitemap.xml`. Add `--noindex` for a copy that [search engines](#search-engines) should leave out, and with it `--development-source=<words>` to [say what the copy was made from](#showing-a-branch) |
+| Online | `node scripts/build_online.js --out=<new folder>` | A folder with the same files, plus the website's own files, not-found page and `_headers` in `online-only/`, the [landing page](#the-landing-page-and-board-addresses) as `index.html`, the viewer at `board/<id>/` for each board, and `sitemap.xml`. Add `--noindex` for a copy that [search engines](#search-engines) should leave out, and with it `--development-source=<words>` to [say what the copy was made from](#showing-a-branch) |
 
 Of the files in both, only the HTML pages differ: the online build gives each one the [website's security policy](#security-policy) (and, with `--noindex`, the request to be left out), and in `index.html` adds the [search engine tags](#search-engines) and fills a slot. The repository's copy has one empty slot, which the online build replaces with the loader's script tag in its own copy:
 
@@ -306,7 +308,8 @@ The owner approved both texts, and any change to either needs the owner's approv
 | --- | --- |
 | `js/environment.js` | `js/site-config.js` |
 | `online-only/online-loader.js` | `window.PCB_ENVIRONMENT` |
-| `online-only/online-development-notice.js` | `window.PCB_ENVIRONMENT`, `developmentOrigin` in `js/site-config.js`, the `#settingsMenu` element in `index.html` |
-| `online-only/online-public-site.js` | `window.PCB_ENVIRONMENT`, `developmentOrigin` and `webAnalyticsOrigin` in `js/site-config.js`, `window.APP_VERSION` in `js/version.js`, the `#settingsMenu` element and its GitHub project link in `index.html` |
+| `online-only/online-development-notice.js` | `window.PCB_ENVIRONMENT`, `developmentOrigin` in `js/site-config.js`, the `#settingsMenu` element in `index.html` or `#landingNotices` in `online-only/landing.html` |
+| `online-only/online-landing.js` | `window.PCB_ENVIRONMENT`, `window.PCB_BOARD_REGISTRY` in `js/board-registry.js`, `window.PCBStorage` in `js/storage.js`, the `#landing`, `#landingNotices` and `#continueBoard` elements and board links of the landing page, and `#appLogo` and the `data-app-root` of a board's page |
+| `online-only/online-public-site.js` | `window.PCB_ENVIRONMENT`, `developmentOrigin` and `webAnalyticsOrigin` in `js/site-config.js`, `window.APP_VERSION` in `js/version.js`, the `#settingsMenu` element in `index.html` or `#siteLinks` and `#siteNotes` in `online-only/landing.html`, and the GitHub project link in each |
 | `online-only/online-update-notice.js` | `window.PCB_ENVIRONMENT`, `window.APP_VERSION` in `js/version.js`, `window.PCBStorage` in `js/storage.js`, the `.app-header`, `#status` and `#openChangelog` elements in `index.html`, `#pcbSvg` once the app has started |
 | `online-only/online-snow.js` | `window.PCB_ENVIRONMENT`, the `#status` and `#svgHost` elements in `index.html`, and from `js/loupe.js` `renderer` with its `viewChanged()`, `svg`, `vb`, `side`, `viewScale()`, `readBoardViewBox()` and `BENCHMARK` |

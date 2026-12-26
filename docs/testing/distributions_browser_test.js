@@ -9,6 +9,8 @@
 //   which branch and commit the site shows (#206), as text and inside the menu, whatever the branch is called.
 // - The release links and the analytics notice (#151) are in the Settings menu at the public address and
 //   nowhere else, and the whole menu can be reached on a phone held sideways. The not-found page shows its logo.
+// - The landing page (#268) leads to every board, also in a subfolder and without scripts; the board selector, the
+//   logo, Back, a reload, old ?board= links and the Continue button go to the right address.
 // - Cloudflare's analytics script, added to the page as its host would add it, runs and reports on the
 //   website; the app works when it is blocked; the offline policy refuses it.
 // - The same steps give the same results in both.
@@ -26,7 +28,7 @@ const {buildOnline}=require('../../scripts/build_online.js');
 const {buildReleaseZip}=require('../../scripts/build_release_zip.js');
 
 const root=path.resolve(process.argv[2]||'.');
-const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png'};
+const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'};
 const EXTERNAL='https://external.example',PROBE=EXTERNAL+'/probe.js';
 
 function buildBoth(work){
@@ -52,7 +54,7 @@ async function open(browser,{site,networkOff=false,answer,viewport={width:1440,h
  await context.addInitScript(()=>document.addEventListener('securitypolicyviolation',event=>window.__violation(event.effectiveDirective+' '+event.blockedURI)));
  if(!networkOff)await context.route(/^https?:\/\//,async route=>{
   if(answer&&await answer(route))return;
-  const url=new URL(route.request().url()),file=decodeURIComponent(url.pathname).slice(1)||'index.html';
+  const url=new URL(route.request().url()),file=decodeURIComponent(url.pathname).slice(1).replace(/(^|\/)$/,'$1index.html');
   if(url.origin===EXTERNAL)return route.fulfill({headers:{'access-control-allow-origin':'*'},contentType:TYPES[path.extname(file)],
    body:file.endsWith('.svg')?'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>':'window.__externalRan=true;'});
   const full=site&&path.join(site,file);
@@ -84,6 +86,9 @@ async function close(tab,label){
  assert.deepEqual([...new Set(tab.violations)],[],label+': policy violations');
  await tab.context.close();
 }
+// Where a site has the viewer: at each board's own address (#268), or at the top level without a landing page.
+const hasBoardPages=folder=>fs.existsSync(path.join(folder,'board'));
+const viewerPath=(folder,id='a600-rev2a')=>hasBoardPages(folder)?`/board/${id}/`:'/';
 const diskUrl=(folder,file)=>pathToFileURL(path.join(folder,file)).href;
 const fromNetwork=requests=>requests.filter(url=>!/^(file|data|blob):/.test(url));
 const flag=page=>page.evaluate(()=>window.PCB_ENVIRONMENT);
@@ -109,7 +114,7 @@ const RELEASES='https://github.com/MrClump/Amiga-PCB-Workbench/releases';
 // What online-public-site.js adds, in menu order. The link to a new issue is on every website (#183).
 const PUBLIC_IDS=['reportIssue','downloadOffline','releaseNotes','analyticsNotice'];
 const NEW_ISSUE='https://github.com/MrClump/Amiga-PCB-Workbench/issues/new';
-const ANALYTICS_TEXT='This site counts visits with Cloudflare Web Analytics. It uses no cookies and does not track individual visitors.';
+const ANALYTICS_TEXT='This site counts visits, including which board is opened, with Cloudflare Web Analytics. It uses no cookies and does not track individual visitors.';
 const publicItems=page=>page.evaluate(ids=>ids.filter(id=>document.getElementById(id)),PUBLIC_IDS);
 // A copy of the online output that says it is a release, as the public website's always does.
 function asRelease(folder,release){
@@ -127,7 +132,7 @@ async function publicSite(browser,folder){
  const waitForItems=async(page,ids)=>{for(const id of ids)await page.locator('#'+id).waitFor({state:'attached'});};
  for(const [origin,expected] of [...publicOrigins.map(origin=>[origin,itemsAt(origin)]),...(developmentOrigin?[[developmentOrigin,['reportIssue']]]:[]),['http://localhost:8000',[]]]){
   const tab=await open(browser,{site:folder,answer:asRelease(folder,'9.8.7'),viewport:{width:740,height:360}}),{page}=tab;
-  await page.goto(origin+'/');await waitForApp(page,60000);await page.waitForLoadState('load');
+  await page.goto(origin+viewerPath(folder));await waitForApp(page,60000);await page.waitForLoadState('load');
   await waitForItems(page,expected);
   assert.deepEqual(await publicItems(page),expected,origin+': public site items');
   if(expected.length){
@@ -159,15 +164,81 @@ async function publicSite(browser,folder){
  await missing.page.goto(approved[0]+'/no/such/page');
  assert.equal(await missing.page.locator('h1').innerText(),'Page not found');
  assert.ok(await missing.page.evaluate(()=>{const logo=document.querySelector('img[alt="Amiga PCB Workbench"]');return logo.complete&&logo.naturalWidth>0;}),'not-found page: the logo is shown');
+ assert.equal(await missing.page.locator('main a, a').first().innerText(),'See all boards');
  await close(missing,'not-found page');
  // A development build has no release to link to.
  for(const origin of publicOrigins){
   const expected=itemsAt(origin).filter(id=>id==='analyticsNotice'||id==='reportIssue'||!valueFrom(folder,'js/version.js','APP_VERSION').development);
-  const tab=await open(browser,{site:folder});await tab.page.goto(origin+'/');await waitForApp(tab.page,60000);await tab.page.waitForLoadState('load');
+  const tab=await open(browser,{site:folder});await tab.page.goto(origin+viewerPath(folder));await waitForApp(tab.page,60000);await tab.page.waitForLoadState('load');
   await waitForItems(tab.page,expected);
   assert.deepEqual(await publicItems(tab.page),expected,'release links only in a release');
   await close(tab,origin+': unreleased build');
  }
+}
+
+// The landing page, the boards' own addresses and the ways between them (#268), also in a subfolder.
+async function landingPage(browser,folder){
+ const {approvedOnlineOrigins,developmentOrigin,webAnalyticsOrigin}=valueFrom(folder,'js/site-config.js','PCB_SITE_CONFIG'),boards=[...valueFrom(folder,'js/board-registry.js','PCB_BOARD_REGISTRY')];
+ const site=approvedOnlineOrigins.find(origin=>origin!==developmentOrigin)||approvedOnlineOrigins[0],[first,second]=['cd32-rev3','a600-rev2a'],name=id=>boards.find(board=>board.id===id).label;
+ const at=page=>{const url=new URL(page.url());return url.pathname+url.search+url.hash;};
+ const viewer=async(page,id)=>{await page.waitForURL(url=>url.pathname.endsWith(`/board/${id}/`));await waitForApp(page,60000);await page.waitForLoadState('load');assert.equal(await page.evaluate(()=>window.PCB_BOARD.manifest.id),id);};
+ const home=async page=>{await page.locator('#landing').waitFor();await page.waitForLoadState('load');};
+ const goOn=page=>page.locator('#continueBoard');
+ for(const base of ['/','/some/folder/']){
+  const label='landing page at '+base,answer=base==='/'?asRelease(folder,'9.8.7'):async route=>{
+   const {pathname}=new URL(route.request().url());if(!pathname.startsWith(base))return false;
+   const file=path.join(folder,pathname.slice(base.length).replace(/(^|\/)$/,'$1index.html'));if(!fs.existsSync(file))return false;
+   await route.fulfill({body:fs.readFileSync(file),contentType:TYPES[path.extname(file)]});return true;
+  };
+  const tab=await open(browser,{site:base==='/'?folder:undefined,answer}),{page}=tab;
+  await page.goto(site+base);await home(page);
+  assert.deepEqual(await page.locator('.board').evaluateAll(cards=>cards.map(card=>[card.getAttribute('href'),card.innerText.replace(/\s+/g,' ').trim()])),boards.map(({id,label})=>[`board/${id}/`,label]),label+': a link to each board, in order');
+  assert.ok(await page.evaluate(()=>[...document.images].every(image=>image.complete&&image.naturalWidth>0)),label+': every picture loads');
+  assert.equal(await goOn(page).isVisible(),false,label+': nothing to continue on a first visit');
+  await page.locator(`.board[href="board/${first}/"]`).click();await viewer(page,first);
+  assert.equal(at(page),`${base}board/${first}/`);assert.equal(await page.title(),name(first).replace(' — ',' ')+' | Amiga PCB Workbench');
+  await switchBoard(page,second);await viewer(page,second);assert.equal(at(page),`${base}board/${second}/`,label+': the board selector goes to the board\'s address');
+  await page.reload();await viewer(page,second);
+  await page.goBack();await viewer(page,first);
+  assert.deepEqual(await page.evaluate(()=>[document.getElementById('boardSelect').value,document.getElementById('boardSelect').disabled]),[first,false],label+': the board selector after Back');
+  await page.goForward();await viewer(page,second);
+  // The README's pictures and the pages loaded later must be found from a board's address too.
+  await page.locator('#settingsToggle').click();await page.locator('#openReadme').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#readmeDocument img').length>0);
+  assert.ok(await page.locator('#readmeDocument img').evaluateAll(images=>Promise.all(images.map(async image=>{image.loading='eager';await image.decode().catch(()=>{});return image.naturalWidth>0;}))).then(seen=>seen.every(Boolean)),label+': the README\'s pictures');
+  await page.locator('#reportClose').click();
+  const logo=page.getByRole('link',{name:'All boards',exact:true});
+  assert.equal(await logo.getAttribute('title'),'All boards');await logo.focus();assert.equal(await logo.evaluate(link=>document.activeElement===link),true,label+': the logo can be reached with the keyboard');
+  await logo.click();await home(page);assert.equal(at(page),base);
+  await goOn(page).waitFor();assert.equal((await goOn(page).innerText()).replace(/\s+/g,' ').trim(),'Continue with '+name(second));
+  await goOn(page).click();await viewer(page,second);
+  // Links from before the landing page, and the board's address winning over ?board=.
+  await page.goto(`${site}${base}?board=${first}&other=1#x`);await viewer(page,first);assert.equal(at(page),`${base}board/${first}/?other=1#x`,label+': an old link');
+  await page.goto(`${site}${base}board/${second}/?board=${first}`);await viewer(page,second);
+  for(const bad of ['none','%3Cimg%20src=x%3E','..%2F..','__proto__']){
+   await page.goto(`${site}${base}?board=${bad}`);await home(page);
+   assert.equal(await page.locator('#unknownBoard').innerText(),'That address names a board that is not here. Choose one below.',bad);
+  }
+  await page.evaluate(()=>window.PCBStorage.setPreference('lastBoardId','../../x'));await page.goto(site+base);await home(page);await page.waitForTimeout(300);
+  assert.equal(await goOn(page).isVisible(),false,label+': a stored board that is not in the registry');
+  await close(tab,label);
+ }
+ // The notes at the foot, the development notice, and the width of a phone.
+ for(const origin of [...approvedOnlineOrigins,'http://localhost:8000']){
+  const tab=await open(browser,{site:folder,answer:asRelease(folder,'9.8.7'),viewport:{width:360,height:640}}),{page}=tab;
+  const development=origin===developmentOrigin,online=approvedOnlineOrigins.includes(origin);
+  await page.goto(origin+'/');await home(page);
+  if(online)await page.locator('#reportIssue').waitFor();
+  assert.deepEqual(await publicItems(page),PUBLIC_IDS.filter(id=>online&&(id==='reportIssue'||(id==='analyticsNotice'?origin===webAnalyticsOrigin:!development))),origin+': links and notes');
+  if(development)assert.equal((await page.locator('#developmentNotice').innerText()).trim(),NOTICE_TEXT);else assert.equal(await page.locator('#developmentNotice').count(),0);
+  assert.equal(await page.locator('#appVersion').textContent(),'v9.8.7');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,origin+': nothing is wider than a phone');
+  await close(tab,origin+': landing page');
+ }
+ // Without scripts the boards can still be found; the viewer itself needs them.
+ const context=await browser.newContext({javaScriptEnabled:false});
+ await context.route(/^https?:\/\//,route=>{const file=path.join(folder,new URL(route.request().url()).pathname.slice(1)||'index.html');return fs.existsSync(file)?route.fulfill({body:fs.readFileSync(file),contentType:TYPES[path.extname(file)]}):route.fulfill({status:404,body:''});});
+ const plain=await context.newPage();await plain.goto(site+'/');assert.equal(await plain.locator('.board').count(),boards.length);await context.close();
 }
 
 // The message about a new version (#191). The version served changes between loads of one browser context.
@@ -178,7 +249,7 @@ async function updateNotice(browser,folder){
   const tab=await open(browser,{site:folder,answer:route=>asRelease(folder,release)(route),viewport:{width:360,height:640}}),{page}=tab;
   const stored=()=>page.evaluate(()=>window.PCBStorage.getPreference('lastUsedVersion',null));
   const waitForStored=value=>preferencesSaved(page,{lastUsedVersion:value});
-  const load=async()=>{await page.goto(origin+'/');await waitForApp(page,60000);await page.waitForLoadState('load');};
+  const load=async()=>{await page.goto(origin+viewerPath(folder));await waitForApp(page,60000);await page.waitForLoadState('load');};
   const notice=page.locator('#updateNotice');
   await load();await waitForStored('9.8.0');assert.equal(await notice.count(),0,origin+': no message on a first visit');
   release='9.10.0';await load();await notice.waitFor(); // 9.10 is newer than 9.8, though not as text.
@@ -202,7 +273,7 @@ async function updateNotice(browser,folder){
   await close(tab,origin+': new version message');
  }
  const local=await open(browser,{site:folder});
- await local.page.goto('http://localhost:8000/');await waitForApp(local.page,60000);await local.page.waitForLoadState('load');
+ await local.page.goto('http://localhost:8000'+viewerPath(folder));await waitForApp(local.page,60000);await local.page.waitForLoadState('load');
  assert.equal(await local.page.evaluate(()=>window.PCBStorage.getPreference('lastUsedVersion',null)),null,'OFFLINE: nothing stored');
  await close(local,'localhost: new version message');
 }
@@ -217,12 +288,12 @@ async function analytics(browser,{offline,online}){
    const url=route.request().url(),{pathname}=new URL(url);
    if(url===BEACON){blocked?await route.abort():await route.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:`window.__beaconRan=true;for(const url of ['${REPORT}','/cdn-cgi/rum'])fetch(url,{method:'POST',body:'{}'}).catch(()=>{});`});return true;}
    if(url===REPORT||pathname==='/cdn-cgi/rum'){reports.push(url);await route.fulfill({status:204,headers:{'access-control-allow-origin':'*'},body:''});return true;}
-   if(pathname!=='/')return false;
-   const html=fs.readFileSync(path.join(site,'index.html'),'utf8'),end='</body>';assert.equal(html.split(end).length,2);
+   if(pathname!==viewerPath(site))return false;
+   const html=fs.readFileSync(path.join(site,pathname,'index.html'),'utf8'),end='</body>';assert.equal(html.split(end).length,2);
    await route.fulfill({contentType:'text/html',body:html.replace(end,`<script defer src="${BEACON}" data-cf-beacon='{"token":"test"}'></script>${end}`)});return true;
   };
   const tab=await open(browser,{site,answer}),{page}=tab;
-  await page.goto(origin+'/');await waitForApp(page,60000);
+  await page.goto(origin+viewerPath(site));await waitForApp(page,60000);
   if(ran)for(const end=Date.now()+15000;reports.length<2;){assert.ok(Date.now()<end,'analytics reports: '+reports);await page.waitForTimeout(20);}
   if(site===offline){await waitForViolation(tab,text=>text.includes('cloudflareinsights'),label);tab.violations.length=0;}
   assert.equal(await page.evaluate(()=>Boolean(window.__beaconRan)),ran,label);
@@ -294,7 +365,7 @@ async function onlineAddresses(browser,folder,hasLoader){
  const hasNotice=fs.existsSync(path.join(folder,NOTICE));
  for(const [origin,expected] of [...approved.map(origin=>[origin,'ONLINE']),['http://localhost:8000','OFFLINE']]){
   const tab=await open(browser,{site:folder});
-  await tab.page.goto(origin+'/index.html');await waitForApp(tab.page,60000);
+  await tab.page.goto(origin+viewerPath(folder)+'index.html');await waitForApp(tab.page,60000);
   assert.equal(await flag(tab.page),expected,origin);
   const paths=tab.requests.map(url=>new URL(url).pathname.slice(1));
   assert.equal(paths.filter(file=>file===LOADER).length,hasLoader?1:0,origin+': the loader is requested once');
@@ -317,7 +388,7 @@ async function developmentSource(browser,work,commit){
  const {approvedOnlineOrigins,developmentOrigin}=valueFrom(folder,'js/site-config.js','PCB_SITE_CONFIG');
  for(const origin of approvedOnlineOrigins){
   const tab=await open(browser,{site:folder,viewport:{width:360,height:640}}),{page}=tab;
-  await page.goto(origin+'/');await waitForApp(page,60000);await page.waitForLoadState('load');
+  await page.goto(origin+viewerPath(folder));await waitForApp(page,60000);await page.waitForLoadState('load');
   if(origin!==developmentOrigin)assert.equal(await page.locator('#developmentSource').count(),0,origin+': no source');
   else{
    await page.locator('#settingsToggle').click();await page.locator('#developmentSource').waitFor();
@@ -383,13 +454,14 @@ async function blocked(browser,options,url){
 
 async function run(browserName,{offline,online,commit}){
  const browser=await playwright[browserName].launch({headless:true});
- const disk=diskUrl(offline,'index.html'),site=valueFrom(online,'js/site-config.js','PCB_SITE_CONFIG').approvedOnlineOrigins[0]+'/index.html';
+ const disk=diskUrl(offline,'index.html'),site=valueFrom(online,'js/site-config.js','PCB_SITE_CONFIG').approvedOnlineOrigins[0]+viewerPath(online)+'index.html';
  try{
   await offlineBoards(browser,offline);
   await offlineReports(browser,offline);
   await onlineAddresses(browser,online,fs.existsSync(path.join(online,LOADER)));
   if(fs.existsSync(path.join(online,NOTICE)))await developmentSource(browser,path.dirname(online),commit);
   if(fs.existsSync(path.join(online,'online-only/online-public-site.js'))){await publicSite(browser,online);await analytics(browser,{offline,online});}
+  if(hasBoardPages(online))await landingPage(browser,online);
   if(fs.existsSync(path.join(online,'online-only/online-update-notice.js')))await updateNotice(browser,online);
   // Each journey has a browser of its own, because in Firefox using one page takes the focus from another (issue #212).
   const second=await playwright[browserName].launch({headless:true});let fromDisk,fromSite;

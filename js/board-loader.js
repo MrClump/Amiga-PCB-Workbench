@@ -4,6 +4,8 @@
 (function(){
  'use strict';
  const boardId=document.body?.dataset.pcbBoard;
+ // Where the application's files are, for a page that is not beside them (issue #268). Empty offline.
+ const appRoot=document.body?.dataset.appRoot||'';
  const status=document.getElementById('status');
  const files=['board.js','pads.js','traces.js','components.js','qa.js','adapter.js'];
  const validBoardId=typeof boardId==='string'&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(boardId);
@@ -14,7 +16,7 @@
  }
  function loadFile(path,onload){
   const script=document.createElement('script');
-  script.src=path;
+  script.src=appRoot+path;
   script.onload=onload;
   script.onerror=()=>fail(path);
   document.body.appendChild(script);
