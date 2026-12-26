@@ -35,7 +35,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 - Select a pad or copper track to highlight its complete connected route and list connected pads and vias.
 - Select up to twelve connections at once, each in its own colour: turn on **Select several traces** in the toolbar, or hold **Ctrl** (**Cmd** on a Mac), and click each one. Click one again to take it off. Turning it off keeps them. Each board remembers its own.
-- Or click a trace as usual and then the pin that appears beside it, or the one beside **Clear selection**, to keep it while you look at others.
+- Or click a trace as usual and then the pin that appears beside it, or the one under **Clear selection**, to keep it while you look at others.
 - Each kept connection has a card over the board. Click it to show that connection in the panel, click it twice to go back to the pad you first clicked, middle-click it to zoom to the whole connection, and point at it or tap it to make the connection pulse. Its cross removes it, and the eraser after the cards removes them all.
 
 ![Four connections selected at once on the Amiga 500 Rev 8A, each in its own colour and with a card over the board](assets/readme/a500-several-traces.png)

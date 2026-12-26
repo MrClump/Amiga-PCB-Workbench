@@ -518,7 +518,8 @@ main{height:auto;flex:1 1 0;min-height:0}
 .trace-pin:hover{background:#123f70;border-color:#368de0}
 .trace-pin svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 @media(pointer:coarse){.trace-pin{width:34px;height:34px}.trace-pin svg{width:20px;height:20px}}
-.selection-buttons{flex:none;display:flex;gap:6px}
+/* Issue #250: the pin goes under Clear selection, so that it takes no width from the details. */
+.selection-buttons{flex:none;display:flex;flex-direction:column;gap:6px}
 .board-message{position:absolute;left:50%;bottom:18px;z-index:6;transform:translateX(-50%);max-width:calc(100% - 24px);padding:9px 14px;background:#0d141ce6;border:1px solid #8ba0b3;border-radius:7px;color:#fff;font-size:13px}
 /* Slim cards of one line on a phone. */
 @media(max-width:700px),(max-height:500px){

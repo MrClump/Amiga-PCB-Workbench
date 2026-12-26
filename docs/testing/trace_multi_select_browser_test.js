@@ -76,11 +76,23 @@ async function open(browser,board,options={}){
  return {context,page,errors,t:tools(page,options.hasTouch)};
 }
 
+// Issue #250: the pin in Connection details is under Clear selection, at its size, and takes no width from the details.
+async function pinUnderClear(page,where){
+ const s=await page.evaluate(()=>{
+  const box=id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom};},keep=document.getElementById('keepTrace');
+  const pin=box('keepTrace'),clear=box('clearTrace'),info=box('selectedInfo'),divider=document.querySelector('.connection-divider').getBoundingClientRect().top;
+  const seen=document.elementFromPoint(pin.x+pin.w/2,pin.y+pin.h/2)?.closest('button')===keep;
+  keep.hidden=true;const without={info:box('selectedInfo'),clear:box('clearTrace')};keep.hidden=false;
+  return {pin,clear,info,without,divider,seen};
+ });
+ assert(s.pin.x===s.clear.x&&s.pin.y>=s.clear.bottom&&s.pin.w===s.clear.w&&s.pin.h===s.clear.h&&s.seen&&s.pin.bottom<=s.divider,'the pin should be under Clear selection '+where,s);
+ assert(s.info.w===s.without.info.w&&s.clear.x===s.without.clear.x&&s.clear.y===s.without.clear.y,'the pin should take no width and not move Clear selection '+where,s);
+}
 async function checkSingle({page,t}){
  let s=await t.click(0);
  assert(s.lines.length===1&&!s.saved.length&&!s.cards.length&&s.pin&&s.keep&&!s.on,'an ordinary click should select one trace, with a pin and no card',s);
  assert(await t.colour(NETS[0][0])==='rgb(255, 240, 0)','a single trace should keep the highlight colour of the palette');
- await t.picture('pin');
+ await t.picture('pin');await pinUnderClear(page,'on a desktop');
  // The pin is beside the pad, inside the viewer.
  const gap=await page.evaluate(id=>{showTracePin(activeSelection);const p=document.getElementById('tracePin').getBoundingClientRect(),c=testArt.centre(id),v=viewerRect();return {far:Math.hypot(p.x+p.width/2-c.x,p.y+p.height/2-c.y),inside:p.left>=v.left&&p.top>=v.top&&p.right<=v.right&&p.bottom<=v.bottom};},await t.pad(0));
  assert(gap.far<70&&gap.inside,'the pin should be beside the pad',gap);
@@ -253,6 +265,7 @@ async function checkKept(browser){
 }
 async function checkPhone(browser){
  const {context,page,errors,t}=await open(browser,'a500-rev8a',{viewport:{width:390,height:800},hasTouch:true});
+ await page.evaluate(id=>selectDot(id,false),await t.pad(0));await pinUnderClear(page,'on a phone');await page.evaluate(()=>clearTrace());
  await page.evaluate(ids=>ids.forEach(id=>{selectDot(id,false,false,true);saveSelection();}),await Promise.all([0,1,2,3,5,6].map(n=>t.pad(n))));
  await t.picture('phone');
  const cards=await page.evaluate(()=>{const area=document.querySelector('.boardarea').getBoundingClientRect();return [...document.querySelectorAll('.trace-card')].map(c=>c.getBoundingClientRect()).map(r=>({height:r.height,inside:r.left>=area.left&&r.right<=area.right}));});
