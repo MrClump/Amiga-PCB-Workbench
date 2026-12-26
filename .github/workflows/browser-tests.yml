@@ -80,14 +80,16 @@ jobs:
           - { browser: chromium, part: a4000t, select: '--only=a4000t' }
           - { browser: chromium, part: canvas-1-2, select: '--only=canvas-1,canvas-2' }
           - { browser: chromium, part: canvas-3-4, select: '--only=canvas-3,canvas-4' }
-          - { browser: chromium, part: others, select: '--skip=a2000,a2000-eatx,a4000t,canvas-1,canvas-2,canvas-3,canvas-4' }
+          - { browser: chromium, part: website, select: '--only=distributions' }
+          - { browser: chromium, part: others, select: '--skip=a2000,a2000-eatx,a4000t,canvas-1,canvas-2,canvas-3,canvas-4,distributions' }
           - { browser: firefox, part: a2000, select: '--only=a2000' }
           - { browser: firefox, part: a2000-eatx, select: '--only=a2000-eatx' }
           - { browser: firefox, part: a4000t, select: '--only=a4000t' }
           - { browser: firefox, part: cd32, select: '--only=cd32-rev3,cd32-rev4-1' }
           - { browser: firefox, part: canvas-1-2, select: '--only=canvas-1,canvas-2' }
           - { browser: firefox, part: canvas-3-4, select: '--only=canvas-3,canvas-4' }
-          - { browser: firefox, part: others, select: '--skip=a2000,a2000-eatx,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4' }
+          - { browser: firefox, part: website, select: '--only=distributions' }
+          - { browser: firefox, part: others, select: '--skip=a2000,a2000-eatx,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,distributions' }
     steps: &browser-test-steps
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

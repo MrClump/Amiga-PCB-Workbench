@@ -269,6 +269,7 @@ Two workflows run on pull requests to `main`, on every push to `main` and [each 
 - **Accelerated rendering off (firefox, svg-mirror):** the bottom-side test, on its own so that a second try fits in the time limit. Beside other tests it took over 10 minutes.
 - **Accelerated rendering off, small set (…, svg-small)** and **(…, svg-small-a4000t)**, in both browsers: what most other pull requests run instead.
 - **Browser tests (firefox, cd32)** and **Accelerated rendering off (firefox, svg-cd32):** the CD32 Rev 3 and Rev 4.1 browser tests, the slowest of the rest in Firefox, with each kind of drawing.
+- **Browser tests (chromium, website)** and **(firefox, website):** the offline ZIP and the website as built, ID `distributions`. On its own because it takes nearly 3 minutes, which made the `others` jobs, already the longest, longer still ([#268](https://github.com/MrClump/Amiga-PCB-Workbench/issues/268)).
 - **Browser tests (chromium, others)** and **(firefox, others):** every browser test that browser's other jobs do not run. A new test joins these without a workflow change.
 - **Interface walk (chromium)** and **(firefox):** the [#140](https://github.com/MrClump/Amiga-PCB-Workbench/issues/140) sheet walk on the version under test (`--current-only`). It does not walk v0.17.02, a published release that cannot change.
 
