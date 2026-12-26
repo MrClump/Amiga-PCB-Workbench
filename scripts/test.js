@@ -223,9 +223,10 @@ function reportFlaky(label, first) {
   if (!process.env.GITHUB_STEP_SUMMARY) return;
   const text = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const shown = output.length > 5000 ? output.slice(0, 5000) + '\n… (the rest is in the log)' : output;
+  // The empty line before <pre> matters: without it, GitHub reads what follows an empty line in the output as Markdown.
   try {
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '<h3>Flaky browser test</h3>\n<p><strong>' + text(label) +
-      '</strong> failed, then passed on the second try. Its first error:</p>\n<pre>' + text(shown) + '</pre>\n\n');
+      '</strong> failed, then passed on the second try. Its first error:</p>\n\n<pre>' + text(shown) + '</pre>\n\n');
   } catch (e) { process.stderr.write('Could not write the run summary: ' + e.message + '\n'); }
 }
 

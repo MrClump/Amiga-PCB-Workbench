@@ -52,6 +52,7 @@ try {
   assert.deepEqual(warnings(result), ['::warning title=Flaky browser test::sometimes failed, then passed on the second try. First error: ' + ERROR.replace('%', '%25')]);
   assert.match(result.summary, /<strong>sometimes<\/strong> failed, then passed/);
   assert.ok(result.summary.includes('Error: 100% &lt;img src=x onerror=alert(1)&gt; &amp; &lt;/pre&gt;\n    at try 1</pre>'), result.summary);
+  assert.match(result.summary, /\n\n<pre>/, 'without an empty line first, GitHub reads part of the output as Markdown');
   assert.doesNotMatch(result.summary, /<img|\x1b|steady/);
 
   // Fails twice: the run fails with the test's exit code, and it is not called flaky or run a third time.
