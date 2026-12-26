@@ -177,7 +177,7 @@ async function updateNotice(browser,folder){
   let release='9.8.0';
   const tab=await open(browser,{site:folder,answer:route=>asRelease(folder,release)(route),viewport:{width:360,height:640}}),{page}=tab;
   const stored=()=>page.evaluate(()=>window.PCBStorage.getPreference('lastUsedVersion',null));
-  const waitForStored=value=>page.waitForFunction(async wanted=>await window.PCBStorage.getPreference('lastUsedVersion',null)===wanted,value);
+  const waitForStored=value=>preferencesSaved(page,{lastUsedVersion:value});
   const load=async()=>{await page.goto(origin+'/');await waitForApp(page,60000);await page.waitForLoadState('load');};
   const notice=page.locator('#updateNotice');
   await load();await waitForStored('9.8.0');assert.equal(await notice.count(),0,origin+': no message on a first visit');

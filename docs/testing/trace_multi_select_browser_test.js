@@ -17,7 +17,7 @@
 // - on a phone the cards are slim and stay on screen, and a tap pulses the trace.
 // And on a board shown turned (--turned=<id>), that the pin, the pulse and the return to the pad are in place.
 const path=require('node:path');const {pathToFileURL}=require('node:url');
-const {boardContext,waitForApp,switchBoard,drawing}=require('./ui_helpers.js');
+const {boardContext,waitForApp,switchBoard,viewSaved,drawing}=require('./ui_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
@@ -221,14 +221,6 @@ async function checkDrawingChanges({page,t}){
  await page.waitForFunction(()=>testArt.drawnAs()==='svg');s=await t.state();assert(s.saved.length===2&&s.cards.length===2&&await page.evaluate(()=>testArt.all('.net-selected').every(el=>document.contains(el))),'the set should survive Canvas failing',s);
  s=await t.click(4);assert(s.lines.length===3,'and go on working as SVG',s);s=await t.press('#clearTrace');assert(!s.lines.length&&await t.leftovers()===0,'and be cleared',s);
 }
-// Waits until what is selected now is in browser storage, so that a reload cannot come first.
-async function stored(page){
- for(let tries=0;tries<100;tries++){
-  if(await page.evaluate(async()=>{const view=await PCBStorage.getBoardView(BOARD.manifest.id);return JSON.stringify(view?.selections)===JSON.stringify(selectionsToSave());}))return;
-  await page.waitForTimeout(50);
- }
- throw new Error('the selected traces should be saved');
-}
 // Issue #254: each board keeps its own set.
 async function checkKept(browser){
  let {context,page,errors,t}=await open(browser,'a500-rev8a');
@@ -246,7 +238,7 @@ async function checkKept(browser){
  assert(await page.evaluate(id=>artworkElement(id).classList.contains('origin-pulse'),track),'the track picked should be marked again');
  await switchBoard(page,'a500-rev8a');
  // Each kind of change is saved by itself: one trace removed, multi-select off, one trace kept.
- await t.press('.trace-card-close',0);await stored(page);await t.press('#multiSelect');await stored(page);await t.click(4);await t.press('#keepTrace');await stored(page);
+ await t.press('.trace-card-close',0);await viewSaved(page);await t.press('#multiSelect');await viewSaved(page);await t.click(4);await t.press('#keepTrace');await viewSaved(page);
  const changed=settled(await t.state());await page.reload();await waitForApp(page,60000);await same(changed,'a reload');
  // Closing the app: a new page in the same browser.
  await page.close();page=await context.newPage();page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));t=tools(page);
@@ -255,9 +247,9 @@ async function checkKept(browser){
  const moved=await page.evaluate(id=>{clearTrace();restoreSelections({items:[{rawLine:'LINE190',dot:id,home:id,colour:0,saved:true,used:1}]});return selections.map(item=>item.line).join();},await t.pad(0));
  assert(moved===NETS[0][0],'the board should decide which trace a stored pad is on',moved);
  // Multi-select comes back with nothing selected, Clear all is remembered, and Reset view settings turns it off.
- await page.evaluate(()=>clearTrace());await t.press('#multiSelect');await stored(page);await page.reload();await waitForApp(page,60000);s=await t.state();
+ await page.evaluate(()=>clearTrace());await t.press('#multiSelect');await viewSaved(page);await page.reload();await waitForApp(page,60000);s=await t.state();
  assert(s.on&&!s.lines.length&&!s.cards.length,'an empty set should come back empty, with multi-select as it was',s);
- page.once('dialog',d=>d.accept());await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();await page.waitForFunction(()=>!multiSelect);await stored(page);
+ page.once('dialog',d=>d.accept());await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();await page.waitForFunction(()=>!multiSelect);await viewSaved(page);
  // A view saved by an earlier version has only a pad.
  await page.evaluate(async id=>{const view=await PCBStorage.getBoardView(BOARD.manifest.id);delete view.selections;await PCBStorage.setBoardView(BOARD.manifest.id,{...view,lastSelectedPad:id});},await t.pad(0));
  await page.reload();await waitForApp(page,60000);s=await t.state();assert(s.lines.join()===NETS[0][0]&&!s.saved.length&&!s.on,'the pad in an older saved view should come back',s);
