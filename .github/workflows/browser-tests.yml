@@ -134,7 +134,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.svg != 'none' && needs.changes.outputs.svg != 'small' }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ matrix.minutes || 15 }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -150,8 +150,8 @@ jobs:
           - { browser: firefox, part: svg-cd32, select: '--drawing=svg --only=cd32-rev3,cd32-rev4-1' }
           - { browser: firefox, part: svg-limits, select: '--drawing=svg --only=limits' }
           - { browser: firefox, part: svg-zoom-selection, select: '--drawing=svg --only=zoom-selection' }
-          # Takes about 10 minutes, so it needs a longer limit to leave room for a second try (issue #248).
-          - { browser: firefox, part: svg-mirror, minutes: 25, select: '--drawing=svg --only=mirror' }
+          # On its own, so that a second try fits in the time limit (issue #248).
+          - { browser: firefox, part: svg-mirror, select: '--drawing=svg --only=mirror' }
           - { browser: firefox, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,mirror,rendering,overlay,storage,environment,online-snow' }
     steps: *browser-test-steps
 

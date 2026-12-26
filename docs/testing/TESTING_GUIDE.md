@@ -255,7 +255,7 @@ Two workflows run on pull requests to `main`, on every push to `main` and [each 
 - **Browser tests (chromium, a2000-eatx)** and **(firefox, a2000-eatx):** the A2000 EATX Rev 3.1 browser test, which checks two layers at a time and slows the tests beside it.
 - **Browser tests (…, canvas-1-2)** and **(…, canvas-3-4)**, in both browsers: the comparison of canvas and SVG drawing on every board, two parts to a job.
 - **Accelerated rendering off (…, svg-a2000)**, **(…, svg-a2000-eatx)**, **(…, svg-a4000t)** and **(…, svg-others)**, in both browsers, with **(chromium, svg-zoom)**, **(firefox, svg-limits)** and **(firefox, svg-zoom-selection)**: the tests that use the boards, again, with **Accelerated rendering** off (`--drawing=svg`). The two zoom tests share a job in Chromium and have one each in Firefox ([#227](https://github.com/MrClump/Amiga-PCB-Workbench/issues/227)). `svg-others` leaves out the tests that `--drawing=` does not affect. A pull request runs these only if it [changes the drawing code](#what-a-pull-request-runs).
-- **Accelerated rendering off (firefox, svg-mirror):** the bottom-side test, which takes about 10 minutes. Its limit is 25 minutes, to leave room for a second try.
+- **Accelerated rendering off (firefox, svg-mirror):** the bottom-side test, on its own so that a second try fits in the time limit. Beside other tests it took over 10 minutes.
 - **Accelerated rendering off, small set (…, svg-small)** and **(…, svg-small-a4000t)**, in both browsers: what most other pull requests run instead.
 - **Browser tests (firefox, cd32)** and **Accelerated rendering off (firefox, svg-cd32):** the CD32 Rev 3 and Rev 4.1 browser tests, the slowest of the rest in Firefox, with each kind of drawing.
 - **Browser tests (chromium, others)** and **(firefox, others):** every browser test that browser's other jobs do not run. A new test joins these without a workflow change.
@@ -290,7 +290,7 @@ Jobs that are not needed show as **skipped**, not as passed, and GitHub shows `$
 
 A fault on another board, or only with **Accelerated rendering** off, can therefore first appear on `main`, after the merge. The owner accepted that on 2026-12-26. Every push to `main` runs everything, and the [release process](../development/RELEASE_PROCESS.md#2-complete-acceptance-checks) requires that run to be read.
 
-**Every job stops after 15 minutes** (`timeout-minutes`; 25 for `svg-mirror`) and is reported as failed or cancelled. Most browser jobs take under 8 minutes and the slowest about 10, so one that reaches the limit is usually stuck, for example installing a browser. In a browser test job, look for a test with a `START` line and no `END` line. Otherwise check which step it stopped in, then rerun it. Give any new job a limit too.
+**Every job stops after 15 minutes** (`timeout-minutes`) and is reported as failed or cancelled. Most browser jobs take under 8 minutes and the slowest about 10, so one that reaches the limit is usually stuck, for example installing a browser. In a browser test job, look for a test with a `START` line and no `END` line. Otherwise check which step it stopped in, then rerun it. Give any new job a limit too.
 
 The 15 minutes include any second try, so a long test that fails twice, or fails late, can be stopped by the limit instead of being reported as failed. Its first error is in the log, above the `START` line of its second try.
 
