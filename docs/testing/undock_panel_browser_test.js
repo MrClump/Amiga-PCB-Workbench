@@ -97,7 +97,9 @@ async function checkDesktop(browser){
   const box=await page.locator('#connectedPads').boundingBox();await page.mouse.move(box.x+60,box.y+50);await page.mouse.wheel(0,200);
   await page.waitForFunction(before=>document.getElementById('connectedPads').scrollTop>before,shown.scrolled);
  }
- await drag(page,0,-3000);
+ // Back to the top, so that hiding the list can make the panel shorter. The pointer stays inside the window.
+ s=await state(page);s=await drag(page,0,s.main.y+10-s.bar.y);
+ assert(place(s).y<=20,'the panel should be back at the top',place(s));
  const row=page.locator('#connectedPads tr[data-dot]').nth(3),dot=await row.getAttribute('data-dot');
  await row.click();await frames(page);
  assert(await page.evaluate(()=>selectedDot)===dot,'a click on a row should select that pad');
