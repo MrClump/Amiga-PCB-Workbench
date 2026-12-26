@@ -20,7 +20,7 @@ const fs = require('node:fs'), [count, failures] = process.argv.slice(2);
 fs.appendFileSync(count, 'x');
 const tries = fs.readFileSync(count, 'utf8').length;
 console.log('output of try ' + tries);
-if (tries <= Number(failures)) { console.error('a note first\\n\\u001b[31m' + ${JSON.stringify(ERROR)} + '\\u001b[39m\\n    at try ' + tries); process.exit(3); }
+if (tries <= Number(failures)) { console.error('  throw new Error(code)\\n\\u001b[31m' + ${JSON.stringify(ERROR)} + '\\u001b[39m\\n    at try ' + tries); process.exit(3); }
 `);
 
 let runs = 0;

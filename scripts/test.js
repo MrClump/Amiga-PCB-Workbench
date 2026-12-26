@@ -213,8 +213,9 @@ async function runConcurrently(items, limit, { finishRunning = false, announce =
 function reportFlaky(label, first) {
   // Playwright colours parts of its messages.
   const output = (first.stderr.trim() || (first.error && String(first.error.stack || first.error)) || first.stdout.trim() || 'It printed nothing.').replace(/\x1b\[[\d;]*m/g, '');
-  const lines = output.split(/\r?\n/).filter(line => line.trim());
-  const error = (lines.find(line => /Error\b|FAIL/.test(line)) || lines[0]).trim().slice(0, 300);
+  const lines = output.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  // Node can print the line of code that threw first, and it may say "new Error(", so the message must start the line.
+  const error = (lines.find(line => /^\w*Error\b|FAIL/.test(line)) || lines[0]).slice(0, 300);
   if (process.env.GITHUB_ACTIONS === 'true') {
     const message = (label + ' failed, then passed on the second try. First error: ' + error).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
     process.stdout.write('::warning title=Flaky browser test::' + message + '\n');
