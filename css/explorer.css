@@ -452,7 +452,8 @@ main{height:auto;flex:1 1 0;min-height:0}
  .app-header .toolbar-colour{flex:0 0 78px}
  .app-header .toolbar-colour select{width:100%;min-width:0;min-height:42px}
 }
-/* The smallest phones: with nine icons (issue #236), the gaps and the colour menu give up the space. */
+
+/* The smallest phones: with nine icons (issue #236), the gaps and the colour menu give up the space. */
 @media(max-width:351px) and (pointer:coarse){
  .app-header .toolbar{column-gap:2px}
  .app-header .toolbar-colour{flex-basis:68px}
@@ -558,7 +559,11 @@ main.panel-floating .panel-bar{background:#1c2631e6;cursor:grab;touch-action:non
 main.panel-floating .panel-bar.is-moving{cursor:grabbing}
 main.panel-floating .connection-card>.body{padding-top:10px}
 main.panel-floating #padsToggle{display:inline-flex}
-main.panel-floating #connectedPads{flex:0 1 auto}
+/* Low on the screen, the list gives up height first, down to a few rows; then the details above it scroll.
+   Otherwise the details of a large net push the list off the screen. */
+main.panel-floating .selected-wrap{flex:0 1 auto;min-height:44px;overflow-y:auto}
+main.panel-floating #connectedPads{flex:0 1000 auto}
+main.panel-floating #connectedPads:has(tbody tr:nth-child(3)){min-height:90px}
 main.panel-floating.pads-collapsed #connectedPads{display:none}
 main.panel-floating.pads-collapsed .connected-heading{margin:0}
 main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}

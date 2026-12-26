@@ -50,6 +50,7 @@ async function selectGround(page){
  await page.evaluate(()=>{const row=BOARD.pads.find(p=>p.name!=='Via'&&BOARD.isGroundLine(canonicalLineId(p.traceId)));testArt.receiver(testArt.el(row.id)).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window,clientX:testArt.centre(row.id).x,clientY:testArt.centre(row.id).y}));});
  await frames(page);
 }
+const listShown=page=>page.evaluate(()=>{const list=document.getElementById('connectedPads'),r=list.getBoundingClientRect(),over=document.getElementById('infoPanel').getBoundingClientRect();return {height:Math.round(Math.min(r.bottom,over.bottom,innerHeight)-r.top),scrolled:list.scrollTop};});
 const hiddenCards=page=>page.evaluate(()=>{
  const over=document.getElementById('infoPanel').getBoundingClientRect();
  const cards=[...document.querySelectorAll('#traceCards>*')].filter(c=>c.getClientRects().length);
@@ -87,7 +88,16 @@ async function checkDesktop(browser){
  assert(same((await state(page)).view,view),'the wheel over the panel should not zoom the board');
 
  await selectGround(page);s=await state(page);
+// Low on the screen, where the details of the net alone would fill the panel, the list must stay in reach.
  assert(s.list&&s.listScrolls&&s.panel.bottom<=s.main.bottom+1,'a long list should scroll inside the window',s);
+ for(const y of [400,600,3000]){
+  await drag(page,0,y-(await state(page)).bar.y);
+  if(y===3000)await drag(page,0,(await state(page)).main.bottom-250-(await state(page)).panel.y);
+  const shown=await listShown(page);assert(shown.height>=80,'the list should stay in view when the panel is low',{y,shown,s:await state(page)});
+  const box=await page.locator('#connectedPads').boundingBox();await page.mouse.move(box.x+60,box.y+50);await page.mouse.wheel(0,200);
+  await page.waitForFunction(before=>document.getElementById('connectedPads').scrollTop>before,shown.scrolled);
+ }
+ await drag(page,0,-3000);
  const row=page.locator('#connectedPads tr[data-dot]').nth(3),dot=await row.getAttribute('data-dot');
  await row.click();await frames(page);
  assert(await page.evaluate(()=>selectedDot)===dot,'a click on a row should select that pad');
@@ -153,6 +163,8 @@ async function checkTouch(browser,engine,viewport){
  const docked=await state(page);
  await page.locator('#panelUndock').tap();await frames(page);
  let s=await state(page);assert(s.floating,'a tap should undock the panel',s);onScreen(s,'the undocked panel should be on the screen');
+ await selectGround(page);const shown=await listShown(page);
+ assert(shown.height>=80,'the list of a large net should be in view',{shown,s:await state(page)});s=await state(page);
  if(engine==='chromium'){
   const session=await at.context.newCDPSession(page),x=s.bar.x+60,y=s.bar.y+s.bar.h/2,before=place(s),step=before.y<200?30:-30;
   const touch=(type,points)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:points});
