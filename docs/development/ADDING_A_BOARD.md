@@ -185,6 +185,8 @@ Add or adapt focused automated checks for the new board. Prefer reusable package
 - shared loader/rendering behaviour and existing-board regressions;
 - the [connectivity integrity checks](#connectivity-integrity-checks), with the board's report committed and passing.
 
+The board's own browser test runs on every pull request that runs the browser tests. Look at how long it takes in CI. If it makes a job the longest one, give it a job of its own in `browser-tests.yml`, so that the wait does not grow ([keeping the wait short](../testing/TESTING_GUIDE.md#keeping-the-wait-short)).
+
 Run the relevant commands documented in `PROJECT_CONTEXT.md`, plus the new board's build and validation commands. Confirm the applicable GitHub Actions workflows pass. Distinguish simulated-DOM tests, real-browser automation and manual checks; one does not substitute for another.
 
 ## Connectivity integrity checks

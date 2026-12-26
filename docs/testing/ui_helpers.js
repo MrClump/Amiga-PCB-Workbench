@@ -134,6 +134,7 @@ async function viewDrawn(page){
 // It asks with page.evaluate(), which waits for a promise. page.waitForFunction() does not: it takes the promise itself
 // as a yes, and ends at once (issue #257).
 async function saved(page,check,wanted,what){
+ // fixed wait: between two looks
  for(const end=Date.now()+15000;Date.now()<end;await page.waitForTimeout(50))if(await page.evaluate(check,wanted))return;
  throw new Error(what+' was not saved within 15 seconds');
 }

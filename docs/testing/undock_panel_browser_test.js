@@ -177,6 +177,7 @@ async function checkTouch(browser,engine,viewport){
   await touch('touchEnd',[]);await frames(page);
   s=await state(page);assert(Math.abs(place(s).y-(before.y+5*step))<=2,'a finger should drag the panel',{before,after:place(s)});
   // A tap soon after a flick was once ignored.
+  // fixed wait: the time between the flick and the tap is what is tested
   await page.waitForTimeout(300);
  }
  await page.locator('#panelUndock').tap();await frames(page);

@@ -69,6 +69,7 @@ async function open(browser,{site,networkOff=false,answer,viewport={width:1440,h
 async function waitForViolation(tab,wanted,label){
  for(const end=Date.now()+15000;!tab.violations.some(wanted);){
   assert.ok(Date.now()<end,`${label}: no such violation reported, only ${JSON.stringify(tab.violations)}`);
+  // fixed wait: between two looks
   await tab.page.waitForTimeout(20);
  }
 }
@@ -194,6 +195,7 @@ async function updateNotice(browser,folder){
   // Shown once only: unanswered, it does not come back when choosing another board reloads the page.
   release='9.11.0';await load();await notice.waitFor();
   await switchBoard(page,'cd32-rev3');await page.waitForLoadState('load');
+  // fixed wait: the message must not appear
   await page.waitForTimeout(500);assert.equal(await notice.count(),0,origin+': the message is shown once only');
   for(const bad of ['9.0.0 or not',{release:'9.0.0'},9]){
    await page.evaluate(value=>window.PCBStorage.setPreference('lastUsedVersion',value),bad);
@@ -223,6 +225,7 @@ async function analytics(browser,{offline,online}){
   };
   const tab=await open(browser,{site,answer}),{page}=tab;
   await page.goto(origin+'/');await waitForApp(page,60000);
+  // fixed wait: between two looks
   if(ran)for(const end=Date.now()+15000;reports.length<2;){assert.ok(Date.now()<end,'analytics reports: '+reports);await page.waitForTimeout(20);}
   if(site===offline){await waitForViolation(tab,text=>text.includes('cloudflareinsights'),label);tab.violations.length=0;}
   assert.equal(await page.evaluate(()=>Boolean(window.__beaconRan)),ran,label);
