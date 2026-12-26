@@ -12,11 +12,12 @@
 //   pulse (over the trace, others dimmed, steady with reduced motion), Clear all, Esc and Clear selection;
 // - only the active trace glows; twelve traces at most; a shape two traces share stays lit; no class is left;
 // - the set survives a change of side and, drawn on a canvas, Canvas failing and "Accelerated rendering" being
-//   changed both ways, but not an ordinary reload; damaged stored values are ignored;
+//   changed both ways; each board gets its own set back after a change of board, a reload and closing the app, as
+//   does a trace picked by its track; damaged stored values and older saved views are handled (issue #254);
 // - on a phone the cards are slim and stay on screen, and a tap pulses the trace.
 // And on a board shown turned (--turned=<id>), that the pin, the pulse and the return to the pad are in place.
 const path=require('node:path');const {pathToFileURL}=require('node:url');
-const {boardContext,waitForApp,drawing}=require('./ui_helpers.js');
+const {boardContext,waitForApp,switchBoard,drawing}=require('./ui_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
@@ -192,16 +193,14 @@ async function checkDrawingChanges({page,t}){
   const before=settled(await t.state());await change();const after=settled(await t.state());
   assert(await page.evaluate(()=>testArt.drawnAs())===to&&before===after,'the set should survive a change to '+to,{before,after});
  }
- assert((await t.state()).on,'multi-select should still be on');
- await page.reload();await waitForApp(page);let s=await t.state();assert(s.lines.length===1&&!s.saved.length&&!s.on,'an ordinary reload should bring back only the last pad',s);
+ let s=await t.state();assert(s.on,'multi-select should still be on');
  // Damaged values, read as at the start of a page.
- const entry=over=>({rawLine:'LINE190',dot:null,origin:null,home:null,colour:1,saved:true,used:1,...over}),board='a500-rev8a';
- for(const [what,value,lines] of [['nothing',null,0],['no JSON','{',0],['another board',{board:'a600-rev2a',items:[entry()]},0],['no list',{board,items:'x'},0],['an old one',{board,time:1,items:[entry()]},0],['good entries',{board,active:0,items:[entry(),entry({rawLine:'LINE471',colour:0})]},2],['a repeated trace and colour',{board,items:[entry(),entry({colour:5}),entry({rawLine:'LINE471'})]},1],['bad entries',{board,active:9,items:[null,entry({rawLine:'constructor'}),entry({rawLine:7}),entry({colour:'1'}),entry({colour:99}),entry({dot:'<b>',home:'<b>',origin:{}})]},1]]){
-  const left=await page.evaluate(value=>{
-   clearTrace();sessionStorage.setItem('amigaPcbWorkbench.selections',typeof value==='string'?value:JSON.stringify(value&&{time:Date.now(),...value}));
-   restoreSelections();return sessionStorage.getItem('amigaPcbWorkbench.selections');
+ const entry=over=>({rawLine:'LINE190',dot:null,origin:null,home:null,colour:1,saved:true,used:1,...over});
+ for(const [what,value,lines] of [['nothing',null,0],['text','{',0],['no list',{items:'x'},0],['an empty list',{items:[]},0],['good entries',{active:0,items:[entry(),entry({rawLine:'LINE471',colour:0})]},2],['a repeated trace and colour',{items:[entry(),entry({colour:5}),entry({rawLine:'LINE471'})]},1],['bad entries',{active:9,items:[null,entry({rawLine:'constructor'}),entry({rawLine:7}),entry({colour:'1'}),entry({colour:99}),entry({dot:'<b>',home:'',origin:{}})]},1]]){
+  await page.evaluate(value=>{
+   clearTrace();restoreSelections(value);
   },value);
-  s=await t.state();assert(s.lines.length===lines&&(!lines||s.lines[0]==='LINE190')&&left===null,'stored '+what+' should be handled',s);
+  s=await t.state();assert(s.lines.length===lines&&(!lines||s.lines[0]==='LINE190'),'stored '+what+' should be handled',s);
  }
  await page.evaluate(()=>clearTrace());await t.click(0);
  // Canvas failing: the board goes back to SVG in the same page.
@@ -209,6 +208,48 @@ async function checkDrawingChanges({page,t}){
  await page.evaluate(()=>{const broken=()=>{throw new Error('forced by the test');};for(const name of ['fill','stroke','drawImage'])CanvasRenderingContext2D.prototype[name]=broken;vb.x+=1;setViewBox();});
  await page.waitForFunction(()=>testArt.drawnAs()==='svg');s=await t.state();assert(s.saved.length===2&&s.cards.length===2&&await page.evaluate(()=>testArt.all('.net-selected').every(el=>document.contains(el))),'the set should survive Canvas failing',s);
  s=await t.click(4);assert(s.lines.length===3,'and go on working as SVG',s);s=await t.press('#clearTrace');assert(!s.lines.length&&await t.leftovers()===0,'and be cleared',s);
+}
+// Waits until what is selected now is in browser storage, so that a reload cannot come first.
+async function stored(page){
+ for(let tries=0;tries<100;tries++){
+  if(await page.evaluate(async()=>{const view=await PCBStorage.getBoardView(BOARD.manifest.id);return JSON.stringify(view?.selections)===JSON.stringify(selectionsToSave());}))return;
+  await page.waitForTimeout(50);
+ }
+ throw new Error('the selected traces should be saved');
+}
+// Issue #254: each board keeps its own set.
+async function checkKept(browser){
+ let {context,page,errors,t}=await open(browser,'a500-rev8a');
+ const same=async(before,what)=>{await t.frames();const after=settled(await t.state());assert(before===after,'the set should survive '+what,{before,after});};
+ await t.press('#multiSelect');for(const n of [0,1,2])await t.click(n);await t.press('.trace-card-open',1);
+ const several=settled(await t.state());
+ await switchBoard(page,'a600-rev2a');let s=await t.state();assert(!s.lines.length&&!s.on,'another board should not get the set',s);
+ // The other board has a set of its own: a trace picked by its track, not kept.
+ const track=await page.evaluate(()=>[...ELEMENT_TO_LINE].find(([id,line])=>{const el=artworkElement(id),n=(PADS_BY_LINE.get(canonicalLineId(line))||[]).length;return el?.localName==='path'&&getElementSide(el)===side&&n>1&&n<20&&testArt.reach(id);})[0]);
+ const at=await page.evaluate(id=>testArt.reach(id),track);await page.mouse.click(at.x,at.y);await t.frames();s=await t.state();
+ assert(s.lines.length===1&&!s.saved.length&&await page.evaluate(id=>selectedDot===null&&activeSelection.origin===id,track),'the track should be selected',s);
+ const single=settled(s);
+ await switchBoard(page,'a500-rev8a');await same(several,'a change of board and back');
+ await switchBoard(page,'a600-rev2a');await same(single,'a change of board, when picked by a track');
+ assert(await page.evaluate(id=>artworkElement(id).classList.contains('origin-pulse'),track),'the track picked should be marked again');
+ await switchBoard(page,'a500-rev8a');
+ // Each kind of change is saved by itself: one trace removed, multi-select off, one trace kept.
+ await t.press('.trace-card-close',0);await stored(page);await t.press('#multiSelect');await stored(page);await t.click(4);await t.press('#keepTrace');await stored(page);
+ const changed=settled(await t.state());await page.reload();await waitForApp(page,60000);await same(changed,'a reload');
+ // Closing the app: a new page in the same browser.
+ await page.close();page=await context.newPage();page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));t=tools(page);
+ await page.goto(address('a500-rev8a'),{waitUntil:'load'});await waitForApp(page,60000);await same(changed,'closing the app');
+ // A pad that a later version has on another trace comes back with the trace it is on now.
+ const moved=await page.evaluate(id=>{clearTrace();restoreSelections({items:[{rawLine:'LINE190',dot:id,home:id,colour:0,saved:true,used:1}]});return selections.map(item=>item.line).join();},await t.pad(0));
+ assert(moved===NETS[0][0],'the board should decide which trace a stored pad is on',moved);
+ // Multi-select comes back with nothing selected, Clear all is remembered, and Reset view settings turns it off.
+ await page.evaluate(()=>clearTrace());await t.press('#multiSelect');await stored(page);await page.reload();await waitForApp(page,60000);s=await t.state();
+ assert(s.on&&!s.lines.length&&!s.cards.length,'an empty set should come back empty, with multi-select as it was',s);
+ page.once('dialog',d=>d.accept());await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();await page.waitForFunction(()=>!multiSelect);await stored(page);
+ // A view saved by an earlier version has only a pad.
+ await page.evaluate(async id=>{const view=await PCBStorage.getBoardView(BOARD.manifest.id);delete view.selections;await PCBStorage.setBoardView(BOARD.manifest.id,{...view,lastSelectedPad:id});},await t.pad(0));
+ await page.reload();await waitForApp(page,60000);s=await t.state();assert(s.lines.join()===NETS[0][0]&&!s.saved.length&&!s.on,'the pad in an older saved view should come back',s);
+ assert(!errors.length,'page errors: '+errors.join('; '));await context.close();
 }
 async function checkPhone(browser){
  const {context,page,errors,t}=await open(browser,'a500-rev8a',{viewport:{width:390,height:800},hasTouch:true});
@@ -241,7 +282,7 @@ async function checkAll(engine){
   for(const check of checks){const start=Date.now();await check(at);if(process.env.STEPS)console.error(check.name+' '+(Date.now()-start)+' ms');}
   assert(!at.errors.length,'page errors: '+at.errors.join('; '));await at.context.close();
  };
- const groups=[group(checkSingle),group(checkSaved,checkSeveral,checkCards),...(drawing==='canvas'?[group(checkDrawingChanges)]:[]),group(checkLimit),checkPhone,checkTurned];
+ const groups=[group(checkSingle),group(checkSaved,checkSeveral,checkCards),...(drawing==='canvas'?[group(checkDrawingChanges)]:[]),group(checkLimit),checkKept,checkPhone,checkTurned];
  const lane=async()=>{const browser=await engine.launch({headless:true});try{for(let next;(next=groups.shift());)await next(browser);}finally{await browser.close();}};
  await Promise.all([lane(),lane()]);
 }

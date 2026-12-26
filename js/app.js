@@ -80,7 +80,7 @@ let viewBoxFrame=0,viewportMotionTimer=null;
 let overlayOpacity=readSavedOverlayOpacity();
 let ghostOpposite=false,ghostInner=false; // What "Show opposite" shows. Inner layers only on a board that has them.
 let boardViewSaveTimer=null,preferenceSaveTimers=new Map();
-function currentBoardView(){const v=sideIsMirrored(side)?mirrorViewBox(vb):vb;return {viewBox:{x:v.x,y:v.y,w:v.w,h:v.h},side,viewBoxRevision:BOARD.manifest.viewBoxRevision||1,lastSelectedPad:lastSelectedPadForPersistence,oppositeLayerOpacity:overlayOpacity};}
+function currentBoardView(){const v=sideIsMirrored(side)?mirrorViewBox(vb):vb;return {viewBox:{x:v.x,y:v.y,w:v.w,h:v.h},side,viewBoxRevision:BOARD.manifest.viewBoxRevision||1,lastSelectedPad:lastSelectedPadForPersistence,selections:selectionsToSave(),oppositeLayerOpacity:overlayOpacity};}
 async function persistBoardViewNow(){
  if(!window.PCBStorage)return;
  try{await window.PCBStorage.setBoardView(BOARD.manifest.id,currentBoardView());}
@@ -187,13 +187,13 @@ function startRenderer(){
  else if(renderer.describe().drawnBy==='processor')noteRendering('Canvas, CPU',/Android/.test(navigator.userAgent)?'Firefox on Android':'Firefox on Linux with a touch screen');else noteRendering('Canvas, GPU','default');
 }
 // Changing the drawing reloads the page: with Canvas the artwork is out of the page, so starting again is
-// safer than swapping. Everything is saved first, so the board, side, view and selected pad come back.
+// safer than swapping. Everything is saved first, so the board, side, view and selected traces come back.
 async function setAcceleratedRendering(on){
- const box=$('acceleratedRendering');box.disabled=true;keepSelectionsForReload();
+ const box=$('acceleratedRendering');box.disabled=true;
  await flushPreferenceSaves();await persistBoardViewNow();
  if(APP_SETTINGS.storage?.mode==='memory'){const url=new URL(window.location.href);carrySettings(url,BOARD.manifest.id,on);url.searchParams.set('boardSwitch','1');window.location.href=url.toString();return;}
  try{await window.PCBStorage.setPreference('acceleratedRendering',on);}
- catch(error){console.warn('Unable to save the drawing choice.',error);box.checked=!on;box.disabled=false;forgetKeptSelections();$('status').textContent='Unable to save the Accelerated rendering setting';return;}
+ catch(error){console.warn('Unable to save the drawing choice.',error);box.checked=!on;box.disabled=false;$('status').textContent='Unable to save the Accelerated rendering setting';return;}
  window.location.reload();
 }
 
@@ -721,7 +721,7 @@ function showSelections(){
   const colour=traceColour(item),quiet=item!==activeSelection;
   for(const el of item.els){el.classList.toggle(colour,coloured);el.classList.toggle('trace-quiet',quiet);}
  }
- refreshOppositeGhosts();showTraceCards();
+ refreshOppositeGhosts();showTraceCards();scheduleBoardViewSave();
 }
 function saveSelection(){const item=unsavedSelection();if(!item)return;item.saved=true;hideTracePin();showSelections();}
 function showMultiSelect(){
@@ -882,36 +882,34 @@ function showTracePin(item,at){
  pin.style.left=Math.round(best.x)+'px';pin.style.top=Math.round(best.y)+'px';startTracePinTimer();
 }
 
-// Changing "Accelerated rendering" reloads the page. The set is kept for that one reload, in the tab's own storage.
-const SELECTIONS_KEY='amigaPcbWorkbench.selections',SELECTIONS_MAX_AGE_MS=60000;
-function keepSelectionsForReload(){
- try{sessionStorage.setItem(SELECTIONS_KEY,JSON.stringify({board:BOARD.manifest.id,time:Date.now(),multiSelect,active:selections.indexOf(activeSelection),items:selections.map(({rawLine,dot,origin,home,colour,saved,used})=>({rawLine,dot,origin,home,colour,saved,used}))}));}
- catch{} // Without storage only the last pad comes back.
+// The whole set is saved with the board view, so each board gets its own back after a change of board or of
+// "Accelerated rendering", a reload, or closing the app (issue #254).
+function selectionsToSave(){
+ return {multiSelect,active:selections.indexOf(activeSelection),items:selections.map(({rawLine,dot,origin,home,colour,saved,used})=>({rawLine,dot,origin,home,colour,saved,used}))};
 }
-function forgetKeptSelections(){try{sessionStorage.removeItem(SELECTIONS_KEY);}catch{}}
 // What was stored is untrusted: anything that does not fit this board is left out. True if a trace came back.
-function restoreSelections(){
- let kept=null;try{kept=JSON.parse(sessionStorage.getItem(SELECTIONS_KEY));}catch{}
- forgetKeptSelections();
- const age=Date.now()-kept?.time;
- if(!kept||kept.board!==BOARD.manifest.id||!(age>=0&&age<SELECTIONS_MAX_AGE_MS)||!Array.isArray(kept.items))return false;
+function restoreSelections(kept=APP_SETTINGS.boardView?.selections){
+ if(!Array.isArray(kept?.items))return false;
+ multiSelect=kept.multiSelect===true;showMultiSelect();
  let active=null;
- const shape=id=>typeof id==='string'&&artworkElement(id)?id:null;
+ const shape=id=>id&&typeof id==='string'&&artworkElement(id)?id:null;
  for(const [index,entry] of kept.items.slice(0,MAX_SELECTIONS).entries()){
   if(!entry||typeof entry.rawLine!=='string')continue;
-  const line=canonicalLineId(entry.rawLine),colour=entry.colour,dot=DOT_MAP.has(entry.dot)?entry.dot:null,origin=shape(entry.origin);
+  const colour=entry.colour,dot=DOT_MAP.has(entry.dot)?entry.dot:null,origin=shape(entry.origin);
+  // A later version of the app can have moved the pad or track to another trace, so ask the board, not the record.
+  const rawLine=(dot?DOT_MAP.get(dot).traceId:ELEMENT_TO_LINE.get(origin))||entry.rawLine,line=canonicalLineId(rawLine);
   if(!Object.prototype.hasOwnProperty.call(LINE_BY_ID,line)||!Number.isInteger(colour)||colour<0||colour>=MAX_SELECTIONS)continue;
   if(selections.some(item=>item.line===line||item.colour===colour)||(entry.saved!==true&&unsavedSelection()))continue;
-  const item={rawLine:entry.rawLine,line,dot,origin,home:shape(entry.home)||dot||origin,colour,saved:entry.saved===true,used:Number.isInteger(entry.used)?entry.used:0,isGround:BOARD.isGroundLine(line)};
+  const item={rawLine,line,dot,origin,home:shape(entry.home)||dot||origin,colour,saved:entry.saved===true,used:Number.isInteger(entry.used)?entry.used:0,isGround:BOARD.isGroundLine(line)};
   selectionOrder=Math.max(selectionOrder,item.used);releaseActive();traceSelection(item);selections.push(item);
   if(index===kept.active)active=item;
  }
  if(!selections.length)return false;
- multiSelect=kept.multiSelect===true;if(active)activateSelection(active);showMultiSelect();showSelections();return true;
+ if(active)activateSelection(active);showSelections();return true;
 }
 function setupMultiSelect(){
  const button=$('multiSelect'),pin=$('tracePin'),keep=$('keepTrace'),clear=$('clearAllTraces');if(!button||!pin||!keep||!clear)return;
- button.onclick=()=>{multiSelect=!multiSelect;if(multiSelect)saveSelection();hideTracePin();showMultiSelect();};
+ button.onclick=()=>{multiSelect=!multiSelect;if(multiSelect)saveSelection();hideTracePin();showMultiSelect();scheduleBoardViewSave();};
  pin.onclick=keep.onclick=saveSelection;clear.onclick=clearTrace;
  pin.addEventListener('pointerenter',()=>{clearTimeout(tracePinTimer);pin.classList.remove('is-leaving');});
  pin.addEventListener('pointerleave',()=>{if(!pin.hidden)startTracePinTimer();});
@@ -1227,7 +1225,7 @@ function init(){
    mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');floatingPanel.reset();layoutChanged();
    $('pcbColour').value=meta.defaultTheme;applyTheme(meta.defaultTheme);ghostOpposite=ghostInner=false;showGhostControl();
    setSide(meta.defaultSide);setOverlayOpacity(0);
-   fitBoard();clearTrace();await persistBoardViewNow();settingsToggle.focus();
+   fitBoard();clearTrace();multiSelect=false;showMultiSelect();await persistBoardViewNow();settingsToggle.focus();
   });
  settingsMenu.addEventListener('click',event=>{if(event.target.closest('a'))closeSettings();});
  document.addEventListener('pointerdown',event=>{if(!event.target.closest('.settings-wrap'))closeSettings();});
@@ -1474,7 +1472,7 @@ function setupReadingWindow(settingsToggle,closeSettings){
  $('selectedInfo').addEventListener('click',event=>{const link=event.target.closest('[data-report-line]');if(link)openWindow('report',link,'line-'+link.dataset.reportLine);});
 }
 init();
-// Restore the saved pad without changing sides. The saved side wins: a pad can
+// Restore the saved traces or, from a view saved before issue #254, the one saved pad, without changing sides. The saved side wins: a pad can
 // stay selected after the user flips to the other side (issue #66).
 const lastSelectedPad=APP_SETTINGS.boardView?.lastSelectedPad;
 if(!restoreSelections()&&lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false,false,true);
