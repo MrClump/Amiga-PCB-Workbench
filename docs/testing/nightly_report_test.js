@@ -2,13 +2,14 @@
 // The nightly run (#248). No browser and no network.
 // - scripts/nightly_report.js opens one issue when a problem starts, changes only its description while it
 //   lasts, and comments once when it is fixed or comes back.
+// - A run that passed but took far too long is reported the same way, in an issue of its own.
 // - nightly.yml runs both test workflows in full, and only its report job can write, and only issues.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { LABEL, AUTHOR, TITLE, decide, ownIssue, notPassed, hasFailed } = require('../../scripts/nightly_report');
+const { LABEL, TIME_LABEL, TIME_LIMIT, AUTHOR, TITLE, TIME_TITLE, decide, decideTime, ownIssue, notPassed, jobTimes, hasFailed } = require('../../scripts/nightly_report');
 
 const root = path.resolve(process.argv[2] || '.');
 const night = number => ({ repository: 'Owner/Project', id: String(100 + number), sha: String(number).repeat(40), date: '2027-01-0' + number });
@@ -50,6 +51,28 @@ const odd = decide({ failed: true, jobs: ['a`b\n# c @someone'], issue: null, run
 assert.ok(odd.includes('\n- `a b # c @someone`\n'), odd);
 assert.match(decide({ failed: true, jobs: [], issue: null, run: night(1) }).create.body, /None could be named/);
 
+// --- The time taken ---
+const took = (...minutes) => minutes.map((value, index) => ({ name: 'Job ' + index, minutes: value }));
+assert.equal(decideTime({ times: took(TIME_LIMIT - 1, 1), issue: null, run: night(1) }), null, 'the limit itself is allowed');
+const slow = decideTime({ times: took(3, TIME_LIMIT, 1, 2, 4, 5), issue: null, run: night(1) });
+assert.equal(slow.create.title, TIME_TITLE);
+assert.notEqual(TIME_LABEL, LABEL, 'slow tests must not block a release');
+assert.ok(slow.create.body.includes(`${TIME_LIMIT + 15} machine minutes`) && slow.create.body.includes(`The limit is ${TIME_LIMIT}.`), slow.create.body);
+assert.deepEqual([...slow.create.body.matchAll(/^- `(Job \d)`: [\d.]+ minutes$/gm)].map(match => match[1]), ['Job 1', 'Job 5', 'Job 4', 'Job 0', 'Job 3'], 'the five slowest, slowest first');
+const timeIssue = { number: 8, body: slow.create.body };
+const timeStep = (minutes, number) => { const next = decideTime({ times: took(minutes), issue: timeIssue, run: night(number) }); if (next) timeIssue.body = next.body; return next; };
+assert.equal(timeStep(TIME_LIMIT + 1, 2).comment, null, 'a second slow night sends no email');
+assert.match(timeIssue.body, /First over the limit:\*\* 2027-01-01/);
+assert.match(timeStep(TIME_LIMIT, 3).comment, /^Back within the limit: /);
+assert.equal(timeStep(1, 4), null, 'it is reported once');
+assert.match(timeStep(TIME_LIMIT + 1, 5).comment, /^Over the limit again: /);
+assert.deepEqual(jobTimes([
+  { name: 'a', conclusion: 'success', started_at: '2027-01-01T03:00:00Z', completed_at: '2027-01-01T03:01:30Z' },
+  { name: 'b', conclusion: 'skipped', started_at: '2027-01-01T03:00:00Z', completed_at: '2027-01-01T03:09:00Z' },
+  { name: 'c', conclusion: null, started_at: '2027-01-01T03:00:00Z', completed_at: null },
+  { name: 'd', conclusion: 'success', started_at: '2027-01-01T03:00:01Z', completed_at: '2027-01-01T03:00:00Z' }
+]), [{ name: 'a', minutes: 1.5 }, { name: 'd', minutes: 0 }]);
+
 // --- Reading GitHub's answers ---
 const listed = (number, changes) => ({ number, state: 'open', user: { login: AUTHOR }, ...changes });
 assert.equal(ownIssue([]), null);
@@ -88,6 +111,8 @@ for (const [job, file] of [['browser', 'browser-tests.yml'], ['core', 'ci.yml']]
   assert.doesNotMatch(parts[job], /secrets|with:/);
   const called = code(file);
   assert.match(called, /^ {2}workflow_call:$/m, file);
+  // Jobs of a full run get longer, so that a second try fits. A job without the condition runs on pull requests only.
+  assert.ok(called.includes("\n    timeout-minutes: ${{ github.event_name == 'pull_request' && 15 || 30 }}\n"), file);
   // In a called workflow github.workflow is the caller's name, so a group made from it would be shared and cancel.
   assert.ok(called.includes(`\n  group: ${file.replace('.yml', '')}-\${{ github.event_name == 'pull_request' && github.ref || github.run_id }}\n`), file);
 }
@@ -97,5 +122,6 @@ for (const [, command] of nightly.matchAll(/ run: (.*)/g)) assert.doesNotMatch(c
 for (const [, action] of nightly.matchAll(/uses: (actions\/\S+)/g)) assert.match(action, /@[0-9a-f]{40}$/, 'every action is pinned');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 for (const file of ['CLAUDE.md', 'docs/testing/TESTING_GUIDE.md']) assert.ok(read(file).includes(LABEL), file + ' names the label');
+assert.ok(read('docs/testing/TESTING_GUIDE.md').includes('`' + TIME_LABEL + '`') && read('docs/testing/TESTING_GUIDE.md').includes(TIME_LIMIT + ' machine minutes'), 'the guide gives the time limit');
 
 console.log(`Nightly run (#248): the issue's rules and the workflow's permissions hold; label "${LABEL}"`);

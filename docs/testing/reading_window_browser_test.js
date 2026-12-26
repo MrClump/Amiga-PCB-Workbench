@@ -13,6 +13,7 @@ const {boardContext,waitForApp,switchBoard,resizeWindow}=require('./ui_helpers.j
 
 const isOpen=page=>page.locator('#reportDialog').evaluate(d=>d.open);
 const state=page=>page.evaluate(()=>JSON.stringify([testArt.viewText(),selectedDot,document.getElementById('sideToggle').dataset.side,location.href]));
+// fixed wait: between two looks
 const settled=async page=>{let last;for(let i=0;i<40;i++){const now=await state(page);if(now===last)return now;last=now;await page.waitForTimeout(150);}throw new Error('the view did not settle');};
 // The browser reports that a window has closed, and focus moves, just after it has gone.
 const focusReturns=(page,id,where)=>page.waitForFunction(id=>document.activeElement.id===id,id,{timeout:5000}).catch(()=>{throw new Error(where+': focus does not return to #'+id);});

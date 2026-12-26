@@ -66,8 +66,9 @@ jobs:
       BOARDS: ${{ needs.changes.outputs.boards }}
     runs-on: ubuntu-latest
     # Stops a stuck job, such as a browser install that hangs. Most jobs take under 8 minutes, and the
-    # slowest about 10. The log of a stopped job names the tests that had started and not ended.
-    timeout-minutes: 15
+    # slowest about 12. The log of a stopped job names the tests that had started and not ended. A full run
+    # has longer, so that a slow test and its second try fit (issue #248).
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 15 || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -134,7 +135,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.svg != 'none' && needs.changes.outputs.svg != 'small' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 15 || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -178,7 +179,7 @@ jobs:
     name: Interface walk (${{ matrix.browser }})
     runs-on: ubuntu-latest
     # Stops a stuck job, such as a browser install that hangs. Jobs normally take under 4 minutes.
-    timeout-minutes: 15
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 15 || 30 }}
     strategy:
       fail-fast: false
       matrix:
