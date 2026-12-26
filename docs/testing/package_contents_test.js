@@ -171,9 +171,9 @@ function checkPackage(files, entries, read) {
 
 // --- The list matcher ---
 assert.deepStrictEqual(parseList('# comment\n\nindex.html\r\n  js/  \n#x\n'), ['index.html', 'js/']);
-assert.ok(entryMatcher('js/')('js/app.js'));
+assert.ok(entryMatcher('js/')('js/loupe.js'));
 assert.ok(entryMatcher('js/')('js/sub/x.js'));
-assert.ok(!entryMatcher('js/')('docs/js/app.js'));
+assert.ok(!entryMatcher('js/')('docs/js/loupe.js'));
 assert.ok(!entryMatcher('js/')('js'));
 assert.ok(entryMatcher('data-quality*.html')('data-quality.html'));
 assert.ok(entryMatcher('data-quality*.html')('data-quality-cd32-rev3.html'));
@@ -191,8 +191,8 @@ const synthetic = {
   'assets/logo.svg': '<svg/>',
   'assets/bg.png': '',
   'js/board-registry.js': "window.PCB_BOARD_REGISTRY = [{ id: 'b1' }];",
-  'js/board-loader.js': "const files=['board.js','adapter.js']; load('js/app.js');",
-  'js/app.js': '',
+  'js/board-loader.js': "const files=['board.js','adapter.js']; load('js/loupe.js');",
+  'js/loupe.js': '',
   'data/b1/board.js': '',
   'data/b1/adapter.js': "var report = {script:'js/data-quality/data-quality-b1.js'}; var note = 'docs/provenance/b1.7z';",
   'js/data-quality/data-quality-b1.js': '',
@@ -234,7 +234,7 @@ for (const image of ['![a](https://example.com/a.png)', '[![a](https://example.c
 }
 assert.match(failuresFor(goodList, { 'README.md': '![a](assets/bg.png) `![a](https://example.com/a.png)`' }), /^$/);
 assert.match(failuresFor(goodList, { 'README.md': '[a](docs/)' }), /README\.md links to docs\/, which is not in the package/);
-assert.match(failuresFor(goodList, { 'js/app.js': "load('js/gone.js'); load('css/a.css');" }), /^$/, 'a quoted path that is not a file is ignored');
+assert.match(failuresFor(goodList, { 'js/loupe.js': "load('js/gone.js'); load('css/a.css');" }), /^$/, 'a quoted path that is not a file is ignored');
 assert.match(failuresFor(goodList, { 'index.html': synthetic['index.html'] + '<script src="js/missing.js"></script>' }), /index\.html refers to js\/missing\.js, which does not exist/);
 
 // --- The real repository ---

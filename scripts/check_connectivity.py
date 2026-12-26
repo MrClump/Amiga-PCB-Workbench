@@ -183,7 +183,7 @@ class View:
         return self.canonical[t]
 
     def highlighted(self, pad_id: str) -> int:
-        """Pad elements Loupe marks when this pad is selected (js/app.js traceLine)."""
+        """Pad elements Loupe marks when this pad is selected (js/loupe.js traceLine)."""
         t = self.pads[pad_id]["traceId"]
         if not t:
             return 0

@@ -72,7 +72,7 @@ Both suites tie up a development machine for minutes, and repeating them after e
 - Run an issue's manual sheet walk when the change is ready to test, and again only if the change moves on.
 - Before saying the work is ready, check that CI passed on the last commit. If it failed, reproduce only the failing check locally.
 
-- Run only the browser tests your change affects, in Chromium: `node scripts/test.js --browser-only --browsers=chromium --only=<ids>`. For a change to Loupe (`js/app.js`), the board loader, storage or several boards, run the test for the behaviour changed, on one board where the test allows it, and leave the other boards to CI.
+- Run only the browser tests your change affects, in Chromium: `node scripts/test.js --browser-only --browsers=chromium --only=<ids>`. For a change to Loupe (`js/loupe.js`), the board loader, storage or several boards, run the test for the behaviour changed, on one board where the test allows it, and leave the other boards to CI.
 - Chromium is the runner's default. Firefox and the full matrix are covered by CI; run both locally with `--browsers=chromium,firefox` when you need to, for example before a release.
 - Start long test runs in the background and keep working on documentation, issue notes or the manual test spreadsheet instead of waiting.
 - Pull requests and issue work records still state exactly what ran locally (scripts, browsers and test IDs) and what CI ran. Do not reduce what CI runs.
@@ -276,7 +276,7 @@ A pull request runs fewer browser tests than `main`, to be quicker ([#248](https
 | The pull request changes | Normal drawing | **Accelerated rendering** off (`svg-*`) |
 |---|---|---|
 | Only files that cannot affect drawing: licences, pictures, the version number, report text, tests without a browser | Every test, on three boards | None |
-| Most other things: `js/app.js` and the other scripts in `js/`, `css/explorer.css`, `index.html`, a board's data, a browser test, `scripts/test.js` | Every test, on three boards | A small set |
+| Most other things: `js/loupe.js` and the other scripts in `js/`, `css/explorer.css`, `index.html`, a board's data, a browser test, `scripts/test.js` | Every test, on three boards | A small set |
 | The drawing code (`js/canvas-renderer.js`), `ui_helpers.js`, `browser-tests.yml`, `package.json`, or any file the script does not know | Every test, on every board | Everything |
 
 - **The three boards** are the Amiga 500 Rev 8A, the Amiga 4000T Rev 4 (inner layers) and the Amiga 4000D Rev 2 (shown turned), chosen by the owner. They matter only to the tests that go through every board. A test about one board always runs.
@@ -286,7 +286,7 @@ A pull request runs fewer browser tests than `main`, to be quicker ([#248](https
 
 To see the answer for a branch that is up to date with `main`, run `node scripts/affects_drawing.js origin/main HEAD`. An empty `boards=` means every board.
 
-Jobs that are not needed show as **skipped**, not as passed, and GitHub shows `${{ matrix.browser }}` in the name of a skipped job. Say in the pull request which set ran. **To run everything on a branch**, start **Browser tests** by hand (**Actions → Browser tests → Run workflow**). Do that for a change to `js/app.js` that alters how shapes are drawn or lit.
+Jobs that are not needed show as **skipped**, not as passed, and GitHub shows `${{ matrix.browser }}` in the name of a skipped job. Say in the pull request which set ran. **To run everything on a branch**, start **Browser tests** by hand (**Actions → Browser tests → Run workflow**). Do that for a change to `js/loupe.js` that alters how shapes are drawn or lit.
 
 A fault on another board, or only with **Accelerated rendering** off, can therefore first appear on `main`, after the merge. The owner accepted that on 2026-12-26. Every push to `main` runs everything, and the [release process](../development/RELEASE_PROCESS.md#2-complete-acceptance-checks) requires a full run started by hand on the release commit, with every job read.
 

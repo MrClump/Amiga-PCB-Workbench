@@ -122,7 +122,7 @@ main.panel-collapsed .panel-expand{display:block}
    not on the surface, so it is never shown or clickable, whatever its state. Keep this after the ghost rule. */
 .pcb-board-svg .draw2{visibility:hidden!important;pointer-events:none!important}
 
-/* Issue #58: the whole opposite layer, seen through the side in view. js/app.js sets the opacity. */
+/* Issue #58: the whole opposite layer, seen through the side in view. js/loupe.js sets the opacity. */
 /* Its copper has a colour of its own, or it could not be told from the copper it lies over. */
 .pcb-board-svg .opposite-layer-overlay{--trace:var(--overlay-trace,#ff9a3c)}
 .pcb-board-svg .opposite-layer-overlay,.pcb-board-svg .opposite-layer-overlay *{pointer-events:none!important}
@@ -226,7 +226,7 @@ main{height:auto;flex:1 1 0;min-height:0}
 /* Issue #140: compact unified application toolbar and consolidated connection panel. */
 /* The panel sits under the board (the stacked layout) up to 900 px wide, but not on a short landscape
    screen such as a phone held sideways: there the stacked header and two rows do not fit, so the
-   wide-window layout, with the panel beside the board, is used down to 560 px. js/app.js matches
+   wide-window layout, with the panel beside the board, is used down to 560 px. js/loupe.js matches
    this condition (STACKED_LAYOUT_QUERY) to decide which way the panel's grip resizes it. */
 @media(max-width:900px) and (max-height:500px) and (orientation:landscape){main{grid-template-columns:minmax(0,1fr) min(var(--panel-width,320px),45vw)}}
 .app-header{height:auto;min-height:68px;display:flex;align-items:center;gap:12px;justify-content:space-between;padding:7px 12px;background:#111820;border-bottom:1px solid var(--line);position:relative;z-index:10}
@@ -460,7 +460,7 @@ main{height:auto;flex:1 1 0;min-height:0}
  .app-header .toolbar-colour select{padding-inline:4px 0}
 }
 
-/* Several selected traces (issue #236): js/app.js gives each one's shapes and card one of these colours. The
+/* Several selected traces (issue #236): js/loupe.js gives each one's shapes and card one of these colours. The
    White palette has its own set, because the others are too weak on white. --card-edge is the card's. */
 .trace-colour-1{--highlight:#fff000;--highlight-accent:#ff18d0;--card-edge:#fff000}
 .trace-colour-2{--highlight:#00e5ff;--highlight-accent:#003cff;--card-edge:#00e5ff}
@@ -534,7 +534,7 @@ main{height:auto;flex:1 1 0;min-height:0}
  .trace-card-clear svg{width:16px;height:16px}
 }
 
-/* Issue #251: the connection panel can be undocked and moved about over the board. js/app.js sets the size and
+/* Issue #251: the connection panel can be undocked and moved about over the board. js/loupe.js sets the size and
    place. Only the backgrounds are see-through, so the text keeps its full strength. */
 .panel-bar{display:flex;align-items:center;gap:8px;flex:none;padding:4px 5px 4px 11px;background:#1c2631;border-bottom:1px solid var(--line)}
 .panel-bar h2{flex:1 1 auto;min-width:0;padding:0;background:none;border:0}

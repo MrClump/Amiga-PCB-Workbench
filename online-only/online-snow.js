@@ -4,7 +4,7 @@
 // view, snow settles on its top edge and at the foot of the viewer, until the board is moved.
 // Only with Accelerated rendering, and never when the visitor's system asks for reduced motion.
 // Depends on: window.PCB_ENVIRONMENT (js/environment.js), window.matchMedia, and in index.html the #status
-// and #svgHost elements. From js/app.js, once it has started: `renderer` and its viewChanged(), `svg`, `vb`,
+// and #svgHost elements. From js/loupe.js, once it has started: `renderer` and its viewChanged(), `svg`, `vb`,
 // `side`, viewScale(), readBoardViewBox() and BENCHMARK. Nothing in the core depends on this file.
 (function () {
   'use strict';
@@ -186,7 +186,7 @@
     frame = requestAnimationFrame(tick);
   }
 
-  // js/app.js clears or replaces the text of #status when it has started, and by then has chosen how to
+  // js/loupe.js clears or replaces the text of #status when it has started, and by then has chosen how to
   // draw the board. If the application fails to start there is no #pcbSvg, and no snow.
   const status = document.getElementById('status');
   if (!status) return;

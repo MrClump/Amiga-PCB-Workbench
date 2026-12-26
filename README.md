@@ -155,7 +155,7 @@ The Settings menu provides links to this README, the changelog, the active board
 ### Application
 
 - `index.html` — the application shell; open it in a browser to run Workbench.
-- `js/app.js` — Loupe, the shared board viewer. It draws the board and handles selection, highlighting, search and navigation the same way for every board.
+- `js/loupe.js` — Loupe, the shared board viewer. It draws the board and handles selection, highlighting, search and navigation the same way for every board.
 - `js/site-config.js` — settings for someone hosting their own copy: the addresses at which the app counts as online, which of them is the development site, and which has visitor analytics.
 - `js/environment.js` — decides at startup whether the app is online or offline; opened from disk it is always offline.
 - `online-only/` — code for the hosted website only, left out of the offline ZIP; the **Report an issue** link, the notice that marks the development site, the message that says the site has been updated, and the public site's release links, analytics notice and not-found page.

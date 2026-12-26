@@ -17,7 +17,7 @@
 //   the highlighted result, or the only result; with several results and none
 //   highlighted, Enter does nothing.
 // - multiSelectKey() names the key that selects several traces while it is held (issue #236): Cmd on a Mac,
-//   where Ctrl and a click is a right click, and Ctrl elsewhere. js/app.js follows the key.
+//   where Ctrl and a click is a right click, and Ctrl elsewhere. js/loupe.js follows the key.
 // - TOUCH_CONTROLS lists the touch gestures for the Touch controls panel (issue #230).
 // Classic script: defines window.PCBKeyboard.
 (function(){
@@ -39,7 +39,7 @@
   {keys:['Enter'],label:'Select the highlighted result, or the only result'},
   {keys:['Esc'],label:'Close the results'}
  ].map(Object.freeze));
- // What a finger does on the board; the handlers are in setupSvg() in js/app.js.
+ // What a finger does on the board; the handlers are in setupSvg() in js/loupe.js.
  const TOUCH_CONTROLS=Object.freeze([
   {gesture:'Tap a pad or track',label:'Select its connection'},
   {gesture:'Press and hold a pad or track',label:'Select it and zoom to its whole connection'},

@@ -12,10 +12,10 @@ How to run Claude Code sessions on this project, with ready-to-use prompts. The 
 ## Session habits
 
 - One task per session, on one branch. Clear the conversation, or start a new session, between tasks: everything already read is re-sent on every turn and counts against plan limits.
-- Set the effort to suit the task: **low** for documentation, `STATUS.md`, `CHANGELOG.md`, branch clean-up and simple follow-ups; **medium** for UI and code changes, test scripts and manual test sheets; **high** for board data, adapters, connectivity and Loupe (`js/app.js`).
+- Set the effort to suit the task: **low** for documentation, `STATUS.md`, `CHANGELOG.md`, branch clean-up and simple follow-ups; **medium** for UI and code changes, test scripts and manual test sheets; **high** for board data, adapters, connectivity and Loupe (`js/loupe.js`).
 - `CHANGELOG.md` (over 40 KB) is append-only at the top: read only its top section when adding an entry.
 - Read the end-of-task sections of the AI development guide (manual test spreadsheet, work record) only when that step is reached.
-- Ask for a plan before code on anything that touches board data, the adapter contract or Loupe (`js/app.js`), and approve it first.
+- Ask for a plan before code on anything that touches board data, the adapter contract or Loupe (`js/loupe.js`), and approve it first.
 - Keep a progress log for long work. Board implementations use a temporary log (for example `docs/A2000_IMP.MD`, used on `feature/a2000-rev6a` and removed when the board was merged) that records what is done, what is verified and what is outstanding. Remove it when the work is complete, after moving durable findings into the provenance documentation and the issue.
 - A plan documented on an issue for later implementation includes its own prompt to paste into a new chat. See "Planning work on an issue for later" in the [AI development guide](../AI_DEVELOPMENT_GUIDE.md#planning-work-on-an-issue-for-later).
 - Update the log after each meaningful step, not only at the end, because a session can end at any time.

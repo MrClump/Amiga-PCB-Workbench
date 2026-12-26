@@ -2,7 +2,7 @@
 // live SVG elements (issue #189). Board-independent: it knows nothing about a board beyond its SVG.
 //
 // The SVG stays the source. attach() reads it once, draws it, and only then takes #svg_drawbox out of
-// the page. Loupe (js/app.js) keeps that group in memory and goes on setting classes, `visibility` and
+// the page. Loupe (js/loupe.js) keeps that group in memory and goes on setting classes, `visibility` and
 // `transform` on it exactly as before; a MutationObserver sees those changes and redraws. Colours and
 // widths are never repeated here: they are asked of the stylesheet, through a small hidden sampler SVG.
 // The original <svg> element stays on top as a transparent layer that receives the pointer events.

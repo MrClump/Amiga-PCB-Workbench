@@ -26,7 +26,7 @@ Board-specific source conventions, plane nets, connector geometry and the mandat
 - `js/keyboard.js`: the keyboard rules, shared by every board: the one list of board shortcuts (Space, F, +, −, Esc, /, ?) that the tooltips and the Keyboard shortcuts panel are built from, which shortcut a key press asks for given the focused control, and the search-result arrow and Enter rules (issues #93 and #124). It also has the list of touch controls (issue #230).
 - `js/version.js`: the app version shown beside the logo (`v<release>`, or `v<release>+dev` while `CHANGELOG.md` has Unreleased entries); see the release process.
 - `scripts/build_documents.js`: writes `js/document-readme.js` and `js/document-changelog.js`, the README and changelog as the app shows them. Run it after changing `README.md` or `CHANGELOG.md` (issue #164).
-- `js/app.js`: Loupe, the shared viewer and interaction engine.
+- `js/loupe.js`: Loupe, the shared viewer and interaction engine.
 - `js/canvas-renderer.js`: draws the board's SVG with Canvas 2D, for speed. The browser draws the SVG itself when **Accelerated rendering** is off in Settings, or if Canvas fails (issue #189).
 - `js/benchmark.js`: times the ways of drawing on the user's own device. Loaded only when the address has `?benchmark` (issue #189).
 - `data/<board-id>/`: board artwork, source-derived records, QA and board-specific adapter.
@@ -51,7 +51,7 @@ The rendering and large-net harnesses use a simulated DOM, not real-browser meas
 
 ## Task-specific references
 
-- Loupe (`js/app.js`), loader or board-package contract: [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
+- Loupe (`js/loupe.js`), loader or board-package contract: [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
 - Browser persistence: [STORAGE_ARCHITECTURE.md](docs/architecture/STORAGE_ARCHITECTURE.md).
 - Board source or connectivity data: the relevant adapter, [A600 provenance](docs/provenance/SOURCE_DATA_PROVENANCE.md), [A1200 Rev 1D.1 provenance](docs/provenance/A1200_REV1D1_SOURCE.md), [A1200 Rev 2B provenance](docs/provenance/A1200_REV2B_SOURCE.md), [A4000D Rev 2 provenance](docs/provenance/A4000D_REV2_SOURCE.md), [A4000T Rev 4 provenance](docs/provenance/A4000T_REV4_SOURCE.md), [CD32 Rev 3 provenance](docs/provenance/cd32-rev3.md) and [CD32 Rev 4.1 provenance](docs/provenance/cd32-rev4-1.md), [A500 Rev 8A provenance](docs/provenance/A500_REV8A_SOURCE.md), [A2000 Rev 6A provenance](docs/provenance/A2000_REV6A_SOURCE.md), [A2000 EATX Rev 3.1 provenance](docs/provenance/A2000_EATX_R31_SOURCE.md), build scripts and data-validation tests. The [Locator2 audit](docs/audits/locator2/README.md) compares the board data with a second source. The [connectivity integrity checks](docs/audits/connectivity/README.md) report each board's source connectivity problems before and after its adapter.
 - Browser interaction or regression: relevant test files, CI workflow and [manual acceptance checklist](docs/testing/A1200_MULTIBOARD_MANUAL_ACCEPTANCE.md); CD32 Rev 4.1-specific browser coverage is in `docs/testing/cd32_rev4_1_browser_test.js`.

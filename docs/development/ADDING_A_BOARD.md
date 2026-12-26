@@ -64,7 +64,7 @@ The application ZIP holds only the files listed in [`package-contents.txt`](../.
 
 ## 4. Implement the board adapter
 
-The adapter translates the source format into the canonical `window.PCB_BOARD` contract consumed by `js/app.js`. Read [the architecture contract](../architecture/ARCHITECTURE.md) and inspect both existing adapters before implementation.
+The adapter translates the source format into the canonical `window.PCB_BOARD` contract consumed by `js/loupe.js`. Read [the architecture contract](../architecture/ARCHITECTURE.md) and inspect both existing adapters before implementation.
 
 At minimum, verify and provide the contract's:
 - `manifest`: exact board identity/labels, viewBox, sides, default view/theme, geometry field names, selectable geometry fields and SVG metadata;
