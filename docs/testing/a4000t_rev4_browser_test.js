@@ -9,7 +9,7 @@
 //   switch and a reset; a slot pin joined only on Inner 1 shows its tracks from the bottom; and nothing the source draws outside the board edge shows;
 // - state is kept across a board switch, and the panel's link opens the net's row in the report.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {drawing,boardContext,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {boardContext,waitForApp,showSide,switchBoard,viewDrawn,preferencesSaved,pressDuringPulse}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.'),ID='a4000t-rev4',SIDES=['TOP','IN1','IN2','BOT'];
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'};
@@ -22,10 +22,7 @@ function startServer(){
  });
  return new Promise(resolve=>server.listen(0,'127.0.0.1',()=>resolve(server)));
 }
-// Clears a track selected with a click. Drawn as SVG, Chromium takes 12 to 24 seconds here to repaint the pulsing
-// selection, and a real click waits for that, so on a slow computer it can pass its 30 seconds. So the click is then
-// sent in the page.
-const clearSelected=page=>drawing==='svg'?page.evaluate(()=>document.getElementById('clearTrace').click()):page.locator('#clearTrace').click();
+const clearSelected=page=>pressDuringPulse(page,'#clearTrace');
 const info=page=>page.locator('#selectedInfo').innerText();
 // CN160 has records on the top only, and one pin of CN752 has none there.
 const CONNECTOR_PADS={TOP:1537,IN1:1538,IN2:1538,BOT:1526};
@@ -105,11 +102,11 @@ async function checkShowOpposite(page){
 async function checkShowOppositeKept(page){
  const box=()=>page.locator('#showOppositeSide').evaluate(b=>[b.checked,b.indeterminate]);
  await control(page).click();await control(page).click();assert.deepEqual(await box(),[true,true]);
- await page.waitForTimeout(600);await page.reload();await waitForApp(page,ID);
+ await preferencesSaved(page,{showOppositeSide:false,showInnerSides:true});await page.reload();await waitForApp(page,ID);
  assert((await control(page).getAttribute('title')).includes('Inner'),'inner is kept across a reload');
  await switchBoard(page,'cd32-rev3');
  assert.deepEqual([await control(page).getAttribute('title'),...await box()],['Show opposite traces/pads',false,false]);
- await control(page).click();assert.deepEqual(await box(),[true,false]);await page.waitForTimeout(600);
+ await control(page).click();assert.deepEqual(await box(),[true,false]);await preferencesSaved(page,{showOppositeSide:true});
  await switchBoard(page,ID);assert.deepEqual(await box(),[true,false],'both, after opposite was turned on elsewhere');
  page.once('dialog',d=>d.accept());await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();
  await page.waitForFunction(()=>!document.getElementById('showOppositeSide').checked);
@@ -138,7 +135,7 @@ async function runBrowser(name,engine,base){
    assert.deepEqual([await toggle.getAttribute('data-side'),await toggle.getAttribute('aria-label')],[SIDES[i],label+' view (switch side)']);
    const drawn=await page.evaluate(()=>[...testArt.el('svg_drawbox').children].filter(g=>g.childElementCount&&g.id!=='pcb_board'&&g.getAttribute('visibility')==='visible').map(g=>g.id).sort().join());
    assert.equal(drawn,drawnOn[SIDES[i]],label);
-   await page.locator('#fit').click();await page.waitForTimeout(300);
+   await page.locator('#fit').click();await viewDrawn(page);
    const band=await coloursOutside(page);assert(band.pixels>5000&&band.colours===1,label+': artwork shows outside the board edge: '+JSON.stringify(band));
    await toggle.click();
   }
@@ -147,7 +144,7 @@ async function runBrowser(name,engine,base){
   // A click on the middle of any pad or via reaches a pad of its own net. The source draws some click targets
   // over others, which the builder puts underneath.
   for(const side of SIDES){
-   await showSide(page,side);await page.locator('#fit').click();await page.waitForTimeout(300);
+   await showSide(page,side);await page.locator('#fit').click();await viewDrawn(page);
    const wrong=await page.evaluate(side=>{const matrix=testArt.shapeMatrix(),byId=new Map(PCB_BOARD.pads.map(p=>[p.id,p])),net=p=>p&&PCB_BOARD.canonicalTraceId(p.traceId);
     return PCB_BOARD.pads.filter(p=>p.layer===side).filter(p=>{const b=testArt.bounds(testArt.el(p.id)),c=new DOMPoint(b.x+b.width/2,b.y+b.height/2).matrixTransform(matrix);return net(byId.get(testArt.hit(c.x,c.y)?.id))!==net(p);}).map(p=>p.id+' '+p.name);},side);
    assert.deepEqual(wrong,[],side+': pads whose middle does not reach their own net');
@@ -179,21 +176,21 @@ async function runBrowser(name,engine,base){
   await checkShowOpposite(page);
   const inner={};
   for(const [side,field] of [['IN1','inner1Copper'],['IN2','inner2Copper']]){
-   await clearSelected(page);await showSide(page,side);await page.locator('#fit').click();await page.waitForTimeout(400);
+   await clearSelected(page);await showSide(page,side);await page.locator('#fit').click();await viewDrawn(page);
    const found=await page.evaluate(field=>{for(const [line,t] of Object.entries(PCB_BOARD.traces))for(const id of t[field]){const at=testArt.reach(id);if(at)return {line,id,...at};}return null;},field);
    assert(found,side+': no track can be clicked');await page.mouse.click(found.x,found.y);
    await page.waitForFunction(id=>testArt.has(id,'net-selected'),found.id,{timeout:30000});inner[side]=found.line;
   }
 
   // A click on ground copper that only this package places on a net.
-  await clearSelected(page);await showSide(page,'TOP');await page.locator('#fit').click();await page.waitForTimeout(400);
+  await clearSelected(page);await showSide(page,'TOP');await page.locator('#fit').click();await viewDrawn(page);
   const spot=await page.evaluate(()=>{for(const id of PCB_BOARD.traces['POUR:GROUND'].topCopper){const at=testArt.reach(id);if(at)return at;}return null;});
   assert(spot,'no ground copper can be clicked');await page.mouse.click(spot.x,spot.y);
   await page.waitForFunction(()=>testArt.all('.net-selected').length>1000,null,{timeout:30000});
   await expectNet(page,'ground copper','LINE1',2648,['PCB net: GROUND · LINE1']);
 
   // The view and selection come back after another board; hover and search do not.
-  await select(page,await pad(page,'C165A',1,'BOT'),'LINE768',10,['POWER_GOOD']);await showSide(page,'IN2');await page.waitForTimeout(800);
+  await select(page,await pad(page,'C165A',1,'BOT'),'LINE768',10,['POWER_GOOD']);await showSide(page,'IN2');
   const kept=await info(page);
   await switchBoard(page,'a4000d-rev2');
   assert(await toggle.getAttribute('data-side')!=='IN2'&&!(await info(page)).includes('LINE768'),'A4000T state leaked into the A4000D');

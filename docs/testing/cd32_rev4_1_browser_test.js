@@ -1,6 +1,6 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {boardContext,hoverShape,clickShape,sendClick,waitForApp,showSide}=require('./ui_helpers.js');
+const {boardContext,hoverShape,clickShape,sendClick,waitForApp,showSide,viewDrawn}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]||'.');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.md':'text/markdown; charset=utf-8'};
@@ -193,7 +193,7 @@ async function runBrowser(name,engine,base){
   await clickShape(page,data.normal.id);
   await page.waitForFunction(()=>document.getElementById('selectedInfo')?.textContent.includes('PCB net:'),null,{timeout:5000});
   await showSide(page,'BOT');
-  await page.waitForTimeout(400);
+  await viewDrawn(page);
   await hoverShape(page,data.other.id);
   await page.waitForFunction(()=>testArt.all('.net-hover,.pad-hover').length,null,{timeout:HOVER_TIMEOUT});
   await page.locator('#search').fill('VCC');

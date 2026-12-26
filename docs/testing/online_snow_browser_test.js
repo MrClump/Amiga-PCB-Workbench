@@ -12,7 +12,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const playwright=require('playwright');
-const {pageTools,waitForApp,showSide,clickShape}=require('./ui_helpers.js');
+const {pageTools,waitForApp,showSide,clickShape,viewDrawn}=require('./ui_helpers.js');
 const {fillSlot,POLICY,ONLINE_POLICY}=require('../../scripts/online_build.js');
 
 const root=path.resolve(process.argv[2]||'.');
@@ -57,6 +57,10 @@ const measure=page=>page.evaluate(()=>{
  return {over,beside,soft,lying,across:Math.min(canvas.width,x1)-Math.max(0,x0)};
 });
 const clean=(seen,label)=>assert.deepEqual({over:seen.over,soft:seen.soft},{over:0,soft:0},label+': '+JSON.stringify(seen));
+// Snow falls more slowly on a slow computer, so this gives it longer to cover the board before measuring.
+async function lies(page){
+ for(const end=Date.now()+30000;;await page.waitForTimeout(250)){const seen=await measure(page);if((seen.beside>200&&seen.lying>seen.across*.5)||Date.now()>end)return seen;}
+}
 
 async function when(browser){
  const cases=[
@@ -67,6 +71,7 @@ async function when(browser){
  ];
  const check=async([date,query,wanted,origin=SITE])=>{
   const tab=await open(browser,{url:origin+'/'+query,date});
+  if(wanted)await tab.page.waitForFunction(()=>document.getElementById('snow')).catch(()=>{}); // The next line reports it.
   assert.equal(await snows(tab.page),wanted,`${date} ${origin}/${query}`);await tab.close();
  };
  // Three at a time, to be quick without crowding the computer.
@@ -80,7 +85,7 @@ async function when(browser){
 async function behaviour(browser,board,options={}){
  const tab=await open(browser,{url:`${SITE}/?snow&snowspeed=100&board=${board}`,...options}),{page}=tab;
  await page.waitForTimeout(4000);
- const settled=await measure(page);clean(settled,board+' settled');
+ const settled=await lies(page);clean(settled,board+' settled');
  assert.ok(settled.beside>200,board+': snow is falling');
  assert.ok(settled.lying>settled.across*.5,board+': snow lies on the board '+JSON.stringify(settled));
  const box=await page.locator('#svgHost').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
@@ -88,17 +93,17 @@ async function behaviour(browser,board,options={}){
  for(let i=1;i<=8;i++){await page.mouse.move(x+i*5,y+i*9);await page.waitForTimeout(25);clean(await measure(page),`${board} dragged, step ${i}`);}
  await page.mouse.up();
  for(let i=0;i<4;i++){await page.mouse.wheel(0,i<2?-120:120);await page.waitForTimeout(40);clean(await measure(page),board+' wheel zoom');}
- await page.waitForTimeout(300);clean(await measure(page),board+' after the wheel');
+ await viewDrawn(page);clean(await measure(page),board+' after the wheel');
  for(let i=0;i<8;i++)await page.locator('#zoomIn').click();
- await page.waitForTimeout(500);assert.deepEqual(await measure(page).then(({over,beside})=>({over,beside})),{over:0,beside:0},board+': no snow where the board fills the viewer');
- await page.locator('#fit').click();await page.waitForTimeout(500);clean(await measure(page),board+' fitted again');
- await showSide(page,'BOT');await page.waitForTimeout(300);clean(await measure(page),board+' turned over');
+ await viewDrawn(page);assert.deepEqual(await measure(page).then(({over,beside})=>({over,beside})),{over:0,beside:0},board+': no snow where the board fills the viewer');
+ await page.locator('#fit').click();await viewDrawn(page);clean(await measure(page),board+' fitted again');
+ await showSide(page,'BOT');await viewDrawn(page);clean(await measure(page),board+' turned over');
  await tab.close();
 }
 
 async function shakenOff(browser){
  const tab=await open(browser,{url:`${SITE}/?snow&snowspeed=100&board=a600-rev2a`}),{page}=tab;
- await page.waitForTimeout(3000);const before=await measure(page);
+ await page.waitForTimeout(3000);const before=await lies(page);
  // In one go, before anything more can settle.
  const [after,pad]=await page.evaluate(()=>{
   vb={...vb,y:vb.y-vb.h*.08};markViewportMoving();writeViewBox();
@@ -107,12 +112,12 @@ async function shakenOff(browser){
   return [lying,window.PCB_BOARD.pads.find(p=>p.layer==='TOP'&&p.name!=='Via'&&p.traceId!=='LINE1'&&testArt.el(p.id)).id];
  });
  assert.ok(before.lying>before.across*.5&&after<before.across*.05,`moving the board shakes the snow off: ${before.lying} columns, then ${after}`);
- await page.locator('#fit').click();await page.waitForTimeout(300);
+ await page.locator('#fit').click();await viewDrawn(page);
  await clickShape(page,pad);await page.waitForFunction(()=>document.getElementById('selectedInfo').textContent.includes('PCB net:'));
  // The snow failing must not stop the application.
  await page.evaluate(()=>{const c=document.getElementById('snow').getContext('2d');c.clearRect=()=>{throw new Error('Test failure');};});
  await page.waitForFunction(()=>!document.getElementById('snow'));
- const view=await page.evaluate(()=>testArt.viewText());await page.locator('#zoomIn').click();await page.waitForTimeout(200);
+ const view=await page.evaluate(()=>testArt.viewText());await page.locator('#zoomIn').click();await viewDrawn(page);
  assert.notEqual(await page.evaluate(()=>testArt.viewText()),view,'the board still zooms');
  assert.equal(await page.evaluate(()=>testArt.drawnAs()),'canvas');
  await tab.close();

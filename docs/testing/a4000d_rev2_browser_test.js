@@ -6,7 +6,7 @@
 // - the audio sockets' outlines, which overhang the board edge in the source, do not show outside it;
 // - state is kept across a board switch, and the panel's link opens the net's row in the report.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {boardContext,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {boardContext,waitForApp,showSide,switchBoard,viewDrawn}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.'),ID='a4000d-rev2';
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'};
@@ -77,7 +77,7 @@ async function letteringAboveSockets(page){
 // The board is shown a quarter turn clockwise from its source, and flips from left to right: the CPU slot is
 // along the bottom of the screen on both sides.
 async function checkBottomEdge(page,side,part){
- await showSide(page,side);await page.locator('#fit').click();await page.waitForTimeout(400);
+ await showSide(page,side);await page.locator('#fit').click();await viewDrawn(page);
  const at=await page.evaluate(([side,part])=>{
   const r=document.getElementById('pcbSvg').getBoundingClientRect(),ys=PCB_BOARD.pads.filter(p=>p.layer===side).map(p=>({part:p.name,y:testArt.centre(p.id).y}));
   const all=ys.map(p=>p.y),low=Math.min(...all),high=Math.max(...all),own=ys.filter(p=>p.part===part).map(p=>(p.y-low)/(high-low));
@@ -95,7 +95,7 @@ async function runBrowser(name,engine,base){
   assert.equal(await page.locator('#boardSelect option:checked').innerText(),'Amiga 4000D — Rev 2');
   const bottomEdge={TOP:await checkBottomEdge(page,'TOP','CN651'),BOT:await checkBottomEdge(page,'BOT','CN651')};
   const connectors={TOP:await checkConnectors(page,'TOP'),BOT:await checkConnectors(page,'BOT')};
-  await showSide(page,'TOP');await page.locator('#fit').click();await page.waitForTimeout(400);
+  await showSide(page,'TOP');await page.locator('#fit').click();await viewDrawn(page);
   const strip=await letteringAboveSockets(page);assert(strip.all>400&&strip.white===0,'lettering outside the board edge: '+JSON.stringify(strip));
 
   const inner='Part of this connection is on an inner layer, which is not shown.';
@@ -111,14 +111,14 @@ async function runBrowser(name,engine,base){
   assert((await info(page)).includes(inner),hidden+' has no hidden-artwork note');
 
   // A click on ground copper that only this package places on a net.
-  await page.locator('#clearTrace').click();await showSide(page,'TOP');await page.locator('#fit').click();await page.waitForTimeout(400);
+  await page.locator('#clearTrace').click();await showSide(page,'TOP');await page.locator('#fit').click();await viewDrawn(page);
   const spot=await page.evaluate(()=>{for(const id of PCB_BOARD.traces['POUR:GROUND'].topCopper){const el=testArt.el(id);if(el.localName!=='path')continue;const at=testArt.reach(id);if(at)return at;}return null;});
   assert(spot,'no ground copper can be clicked');await page.mouse.click(spot.x,spot.y);
   await page.waitForFunction(()=>testArt.all('.net-selected').length>1000,null,{timeout:30000});
   await expectNet(page,'ground copper','LINE1',1222,['PCB net: GROUND · LINE1']);
 
   // The view and selection come back after another board; hover and search do not.
-  await select(page,await pad(page,'U700',11,'TOP'),'LINE881',24,['_DSACK0']);await showSide(page,'BOT');await page.waitForTimeout(800);
+  await select(page,await pad(page,'U700',11,'TOP'),'LINE881',24,['_DSACK0']);await showSide(page,'BOT');
   const kept=await info(page);
   await switchBoard(page,'a1200-rev2b');
   assert(!(await info(page)).includes('LINE881 '),'A4000D state leaked into the A1200 Rev 2B');

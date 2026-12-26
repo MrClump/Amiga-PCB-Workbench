@@ -20,7 +20,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
-const {pageTools,drawing,clickShape,waitForApp,showSide,switchBoard,resizeWindow}=require('./ui_helpers.js');
+const {pageTools,drawing,clickShape,waitForApp,showSide,switchBoard,resizeWindow,viewDrawn,preferencesSaved}=require('./ui_helpers.js');
 const {LOADER,readZip}=require('../../scripts/online_build.js');
 const {buildOnline}=require('../../scripts/build_online.js');
 const {buildReleaseZip}=require('../../scripts/build_release_zip.js');
@@ -333,7 +333,7 @@ async function developmentSource(browser,work,commit){
 // The same steps in either output. Returns what the application showed after each one.
 async function journey(browser,options,url){
  const tab=await open(browser,options),{page}=tab,seen={};
- const settle=async()=>{await page.mouse.move(2,2);await page.waitForTimeout(400);};
+ const settle=async()=>{await page.mouse.move(2,2);await page.waitForFunction(()=>!pendingHoverFrame&&!testArt.all('.net-hover,.pad-hover').length);await viewDrawn(page);};
  const record=async name=>{await settle();seen[name]=await page.evaluate(()=>{
   const classes={};
   for(const element of testArt.all('[class]'))for(const token of element.classList)classes[token]=(classes[token]||0)+1;
@@ -352,7 +352,7 @@ async function journey(browser,options,url){
  await page.locator('#fit').click();await settle();await page.locator('#zoomIn').click();await record('zoomed in');
  await switchBoard(page,'cd32-rev3');await record('board changed');
  await page.locator('#pcbColour').selectOption('black');await record('colour changed');
- await page.waitForTimeout(1000); // The view is saved shortly after the last change.
+ await preferencesSaved(page,{pcbColour:'black'}); // The view has not changed on this board, so it has not been saved.
  await page.reload();await waitForApp(page,60000);await record('reloaded');
  await switchBoard(page,'a600-rev2a');await record('first board again');
  assert.notEqual(seen['bottom side'].side,seen.start.side);
@@ -391,7 +391,9 @@ async function run(browserName,{offline,online,commit}){
   if(fs.existsSync(path.join(online,NOTICE)))await developmentSource(browser,path.dirname(online),commit);
   if(fs.existsSync(path.join(online,'online-only/online-public-site.js'))){await publicSite(browser,online);await analytics(browser,{offline,online});}
   if(fs.existsSync(path.join(online,'online-only/online-update-notice.js')))await updateNotice(browser,online);
-  const [fromDisk,fromSite]=await Promise.all([journey(browser,{networkOff:true},disk),journey(browser,{site:online},site)]);
+  // Each journey has a browser of its own, because in Firefox using one page takes the focus from another (issue #212).
+  const second=await playwright[browserName].launch({headless:true});let fromDisk,fromSite;
+  try{[fromDisk,fromSite]=await Promise.all([journey(browser,{networkOff:true},disk),journey(second,{site:online},site)]);}finally{await second.close();}
   assert.deepEqual(fromSite,fromDisk,'the same steps must give the same results in both');
   await blocked(browser,{},disk);
   await blocked(browser,{site:online},site);

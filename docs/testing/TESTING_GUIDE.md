@@ -158,6 +158,17 @@ With Canvas drawing the board's shapes are not in the page, so `document.getElem
 
 Older manual sheet walks look for shapes in the page and were written for releases that draw SVG. They would need these helpers to run on a later version.
 
+### Waiting in browser tests
+
+A test must not depend on how fast the computer is. Fixed waits and shared browsers caused most of the test failures in CI that were not faults in the app ([#248](https://github.com/MrClump/Amiga-PCB-Workbench/issues/248)). The helpers below are in `docs/testing/ui_helpers.js`.
+
+- **Wait for the thing itself**, with `waitForFunction` or a helper, not with `waitForTimeout`. A fixed wait is right only when time is what is being tested: that something does *not* happen, or that one of the app's own time limits has passed. Say so beside it if it is not obvious.
+- **After moving the view**, by fitting, zooming, dragging or changing side, use `viewDrawn()` before looking at the picture or pointing at a shape.
+- **Before reloading the page**, use `viewSaved()` if the side, view or selection was changed on that board, and `preferencesSaved()` for a setting. A board that was only opened has no saved view to wait for. The app saves the view 250 ms after the last change. Changing board needs neither, because the app saves first.
+- **After changing the window's size**, use `resizeWindow()`, never `setViewportSize()` alone, if the mouse or keyboard follows ([#238](https://github.com/MrClump/Amiga-PCB-Workbench/issues/238)).
+- **To press a control while a selection is pulsing**, use `pressDuringPulse()`. With SVG drawing, Chromium can take over 10 seconds to repaint some selections, and a real click waits for it.
+- **Pages used at the same time** need a browser each if the test uses the focus or the keyboard (see below), or the mouse wheel: Firefox can lose a wheel event when two windows of one browser are sent one at once ([#227](https://github.com/MrClump/Amiga-PCB-Workbench/issues/227)). The `limits` test shares one browser to save memory, so it sends the wheel to one page at a time instead.
+
 ### Keyboard focus in browser tests
 
 In Playwright's Firefox, a click or mouse move in one page can take the keyboard focus from another page of the same browser, even in a different context. The app then cannot move the focus to a control, although `document.hasFocus()` still says `true`. The ordinary Firefox and Chromium do not do this. A test that checks the focus must therefore not use another page of the same browser at the same time: run the other pages one after another, or in a second browser, as the `overlay` test does ([#212](https://github.com/MrClump/Amiga-PCB-Workbench/issues/212)).

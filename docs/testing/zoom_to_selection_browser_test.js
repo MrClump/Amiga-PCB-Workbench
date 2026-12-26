@@ -17,7 +17,7 @@
 // touches are events dispatched in the page, so they are not a test of a touch screen.
 // --boards=<ids> checks only those boards; --pads=<n> sets how many pads on each side (default 6).
 const path=require('node:path');const {pathToFileURL}=require('node:url');
-const {boardContext,waitForApp,switchBoard,showSide}=require('./ui_helpers.js');
+const {boardContext,waitForApp,switchBoard,showSide,preferencesSaved}=require('./ui_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const list=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).split('=')[1].split(',').filter(Boolean);
@@ -73,8 +73,7 @@ async function checkInnerLayers(page,board){
   const box=await page.evaluate(()=>{const b=document.getElementById('showOppositeSide');return {checked:b.checked,mixed:b.indeterminate};});
   assert(box.checked&&!box.mixed,board+': the button does not show both');
  }
- await start(page,pad,30);await press(page,pad);await page.waitForTimeout(400);
- const saved=await page.evaluate(()=>window.PCBStorage.getPreferences());assert(saved.showOppositeSide===true&&saved.showInnerSides===true,board+': the choice was not saved');
+ await start(page,pad,30);await press(page,pad);await preferencesSaved(page,{showOppositeSide:true,showInnerSides:true});
 }
 async function checkRules(page,board){
  await showSide(page,'TOP');
@@ -85,7 +84,7 @@ async function checkRules(page,board){
  const once=at.view;await press(page,pad);at=await look(page);assert(at.line===line&&at.view===once,'a second middle click changed something');
  await press(page,pad,'left');assert(!(await look(page)).line,'a left click no longer clears a selected connection');
  // The saved choice survives a reload.
- await page.waitForTimeout(400);assert(await page.evaluate(async()=>(await window.PCBStorage.getPreferences()).showOppositeSide)===true,'"Show opposite" was not saved');
+ await preferencesSaved(page,{showOppositeSide:true});
 
  await start(page,pad,30);await page.focus('#search');await press(page,pad);assert(await page.evaluate(()=>document.activeElement===document.body),'the cursor stayed in the search box');
  const track=await page.evaluate(()=>{clearTrace();for(const [id,line] of ELEMENT_TO_LINE){const el=artworkElement(id);if(!el||el.localName!=='path'||getElementSide(el)!=='TOP'||BOARD.isGroundLine(line))continue;const b=testArt.bounds(el);if(Math.max(b.width,b.height)<60)continue;centerOnSvgElement(id,3);if(testArt.reach(id))return id;}return null;});
@@ -102,7 +101,7 @@ async function checkRules(page,board){
  const touch=(type,id,x,y)=>page.evaluate(({type,id,x,y})=>{const s=document.getElementById('pcbSvg'),on=testArt.drawnAs()==='svg'&&document.elementFromPoint(x,y)||s;on.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',isPrimary:id===101,clientX:x,clientY:y,bubbles:true,cancelable:true}));},{type,id,x,y});
  const click=(x,y)=>page.evaluate(({x,y})=>{const s=document.getElementById('pcbSvg'),on=testArt.drawnAs()==='svg'&&document.elementFromPoint(x,y)||s;on.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:x,clientY:y}));},{x,y});
  const find=async()=>{await start(page,pad,30);return page.evaluate(id=>testArt.reach(id),pad);},hold=()=>page.waitForTimeout(700);
- let p=await find();await touch('pointerdown',101,p.x,p.y);await hold();zoomed(at=await look(page),'long press');
+ let p=await find();await touch('pointerdown',101,p.x,p.y);await page.waitForFunction(()=>selectedLine);zoomed(at=await look(page),'long press');
  const held=at.view;await touch('pointerup',101,p.x,p.y);await click(p.x,p.y);at=await look(page);assert(at.line&&at.view===held,'lifting the finger after a long press did something');
  p=await find();let from=(await look(page)).view;await touch('pointerdown',101,p.x,p.y);await touch('pointerup',101,p.x,p.y);await click(p.x,p.y);await hold();at=await look(page);assert(at.line&&at.view===from&&!at.opposite,'a tap zoomed');
  p=await find();await touch('pointerdown',101,p.x,p.y);await touch('pointermove',101,p.x+40,p.y);await hold();await touch('pointerup',101,p.x+40,p.y);assert(!(await look(page)).line,'a drag counted as a long press');

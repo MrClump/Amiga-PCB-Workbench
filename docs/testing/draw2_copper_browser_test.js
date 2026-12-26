@@ -11,7 +11,7 @@
 //   in the data quality report; a net without it has no such note;
 // - the boards known to have `draw2` still do, so the checks do not pass on nothing.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {drawing,boardContext,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {drawing,boardContext,waitForApp,showSide,switchBoard,viewDrawn}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const browserArg=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium,firefox').slice('--browsers='.length).split(',').filter(Boolean);
@@ -35,7 +35,7 @@ function startServer(){
 // because both are black. The board is green, because the white
 // board's silkscreen is dark too.
 async function blackShare(page,judge){
- await page.waitForTimeout(400);
+ await viewDrawn(page);
  const box=await page.locator('#pcbSvg').boundingBox(),png=(await page.screenshot({clip:box})).toString('base64');
  const points=await page.evaluate(box=>testArt.inPage(()=>{
   const m=testArt.shapeMatrix(),shown=BOARD.manifest.sides[side].groups,found=[];
@@ -80,7 +80,7 @@ async function checkBoard(page,judge,boardId){
  assert(line,boardId+': no net has both draw and draw2 copper');
  await page.evaluate(line=>traceLine(line),line);
  await page.waitForFunction(()=>testArt.all('path.draw.net-selected').length>0,null,{timeout:5000});
- await page.waitForTimeout(300);
+ await viewDrawn(page);
  // The connection details say that part of it is not shown, and the report has an entry for it.
  const note='Part of this connection is on an inner layer, which is not shown.',details=()=>page.locator('#selectedInfo').innerText();
  assert((await details()).includes(note),boardId+': no inner-layer note with '+line+' selected');

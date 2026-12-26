@@ -88,7 +88,7 @@ async function runBrowser(name,engine,base){
   await page.locator('#search').fill('');
 
   // The view and selection come back after another board; hover and search do not.
-  await select(page,'click_TOP_7896','LINE768',8,['MONO']);await showSide(page,'BOT');await page.waitForTimeout(800);
+  await select(page,'click_TOP_7896','LINE768',8,['MONO']);await showSide(page,'BOT');
   const kept=await info(page);
   await switchBoard(page,'a1200-rev1d1');
   assert(!(await info(page)).includes('LINE768'),'Rev 2B state leaked into Rev 1D.1');
