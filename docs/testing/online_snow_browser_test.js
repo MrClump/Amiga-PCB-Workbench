@@ -35,6 +35,7 @@ async function open(browser,{url=SITE+'/',date=SUMMER,drawing='canvas',...option
  await page.clock.setFixedTime(date);
  await page.goto(url);await waitForApp(page,60000);await page.waitForLoadState('load');
  // The online scripts run in order, and the snow is decided by the time the application has started.
+ // fixed wait: on some pages there must be no snow, and nothing says so
  await page.waitForTimeout(150);
  return {page,close:async()=>{assert.deepEqual(errors,[],url+' '+date+': page errors');await context.close();}};
 }
@@ -59,6 +60,7 @@ const measure=page=>page.evaluate(()=>{
 const clean=(seen,label)=>assert.deepEqual({over:seen.over,soft:seen.soft},{over:0,soft:0},label+': '+JSON.stringify(seen));
 // Snow falls more slowly on a slow computer, so this gives it longer to cover the board before measuring.
 async function lies(page){
+ // fixed wait: between two looks
  for(const end=Date.now()+30000;;await page.waitForTimeout(250)){const seen=await measure(page);if((seen.beside>200&&seen.lying>seen.across*.5)||Date.now()>end)return seen;}
 }
 
@@ -84,14 +86,17 @@ async function when(browser){
 
 async function behaviour(browser,board,options={}){
  const tab=await open(browser,{url:`${SITE}/?snow&snowspeed=100&board=${board}`,...options}),{page}=tab;
+ // fixed wait: more snow falls and settles, for clean() to check
  await page.waitForTimeout(4000);
  const settled=await lies(page);clean(settled,board+' settled');
  assert.ok(settled.beside>200,board+': snow is falling');
  assert.ok(settled.lying>settled.across*.5,board+': snow lies on the board '+JSON.stringify(settled));
  const box=await page.locator('#svgHost').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
  await page.mouse.move(x,y);await page.mouse.down();
+ // fixed wait: looks while the board is still moving
  for(let i=1;i<=8;i++){await page.mouse.move(x+i*5,y+i*9);await page.waitForTimeout(25);clean(await measure(page),`${board} dragged, step ${i}`);}
  await page.mouse.up();
+ // fixed wait: looks while the board is still moving
  for(let i=0;i<4;i++){await page.mouse.wheel(0,i<2?-120:120);await page.waitForTimeout(40);clean(await measure(page),board+' wheel zoom');}
  await viewDrawn(page);clean(await measure(page),board+' after the wheel');
  for(let i=0;i<8;i++)await page.locator('#zoomIn').click();
@@ -103,6 +108,7 @@ async function behaviour(browser,board,options={}){
 
 async function shakenOff(browser){
  const tab=await open(browser,{url:`${SITE}/?snow&snowspeed=100&board=a600-rev2a`}),{page}=tab;
+ // fixed wait: more snow settles, so that there is some to shake off
  await page.waitForTimeout(3000);const before=await lies(page);
  // In one go, before anything more can settle.
  const [after,pad]=await page.evaluate(()=>{

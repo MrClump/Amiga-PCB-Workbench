@@ -71,6 +71,7 @@ async function open(browser,{site,networkOff=false,answer,viewport={width:1440,h
 async function waitForViolation(tab,wanted,label){
  for(const end=Date.now()+15000;!tab.violations.some(wanted);){
   assert.ok(Date.now()<end,`${label}: no such violation reported, only ${JSON.stringify(tab.violations)}`);
+  // fixed wait: between two looks
   await tab.page.waitForTimeout(20);
  }
 }
@@ -184,6 +185,9 @@ async function landingPage(browser,folder){
  const viewer=async(page,id)=>{await page.waitForURL(url=>url.pathname.endsWith(`/board/${id}/`));await waitForApp(page,60000);await page.waitForLoadState('load');assert.equal(await page.evaluate(()=>window.PCB_BOARD.manifest.id),id);};
  const home=async page=>{await page.locator('#landing').waitFor();await page.waitForLoadState('load');};
  const goOn=page=>page.locator('#continueBoard');
+ // Resolves once the page has read the last board used, so that a button it wrongly shows is there to be seen. The
+ // page starts that read before it has loaded, and a write to the same store waits for the reads before it.
+ const lastBoardRead=async page=>{await page.evaluate(()=>window.PCBStorage.init());await page.evaluate(()=>window.PCBStorage.setPreference('testBarrier',1));};
  for(const base of ['/','/some/folder/']){
   const label='landing page at '+base,answer=base==='/'?asRelease(folder,'9.8.7'):async route=>{
    const {pathname}=new URL(route.request().url());if(!pathname.startsWith(base))return false;
@@ -194,7 +198,7 @@ async function landingPage(browser,folder){
   await page.goto(site+base);await home(page);
   assert.deepEqual(await page.locator('.board').evaluateAll(cards=>cards.map(card=>[card.getAttribute('href'),card.innerText.replace(/\s+/g,' ').trim()])),boards.map(({id,label})=>[`board/${id}/`,label]),label+': a link to each board, in order');
   assert.ok(await page.evaluate(()=>[...document.images].every(image=>image.complete&&image.naturalWidth>0)),label+': every picture loads');
-  assert.equal(await goOn(page).isVisible(),false,label+': nothing to continue on a first visit');
+  await lastBoardRead(page);assert.equal(await goOn(page).isVisible(),false,label+': nothing to continue on a first visit');
   await page.locator(`.board[href="board/${first}/"]`).click();await viewer(page,first);
   assert.equal(at(page),`${base}board/${first}/`);assert.equal(await page.title(),name(first).replace(' — ',' ')+' | Amiga PCB Workbench');
   await switchBoard(page,second);await viewer(page,second);assert.equal(at(page),`${base}board/${second}/`,label+': the board selector goes to the board\'s address');
@@ -219,7 +223,7 @@ async function landingPage(browser,folder){
    await page.goto(`${site}${base}?board=${bad}`);await home(page);
    assert.equal(await page.locator('#unknownBoard').innerText(),'That address names a board that is not here. Choose one below.',bad);
   }
-  await page.evaluate(()=>window.PCBStorage.setPreference('lastBoardId','../../x'));await page.goto(site+base);await home(page);await page.waitForTimeout(300);
+  await page.evaluate(()=>window.PCBStorage.setPreference('lastBoardId','../../x'));await page.goto(site+base);await home(page);await lastBoardRead(page);
   assert.equal(await goOn(page).isVisible(),false,label+': a stored board that is not in the registry');
   await close(tab,label);
  }
@@ -265,6 +269,7 @@ async function updateNotice(browser,folder){
   // Shown once only: unanswered, it does not come back when choosing another board reloads the page.
   release='9.11.0';await load();await notice.waitFor();
   await switchBoard(page,'cd32-rev3');await page.waitForLoadState('load');
+  // fixed wait: the message must not appear
   await page.waitForTimeout(500);assert.equal(await notice.count(),0,origin+': the message is shown once only');
   for(const bad of ['9.0.0 or not',{release:'9.0.0'},9]){
    await page.evaluate(value=>window.PCBStorage.setPreference('lastUsedVersion',value),bad);
@@ -294,6 +299,7 @@ async function analytics(browser,{offline,online}){
   };
   const tab=await open(browser,{site,answer}),{page}=tab;
   await page.goto(origin+viewerPath(site));await waitForApp(page,60000);
+  // fixed wait: between two looks
   if(ran)for(const end=Date.now()+15000;reports.length<2;){assert.ok(Date.now()<end,'analytics reports: '+reports);await page.waitForTimeout(20);}
   if(site===offline){await waitForViolation(tab,text=>text.includes('cloudflareinsights'),label);tab.violations.length=0;}
   assert.equal(await page.evaluate(()=>Boolean(window.__beaconRan)),ran,label);
