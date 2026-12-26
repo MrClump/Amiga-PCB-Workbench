@@ -120,6 +120,13 @@ function carrySettings(url,boardId,accelerated){
  const height=parseFloat(main.style.getPropertyValue('--panel-height'));
  if(Number.isFinite(width))url.searchParams.set('panelWidth',String(Math.max(270,Math.min(650,width))));
  if(Number.isFinite(height))url.searchParams.set('panelHeight',String(Math.max(180,Math.min(600,height))));
+ const panel=$('infoPanel');
+ if(main.classList.contains('panel-floating')&&panel){
+  url.searchParams.set('panelUndocked','1');
+  url.searchParams.set('panelX',String(parseFloat(panel.style.getPropertyValue('--float-x'))));
+  url.searchParams.set('panelY',String(parseFloat(panel.style.getPropertyValue('--float-y'))));
+ }
+ if(main.classList.contains('pads-collapsed'))url.searchParams.set('padsCollapsed','1');
  if(!accelerated)url.searchParams.set('acceleratedRendering','0');
  url.searchParams.set('board',boardId);
 }
@@ -797,6 +804,22 @@ function showTraceCards(){
   clear.hidden=saved.length<2;
  }
  const keep=$('keepTrace');if(keep)keep.hidden=!activeSelection||activeSelection.saved;
+ keepCardsClear();
+}
+// An undocked connection panel can lie over the cards (issue #251). If it would hide any of them, or Clear all,
+// they wrap in the wider space beside it instead. With too little room on both sides they stay as they are.
+const CARD_GAP=8,CARD_ROOM=160;
+function keepCardsClear(){
+ const box=$('traceCards'),panel=$('infoPanel');if(!box?.style||!box.children||!panel)return;
+ box.style.left=box.style.right='';
+ if(!document.querySelector('main')?.classList?.contains('panel-floating'))return;
+ const over=panel.getBoundingClientRect();
+ const hidden=[...box.children].some(card=>{const r=card.getBoundingClientRect();return r.width>0&&r.left<over.right&&r.right>over.left&&r.top<over.bottom&&r.bottom>over.top;});
+ if(!hidden)return;
+ const board=box.parentElement.getBoundingClientRect(),before=over.left-board.left,after=board.right-over.right;
+ if(Math.max(before,after)<CARD_ROOM+CARD_GAP)return;
+ if(before>=after)box.style.right=Math.round(board.right-over.left+CARD_GAP)+'px';
+ else box.style.left=Math.round(over.right-board.left+CARD_GAP)+'px';
 }
 // Brings the pad or track first clicked to the middle of the view, on its own side, at the same zoom.
 function showSelectionHome(item){
@@ -1179,6 +1202,8 @@ function init(){
  const savedPanelWidth=Number(prefs.panelWidth);
  if(Number.isFinite(savedPanelWidth)&&savedPanelWidth>=270&&savedPanelWidth<=650)mainElement.style.setProperty('--panel-width',savedPanelWidth+'px');
  if(prefs.panelCollapsed===true)mainElement.classList.add('panel-collapsed');
+ const savedPanelHeight=Number(prefs.panelHeight);if(Number.isFinite(savedPanelHeight)&&savedPanelHeight>=180&&savedPanelHeight<=600)mainElement.style.setProperty('--panel-height',savedPanelHeight+'px');
+ const floatingPanel=setupFloatingPanel(mainElement,prefs);
  loadSvg();setupOverlayControl();
  // #status is empty, and so hidden, unless there is something to report: the loaders write startup
  // errors there, and here it says when browser storage is limited or unavailable.
@@ -1196,10 +1221,10 @@ function init(){
   if(resetViewSettings)resetViewSettings.addEventListener('click',async()=>{
    if(!window.confirm('Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout, and turn off this board\'s opposite transparency.'))return;
    closeSettings();await flushPreferenceSaves();
-   for(const key of ['panelWidth','panelHeight','panelCollapsed','pcbColour','showOppositeSide','showInnerSides']){
+   for(const key of ['panelWidth','panelHeight','panelCollapsed','panelUndocked','panelPosition','padsCollapsed','pcbColour','showOppositeSide','showInnerSides']){
     try{await window.PCBStorage.remove('preferences',key);}catch(error){console.warn('Unable to reset view preference '+key,error);}
    }
-   mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');
+   mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');floatingPanel.reset();layoutChanged();
    $('pcbColour').value=meta.defaultTheme;applyTheme(meta.defaultTheme);ghostOpposite=ghostInner=false;showGhostControl();
    setSide(meta.defaultSide);setOverlayOpacity(0);
    fitBoard();clearTrace();await persistBoardViewNow();settingsToggle.focus();
@@ -1224,7 +1249,6 @@ function init(){
  const STACKED_LAYOUT_QUERY='(max-width: 900px) and (min-height: 501px), (max-width: 900px) and (orientation: portrait), (max-width: 559px)';
  const narrowPanel=()=>window.matchMedia(STACKED_LAYOUT_QUERY).matches;
  const finishResize=()=>{if(!resizing)return;resizing=false;const main=document.querySelector('main');if(narrowPanel()){const height=parseFloat(main.style.getPropertyValue('--panel-height'));if(Number.isFinite(height))schedulePreferenceSave('panelHeight',Math.max(180,Math.min(600,height)));}else{const width=parseFloat(main.style.getPropertyValue('--panel-width'));if(Number.isFinite(width))schedulePreferenceSave('panelWidth',Math.max(270,Math.min(650,width)));}};
- const savedPanelHeight=Number(prefs.panelHeight);if(Number.isFinite(savedPanelHeight)&&savedPanelHeight>=180&&savedPanelHeight<=600)mainElement.style.setProperty('--panel-height',savedPanelHeight+'px');
  grip.addEventListener('pointerdown',e=>{resizing=true;grip.setPointerCapture(e.pointerId);e.preventDefault();});
  grip.addEventListener('pointermove',e=>{if(!resizing)return;const r=mainElement.getBoundingClientRect();if(narrowPanel())mainElement.style.setProperty('--panel-height',Math.max(180,Math.min(600,r.bottom-e.clientY))+'px');else mainElement.style.setProperty('--panel-width',Math.max(270,Math.min(650,r.right-e.clientX))+'px');layoutChanged();});
  grip.addEventListener('pointerup',finishResize);grip.addEventListener('pointercancel',finishResize);
@@ -1258,6 +1282,77 @@ function init(){
  // board's pad is safe on both normal reopen and board switching: a board with
  // no prior selection has no pad to restore, and another board's selection is
  // never carried across.
+}
+// The connection panel can be undocked, to float over the board, and moved by its bar (issue #251).
+// Its floating size is always worked out from its docked size, which stays in --panel-width and --panel-height,
+// so docking it puts it back exactly as it was.
+function setupFloatingPanel(mainElement,prefs){
+ const panel=$('infoPanel'),bar=$('panelBar'),button=$('panelUndock'),padsToggle=$('padsToggle');
+ if(!panel||!bar||!button||!padsToggle)return {reset(){}};
+ const INSET=12;
+ let place=null,move=null;
+ const floating=()=>mainElement.classList.contains('panel-floating');
+ // Set on the panel, not on <main>: a change there makes the browser check the style of every shape of a board
+ // drawn as SVG, which made moving the panel very slow.
+ const setPx=(name,value)=>panel.style.setProperty(name,Math.round(value)+'px');
+ // The bar always stays on the screen, so the panel can always be moved back and docked.
+ const showPlace=()=>{
+  const area=mainElement.getBoundingClientRect(),limit=(value,most)=>Math.max(0,Math.min(Math.max(0,most),value));
+  place={x:limit(place.x,area.width-panel.offsetWidth),y:limit(place.y,area.height-bar.offsetHeight)};
+  setPx('--float-x',place.x);setPx('--float-y',place.y);keepCardsClear();
+ };
+ const floatPanel=()=>{
+  mainElement.classList.remove('panel-floating','panel-collapsed');
+  const area=mainElement.getBoundingClientRect(),docked=panel.getBoundingClientRect();
+  setPx('--float-width',docked.width-2*INSET);setPx('--float-height',docked.height-2*INSET);
+  if(!place)place={x:docked.left-area.left+INSET,y:docked.top-area.top+INSET};
+  mainElement.classList.add('panel-floating');showPlace();
+ };
+ const showButton=()=>{
+  const on=floating();button.classList.toggle('is-on',on);button.setAttribute('aria-pressed',String(on));
+  button.title=on?'Dock panel':'Undock panel';button.setAttribute('aria-label','Undock panel');
+ };
+ const setPadsCollapsed=on=>{
+  mainElement.classList.toggle('pads-collapsed',on);padsToggle.setAttribute('aria-expanded',String(!on));
+  padsToggle.title=on?'Show connected pads':'Hide connected pads';padsToggle.setAttribute('aria-label',padsToggle.title);
+ };
+ const dock=()=>{move=null;bar.classList.remove('is-moving');mainElement.classList.remove('panel-floating');showButton();keepCardsClear();};
+ button.addEventListener('click',()=>{
+  if(floating())dock();else{place=null;floatPanel();showButton();}
+  layoutChanged();persistPreference('panelUndocked',floating());
+  if(floating())persistPreference('panelPosition',place);
+ });
+ padsToggle.addEventListener('click',()=>{
+  const on=!mainElement.classList.contains('pads-collapsed');setPadsCollapsed(on);persistPreference('padsCollapsed',on);
+ });
+ bar.addEventListener('pointerdown',e=>{
+  if(!floating()||move||e.button!==0||button.contains(e.target))return;
+  move={id:e.pointerId,dx:e.clientX-place.x,dy:e.clientY-place.y};
+  bar.setPointerCapture(e.pointerId);bar.classList.add('is-moving');e.preventDefault();
+ });
+ // Otherwise the browser takes a quick flick for a scroll, and ignores a tap that follows it.
+ bar.addEventListener('touchstart',e=>{if(floating()&&!button.contains(e.target))e.preventDefault();},{passive:false});
+ bar.addEventListener('pointermove',e=>{
+  if(move?.id!==e.pointerId)return;
+  place={x:e.clientX-move.dx,y:e.clientY-move.dy};showPlace();
+ });
+ const endMove=e=>{
+  if(move?.id!==e.pointerId)return;
+  move=null;bar.classList.remove('is-moving');schedulePreferenceSave('panelPosition',place);
+ };
+ bar.addEventListener('pointerup',endMove);bar.addEventListener('pointercancel',endMove);
+ // The docked size depends on the window, so it is looked up again when that changes.
+ window.addEventListener('resize',()=>{if(floating())floatPanel();});
+ // The panel also grows and shrinks with what it shows, which can bring it over the cards.
+ if(typeof ResizeObserver==='function')new ResizeObserver(keepCardsClear).observe(panel);
+ const saved=prefs.panelPosition;
+ setPadsCollapsed(prefs.padsCollapsed===true);
+ if(prefs.panelUndocked===true){
+  if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y))place={x:saved.x,y:saved.y};
+  floatPanel();
+ }
+ showButton();
+ return {reset(){dock();setPadsCollapsed(false);place=null;}};
 }
 // Keyboard shortcuts (issue #124). Each shortcut does what its toolbar button does, by pressing that
 // button, so a hidden side control (a one-sided board) or a disabled Clear selection does nothing.

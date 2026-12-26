@@ -59,6 +59,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 
 - Zoom and pan using the toolbar icons, the mouse wheel, click-and-drag with the mouse, or touch gestures. Use the Fullscreen control to expand the entire application.
 - Zooming out stops when the whole board is in view. Resizing the window or turning a phone or tablet does not change the zoom; use Fit to fit the board to the new size. Going fullscreen, or hiding or resizing the connection details, fits the board to the space unless you have zoomed in.
+- To give the board more room, undock **Connection details** with the icon at the right of its title bar, then drag it by that bar. While it is undocked, the arrow beside **Connected pads** hides or shows the list. The same icon docks it again.
 
 ### Keyboard shortcuts
 

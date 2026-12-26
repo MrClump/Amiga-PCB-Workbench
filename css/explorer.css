@@ -452,7 +452,8 @@ main{height:auto;flex:1 1 0;min-height:0}
  .app-header .toolbar-colour{flex:0 0 78px}
  .app-header .toolbar-colour select{width:100%;min-width:0;min-height:42px}
 }
-/* The smallest phones: with nine icons (issue #236), the gaps and the colour menu give up the space. */
+
+/* The smallest phones: with nine icons (issue #236), the gaps and the colour menu give up the space. */
 @media(max-width:351px) and (pointer:coarse){
  .app-header .toolbar{column-gap:2px}
  .app-header .toolbar-colour{flex-basis:68px}
@@ -531,3 +532,39 @@ main{height:auto;flex:1 1 0;min-height:0}
  .trace-card-clear{padding:0 8px}
  .trace-card-clear svg{width:16px;height:16px}
 }
+
+/* Issue #251: the connection panel can be undocked and moved about over the board. js/app.js sets the size and
+   place. Only the backgrounds are see-through, so the text keeps its full strength. */
+.panel-bar{display:flex;align-items:center;gap:8px;flex:none;padding:4px 5px 4px 11px;background:#1c2631;border-bottom:1px solid var(--line)}
+.panel-bar h2{flex:1 1 auto;min-width:0;padding:0;background:none;border:0}
+.connected-heading{display:flex;align-items:center;justify-content:space-between;flex:none}
+.panel-button{flex:none;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;padding:5px;border-radius:6px;color:#dce5ed}
+.panel-button:hover{border-color:#8ba0b3;background:#293746}
+.panel-button:focus-visible{outline:2px solid #8dc5ff;outline-offset:1px}
+.panel-button.is-on{background:#123f70;border-color:#368de0;color:#fff;box-shadow:0 0 0 1px #368de0}
+.panel-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(pointer:coarse){.panel-button{width:40px;height:40px}.panel-button svg{width:21px;height:21px}}
+/* In the stacked layout the collapse tab is at the top right, so the button goes to the left of it. */
+@media(max-width:900px) and (min-height:501px),(max-width:900px) and (orientation:portrait),(max-width:559px){main:not(.panel-floating) .panel-bar{padding-right:44px}}
+#padsToggle{display:none}
+main.panel-floating{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+main.panel-floating .boardarea{border:0}
+/* The panel is as tall as its list, up to the height it has when docked or, if less, the room below it, so that
+   the end of a long list can be reached. Under 250 px of room it runs off the bottom instead. It is moved with a transform, on a layer
+   of its own, so that the browser does not draw the board again at every step. */
+main.panel-floating .side{position:absolute;z-index:8;left:0;top:0;width:var(--float-width);height:auto;max-height:min(var(--float-height),max(250px,calc(100% - var(--float-y))));padding:0;overflow:visible;background:none;transform:translate(var(--float-x),var(--float-y));will-change:transform}
+main.panel-floating :is(.panel-collapse,.resize-grip){display:none}
+main.panel-floating .connection-card{flex:0 1 auto;min-height:0;background:#171d25d9;border-color:#8ba0b3;box-shadow:0 12px 32px #000c}
+main.panel-floating .panel-bar{background:#1c2631e6;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+main.panel-floating .panel-bar.is-moving{cursor:grabbing}
+/* Where even that does not fit, as on a phone held sideways, the area under the bar scrolls and the bar stays put. */
+main.panel-floating .connection-card>.body{padding-top:10px;overflow-y:auto}
+main.panel-floating #padsToggle{display:inline-flex}
+/* Low on the screen, the list gives up height first, down to a few rows; then the details above it scroll.
+   Otherwise the details of a large net push the list off the screen. */
+main.panel-floating .selected-wrap{flex:0 1 auto;min-height:44px;overflow-y:auto}
+main.panel-floating #connectedPads{flex:0 1000 auto}
+main.panel-floating #connectedPads:has(tbody tr:nth-child(3)){min-height:90px}
+main.panel-floating.pads-collapsed #connectedPads{display:none}
+main.panel-floating.pads-collapsed .connected-heading{margin:0}
+main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
