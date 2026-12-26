@@ -126,10 +126,10 @@ Any change the owner can see in the app needs a manual test spreadsheet: applica
 - **Result columns:** for each version compared, give the owner a result column with a Pass / Fail / Not tested dropdown (for the comparison version, only in the rows that need it; see "Who fills in what" below), and give the assistant an Automated column with a Pass / Fail / Not automatable dropdown. Add a "Your check" column (Needed / Not needed) and a Notes column, and show pass/fail counts for the owner's columns and the automated ones separately.
 - **Column order:** use the same columns, names and order in every spreadsheet, and in the table on the issue (which leaves out Your result and Notes):
 
-  | # | Your check | Check | What to do | Expected: A | Your result: A | Expected: B | Your result: B | Notes | Automated: A | Automated: B |
+  | # | Your check | Check | What to do | Expected: B | Your result: B | Expected: A | Your result: A | Notes | Automated: B | Automated: A |
   | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
-  A is the comparison version and B is the new version, always in that order; put their real names in the headings, such as `Expected: v0.19.00` and `Expected: new version`. The order follows the owner's work: what to do, then what to expect and the result for each version in turn. The assistant's columns come last. If a check needs Locator2, its columns go just before Notes. Don't add, rename or move other columns.
+  B is the new version and A is the comparison version, always in that order; put their real names in the headings, such as `Expected: new version` and `Expected: v0.19.00`. The owner tests almost only the new version, so it is on the left, where it can be used on a small screen. Spreadsheets made before 26 December 2026 have the two the other way round. The assistant's columns come last. If a check needs Locator2, its columns go just before Notes. Don't add, rename or move other columns.
 - **Tabs:** Checks first, with the table starting in row 1, then Setup and counts. Both are the same in every spreadsheet.
 - **Timing:** make the spreadsheet while preparing the change. Post a comment on the issue that links to it and repeats its setup and checks as a table, once the branch is ready for the owner to test. Update both if the change moves on.
 

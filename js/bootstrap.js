@@ -17,10 +17,16 @@
         cleanUrl.search = params.toString();
         window.history.replaceState(window.history.state, '', cleanUrl.toString());
       }
-      const candidate = requested || remembered;
+      // A page may be the address of one board (data-board-address, issue #268). Its board then wins over the
+      // saved one and over ?board=, and becomes the last-used board. The offline application has no such pages.
+      const boardHasAddress = Boolean(document.body.dataset.boardAddress);
+      const candidate = boardHasAddress ? defaultBoard : requested || remembered;
       const validBoard = registry.some(board => board.id === candidate);
       const boardId = validBoard ? candidate : defaultBoard;
       document.body.dataset.pcbBoard = boardId;
+      if(boardHasAddress){
+        storage.setPreference('lastBoardId', boardId).catch(error => console.warn('Unable to save the last-used board.', error));
+      }
       const preferences = await storage.getPreferences();
       const storageInfo = storage.describe();
       // Memory-only contexts cannot retain preferences through a document
@@ -69,7 +75,7 @@
         storage: storageInfo
       };
       const script = document.createElement('script');
-      script.src = 'js/board-loader.js';
+      script.src = (document.body.dataset.appRoot || '') + 'js/board-loader.js';
       script.onerror = () => {
         if(status) status.textContent = 'Unable to load the board loader.';
       };

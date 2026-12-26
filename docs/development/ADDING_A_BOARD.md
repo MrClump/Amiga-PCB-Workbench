@@ -169,6 +169,10 @@ Confirm that:
 - switching boards preserves only that board's saved view/selection and clears transient hover/search state;
 - the existing boards still load and behave as before.
 
+### Take the board's picture for the website
+
+The website's landing page shows a picture of every registered board, and the online build fails without one ([#268](https://github.com/MrClump/Amiga-PCB-Workbench/issues/268)). Run `node scripts/capture_board_pictures.js --board=<id>`, check `online-only/boards/<id>.jpg` by eye, and commit it in the same pull request. The board's page, its address `board/<id>/` and its place in the sitemap then follow from the registry. Write the registry entry on one line, like the others, because the build reads it as text.
+
 ### Update the README overview diagram
 
 The README's "How it fits together" section shows every supported board as its own data pack in [`assets/readme/how-it-fits-together.svg`](../../assets/readme/how-it-fits-together.svg). **Whenever a board is added, update that diagram in the same pull request** so it lists the new board, and update the SVG's `<title>`/`<desc>` text and the README image's alt text to match. The diagram is a hand-written, self-contained SVG: keep its fixed logo colours and white background so it renders the same on GitHub in light and dark themes. It has two rows of boards. Each row has room for five, centred, before a third row is needed. Open the SVG in a browser to check the layout before committing.

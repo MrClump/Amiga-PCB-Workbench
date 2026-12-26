@@ -128,8 +128,14 @@ function carrySettings(url,boardId,accelerated){
  }
  if(main.classList.contains('pads-collapsed'))url.searchParams.set('padsCollapsed','1');
  if(!accelerated)url.searchParams.set('acceleratedRendering','0');
- url.searchParams.set('board',boardId);
+ if(!BOARD_ADDRESS)url.searchParams.set('board',boardId);
 }
+// Where the application's files are, for a page that is not beside them, and the address of each board, with
+// {board} for its ID, where boards have addresses of their own (issue #268). Both are empty offline.
+const APP_ROOT=document.body?.dataset?.appRoot||'',BOARD_ADDRESS=document.body?.dataset?.boardAddress||'';
+// Where boards have addresses of their own, a change of board takes the place of the board in view instead of being
+// a step of its own, so that Back returns to the page the first board was opened from.
+function openBoard(url){if(BOARD_ADDRESS)window.location.replace(url.toString());else window.location.href=url.toString();}
 async function switchBoard(nextBoardId){
  if(!window.PCB_BOARD_REGISTRY?.some(board=>board.id===nextBoardId))return;
  if(nextBoardId===BOARD.manifest.id)return;
@@ -137,10 +143,11 @@ async function switchBoard(nextBoardId){
  await flushPreferenceSaves();
  await persistBoardViewNow();
  const url=new URL(window.location.href);
+ if(BOARD_ADDRESS){url.pathname=new URL(BOARD_ADDRESS.replace('{board}',nextBoardId),window.location.href).pathname;url.searchParams.delete('board');url.hash='';}
  if(APP_SETTINGS.storage?.mode==='memory'){
   carrySettings(url,nextBoardId,APP_PREFERENCES.acceleratedRendering!==false);
   url.searchParams.set('boardSwitch','1');
-  window.location.href=url.toString();
+  openBoard(url);
   return;
  }
  try{await window.PCBStorage.setPreference('lastBoardId',nextBoardId);}
@@ -148,7 +155,7 @@ async function switchBoard(nextBoardId){
  // A board named in the address wins over the saved one, so it must name the new board (issue #199).
  if(url.searchParams.has('board'))url.searchParams.set('board',nextBoardId);
  url.searchParams.set('boardSwitch','1');
- window.location.href=url.toString();
+ openBoard(url);
 }
 
 // The board is drawn on a canvas by js/canvas-renderer.js (issue #189) or, with "Accelerated rendering"
@@ -1174,7 +1181,7 @@ function init(){
   sideToggle.onclick=()=>{const keys=sideEntries.map(([key])=>key);setSide(keys[(keys.indexOf(side)+1)%keys.length]);};
   updateSideToggle();
  }else if(sideToggle)sideToggle.hidden=true;
- document.title=meta.title;
+ if(!BOARD_ADDRESS)document.title=meta.title; // A board's own page already has its title.
  const heading=document.getElementById('appTitle');if(heading)heading.textContent=meta.headerTitle;
  const subtitle=document.getElementById('appSubtitle');if(subtitle)subtitle.textContent=meta.headerSubtitle;
  const boardLabel=document.querySelector('.boardarea');if(boardLabel)boardLabel.setAttribute('aria-label',meta.boardAriaLabel);
@@ -1190,6 +1197,12 @@ function init(){
   }
   boardSelect.value=meta.id;
   boardSelect.addEventListener('change',()=>switchBoard(boardSelect.value));
+  // Back can bring this page back as it was left, with the menu turned off and naming the next board.
+  window.addEventListener('pageshow',event=>{
+   if(!event.persisted)return;
+   boardSelect.disabled=false;boardSelect.value=BOARD.manifest.id;
+   if(BOARD_ADDRESS)persistPreference('lastBoardId',BOARD.manifest.id);
+  });
  }
  const requestedTheme=prefs.pcbColour;
  $('pcbColour').value=Object.prototype.hasOwnProperty.call(THEMES,requestedTheme)?requestedTheme:meta.defaultTheme;
@@ -1439,10 +1452,10 @@ function setupReadingWindow(settingsToggle,closeSettings){
   if(page.state==='ready'){showTarget(page,id);return;}
   if(page.state==='loading')return;
   page.state='loading';page.body.textContent='Loading…';
-  const script=document.createElement('script');script.src=page.script;
+  const script=document.createElement('script');script.src=APP_ROOT+page.script;
   script.onload=()=>{
    page.state='ready';
-   if(page.document)page.body.innerHTML=window.PCB_DOCUMENTS[name].html;
+   if(page.document)page.body.innerHTML=window.PCB_DOCUMENTS[name].html.replaceAll('src="assets/',`src="${APP_ROOT}assets/`);
    for(const link of page.body.querySelectorAll('a[href^="http"]')){link.target='_blank';link.rel='noopener noreferrer';}
    if(current===page)showTarget(page,page.target);
   };
@@ -1476,4 +1489,4 @@ init();
 // stay selected after the user flips to the other side (issue #66).
 const lastSelectedPad=APP_SETTINGS.boardView?.lastSelectedPad;
 if(!restoreSelections()&&lastSelectedPad&&DOT_MAP.has(lastSelectedPad))selectDot(lastSelectedPad,false,false,true);
-if(BENCHMARK){const script=document.createElement('script');script.src='js/benchmark.js';document.body.appendChild(script);}
+if(BENCHMARK){const script=document.createElement('script');script.src=APP_ROOT+'js/benchmark.js';document.body.appendChild(script);}

@@ -1,4 +1,5 @@
 {
   "publicAddress": "https://amigapcbworkbench.app/",
-  "description": "Free interactive PCB viewer for Commodore Amiga motherboards. Search components, follow connections and inspect both sides of the board."
+  "description": "Free interactive PCB viewer for Commodore Amiga motherboards. Search components, follow connections and inspect both sides of the board.",
+  "boardDescription": "Interactive PCB viewer for the {board} motherboard. Search components, follow connections and inspect both sides of the board."
 }
