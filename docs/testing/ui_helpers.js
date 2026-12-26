@@ -136,7 +136,8 @@ async function saved(page,check,wanted,what){
  throw new Error(what+' was not saved within 15 seconds');
 }
 // Waits until the board's side, view and selection are in browser storage, which the app does 250 ms after the
-// last change. Use it before reloading the page. Changing board needs no wait: the app saves first.
+// last change. Use it before reloading the page, but only after a
+// change on this board: a board that was only opened has nothing saved. Changing board needs no wait: the app saves first.
 const viewSaved=page=>saved(page,async()=>{
  const now=currentBoardView(),kept=await PCBStorage.getBoardView(BOARD.manifest.id);
  return Boolean(kept)&&Object.keys(now).every(key=>JSON.stringify(kept[key])===JSON.stringify(now[key]));

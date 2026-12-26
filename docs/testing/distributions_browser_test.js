@@ -20,7 +20,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
-const {pageTools,drawing,clickShape,waitForApp,showSide,switchBoard,resizeWindow,viewDrawn,viewSaved,preferencesSaved}=require('./ui_helpers.js');
+const {pageTools,drawing,clickShape,waitForApp,showSide,switchBoard,resizeWindow,viewDrawn,preferencesSaved}=require('./ui_helpers.js');
 const {LOADER,readZip}=require('../../scripts/online_build.js');
 const {buildOnline}=require('../../scripts/build_online.js');
 const {buildReleaseZip}=require('../../scripts/build_release_zip.js');
@@ -352,7 +352,7 @@ async function journey(browser,options,url){
  await page.locator('#fit').click();await settle();await page.locator('#zoomIn').click();await record('zoomed in');
  await switchBoard(page,'cd32-rev3');await record('board changed');
  await page.locator('#pcbColour').selectOption('black');await record('colour changed');
- await preferencesSaved(page,{pcbColour:'black'});await viewSaved(page);
+ await preferencesSaved(page,{pcbColour:'black'}); // The view has not changed on this board, so it has not been saved.
  await page.reload();await waitForApp(page,60000);await record('reloaded');
  await switchBoard(page,'a600-rev2a');await record('first board again');
  assert.notEqual(seen['bottom side'].side,seen.start.side);
