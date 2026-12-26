@@ -85,7 +85,7 @@ For every enhancement:
 ### Testing and quality
 
 - Test rendering, interaction, data loading and local storage. Assess browser differences and handle unsupported capabilities appropriately.
-- GitHub CI runs the core suite on every pull request, and the browser suite (Chromium and Firefox today) on every one that changes more than documentation. The repeat with **Accelerated rendering** off runs when a change [can affect drawing](testing/TESTING_GUIDE.md#pull-requests-that-cannot-affect-drawing), and always on `main`. Locally, run only the one or two checks that cover the change; see [Local testing](testing/TESTING_GUIDE.md#local-testing).
+- GitHub CI runs the core suite on every pull request, and the browser suite (Chromium and Firefox today) on every one that changes more than documentation. A pull request uses [fewer boards, and fewer of the tests with **Accelerated rendering** off](testing/TESTING_GUIDE.md#what-a-pull-request-runs), than `main`, where everything always runs. Locally, run only the one or two checks that cover the change; see [Local testing](testing/TESTING_GUIDE.md#local-testing).
 - A feature is not complete until its browser compatibility has been assessed through CI.
 - Report exactly what ran, passed, failed and was not run, and distinguish simulated-DOM tests, real-browser tests and manual testing (see [Test context and reporting](#test-context-and-reporting)).
 - Manual desktop and tablet acceptance is performed and recorded by the owner. Never mark it as complete yourself.

@@ -14,6 +14,8 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {drawing,boardContext,waitForApp,showSide,switchBoard,viewDrawn}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
+// --boards=<ids> checks only those boards.
+const boardArg=(process.argv.find(a=>a.startsWith('--boards='))||'').slice('--boards='.length).split(',').filter(Boolean);
 const browserArg=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium,firefox').slice('--browsers='.length).split(',').filter(Boolean);
 const engines={chromium:['Chromium',chromium],firefox:['Firefox',firefox]};
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.md':'text/markdown; charset=utf-8'};
@@ -104,8 +106,9 @@ async function runBrowser(name,engine,base){
   const context=await boardContext(browser,{viewport:{width:1500,height:1000}}),judge=await context.newPage(),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html',{waitUntil:'load'});await waitForApp(page,60000);
-  const boards=await page.evaluate(()=>Array.from(document.querySelectorAll('#boardSelect option')).map(o=>o.value));
-  for(const id of Object.keys(EXPECTED_DRAW2))assert(boards.includes(id),'Board not registered: '+id);
+  const registered=await page.evaluate(()=>Array.from(document.querySelectorAll('#boardSelect option')).map(o=>o.value)),boards=boardArg.length?boardArg:registered;
+  for(const id of Object.keys(EXPECTED_DRAW2))assert(registered.includes(id),'Board not registered: '+id);
+  for(const id of boards)assert(registered.includes(id),'Unknown board: '+id);
   const results=[];
   for(const id of boards){
    if(await page.evaluate(()=>window.PCB_BOARD?.manifest?.id)!==id)await switchBoard(page,id);

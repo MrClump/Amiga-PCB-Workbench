@@ -19,6 +19,8 @@ function listOption(name) {
 const browsers = listOption('browsers') || ['chromium'];
 const onlyTests = listOption('only');
 const skipTests = listOption('skip') || [];
+// Boards for the tests that go through every board. None named, or none after the =, means all of them.
+const onlyBoards = listOption('boards') || [];
 const drawing = (listOption('drawing') || ['canvas'])[0];
 const jobsOption = listOption('jobs');
 const cpuCount = typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length;
@@ -73,7 +75,7 @@ const steps = [
   { label: 'Licences and notices (issue #60)', command: process.execPath, args: ['docs/testing/licences_test.js', '.'] },
   { label: 'Offline and online distributions (issue #149)', command: process.execPath, args: ['docs/testing/distributions_test.js', '.'], slow: true },
   { label: 'Development site: branch shown and workflows (issue #206)', command: process.execPath, args: ['docs/testing/development_source_test.js', '.'] },
-  { label: 'When CI runs the tests with Accelerated rendering off (issue #232)', command: process.execPath, args: ['docs/testing/affects_drawing_test.js', '.'] },
+  { label: 'Which browser tests a pull request runs (issues #232 and #248)', command: process.execPath, args: ['docs/testing/affects_drawing_test.js', '.'] },
   { label: 'A failed browser test is run once more in CI, and reported (issue #248)', command: process.execPath, args: ['docs/testing/browser_retry_test.js', '.'] },
   { label: 'Public website release check and workflow (issue #151)', command: process.execPath, args: ['docs/testing/public_release_test.js', '.'] },
   { label: 'Source-text escaping (issue #129)', command: process.execPath, args: ['docs/testing/source_text_escaping_test.js', '.'] },
@@ -248,32 +250,34 @@ function reportPadLineIntegrity(stdout) {
 // Real-browser regressions. The runner's default is Chromium only; pass --browsers=chromium,firefox for both.
 // Each script also takes --browsers= directly (a script run on its own defaults to both).
 // --drawing=svg runs the tests with "Accelerated rendering" off, so the board is live SVG (issue #189).
+// `board` is the board a test is about; `allBoards` marks a test that goes through every board, or those in --boards=.
+// scripts/affects_drawing.js uses both to choose what a pull request runs (issue #248).
 // CI runs them in parallel jobs with --browser-only, --retry-failed, --browsers= and --only=/--skip= (see .github/workflows/browser-tests.yml).
 const browserTests = [
-  { id: 'a500', label: 'A500 Rev 8A real-browser board-switch regression', file: 'docs/testing/a500_rev8a_browser_test.js' },
+  { id: 'a500', label: 'A500 Rev 8A real-browser board-switch regression', file: 'docs/testing/a500_rev8a_browser_test.js', board: 'a500-rev8a' },
   { id: 'storage', label: 'Storage regression', file: 'docs/testing/storage_regression_browser_test.js' },
-  { id: 'a1200-p1', label: 'P1 real-browser hover regression', file: 'docs/testing/a1200_p1_expansion_hover_browser_test.js' },
-  { id: 'a1200-line1345', label: 'A1200 LINE1345 catch-all real-browser regression', file: 'docs/testing/a1200_line1345_browser_test.js' },
-  { id: 'a1200-planes', label: 'A1200 inner-layer plane nets real-browser regression', file: 'docs/testing/a1200_plane_nets_browser_test.js' },
-  { id: 'a1200-rev2b', label: 'A1200 Rev 2B real-browser trapdoor connector, corrected nets and board-switch regression', file: 'docs/testing/a1200_rev2b_browser_test.js' },
-  { id: 'a4000d', label: 'A4000D Rev 2 real-browser plane nets, unconnected pins, connector hover and board-switch regression', file: 'docs/testing/a4000d_rev2_browser_test.js' },
-  { id: 'a4000t', label: 'A4000T Rev 4 real-browser layer views, plane nets, connector hover and board-switch regression', file: 'docs/testing/a4000t_rev4_browser_test.js' },
-  { id: 'cd32-rev3', label: 'CD32 Rev 3 real-browser interaction and board-switch regression', file: 'docs/testing/cd32_rev3_browser_test.js' },
-  { id: 'cd32-rev4-1', label: 'CD32 Rev 4.1 real-browser interaction and board-switch regression', file: 'docs/testing/cd32_rev4_1_browser_test.js' },
-  { id: 'a2000', label: 'A2000 Remake Rev 1.7 real-browser connector hover and board-switch regression', file: 'docs/testing/a2000_rev6a_browser_test.js' },
-  { id: 'a2000-eatx', label: 'A2000 EATX Rev 3.1 real-browser layer views, connector hover and board-switch regression', file: 'docs/testing/a2000_eatx_r31_browser_test.js' },
-  { id: 'mirror', label: 'Mirrored bottom-side view regression, all boards', file: 'docs/testing/bottom_side_mirror_browser_test.js' },
-  { id: 'draw2', label: 'Inner-layer draw2 copper stays hidden, all boards (issue #71)', file: 'docs/testing/draw2_copper_browser_test.js' },
-  { id: 'pointer', label: 'Zoom and drag follow the pointer, all boards (issue #73)', file: 'docs/testing/pointer_anchor_browser_test.js' },
-  { id: 'limits', label: 'Zoom-out limit and zoom kept on resizing, all boards (issue #197)', file: 'docs/testing/zoom_limits_browser_test.js' },
-  { id: 'zoom-selection', label: 'Middle click and long press zoom to the connection, all boards (issue #219)', file: 'docs/testing/zoom_to_selection_browser_test.js' },
+  { id: 'a1200-p1', label: 'P1 real-browser hover regression', file: 'docs/testing/a1200_p1_expansion_hover_browser_test.js', board: 'a1200-rev1d1' },
+  { id: 'a1200-line1345', label: 'A1200 LINE1345 catch-all real-browser regression', file: 'docs/testing/a1200_line1345_browser_test.js', board: 'a1200-rev1d1' },
+  { id: 'a1200-planes', label: 'A1200 inner-layer plane nets real-browser regression', file: 'docs/testing/a1200_plane_nets_browser_test.js', board: 'a1200-rev1d1' },
+  { id: 'a1200-rev2b', label: 'A1200 Rev 2B real-browser trapdoor connector, corrected nets and board-switch regression', file: 'docs/testing/a1200_rev2b_browser_test.js', board: 'a1200-rev2b' },
+  { id: 'a4000d', label: 'A4000D Rev 2 real-browser plane nets, unconnected pins, connector hover and board-switch regression', file: 'docs/testing/a4000d_rev2_browser_test.js', board: 'a4000d-rev2' },
+  { id: 'a4000t', label: 'A4000T Rev 4 real-browser layer views, plane nets, connector hover and board-switch regression', file: 'docs/testing/a4000t_rev4_browser_test.js', board: 'a4000t-rev4' },
+  { id: 'cd32-rev3', label: 'CD32 Rev 3 real-browser interaction and board-switch regression', file: 'docs/testing/cd32_rev3_browser_test.js', board: 'cd32-rev3' },
+  { id: 'cd32-rev4-1', label: 'CD32 Rev 4.1 real-browser interaction and board-switch regression', file: 'docs/testing/cd32_rev4_1_browser_test.js', board: 'cd32-rev4-1' },
+  { id: 'a2000', label: 'A2000 Remake Rev 1.7 real-browser connector hover and board-switch regression', file: 'docs/testing/a2000_rev6a_browser_test.js', board: 'a2000-rev6a' },
+  { id: 'a2000-eatx', label: 'A2000 EATX Rev 3.1 real-browser layer views, connector hover and board-switch regression', file: 'docs/testing/a2000_eatx_r31_browser_test.js', board: 'a2000-eatx-r31' },
+  { id: 'mirror', label: 'Mirrored bottom-side view regression, all boards', file: 'docs/testing/bottom_side_mirror_browser_test.js', allBoards: true },
+  { id: 'draw2', label: 'Inner-layer draw2 copper stays hidden, all boards (issue #71)', file: 'docs/testing/draw2_copper_browser_test.js', allBoards: true },
+  { id: 'pointer', label: 'Zoom and drag follow the pointer, all boards (issue #73)', file: 'docs/testing/pointer_anchor_browser_test.js', allBoards: true },
+  { id: 'limits', label: 'Zoom-out limit and zoom kept on resizing, all boards (issue #197)', file: 'docs/testing/zoom_limits_browser_test.js', allBoards: true },
+  { id: 'zoom-selection', label: 'Middle click and long press zoom to the connection, all boards (issue #219)', file: 'docs/testing/zoom_to_selection_browser_test.js', allBoards: true },
   { id: 'multi-select', label: 'Selecting several traces (issue #236)', file: 'docs/testing/trace_multi_select_browser_test.js' },
   { id: 'undock', label: 'Undocking the connection panel (issue #251)', file: 'docs/testing/undock_panel_browser_test.js' },
   { id: 'address', label: 'Board selector with a board in the address (issue #199)', file: 'docs/testing/board_address_browser_test.js' },
   // Every board drawn both ways takes minutes, so it is in parts that can run at the same time.
-  ...[1, 2, 3, 4].map(part => ({ id: 'canvas-' + part, label: 'Canvas and SVG drawing compared, part ' + part + ' of 4 (issue #189)', file: 'docs/testing/canvas_renderer_browser_test.js', args: ['--part=' + part + '/4'] })),
+  ...[1, 2, 3, 4].map(part => ({ id: 'canvas-' + part, label: 'Canvas and SVG drawing compared, part ' + part + ' of 4 (issue #189)', file: 'docs/testing/canvas_renderer_browser_test.js', args: ['--part=' + part + '/4'], allBoards: true })),
   { id: 'rendering', label: 'Accelerated rendering setting (issue #189)', file: 'docs/testing/accelerated_rendering_browser_test.js' },
-  { id: 'overlay', label: 'Opposite Transparency overlay, all boards (issue #58)', file: 'docs/testing/opposite_overlay_browser_test.js' },
+  { id: 'overlay', label: 'Opposite Transparency overlay, all boards (issue #58)', file: 'docs/testing/opposite_overlay_browser_test.js', allBoards: true },
   { id: 'ui', label: 'Issue #140 interface and responsive-layout regression', file: 'docs/testing/issue_140_ui_browser_test.js' },
   { id: 'keyboard', label: 'Keyboard navigation and shortcuts regression (issues #93 and #124)', file: 'docs/testing/keyboard_browser_test.js' },
   { id: 'reading', label: 'Data-quality report, README and changelog window regression (issue #164)', file: 'docs/testing/reading_window_browser_test.js' },
@@ -290,6 +294,12 @@ function checkOptions() {
   if (!Number.isInteger(jobs) || jobs < 1) fail('--jobs= needs a whole number of 1 or more.');
   if (!['canvas', 'svg'].includes(drawing)) fail('--drawing= is canvas or svg.');
   for (const name of browsers) if (!browserNames[name]) fail('Unknown browser: ' + name);
+  if (onlyBoards.length) {
+    global.window = {};
+    require(path.join(root, 'js/board-registry.js'));
+    const known = window.PCB_BOARD_REGISTRY.map(board => board.id);
+    for (const id of onlyBoards) if (!known.includes(id)) fail('Unknown board: ' + id + ' (known: ' + known.join(', ') + ')');
+  }
   const ids = new Set(browserTests.map(test => test.id));
   for (const id of (onlyTests || []).concat(skipTests)) if (!ids.has(id)) fail('Unknown browser test: ' + id + ' (known: ' + [...ids].join(', ') + ')');
 }
@@ -310,17 +320,17 @@ async function main() {
     const items = selected.map(test => ({
       label: test.label + ' — ' + browserLabel,
       command: process.execPath,
-      args: [test.file, '.', '--browsers=' + browsers.join(','), ...(test.args || []), ...(drawing === 'svg' ? ['--drawing=svg'] : [])]
+      args: [test.file, '.', '--browsers=' + browsers.join(','), ...(test.args || []), ...(test.allBoards && onlyBoards.length ? ['--boards=' + onlyBoards.join(',')] : []), ...(drawing === 'svg' ? ['--drawing=svg'] : [])]
     }));
     flaky = await runConcurrently(items, jobs, { announce: true, retry: retryFailed });
   }
-  const partial = onlyTests || skipTests.length || browsers.length < 2;
+  const partial = onlyTests || skipTests.length || onlyBoards.length || browsers.length < 2;
   const kind = coreOnly ? 'Core' : browserOnly ? 'Browser' : 'Full';
   process.stdout.write('\n' + kind + ' test suite' + (partial && !coreOnly ? ' (selected part)' : '') + ': PASS\n');
   if (flaky.length) process.stdout.write('FLAKY, passed only on the second try:\n- ' + flaky.join('\n- ') + '\n');
 }
 
-module.exports = { runConcurrently };
+module.exports = { runConcurrently, browserTests };
 
 if (require.main === module) {
   main().catch(error => {
