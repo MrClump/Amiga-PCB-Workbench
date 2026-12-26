@@ -15,7 +15,10 @@ const playwright=require('playwright');
 const {pageTools,waitForApp,showSide,switchBoard,viewSaved}=require('./ui_helpers.js');
 const index=pathToFileURL(path.resolve('index.html')).href;
 global.window={};require(path.resolve('js/board-registry.js'));
-const BOARDS=window.PCB_BOARD_REGISTRY.map(board=>board.id);
+// --boards=<ids> compares the drawing on only those boards. The checks on a few boards always run.
+const boardArg=(process.argv.find(a=>a.startsWith('--boards='))||'').slice('--boards='.length).split(',').filter(Boolean);
+const REGISTERED=window.PCB_BOARD_REGISTRY.map(board=>board.id),BOARDS=boardArg.length?boardArg:REGISTERED;
+for(const id of BOARDS)assert(REGISTERED.includes(id),'Unknown board: '+id);
 const DESKTOP={width:1300,height:900},OPACITY=.35;
 // The largest share of the picture, in per cent, that may clearly differ from the live SVG. The fitted view
 // has tracks a pixel wide, whose edges the two smooth differently.

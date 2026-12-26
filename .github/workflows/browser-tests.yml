@@ -27,15 +27,18 @@ concurrency:
 # (issue #75). ci.yml runs everything that needs no browser.
 
 jobs:
-  # Whether a pull request can affect how a board is drawn, and so needs the "svg" jobs (issue #232).
-  # The list of files that cannot is in scripts/affects_drawing.js.
+  # Which boards a pull request's tests use, and how many of the "svg" jobs it needs (issues #232 and #248).
+  # The rules are in scripts/affects_drawing.js. Every other run has all the tests on all the boards.
   changes:
-    name: Can this change affect drawing?
+    name: Choose what to run
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      drawing: ${{ steps.files.outputs.drawing }}
+      svg: ${{ steps.files.outputs.svg }}
+      boards: ${{ steps.files.outputs.boards }}
+      svg_boards: ${{ steps.files.outputs.svg_boards }}
+      svg_tests: ${{ steps.files.outputs.svg_tests }}
     steps:
       # GitHub checks out the merge of the pull request into main. Its first parent is main.
       - name: Check out source
@@ -52,6 +55,12 @@ jobs:
 
   browser:
     name: Browser tests (${{ matrix.browser }}, ${{ matrix.part }})
+    # On main the changes job is skipped and gives no answer, and if it fails there is no answer either. No
+    # answer means every board.
+    needs: changes
+    if: ${{ !cancelled() }}
+    env:
+      BOARDS: ${{ needs.changes.outputs.boards }}
     runs-on: ubuntu-latest
     # Stops a stuck job, such as a browser install that hangs. Most jobs take under 8 minutes, and the
     # slowest about 10. The log of a stopped job names the tests that had started and not ended.
@@ -111,16 +120,16 @@ jobs:
       # A test that fails is run once more. If it then passes, so does the job, and the run's summary names
       # the test as flaky, with its first error (issue #248).
       - name: Run browser regressions
-        run: node scripts/test.js --browser-only --retry-failed --browsers=${{ matrix.browser }} ${{ matrix.select }}
+        run: node scripts/test.js --browser-only --retry-failed --browsers=${{ matrix.browser }} --boards="$BOARDS" ${{ matrix.select }}
 
-  # The board tests again, with "Accelerated rendering" off (issue #189). A pull request that cannot affect
-  # drawing skips them (issue #232). Every other run has them: on main the changes job is skipped and gives
-  # no answer, and if it fails there is no answer either.
+  # The board tests again, with "Accelerated rendering" off (issue #189), on every board. A pull request runs
+  # them all only if it changes the drawing code; otherwise it has the small set below, or none (issues #232
+  # and #248). Every other run has them, because then there is no answer, as above.
   svg:
     # GitHub shows a skipped job's name with the ${{ }} parts as they are written here.
     name: Accelerated rendering off (${{ matrix.browser }}, ${{ matrix.part }})
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.drawing != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.svg != 'none' && needs.changes.outputs.svg != 'small' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -139,6 +148,25 @@ jobs:
           - { browser: firefox, part: svg-limits, select: '--drawing=svg --only=limits' }
           - { browser: firefox, part: svg-zoom-selection, select: '--drawing=svg --only=zoom-selection' }
           - { browser: firefox, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,rendering,overlay,storage,environment,online-snow' }
+    steps: *browser-test-steps
+
+  # The small set, for a pull request that can affect drawing but does not change the drawing code.
+  svg-small:
+    name: Accelerated rendering off, small set (${{ matrix.browser }}, ${{ matrix.part }})
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.svg == 'small' }}
+    env:
+      BOARDS: ${{ needs.changes.outputs.svg_boards }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+        part: [svg-small, svg-small-a4000t]
+        include:
+          - { part: svg-small, select: '--drawing=svg --only=${{ needs.changes.outputs.svg_tests }}' }
+          - { part: svg-small-a4000t, select: '--drawing=svg --only=a4000t' }
     steps: *browser-test-steps
 
   walk:

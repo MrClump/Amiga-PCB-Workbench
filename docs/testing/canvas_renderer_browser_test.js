@@ -20,7 +20,7 @@
 //
 // --part=<n>/<of> checks a share of the boards, so that the parts can be run at the same time; the last
 // part has the once-for-each-browser checks. A new board joins a part by itself. --boards=<ids> checks
-// only those boards, and --no-fallback leaves out the once-for-each-browser checks. --save=<folder>
+// only those boards, shared between the parts in the same way, and --no-fallback leaves out the once-for-each-browser checks. --save=<folder>
 // keeps the pictures of every view that differs too much.
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const {pageTools,waitForApp,showSide}=require('./ui_helpers.js');
@@ -331,7 +331,7 @@ async function checkRules(browser,name){
  global.window={};require(path.join(root,'js/board-registry.js'));
  const boards=window.PCB_BOARD_REGISTRY.map(board=>board.id);
  const [part,parts]=option('part','1/1').split('/').map(Number);if(!(part>=1&&part<=parts))throw new Error('Malformed --part');
- const chosen=boardArg.length?boardArg:boards.filter((id,i)=>i%parts===part-1);
+ const chosen=(boardArg.length?boardArg:boards).filter((id,i)=>i%parts===part-1);
  for(const id of boardArg)if(!boards.includes(id))throw new Error('Unknown board: '+id);
  for(const key of browserArg){
   const engine=engines[key];if(!engine)throw new Error('Unknown browser: '+key);

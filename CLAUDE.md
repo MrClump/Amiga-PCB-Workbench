@@ -39,7 +39,7 @@ npm run test:core      # syntax, simulated-DOM, package, SVG/data and documentat
 npm run test:browser   # Playwright regressions in Chromium; add -- --browsers=chromium,firefox for both
 ```
 
-Keep test runs on the owner's laptop small; CI runs the core suite on every pull request, and the browser suite, in Chromium and Firefox, on every one that changes more than documentation. It repeats the board tests with **Accelerated rendering** off only when a change can affect drawing, and on every push to `main`. Full rules: "Local testing" in [`docs/testing/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md).
+Keep test runs on the owner's laptop small; CI runs the core suite on every pull request, and the browser suite, in Chromium and Firefox, on every one that changes more than documentation. A pull request uses three boards for the all-board tests and a small set of tests with **Accelerated rendering** off, unless it changes the drawing code; every push to `main` runs everything. Full rules: "Local testing" and "What a pull request runs" in [`docs/testing/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md).
 
 - While working, run only the one or two checks that cover the change: the test's own script, or `node scripts/test.js --browser-only --only=<id>` in Chromium. Do not run any test for a change it cannot detect.
 - Do not run `npm test`, the whole core suite or a wide set of browser tests locally unless the owner asks, it is a release, or a project document requires it for the task. Let CI run them.
