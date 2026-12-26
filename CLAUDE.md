@@ -12,6 +12,13 @@ This file is a short entry point. It points to the project's handover documents 
 
 Then inspect live state before changing anything: the current branch, `main`, and the issue and pull request being worked on. List all open issues and pull requests only when the task needs it, for example a release. Old chat summaries and branch maps may be stale. If the documents disagree with the code or with each other, say so before proceeding.
 
+**Check the nightly tests at the start of every session**, and tell the user first if there is an open issue, or if the last run did not pass or is more than two days old:
+
+```sh
+gh issue list --label nightly-failure
+gh run list --workflow=nightly.yml --branch=main --limit=1
+```
+
 ## Rules that must not be broken
 
 - Work on a named branch from current `main`. Never commit directly to `main`.

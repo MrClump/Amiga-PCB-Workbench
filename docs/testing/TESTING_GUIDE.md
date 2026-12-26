@@ -87,6 +87,7 @@ Both suites tie up a development machine for minutes, and repeating them after e
 | Offline and online distributions (`docs/testing/distributions_test.js`) | Builds the ZIP and the online output from `HEAD`, twice each, and gets identical results. The ZIP holds exactly the package list; the online output is the same files plus the scripts in `online-only/`, its not-found page and `_headers`, and `sitemap.xml`, with no file over 25 MiB; only the pages differ, by the website's policy and, in `index.html`, the filled slot and the search engine tags. With `--noindex` every page asks to be left out of search results; the public build and the ZIP never do ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)). `--development-source` adds one escaped tag to the home page, and is refused without `--noindex` ([#206](https://github.com/MrClump/Amiga-PCB-Workbench/issues/206)). Missing, repeated and filled slots, website-only files in the list, an oversized file and an existing output each fail and leave nothing behind. Every HTML page has the approved security policy. Uncommitted changes are not in the outputs, so commit first; the slot and policy are also checked in the working copy ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)) | Static and command runs |
 | Which browser tests a pull request runs (`docs/testing/affects_drawing_test.js`) | `scripts/affects_drawing.js` skips the `svg-*` jobs only when every changed file is on its safe list, and runs everything for the drawing code and for files it does not know. No test that the `svg-*` jobs run, and no file such a test loads with `require`, is on the safe list. A changed board always joins the boards tested, with its own tests, and a changed all-board test runs on every board. In `browser-tests.yml`, without an answer everything runs on every board, and the normal jobs always run every browser test ([#232](https://github.com/MrClump/Amiga-PCB-Workbench/issues/232), [#248](https://github.com/MrClump/Amiga-PCB-Workbench/issues/248)) | Node and static |
 | A failed browser test is run once more in CI (`docs/testing/browser_retry_test.js`) | With small stand-in tests: a test that fails once and then passes lets the run pass and is named as flaky, with its first error, in the log, a warning and the run's summary; one that fails twice fails the run; nothing runs a third time; without the option nothing is retried; test output is escaped in the warning and the summary. `browser-tests.yml` uses the option in every job that runs `scripts/test.js`, and no other workflow or npm script does ([#248](https://github.com/MrClump/Amiga-PCB-Workbench/issues/248)) | Static, Node child processes |
+| Nightly run (`docs/testing/nightly_report_test.js`) | `scripts/nightly_report.js` opens one issue when a problem starts, changes only its description while it lasts, and comments once when it is fixed or comes back. It ignores issues it did not write, and counts any result but success as a failure. In `nightly.yml` only the report job can write, and only issues; both test workflows run in full, in concurrency groups of their own. It contacts nothing ([#248](https://github.com/MrClump/Amiga-PCB-Workbench/issues/248)) | Node and static |
 | Development site: branch shown and workflows (`docs/testing/development_source_test.js`) | `scripts/choose_development_source.js` chooses the open pull request labelled `test on dev site`, the most recently labelled of several, or `main`; it ignores forks and refuses an unusable commit or branch name. The workflow that runs from a pull request has no permissions, action or secret. `deploy-development-site.yml` checks out only `main`, uses nothing from the event but whether that workflow succeeded, puts no value straight into a command, and its publishing job runs no repository code. It publishes nothing ([#206](https://github.com/MrClump/Amiga-PCB-Workbench/issues/206)) | Node and static |
 | Public website release check and workflow (`docs/testing/public_release_test.js`) | `scripts/check_public_release.js` accepts an official release with its ZIP and matching version, and refuses drafts, pre-releases, releases without the online build and malformed tags. In `deploy-public-site.yml` only the last step of the publishing job uses the Cloudflare secrets, that job runs no project script and every action is pinned; Wrangler has one exact version and a complete lockfile. It performs no deployment ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)) | Node VM and static |
 | Pad tooltip label (`docs/testing/pad_label_test.js`) | `js/pad-label.js` gives the pin function, or a capacitor's, resistor's or diode's value with polarity for diodes and electrolytic or tantalum capacitors, on fixed examples from the board sources and on every component pad of every registered board ([#59](https://github.com/MrClump/Amiga-PCB-Workbench/issues/59)) | Node VM |
@@ -241,7 +242,7 @@ The A2000 EATX Rev 3.1 builder reads the KiCad board file committed at `docs/pro
 
 ## Continuous integration
 
-Two workflows run on pull requests to `main` and on every push to `main`. Together they run everything `npm test -- --browsers=chromium,firefox` runs.
+Two workflows run on pull requests to `main`, on every push to `main` and [each night](#nightly-run). Together they run everything `npm test -- --browsers=chromium,firefox` runs.
 
 `.github/workflows/ci.yml` runs on every pull request, in one job with no browsers installed:
 
@@ -254,6 +255,7 @@ Two workflows run on pull requests to `main` and on every push to `main`. Togeth
 - **Browser tests (chromium, a2000-eatx)** and **(firefox, a2000-eatx):** the A2000 EATX Rev 3.1 browser test, which checks two layers at a time and slows the tests beside it.
 - **Browser tests (…, canvas-1-2)** and **(…, canvas-3-4)**, in both browsers: the comparison of canvas and SVG drawing on every board, two parts to a job.
 - **Accelerated rendering off (…, svg-a2000)**, **(…, svg-a2000-eatx)**, **(…, svg-a4000t)** and **(…, svg-others)**, in both browsers, with **(chromium, svg-zoom)**, **(firefox, svg-limits)** and **(firefox, svg-zoom-selection)**: the tests that use the boards, again, with **Accelerated rendering** off (`--drawing=svg`). The two zoom tests share a job in Chromium and have one each in Firefox ([#227](https://github.com/MrClump/Amiga-PCB-Workbench/issues/227)). `svg-others` leaves out the tests that `--drawing=` does not affect. A pull request runs these only if it [changes the drawing code](#what-a-pull-request-runs).
+- **Accelerated rendering off (firefox, svg-mirror):** the bottom-side test, on its own so that a second try fits in the time limit. Beside other tests it took over 10 minutes.
 - **Accelerated rendering off, small set (…, svg-small)** and **(…, svg-small-a4000t)**, in both browsers: what most other pull requests run instead.
 - **Browser tests (firefox, cd32)** and **Accelerated rendering off (firefox, svg-cd32):** the CD32 Rev 3 and Rev 4.1 browser tests, the slowest of the rest in Firefox, with each kind of drawing.
 - **Browser tests (chromium, others)** and **(firefox, others):** every browser test that browser's other jobs do not run. A new test joins these without a workflow change.
@@ -306,6 +308,24 @@ In CI only, `scripts/test.js --retry-failed` runs a browser test that fails once
 - in the job's log, with everything the first try printed.
 
 A green run can therefore hide a real fault that happens only sometimes. When you read a run, look for these warnings, and name any flaky test in the pull request. Record it on an issue, and do not assume that the test is at fault. The interface walk and the core suite are not retried.
+
+### Nightly run
+
+`.github/workflows/nightly.yml` runs `browser-tests.yml` and `ci.yml` in full on `main`, at 03:17 UTC ([#248](https://github.com/MrClump/Amiga-PCB-Workbench/issues/248)). It skips a commit that has already passed a nightly run, and tries a failed one again the next night. To start it by hand, use **Actions → Nightly tests → Run workflow**; that is never skipped.
+
+The owner has GitHub's emails about failed runs turned off, so a failure is reported by an issue with the label `nightly-failure`, assigned to the owner:
+
+| Night | No open issue | Open issue |
+|---|---|---|
+| Fails | Opens one (email) | Updates the description only |
+| Passes | Nothing | Comments once that it is fixed (email) |
+| Fails again after that | – | Comments once (email) |
+
+- **The owner closes the issue.** Closed while the tests still fail, a new one is opened the next night.
+- **A flaky test opens no issue** if it passes on its second try. It is only a warning on the run's page. The interface walk and the core suite have no second try, so one failure there opens an issue.
+- **A different test failing the next night sends no email.** The description lists the jobs of the last failure.
+- An open issue does not block other work. It blocks a release until it is fixed or the owner accepts it as a known issue.
+- **Do not rely on the schedule.** GitHub can start it late or drop it, and turns it off after 60 days without activity in the repository. If the report itself fails, there is no issue. `CLAUDE.md` therefore has each session look at the last run too.
 
 ## Simulated, browser and manual checks
 

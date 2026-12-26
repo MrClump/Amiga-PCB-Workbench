@@ -1,0 +1,85 @@
+name: Nightly tests
+
+# Runs every browser test and the core suite on main each night, and tells the owner of a failure through
+# an issue (issue #248). A night is skipped when this commit has already passed. The rules for the issue
+# are in scripts/nightly_report.js.
+# GitHub can start a scheduled run late or drop it, and turns schedules off after 60 days without activity
+# in the repository. A release must not rely on this run.
+
+on:
+  schedule:
+    # UTC. Not on the hour, when GitHub is busiest.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, so two runs cannot both open an issue. A run that has started is left to finish.
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Look for a night to skip
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.passed.outputs.skip }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A run started by hand is never skipped.
+      - name: Ask whether this commit has passed
+        id: passed
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/nightly_report.js check >> "$GITHUB_OUTPUT"
+
+  # If the check fails there is no answer, and no answer means that everything runs.
+  browser:
+    name: Browser
+    needs: check
+    if: ${{ !cancelled() && needs.check.outputs.skip != 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/browser-tests.yml
+
+  core:
+    name: Core
+    needs: check
+    if: ${{ !cancelled() && needs.check.outputs.skip != 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  # The only job that can write anything, and only issues. It runs no tests and installs nothing.
+  report:
+    name: Report
+    needs: [check, browser, core]
+    if: ${{ !cancelled() && needs.check.outputs.skip != 'true' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTS: ${{ needs.browser.result }},${{ needs.core.result }}
+        run: node scripts/nightly_report.js report

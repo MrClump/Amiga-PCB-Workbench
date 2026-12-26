@@ -13,14 +13,17 @@ on:
     branches:
       - main
   workflow_dispatch:
+  # nightly.yml runs this workflow each night.
+  workflow_call:
 
 permissions:
   contents: read
 
 # A new push to a pull request cancels the run it replaces. Every other run has a group of its own,
-# so runs on main are never cancelled.
+# so runs on main are never cancelled. The group's name is written out because github.workflow is the
+# caller's name when nightly.yml runs this.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: browser-tests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 # The real-browser regressions, split into parallel jobs to shorten the wait for a pull request
@@ -147,7 +150,9 @@ jobs:
           - { browser: firefox, part: svg-cd32, select: '--drawing=svg --only=cd32-rev3,cd32-rev4-1' }
           - { browser: firefox, part: svg-limits, select: '--drawing=svg --only=limits' }
           - { browser: firefox, part: svg-zoom-selection, select: '--drawing=svg --only=zoom-selection' }
-          - { browser: firefox, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,rendering,overlay,storage,environment,online-snow' }
+          # On its own, so that a second try fits in the time limit (issue #248).
+          - { browser: firefox, part: svg-mirror, select: '--drawing=svg --only=mirror' }
+          - { browser: firefox, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,mirror,rendering,overlay,storage,environment,online-snow' }
     steps: *browser-test-steps
 
   # The small set, for a pull request that can affect drawing but does not change the drawing code.
