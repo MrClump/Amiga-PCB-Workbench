@@ -24,7 +24,7 @@
 // Fit the band of board colour round the outline is the same width on all four sides
 // on screen (boards with a source outline), with black beyond it.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {boardContext,waitForApp,showSide,resizeWindow}=require('./ui_helpers.js');
+const {boardContext,waitForApp,showSide,resizeWindow,viewDrawn,viewSaved,pressDuringPulse}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const browserArg=(process.argv.find(a=>a.startsWith('--browsers='))||'--browsers=chromium,firefox').slice('--browsers='.length).split(',').filter(Boolean);
@@ -127,9 +127,9 @@ async function checkHiddenSides(page,boardId){
    break;
   }
  }finally{
-  for(let i=0;i<3&&await opposite.evaluate(box=>box.checked);i++)await page.locator('label.opposite-control').click(); // Three clicks turn it off on a board with inner layers.
+  for(let i=0;i<3&&await opposite.evaluate(box=>box.checked);i++)await pressDuringPulse(page,'label.opposite-control'); // Three clicks turn it off on a board with inner layers.
   await page.locator('#search').fill('');
-  if(await page.locator('#clearTrace').isEnabled())await page.locator('#clearTrace').click();
+  if(await page.locator('#clearTrace').isEnabled())await pressDuringPulse(page,'#clearTrace');
  }
  assert(ghost,boardId+': no selected net from side '+first+' showed opposite-side ghosts on side '+second);
  return {sides:counts,ghost};
@@ -141,7 +141,7 @@ async function checkBackdrop(page,boardId){
  for(const size of [{width:1500,height:1000},{width:900,height:1200}]){
   await resizeWindow(page,size);
   for(const key of await page.evaluate(()=>Object.keys(window.PCB_BOARD.manifest.sides))){
-   await showSide(page,key);await page.locator('#fit').click();await page.waitForTimeout(150);
+   await showSide(page,key);await page.locator('#fit').click();await viewDrawn(page);
    const m=await page.evaluate(()=>testArt.inPage(()=>{
     const b=window.PCB_BOARD.manifest,svg=document.getElementById('pcbSvg'),outline=svg.querySelector('#'+CSS.escape(b.svg.outlineId));
     const clipId=(outline.getAttribute('clip-path')||'').match(/^url\(#(.+)\)$/)?.[1],rect=clipId&&document.getElementById(clipId)?.querySelector('rect');
@@ -215,7 +215,7 @@ async function checkBoard(page,boardId){
  const name=await page.evaluate(id=>window.PCB_BOARD.pads.find(p=>p.id===id).name,padId);
  await page.locator('#search').fill(name);
  await page.locator('#searchResults button[data-dot="'+padId+'"]').click();
- await page.waitForTimeout(150);
+ await viewDrawn(page);
  const centred=await padGeometry(page,padId);
  assert(near(centred.screen.x,centred.svgCentre.x,2)&&near(centred.screen.y,centred.svgCentre.y,2),boardId+': search selection did not centre the pad on the mirrored side: '+JSON.stringify(centred));
  // Wheel zoom anchored on the pad keeps it under the pointer.
@@ -242,7 +242,7 @@ async function checkBoard(page,boardId){
  const dx=-90,dy=-60;
  await page.mouse.move(zoomed.screen.x,zoomed.screen.y);await page.mouse.down();
  await page.mouse.move(zoomed.screen.x+dx/2,zoomed.screen.y+dy/2,{steps:4});await page.mouse.move(zoomed.screen.x+dx,zoomed.screen.y+dy,{steps:4});await page.mouse.up();
- await page.waitForTimeout(150);
+ await page.waitForFunction(()=>!drag&&!pointers.size);await viewDrawn(page);
  const panned=await padGeometry(page,padId);
  assert(near(panned.screen.x,zoomed.screen.x+dx,3)&&near(panned.screen.y,zoomed.screen.y+dy,3),boardId+': drag-pan did not follow the pointer: '+JSON.stringify({before:zoomed.screen,after:panned.screen,dx,dy}));
  // Switching sides shows the same area from the other side. The selected pad
@@ -268,7 +268,7 @@ async function checkBoard(page,boardId){
  const restoredView=await readViewBox(page);
  assert(restoredView.every((v,i)=>near(v,mirroredView[i],0.01)),boardId+': with no selection, switching back did not restore the view: '+JSON.stringify({mirroredView,restoredView}));
  // A reload restores the mirrored side and the same view.
- await page.waitForTimeout(800);
+ await viewSaved(page);
  await page.reload({waitUntil:'load'});
  await waitBoard(page,boardId);
  const reloaded=await page.evaluate(()=>({t:testArt.el('svg_drawbox').getAttribute('transform')||''}));

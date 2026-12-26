@@ -132,7 +132,6 @@ async function runBrowser(name,engine,base){
   // The view and selection come back after another board; search and hover do not.
   await selectPad(page,'CN601','20','IN2');
   const selected=await info(page);assert(await toggle.getAttribute('data-side')==='IN2','Choosing an Inner 2 pad did not show Inner 2');
-  await page.waitForTimeout(800);
   await switchBoard(page,'a2000-rev6a');
   assert(await toggle.getAttribute('data-side')!=='IN2'&&!(await info(page)).includes('CN601'),'EATX state leaked into the A2000 Remake');
   await switchBoard(page,ID);

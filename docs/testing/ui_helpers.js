@@ -126,4 +126,31 @@ async function resizeWindow(page,size){
  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done)))));
 }
 
-module.exports={drawing,pageTools,boardContext,hoverShape,clickShape,sendClick,waitForApp,showSide,switchBoard,resizeWindow};
+// The waits below are for the thing itself, not for a fixed time that a slow computer can pass (issue #248).
+// Waits until the board has stopped moving and has been drawn where it is now.
+async function viewDrawn(page){
+ await page.evaluate(()=>new Promise(done=>{const wait=()=>document.getElementById('pcbSvg').classList.contains('viewport-moving')?setTimeout(wait,20):requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done)));wait();}));
+}
+async function saved(page,check,wanted,what){
+ for(const end=Date.now()+15000;Date.now()<end;await page.waitForTimeout(50))if(await page.evaluate(check,wanted))return;
+ throw new Error(what+' was not saved within 15 seconds');
+}
+// Waits until the board's side, view and selection are in browser storage, which the app does 250 ms after the
+// last change. Use it before reloading the page. Changing board needs no wait: the app saves first.
+const viewSaved=page=>saved(page,async()=>{
+ const now=currentBoardView(),kept=await PCBStorage.getBoardView(BOARD.manifest.id);
+ return Boolean(kept)&&Object.keys(now).every(key=>JSON.stringify(kept[key])===JSON.stringify(now[key]));
+},null,'The board view');
+// Waits until these preferences have these values in browser storage.
+const preferencesSaved=(page,wanted)=>saved(page,async wanted=>{
+ const kept=await PCBStorage.getPreferences();return Object.keys(wanted).every(key=>kept[key]===wanted[key]);
+},wanted,'The preference '+Object.keys(wanted).join(', '));
+// Presses a control while a selection is pulsing. Drawn as SVG, Chromium can take 12 to 24 seconds to repaint some
+// of them, and a real click waits for that, so on a slow computer it can pass its 30 seconds (PR #249, issue #248).
+// So the click is then sent in the page.
+async function pressDuringPulse(page,selector){
+ if(drawing==='svg')await page.evaluate(selector=>document.querySelector(selector).click(),selector);
+ else await page.locator(selector).click();
+}
+
+module.exports={drawing,pageTools,boardContext,hoverShape,clickShape,sendClick,waitForApp,showSide,switchBoard,resizeWindow,viewDrawn,viewSaved,preferencesSaved,pressDuringPulse};

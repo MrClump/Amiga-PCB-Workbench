@@ -145,7 +145,7 @@ async function checkSeveral({page,t}){
 async function checkCards({page,t}){
  const before=await t.state();let s=await t.press('.trace-card-open',1);
  assert(s.active===NETS[1][0]&&s.activeCards===1&&/A_1/.test(s.info)&&/U2/.test(s.pads)&&JSON.stringify(s.view)===JSON.stringify(before.view),'a card should switch the panel and leave the view',s);
- await page.mouse.move(900,700);await page.waitForTimeout(80);
+ await page.mouse.move(900,700);await t.pulse(false,'a card no longer pointed at should not pulse');
  await page.locator('.trace-card-open').first().hover();await t.pulse(true,'pointing at a card should pulse its trace');s=await t.state();
  assert(s.pulsing&&s.active===NETS[1][0],'pointing at a card should pulse its trace and leave the panel',s);
  const off=await t.pulseOffset();assert(off<1.5,'the pulse should lie over the trace',off);

@@ -12,7 +12,7 @@
 // It checks both drawings itself, so CI does not run it again with --drawing=svg.
 const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const playwright=require('playwright');
-const {pageTools,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {pageTools,waitForApp,showSide,switchBoard,viewSaved}=require('./ui_helpers.js');
 const index=pathToFileURL(path.resolve('index.html')).href;
 global.window={};require(path.resolve('js/board-registry.js'));
 const BOARDS=window.PCB_BOARD_REGISTRY.map(board=>board.id);
@@ -159,7 +159,7 @@ async function lessStorage(browser,name,errors){
  for(const [mode,gone] of [['localStorage',['indexedDB']],['memory',['indexedDB','localStorage','sessionStorage']]]){
   const c=await context(browser);await c.addInitScript(gone=>{for(const name of gone)Object.defineProperty(window,name,{configurable:true,value:undefined});},gone);
   const page=await open(c,'cd32-rev3',errors);assert.equal(await page.evaluate(()=>window.PCBStorage.describe().mode),mode);
-  await set(page,40);await shows(page,40,mode);await page.waitForTimeout(100);await page.reload();await waitForApp(page);await shows(page,mode==='memory'?0:40,mode+', reloaded');
+  await set(page,40);await shows(page,40,mode);await viewSaved(page);await page.reload();await waitForApp(page);await shows(page,mode==='memory'?0:40,mode+', reloaded');
   await c.close();
  }
 }
@@ -180,7 +180,7 @@ async function drawnAsSvg(browser,name,errors){
  await page.waitForFunction(()=>!renderer);
  s=await state(page);assert.deepEqual([s.shown,s.open,s.expanded,s.opacity],[false,false,'false',.4],'after Canvas failed');
  assert.match(await page.locator('#status').textContent(),/drawn as SVG/);
- await page.waitForTimeout(500);await page.reload();await waitForApp(page);await shows(page,40,'Canvas again after the failure');
+ await viewSaved(page);await page.reload();await waitForApp(page);await shows(page,40,'Canvas again after the failure');
  await c.close();
 }
 
