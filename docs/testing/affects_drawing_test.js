@@ -112,7 +112,7 @@ assert.match(jobs.browser, /node scripts\/test\.js .* --boards="\$BOARDS" \$\{\{
 assert.ok(jobs['svg-small'].includes("part: svg-small, select: '--drawing=svg --only=${{ needs.changes.outputs.svg_tests }}' }"));
 assert.ok(jobs['svg-small'].includes("part: svg-small-a4000t, select: '--drawing=svg --only=" + SVG_ALONE + "' }"));
 
-const parts = text => [...text.matchAll(/- \{ browser: (\w+), part: ([\w-]+), select: '([^']*)' \}/g)].map(([, browser, part, select]) => ({ browser, part, select }));
+const parts = text => [...text.matchAll(/- \{ browser: (\w+), part: ([\w-]+),(?: minutes: \d+,)? select: '([^']*)' \}/g)].map(([, browser, part, select]) => ({ browser, part, select }));
 for (const { part, select } of parts(jobs.browser)) assert.ok(!part.startsWith('svg-') && !select.includes('--drawing'), part + ' belongs in the svg job');
 for (const { part, select } of parts(jobs.svg)) assert.ok(part.startsWith('svg-') && select.startsWith('--drawing=svg '), part + ' belongs in the browser job');
 

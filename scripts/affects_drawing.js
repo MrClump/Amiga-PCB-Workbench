@@ -33,7 +33,7 @@ const SAFE = [
   /^js\/(?:version|document-readme|document-changelog)\.js$/,
   /^js\/data-quality\//,
   // Scripts that make or check none of the files the tests open.
-  /^scripts\/(?:build_documents|build_favicons|capture_readme_screenshots|check_public_release|choose_development_source|audit_locator2|check_connectivity|connectivity_ab_report|connectivity_before_view)\.(?:js|py)$/,
+  /^scripts\/(?:build_documents|build_favicons|capture_readme_screenshots|check_public_release|choose_development_source|nightly_report|audit_locator2|check_connectivity|connectivity_ab_report|connectivity_before_view)\.(?:js|py)$/,
   // Tests that are not browser tests, old reports, and the browser tests that the svg-* jobs leave out.
   /^docs\/testing\/historical\//,
   /^docs\/testing\/[^/]+(?:\.py|\.json|\.txt|_manual_sheet_walk\.js|(?<!_browser)_test\.js|_regression_harness\.js)$/,
