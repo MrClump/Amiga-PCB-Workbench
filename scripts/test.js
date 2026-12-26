@@ -10,6 +10,8 @@ const root = path.resolve(__dirname, '..');
 const argv = process.argv.slice(2);
 const coreOnly = argv.includes('--core-only');
 const browserOnly = argv.includes('--browser-only');
+// Only CI passes this: a browser test that fails is run once more, and named as flaky if it then passes (issue #248).
+const retryFailed = argv.includes('--retry-failed');
 function listOption(name) {
   const found = argv.find(value => value.startsWith('--' + name + '='));
   return found ? found.slice(name.length + 3).split(',').map(value => value.trim()).filter(Boolean) : null;
@@ -47,7 +49,7 @@ const steps = [
       'docs/testing/a2000_rev6a_package_smoke_test.js', 'js/data-quality/data-quality-a2000-rev6a.js', 'docs/testing/a2000_rev6a_browser_test.js',
       'docs/testing/a2000_eatx_r31_package_smoke_test.js', 'js/data-quality/data-quality-a2000-eatx-r31.js', 'docs/testing/a2000_eatx_r31_browser_test.js',
       'docs/testing/bottom_side_mirror_browser_test.js', 'docs/testing/draw2_copper_browser_test.js', 'docs/testing/pointer_anchor_browser_test.js', 'docs/testing/zoom_limits_browser_test.js', 'docs/testing/zoom_to_selection_browser_test.js', 'docs/testing/trace_multi_select_browser_test.js', 'docs/testing/undock_panel_browser_test.js', 'docs/testing/issue_251_manual_sheet_walk.js', 'docs/testing/issue_254_manual_sheet_walk.js', 'docs/testing/issue_250_manual_sheet_walk.js', 'docs/testing/issue_236_manual_sheet_walk.js', 'docs/testing/issue_219_manual_sheet_walk.js', 'docs/testing/issue_197_manual_sheet_walk.js', 'docs/testing/board_address_browser_test.js', 'docs/testing/issue_199_manual_sheet_walk.js', 'docs/testing/issue_98_manual_sheet_walk.js', 'js/canvas-renderer.js', 'js/benchmark.js', 'docs/testing/canvas_renderer_browser_test.js', 'docs/testing/accelerated_rendering_browser_test.js', 'docs/testing/opposite_overlay_browser_test.js', 'docs/testing/issue_58_manual_sheet_walk.js', 'docs/testing/issue_193_manual_sheet_walk.js', 'docs/testing/ui_helpers.js', 'scripts/connectivity_before_view.js', 'scripts/connectivity_ab_report.js',
-      'docs/testing/licences_test.js', 'docs/testing/issue_60_manual_sheet_walk.js', 'scripts/package_contents.js', 'scripts/build_release_zip.js', 'scripts/online_build.js', 'scripts/build_online.js', 'scripts/affects_drawing.js', 'docs/testing/affects_drawing_test.js', 'scripts/choose_development_source.js', 'docs/testing/development_source_test.js', 'docs/testing/issue_206_manual_sheet_walk.js', 'docs/testing/distributions_test.js', 'docs/testing/distributions_browser_test.js', 'docs/testing/package_contents_test.js', 'scripts/check_public_release.js', 'docs/testing/public_release_test.js',
+      'docs/testing/licences_test.js', 'docs/testing/issue_60_manual_sheet_walk.js', 'scripts/package_contents.js', 'scripts/build_release_zip.js', 'scripts/online_build.js', 'scripts/build_online.js', 'scripts/affects_drawing.js', 'docs/testing/affects_drawing_test.js', 'docs/testing/browser_retry_test.js', 'scripts/choose_development_source.js', 'docs/testing/development_source_test.js', 'docs/testing/issue_206_manual_sheet_walk.js', 'docs/testing/distributions_test.js', 'docs/testing/distributions_browser_test.js', 'docs/testing/package_contents_test.js', 'scripts/check_public_release.js', 'docs/testing/public_release_test.js',
       'docs/testing/source_text_escaping_test.js', 'docs/testing/storage_corrupt_records_test.js', 'docs/testing/issue_130_manual_sheet_walk.js',
       'scripts/build_favicons.js', 'docs/testing/favicon_test.js', 'docs/testing/fit_view_margin_test.js', 'docs/testing/issue_137_manual_sheet_walk.js', 'docs/testing/issue_140_manual_sheet_walk.js', 'docs/testing/issue_189_manual_sheet_walk.js', 'docs/testing/issue_93_124_manual_sheet_walk.js', 'docs/testing/issue_191_manual_sheet_walk.js', 'docs/testing/issue_63_manual_sheet_walk.js', 'docs/testing/issue_64_manual_sheet_walk.js', 'docs/testing/issue_149_manual_sheet_walk.js', 'docs/testing/issue_150_manual_sheet_walk.js', 'docs/testing/issue_151_manual_sheet_walk.js', 'docs/testing/issue_166_manual_sheet_walk.js', 'docs/testing/issue_71_manual_sheet_walk.js', 'docs/testing/issue_28_manual_sheet_walk.js', 'docs/testing/issue_31_manual_sheet_walk.js', 'docs/testing/issue_73_manual_sheet_walk.js', 'docs/testing/issue_194_manual_sheet_walk.js', 'docs/testing/issue_214_manual_sheet_walk.js', 'docs/testing/issue_140_ui_browser_test.js', 'docs/testing/ui_helpers.js', 'js/site-config.js', 'js/environment.js', 'docs/testing/environment_test.js', 'docs/testing/environment_browser_test.js',
       // Read from the folder, which someone hosting their own copy may delete.
@@ -72,6 +74,7 @@ const steps = [
   { label: 'Offline and online distributions (issue #149)', command: process.execPath, args: ['docs/testing/distributions_test.js', '.'], slow: true },
   { label: 'Development site: branch shown and workflows (issue #206)', command: process.execPath, args: ['docs/testing/development_source_test.js', '.'] },
   { label: 'When CI runs the tests with Accelerated rendering off (issue #232)', command: process.execPath, args: ['docs/testing/affects_drawing_test.js', '.'] },
+  { label: 'A failed browser test is run once more in CI, and reported (issue #248)', command: process.execPath, args: ['docs/testing/browser_retry_test.js', '.'] },
   { label: 'Public website release check and workflow (issue #151)', command: process.execPath, args: ['docs/testing/public_release_test.js', '.'] },
   { label: 'Source-text escaping (issue #129)', command: process.execPath, args: ['docs/testing/source_text_escaping_test.js', '.'] },
   { label: 'Corrupt stored records (issue #130)', command: process.execPath, args: ['docs/testing/storage_corrupt_records_test.js', '.'] },
@@ -130,7 +133,7 @@ function print(label, result) {
     if (result.error) process.stderr.write(result.error.stack || String(result.error));
     return result.status || 1;
   }
-  process.stdout.write('PASS ' + label + '\n');
+  process.stdout.write('PASS ' + label + (result.flaky ? ' (FLAKY: failed, then passed on the second try)' : '') + '\n');
   if (label === 'Registered-board SVG and data validation') reportPadLineIntegrity(result.stdout);
   return 0;
 }
@@ -157,9 +160,11 @@ function executeAsync(command, args, children) {
 // run: other running scripts are stopped, or with `finishRunning` left to finish, so that they remove
 // their temporary folders. With `announce`, each test's name and time are printed as it starts and ends,
 // so that the log of a job stopped at its time limit names the test that was still running (issue #227).
-async function runConcurrently(items, limit, { finishRunning = false, announce = false } = {}) {
+// With `retry`, a test that fails is run once more, and only a second failure counts. Returns the labels of
+// the tests that needed it.
+async function runConcurrently(items, limit, { finishRunning = false, announce = false, retry = false } = {}) {
   const queue = items.map((item, index) => index).sort((a, b) => Boolean(items[b].slow) - Boolean(items[a].slow));
-  const results = new Array(items.length), children = new Set();
+  const results = new Array(items.length), children = new Set(), flaky = [];
   let next = 0, printed = 0, failed = 0;
   const flush = () => {
     while (!failed && printed < items.length && results[printed]) {
@@ -174,15 +179,55 @@ async function runConcurrently(items, limit, { finishRunning = false, announce =
   };
   const worker = async () => {
     while (!failed && next < queue.length) {
-      const index = queue[next++], started = Date.now();
-      if (announce) progress('START ' + items[index].label);
-      results[index] = await executeAsync(items[index].command, items[index].args, children);
-      if (announce) progress('END   ' + items[index].label + ' — ' + duration(Date.now() - started));
+      const index = queue[next++], { label } = items[index];
+      const run = async name => {
+        const started = Date.now();
+        if (announce) progress('START ' + name);
+        const result = await executeAsync(items[index].command, items[index].args, children);
+        if (announce) progress('END   ' + name + ' — ' + duration(Date.now() - started));
+        return result;
+      };
+      let result = await run(label);
+      if (retry && !failed && (result.error || result.status !== 0)) {
+        // Printed now, not in its turn, so that the first error is in the log even if the job is then stopped.
+        print(label + ' (first try; running it once more)', result);
+        const first = result;
+        result = await run(label + ' (second try)');
+        if (!result.error && result.status === 0) {
+          result.flaky = true;
+          flaky.push(label);
+          reportFlaky(label, first);
+        }
+      }
+      results[index] = result;
       flush();
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   if (failed) process.exit(failed);
+  return flaky;
+}
+
+// Names a flaky test where it is easy to see in GitHub: a warning on the run, and its first error in the
+// run's summary. Test output is escaped, so that it can only ever be shown as text.
+function reportFlaky(label, first) {
+  // Playwright colours parts of its messages.
+  const output = (first.stderr.trim() || (first.error && String(first.error.stack || first.error)) || first.stdout.trim() || 'It printed nothing.').replace(/\x1b\[[\d;]*m/g, '');
+  const lines = output.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  // Node can print the line of code that threw first, and it may say "new Error(", so the message must start the line.
+  const error = (lines.find(line => /^\w*Error\b|FAIL/.test(line)) || lines[0]).slice(0, 300);
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    const message = (label + ' failed, then passed on the second try. First error: ' + error).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+    process.stdout.write('::warning title=Flaky browser test::' + message + '\n');
+  }
+  if (!process.env.GITHUB_STEP_SUMMARY) return;
+  const text = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const shown = output.length > 5000 ? output.slice(0, 5000) + '\n… (the rest is in the log)' : output;
+  // The empty line before <pre> matters: without it, GitHub reads what follows an empty line in the output as Markdown.
+  try {
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '<h3>Flaky browser test</h3>\n<p><strong>' + text(label) +
+      '</strong> failed, then passed on the second try. Its first error:</p>\n\n<pre>' + text(shown) + '</pre>\n\n');
+  } catch (e) { process.stderr.write('Could not write the run summary: ' + e.message + '\n'); }
 }
 
 const duration = ms => { const seconds = Math.round(ms / 1000); return seconds < 60 ? seconds + ' s' : Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s'; };
@@ -203,7 +248,7 @@ function reportPadLineIntegrity(stdout) {
 // Real-browser regressions. The runner's default is Chromium only; pass --browsers=chromium,firefox for both.
 // Each script also takes --browsers= directly (a script run on its own defaults to both).
 // --drawing=svg runs the tests with "Accelerated rendering" off, so the board is live SVG (issue #189).
-// CI runs them in parallel jobs with --browser-only, --browsers= and --only=/--skip= (see .github/workflows/browser-tests.yml).
+// CI runs them in parallel jobs with --browser-only, --retry-failed, --browsers= and --only=/--skip= (see .github/workflows/browser-tests.yml).
 const browserTests = [
   { id: 'a500', label: 'A500 Rev 8A real-browser board-switch regression', file: 'docs/testing/a500_rev8a_browser_test.js' },
   { id: 'storage', label: 'Storage regression', file: 'docs/testing/storage_regression_browser_test.js' },
@@ -251,6 +296,7 @@ function checkOptions() {
 
 async function main() {
   checkOptions();
+  let flaky = [];
   if (!browserOnly) {
     const commands = steps.filter(step => !step.syntaxFiles);
     for (const step of steps.filter(step => step.syntaxFiles)) checkSyntax(step);
@@ -266,14 +312,19 @@ async function main() {
       command: process.execPath,
       args: [test.file, '.', '--browsers=' + browsers.join(','), ...(test.args || []), ...(drawing === 'svg' ? ['--drawing=svg'] : [])]
     }));
-    await runConcurrently(items, jobs, { announce: true });
+    flaky = await runConcurrently(items, jobs, { announce: true, retry: retryFailed });
   }
   const partial = onlyTests || skipTests.length || browsers.length < 2;
   const kind = coreOnly ? 'Core' : browserOnly ? 'Browser' : 'Full';
   process.stdout.write('\n' + kind + ' test suite' + (partial && !coreOnly ? ' (selected part)' : '') + ': PASS\n');
+  if (flaky.length) process.stdout.write('FLAKY, passed only on the second try:\n- ' + flaky.join('\n- ') + '\n');
 }
 
-main().catch(error => {
-  process.stderr.write((error.stack || String(error)) + '\n');
-  process.exit(1);
-});
+module.exports = { runConcurrently };
+
+if (require.main === module) {
+  main().catch(error => {
+    process.stderr.write((error.stack || String(error)) + '\n');
+    process.exit(1);
+  });
+}

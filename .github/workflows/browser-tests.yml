@@ -108,8 +108,10 @@ jobs:
         with:
           browser: ${{ matrix.browser }}
 
+      # A test that fails is run once more. If it then passes, so does the job, and the run's summary names
+      # the test as flaky, with its first error (issue #248).
       - name: Run browser regressions
-        run: node scripts/test.js --browser-only --browsers=${{ matrix.browser }} ${{ matrix.select }}
+        run: node scripts/test.js --browser-only --retry-failed --browsers=${{ matrix.browser }} ${{ matrix.select }}
 
   # The board tests again, with "Accelerated rendering" off (issue #189). A pull request that cannot affect
   # drawing skips them (issue #232). Every other run has them: on main the changes job is skipped and gives
