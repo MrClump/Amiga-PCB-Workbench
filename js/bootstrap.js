@@ -39,6 +39,17 @@
           }
           params.delete(queryKey);
         }
+        // Likewise an undocked connection panel, its place, and whether its list is hidden (issue #251).
+        const place = { x: Number(params.get('panelX')), y: Number(params.get('panelY')) };
+        if(params.get('panelUndocked') === '1'){
+          preferences.panelUndocked = true;
+          if(params.has('panelX') && params.has('panelY') && Number.isFinite(place.x) && Number.isFinite(place.y)) preferences.panelPosition = place;
+        }
+        if(params.get('padsCollapsed') === '1') preferences.padsCollapsed = true;
+        for(const key of ['panelUndocked', 'panelX', 'panelY', 'padsCollapsed']){
+          if(params.has(key)) carried = true;
+          params.delete(key);
+        }
         // Likewise "Accelerated rendering", when it was turned off.
         if(params.has('acceleratedRendering')){
           if(params.get('acceleratedRendering') === '0') preferences.acceleratedRendering = false;
