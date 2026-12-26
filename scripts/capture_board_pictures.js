@@ -6,8 +6,8 @@
 //   node scripts/capture_board_pictures.js [--board=<id>] [--out=<directory>]
 // Each is the whole top side, cut to the board's edges, at most 560 pixels on its longer side. It needs the
 // development dependencies (npm ci) and Playwright's Chromium. The app itself does not use this script.
-// Check every picture by eye before committing it. online-only/traced-connection.jpg, the picture beside the
-// introduction, is a cut of the Amiga 500 with net LINE321 selected, and was taken by hand.
+// Check every picture by eye before committing it. The pictures beside the introduction come from
+// scripts/capture_feature_pictures.js.
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');

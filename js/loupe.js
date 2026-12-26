@@ -133,6 +133,9 @@ function carrySettings(url,boardId,accelerated){
 // Where the application's files are, for a page that is not beside them, and the address of each board, with
 // {board} for its ID, where boards have addresses of their own (issue #268). Both are empty offline.
 const APP_ROOT=document.body?.dataset?.appRoot||'',BOARD_ADDRESS=document.body?.dataset?.boardAddress||'';
+// Where boards have addresses of their own, a change of board takes the place of the board in view instead of being
+// a step of its own, so that Back returns to the page the first board was opened from.
+function openBoard(url){if(BOARD_ADDRESS)window.location.replace(url.toString());else window.location.href=url.toString();}
 async function switchBoard(nextBoardId){
  if(!window.PCB_BOARD_REGISTRY?.some(board=>board.id===nextBoardId))return;
  if(nextBoardId===BOARD.manifest.id)return;
@@ -144,7 +147,7 @@ async function switchBoard(nextBoardId){
  if(APP_SETTINGS.storage?.mode==='memory'){
   carrySettings(url,nextBoardId,APP_PREFERENCES.acceleratedRendering!==false);
   url.searchParams.set('boardSwitch','1');
-  window.location.href=url.toString();
+  openBoard(url);
   return;
  }
  try{await window.PCBStorage.setPreference('lastBoardId',nextBoardId);}
@@ -152,7 +155,7 @@ async function switchBoard(nextBoardId){
  // A board named in the address wins over the saved one, so it must name the new board (issue #199).
  if(url.searchParams.has('board'))url.searchParams.set('board',nextBoardId);
  url.searchParams.set('boardSwitch','1');
- window.location.href=url.toString();
+ openBoard(url);
 }
 
 // The board is drawn on a canvas by js/canvas-renderer.js (issue #189) or, with "Accelerated rendering"

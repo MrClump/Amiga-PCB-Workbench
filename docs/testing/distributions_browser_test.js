@@ -47,8 +47,8 @@ function valueFrom(folder,file,name){
 // A page that records errors, policy violations and requests. With `site`, http(s) requests are
 // answered from that folder; the external address always answers, so only the policy can stop it.
 // `answer` may deal with a request first, by returning true. `viewport` is the window size.
-async function open(browser,{site,networkOff=false,answer,viewport={width:1440,height:900}}={}){
- const context=await browser.newContext({viewport}),requests=[],errors=[],violations=[];
+async function open(browser,{site,networkOff=false,answer,viewport={width:1440,height:900},reducedMotion}={}){
+ const context=await browser.newContext({viewport,reducedMotion}),requests=[],errors=[],violations=[];
  await context.addInitScript(pageTools,drawing);
  await context.exposeBinding('__violation',(source,text)=>{violations.push(text);});
  await context.addInitScript(()=>document.addEventListener('securitypolicyviolation',event=>window.__violation(event.effectiveDirective+' '+event.blockedURI)));
@@ -197,23 +197,25 @@ async function landingPage(browser,folder){
   const tab=await open(browser,{site:base==='/'?folder:undefined,answer}),{page}=tab;
   await page.goto(site+base);await home(page);
   assert.deepEqual(await page.locator('.board').evaluateAll(cards=>cards.map(card=>[card.getAttribute('href'),card.innerText.replace(/\s+/g,' ').trim()])),boards.map(({id,label})=>[`board/${id}/`,label]),label+': a link to each board, in order');
-  assert.ok(await page.evaluate(()=>[...document.images].every(image=>image.complete&&image.naturalWidth>0)),label+': every picture loads');
+  await page.waitForFunction(()=>[...document.images].every(image=>image.complete)); // the next feature's is fetched after the page has loaded
+  assert.ok(await page.evaluate(()=>[...document.images].every(image=>image.naturalWidth>0)),label+': every picture loads');
   await lastBoardRead(page);assert.equal(await goOn(page).isVisible(),false,label+': nothing to continue on a first visit');
   await page.locator(`.board[href="board/${first}/"]`).click();await viewer(page,first);
   assert.equal(at(page),`${base}board/${first}/`);assert.equal(await page.title(),name(first).replace(' — ',' ')+' | Amiga PCB Workbench');
   await switchBoard(page,second);await viewer(page,second);assert.equal(at(page),`${base}board/${second}/`,label+': the board selector goes to the board\'s address');
   await page.reload();await viewer(page,second);
-  await page.goBack();await viewer(page,first);
-  assert.deepEqual(await page.evaluate(()=>[document.getElementById('boardSelect').value,document.getElementById('boardSelect').disabled]),[first,false],label+': the board selector after Back');
+  // A change of board is not a step of its own: Back returns to the landing page, not to the board before.
+  await page.goBack();await home(page);assert.equal(at(page),base,label+': Back after a change of board');
   await page.goForward();await viewer(page,second);
+  assert.deepEqual(await page.evaluate(()=>[document.getElementById('boardSelect').value,document.getElementById('boardSelect').disabled]),[second,false],label+': the board selector after Forward');
   // The README's pictures and the pages loaded later must be found from a board's address too.
   await page.locator('#settingsToggle').click();await page.locator('#openReadme').click();
   await page.waitForFunction(()=>document.querySelectorAll('#readmeDocument img').length>0);
   assert.ok(await page.locator('#readmeDocument img').evaluateAll(images=>Promise.all(images.map(async image=>{image.loading='eager';await image.decode().catch(()=>{});return image.naturalWidth>0;}))).then(seen=>seen.every(Boolean)),label+': the README\'s pictures');
   // The window gives the focus back to Settings just after it closes, which could take it from the logo below.
   await page.locator('#reportClose').click();await page.waitForFunction(()=>document.activeElement.id==='settingsToggle');
-  const logo=page.getByRole('link',{name:'All boards',exact:true});
-  assert.equal(await logo.getAttribute('title'),'All boards');await logo.focus();assert.equal(await logo.evaluate(link=>document.activeElement===link),true,label+': the logo can be reached with the keyboard');
+  const logo=page.getByRole('link',{name:'App homepage',exact:true});
+  assert.equal(await logo.getAttribute('title'),'App homepage');await logo.focus();assert.equal(await logo.evaluate(link=>document.activeElement===link),true,label+': the logo can be reached with the keyboard');
   await logo.click();await home(page);assert.equal(at(page),base);
   await goOn(page).waitFor();assert.equal((await goOn(page).innerText()).replace(/\s+/g,' ').trim(),'Continue with '+name(second));
   await goOn(page).click();await viewer(page,second);
@@ -239,6 +241,34 @@ async function landingPage(browser,folder){
   assert.equal(await page.locator('#appVersion').textContent(),'v9.8.7');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,origin+': nothing is wider than a phone');
   await close(tab,origin+': landing page');
+ }
+ // The pictures of the features change by themselves, in order and round again, and there is nothing to press. The
+ // page's clock is wound on instead of waited for.
+ const features=async options=>{
+  const tab=await open(browser,{site:folder,answer:asRelease(folder,'9.8.7'),...options}),{page}=tab,fetched=[];
+  page.on('request',request=>{const name=(request.url().match(/\/features\/(.+)\.jpg$/)||[])[1];if(name)fetched.push(name);});
+  await page.clock.install();await page.goto(site+'/');await home(page);
+  const showing=()=>page.evaluate(()=>[...document.querySelectorAll('#features img.shown')].map(image=>[image.src.match(/([a-z]+)\.jpg$/)[1],image.alt!=='',document.getElementById('featureCaption').textContent]));
+  return {tab,page,fetched,showing};
+ };
+ {
+  const {tab,page,fetched,showing}=await features({}),seen=[];
+  for(let turn=0;turn<=10;turn++){
+   seen.push(...await showing());
+   await page.waitForFunction(()=>[...document.querySelectorAll('#features img')].every(image=>image.complete)&&document.querySelectorAll('#features img').length>1);
+   await page.clock.runFor(5000);
+  }
+  const names=['trace','several','pin','overlay','inner','opposite','black','white','underside','value'];
+  assert.deepEqual(seen.map(([name])=>name),[...names,'trace'],'the pictures of the features, in turn');
+  assert.ok(seen.every(([,described,caption])=>described&&caption),'each has a description and a caption');assert.equal(new Set(seen.map(([,,caption])=>caption)).size,10);
+  assert.deepEqual(fetched,names,'each picture is fetched once');
+  assert.equal(await page.locator('#features').locator('button,a,input').count(),0,'no controls over the pictures');
+  await close(tab,'pictures of the features');
+ }
+ for(const [why,options,first] of [['less movement asked for',{reducedMotion:'reduce'},['trace']],['a phone',{viewport:{width:360,height:640}},[]]]){
+  const {tab,page,fetched,showing}=await features(options);
+  await page.clock.runFor(20000);assert.equal((await showing())[0][0],'trace',why+': the picture does not change');assert.deepEqual(fetched,first,why+': pictures fetched');
+  await close(tab,why);
  }
  // Without scripts the boards can still be found; the viewer itself needs them.
  const context=await browser.newContext({javaScriptEnabled:false});

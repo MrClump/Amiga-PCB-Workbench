@@ -15,7 +15,9 @@ h1,h2{margin:0;font-weight:600;line-height:1.25}
 .about h1{margin-bottom:10px;font-size:24px}
 .about p{margin:0;color:var(--soft);line-height:1.55}
 .about-picture{position:relative;flex:0 0 42%;border-left:1px solid var(--line)}
-.about-picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.about-picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s}
+.about-picture img.shown{opacity:1}
+.about #featureCaption{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);padding:5px 10px;background:rgba(17,24,32,.85);border:1px solid var(--line);border-radius:6px;color:var(--text);font-size:14px;line-height:20px}
 .choose{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;margin-bottom:16px}
 .choose h2{font-size:26px;font-weight:700;line-height:1.2}
 .continue{display:inline-flex;align-items:center;gap:14px;max-width:100%;padding:8px 18px 8px 8px;background:var(--accent);border:2px solid var(--accent);border-radius:6px;color:#0b1a14;font-size:17px;font-weight:700;line-height:1.3;text-decoration:none}
