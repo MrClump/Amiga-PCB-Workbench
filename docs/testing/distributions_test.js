@@ -6,6 +6,8 @@
 //   differ: the online policy, and in index.html the filled slot, description and canonical address.
 //   With --noindex every page asks to be left out of search results, and nothing names a main address. The two builds are identical.
 //   --development-source adds one tag to the home page, and is refused without --noindex (#206).
+// - With a landing page (#268), that is the home page, and each board in the registry has the viewer at an
+//   address of its own, which loads the same files. Without one, the viewer stays at the top level.
 // - A failed build exits with an error and leaves nothing behind (small synthetic repositories).
 // - The slot is in the working copy's index.html once, and empty.
 // - Every HTML page has its approved content security policy, offline or online, before anything that loads a file.
@@ -19,7 +21,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { spawn, spawnSync } = require('node:child_process');
 const { readList, selectFiles, trackedFiles } = require('../../scripts/package_contents');
-const { SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, NO_INDEX_TAG, sourceTag, parseSearch, searchTags, sitemap, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, listFolder, readZip } = require('../../scripts/online_build');
+const { SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, sourceTag, parseSearch, searchTags, sitemap, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, listFolder, readZip } = require('../../scripts/online_build');
 const { buildOnline } = require('../../scripts/build_online');
 const { buildReleaseZip } = require('../../scripts/build_release_zip');
 
@@ -90,6 +92,9 @@ if (fs.existsSync(path.join(root, SEARCH))) {
     assert.ok(approvedOnlineOrigins.includes(origin) && origin !== developmentOrigin, 'the main address must be an approved origin, and not the development site');
   }
   assert.ok(search.description.length <= 160, 'search engines cut off long descriptions');
+  for (const { label } of search.boardDescription ? parseRegistry(fs.readFileSync(path.join(root, REGISTRY), 'utf8')) : []) {
+    assert.ok(search.boardDescription.replace('{board}', plainLabel(label)).length <= 160, `${label}: search engines cut off long descriptions`);
+  }
 }
 assert.equal(searchTags({ publicAddress: 'https://a.example/', description: 'D' }), '\n<meta name="description" content="D">\n<link rel="canonical" href="https://a.example/">');
 assert.equal(searchTags({ publicAddress: null, description: 'D' }), '\n<meta name="description" content="D">');
@@ -100,6 +105,33 @@ for (const publicAddress of ['http://a.example/', 'https://a.example', 'https://
 for (const description of ['', 'a "b"', '<b>', 'a\nb', undefined]) {
   assert.throws(() => parseSearch(JSON.stringify({ publicAddress: null, description })), /description must be/);
 }
+for (const boardDescription of ['', 'no board', '{board} {board}', '<{board}>', 7]) {
+  assert.throws(() => parseSearch(JSON.stringify({ publicAddress: null, description: 'D', boardDescription })), /boardDescription must be/);
+}
+assert.match(sitemap('https://a.example/', [{ id: 'b-1' }]), /<url><loc>https:\/\/a\.example\/<\/loc><\/url>\n  <url><loc>https:\/\/a\.example\/board\/b-1\/<\/loc><\/url>\n<\/urlset>/);
+
+// --- The landing page and an address for each board (#268) ---
+// The build reads the registry as text and never runs it, so what it reads must be what the app sees.
+{
+  const source = fs.readFileSync(path.join(root, REGISTRY), 'utf8'), context = { window: {} };
+  vm.runInNewContext(source, context);
+  assert.deepEqual(parseRegistry(source), JSON.parse(JSON.stringify(context.window.PCB_BOARD_REGISTRY)), 'the build must read every board in the registry');
+}
+const registry = (...lines) => `window.PCB_BOARD_REGISTRY = Object.freeze([\n${lines.join('\n')}\n  ]);\n`;
+const TWO_BOARDS = registry("    { id: 'b-1', label: 'Board One — Rev 1' },", "    { id: 'b2', label: 'Board Two' }");
+assert.deepEqual(parseRegistry(TWO_BOARDS), [{ id: 'b-1', label: 'Board One — Rev 1' }, { id: 'b2', label: 'Board Two' }]);
+assert.throws(() => parseRegistry('window.PCB_BOARD_REGISTRY = [];'), /cannot find the list/);
+for (const line of ["{ id: '../x', label: 'X' }", "{ id: 'x', label: '<b>' }", "{ id: 'x', label: 'X' }, { id: 'y', label: 'Y' }", 'load()', '']) {
+  assert.throws(() => parseRegistry(registry(line)), /cannot read this line as a board/, line);
+}
+assert.throws(() => parseRegistry(registry("{ id: 'x', label: 'X' },", "{ id: 'x', label: 'Y' }")), /listed twice/);
+assert.throws(() => fillBoards('<nav></nav>', []), /exactly once, but has it 0 times/);
+assert.throws(() => fillBoards(BOARDS_SLOT + BOARDS_SLOT, []), /has it 2 times/);
+const VIEWER = `<title>V</title><link href="css/a.css"><a href="#x"></a><a href="https://a.example/"></a><body data-pcb-board="old">\n<img src="assets/a.svg"><script src="js/loupe.js"></script>`;
+assert.equal(boardViewer(VIEWER, { id: 'b-1', label: 'Board One — Rev 1' }),
+  `<title>Board One Rev 1 | Amiga PCB Workbench</title><link href="../../css/a.css"><a href="#x"></a><a href="https://a.example/"></a><body data-pcb-board="b-1" data-app-root="../../" data-board-address="../{board}/">\n<img src="../../assets/a.svg"><script src="../../js/loupe.js"></script>`);
+assert.throws(() => boardViewer('<title>V</title>', { id: 'x', label: 'X' }), /index\.html must match .* exactly once, but does so 0 times/);
+
 // --- What the development site was made from (#206) ---
 const someCommit = '0123456789'.repeat(4);
 assert.equal(sourceTag('pull request #7, branch fix/a', someCommit), '<meta name="development-source" content="pull request #7, branch fix/a, commit 0123456">');
@@ -158,6 +190,40 @@ function checkFailures() {
   expectFailure({ zip: false, developmentSource: 'main' }, {}, /--development-source needs --noindex/, 'a source on the public website');
   expectFailure({ zip: false, noIndex: true, developmentSource: 'a\nb' }, {}, /one line of up to 300 characters/, 'bad source');
 
+  // A landing page (#268) needs its slot, a readable registry and a picture of every board.
+  const landing = `${POLICY_TAG}<title>Home</title><link href="online-only/landing.css">\n${BOARDS_SLOT}\n${SLOT}`;
+  const withLanding = {
+    'index.html': `${POLICY_TAG}<title>V</title>\n<body data-pcb-board="b-1">\n<script src="js/loupe.js"></script>\n${SLOT}`, [REGISTRY]: TWO_BOARDS, [LANDING]: landing,
+    'online-only/landing.css': 'a{}', [BOARD_PICTURES + 'b-1.jpg']: 'one', [BOARD_PICTURES + 'b2.jpg']: 'two',
+    [SEARCH]: '{"publicAddress":"https://a.example/","description":"Home words","boardDescription":"All about {board}"}'
+  };
+  expectFailure({ zip: false }, { ...withLanding, [LANDING]: landing.replace(BOARDS_SLOT, '') }, /slot for the boards exactly once, but has it 0 times/, 'landing page without its slot');
+  expectFailure({ zip: false }, { ...withLanding, [LANDING]: landing.replace(SLOT, '') }, /online-only slot exactly once/, 'landing page without the loader\'s slot');
+  expectFailure({ zip: false }, { ...withLanding, [BOARD_PICTURES + 'b2.jpg']: null }, /no picture for the landing page: online-only\/boards\/b2\.jpg/, 'board without a picture');
+  expectFailure({ zip: false }, { ...withLanding, [REGISTRY]: registry('load()') }, /cannot read this line as a board/, 'unreadable registry');
+  const landed = repository(withLanding), text = (name, file) => fs.readFileSync(path.join(inWork(name), file), 'utf8');
+  buildOnline({ root: landed, out: inWork('landed') });
+  assert.deepEqual(listFolder(inWork('landed')).sort(), ['board/b-1/index.html', 'board/b2/index.html', 'index.html', 'js/board-registry.js', 'js/loupe.js',
+    'online-only/boards/b-1.jpg', 'online-only/boards/b2.jpg', 'online-only/landing.css', LOADER, SITEMAP].sort(), 'the landing page is published as the home page only');
+  assert.equal(text('landed', 'index.html'), `${policyTag(ONLINE_POLICY)}${searchTags({ publicAddress: 'https://a.example/', description: 'Home words' })}<title>Home</title><link href="online-only/landing.css">\n`
+    + `<a class="board" href="board/b-1/"><span class="picture"><img src="online-only/boards/b-1.jpg" alt=""></span><span class="name">Board One <span class="revision">— Rev 1</span></span></a>\n`
+    + `<a class="board" href="board/b2/"><span class="picture"><img src="online-only/boards/b2.jpg" alt=""></span><span class="name">Board Two</span></a>\n${LOADER_TAG}`);
+  assert.equal(text('landed', 'board/b-1/index.html'), `${policyTag(ONLINE_POLICY)}${searchTags({ publicAddress: 'https://a.example/board/b-1/', description: 'All about Board One Rev 1' })}<title>Board One Rev 1 | Amiga PCB Workbench</title>\n`
+    + `<body data-pcb-board="b-1" data-app-root="../../" data-board-address="../{board}/">\n<script src="../../js/loupe.js"></script>\n${LOADER_TAG.replace('src="', 'src="../../')}`);
+  assert.equal(text('landed', SITEMAP), sitemap('https://a.example/', parseRegistry(TWO_BOARDS)));
+  // A copy for testing: every page asks to be left out and says what it was made from, and none names a main address.
+  buildOnline({ root: landed, out: inWork('landed-hidden'), noIndex: true, developmentSource: 'main' });
+  assert.ok(!fs.existsSync(path.join(inWork('landed-hidden'), SITEMAP)));
+  for (const file of ['index.html', 'board/b-1/index.html', 'board/b2/index.html']) {
+    assert.ok(text('landed-hidden', file).includes(NO_INDEX_TAG) && text('landed-hidden', file).includes('<meta name="development-source" content="main, commit '), file);
+    assert.doesNotMatch(text('landed-hidden', file), /canonical/, file);
+  }
+  // The offline ZIP takes nothing of it.
+  buildReleaseZip({ root: landed, version: 'v1.0', outDir: inWork('landed-zip') });
+  const landedZip = readZip(fs.readFileSync(path.join(inWork('landed-zip'), 'Amiga_PCB_Workbench_v1.0.zip')));
+  assert.deepEqual([...landedZip.keys()].sort(), ['index.html', 'js/board-registry.js', 'js/loupe.js']);
+  assert.equal(landedZip.get('index.html').toString('utf8'), withLanding['index.html'], 'the offline page is the one in the repository');
+
   // A file of exactly the limit is allowed, and a good repository builds.
   const good = repository({ 'js/large.js': 'x'.repeat(1000) });
   buildOnline({ root: good, out: inWork('good'), limit: 1000 });
@@ -207,28 +273,45 @@ async function main() {
   assert.deepEqual([...offline.keys()].sort(), included, 'the ZIP must hold exactly the package list');
   assert.deepEqual([...offline.keys()].filter(isOnlineOnly), []);
 
-  const onlineOnly = tracked.filter(file => file.startsWith('online-only/') && file.endsWith('.js'));
+  const onlineOnly = tracked.filter(file => /^online-only\/.+\.(?:js|css|jpg|png|svg)$/.test(file));
   const site = new Map(listFolder(inWork('online-1')).map(file => [file, fs.readFileSync(path.join(inWork('online-1'), file))]));
   const topLevel = Object.entries(TOP_LEVEL).filter(([source]) => tracked.includes(source)).map(([, target]) => target);
   const search = tracked.includes(SEARCH) ? parseSearch(spawnSync('git', ['show', 'HEAD:' + SEARCH], { cwd: root, encoding: 'utf8' }).stdout) : null;
+  const show = file => spawnSync('git', ['show', 'HEAD:' + file], { cwd: root, encoding: 'utf8' }).stdout;
+  // With a landing page the viewer is at each board's address; without one it is the home page (#268).
+  const boards = tracked.includes(LANDING) ? parseRegistry(show(REGISTRY)) : [];
+  const homeTags = search ? searchTags(search) : '';
   const siteMap = search && search.publicAddress ? [SITEMAP] : [];
-  assert.deepEqual([...site.keys()].sort(), [...included, ...onlineOnly, ...topLevel, ...siteMap].sort(), 'the online output must be the offline files, the online-only scripts, the top-level files and the sitemap');
+  assert.deepEqual([...site.keys()].sort(), [...included, ...onlineOnly, ...topLevel, ...siteMap, ...boards.map(({ id }) => boardPage(id))].sort(), 'the online output must be the offline files, the online-only files, the top-level files, a page for each board and the sitemap');
   const sitePolicy = onlineOnly.length ? ONLINE_POLICY : POLICY;
   const offlineAgain = file => site.get(file).toString('utf8').replace(policyTag(sitePolicy), POLICY_TAG);
   for (const [file, bytes] of site) assert.ok(bytes.length <= MAX_FILE_BYTES, `${file} is over 25 MiB`);
-  const offlineIndex = offline.get('index.html').toString('utf8'), onlineIndex = offlineAgain('index.html').replace(search ? searchTags(search) : '', '');
+  const offlineIndex = offline.get('index.html').toString('utf8');
   checkEmptySlot(offlineIndex);
-  if (onlineOnly.length) {
-    assert.equal(onlineIndex.split(LOADER_TAG).length, 2, 'the online index.html must load the loader once');
-    assert.ok(!onlineIndex.includes(SLOT));
-    assert.equal(onlineIndex.replace(LOADER_TAG, SLOT), offlineIndex, 'only the slot and the policy may differ');
-  } else assert.equal(onlineIndex, offlineIndex);
+  if (!onlineOnly.length) assert.equal(offlineAgain('index.html'), offlineIndex);
+  else if (!boards.length) assert.equal(offlineAgain('index.html').replace(homeTags, ''), fillSlot(offlineIndex), 'only the slot, the policy and the search tags may differ');
+  else {
+    assert.equal(offlineAgain('index.html').replace(homeTags, ''), fillBoards(fillSlot(show(LANDING)), boards), 'the home page is the landing page');
+    for (const board of boards) {
+      const file = boardPage(board.id), html = offlineAgain(file).replace(/\n<meta name="description" content="[^"]*">/, '').replace(/\n<link rel="canonical" href="[^"]*">/, '');
+      assert.equal(html, boardViewer(fillSlot(offlineIndex), board), `${file}: only the title, board, addresses, slot, policy and search tags may differ`);
+      if (search && search.publicAddress) assert.ok(site.get(file).includes(`<link rel="canonical" href="${search.publicAddress}board/${board.id}/">`), `${file}: its own main address`);
+    }
+    // Every address in the pages is relative, so that the site works in a subfolder, and leads to a file.
+    for (const file of ['index.html', ...boards.map(({ id }) => boardPage(id))]) {
+      for (const [, address] of site.get(file).toString('utf8').replace(/<link rel="canonical"[^>]*>/, '').matchAll(/\s(?:src|href)="([^"#]+)"/g)) {
+        if (/^https:/.test(address)) continue;
+        const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), address)).replace(/\/$/, '/index.html').replace(/^\.\/index/, 'index');
+        assert.ok(!address.startsWith('/') && site.has(target), `${file} refers to ${address}, which is not in the output`);
+      }
+    }
+  }
   for (const [file, bytes] of offline) {
     if (file === 'index.html') continue;
     if (file.endsWith('.html')) assert.equal(offlineAgain(file), bytes.toString('utf8'), `${file}: only the policy may differ`);
     else assert.ok(bytes.equals(site.get(file)), `${file} must be the same in both outputs`);
   }
-  if (siteMap.length) assert.equal(site.get(SITEMAP).toString('utf8'), sitemap(search.publicAddress));
+  if (siteMap.length) assert.equal(site.get(SITEMAP).toString('utf8'), sitemap(search.publicAddress, boards));
   for (const [file, bytes] of site) if (file.endsWith('.html')) assert.ok(!bytes.includes('noindex'), `${file}: the public site must not ask to be left out`);
   for (const [file, bytes] of offline) if (file.endsWith('.html')) assert.doesNotMatch(bytes.toString('utf8'), /noindex|rel="canonical"|name="description"/, `ZIP: ${file} must have no search engine tags`);
 
@@ -243,16 +326,15 @@ async function main() {
       assert.equal(html.split(NO_INDEX_TAG).length, 2, `${file} must ask to be left out once`);
       assert.doesNotMatch(html, /rel="canonical"/, `${file}: no main address with --noindex`);
       checkPolicy(`--noindex: ${file}`, html, sitePolicy);
-      const canonical = file === 'index.html' && search && search.publicAddress ? `\n<link rel="canonical" href="${search.publicAddress}">` : '';
-      assert.equal(html.replace('\n' + NO_INDEX_TAG, ''), site.get(file).toString('utf8').replace(canonical, ''), `${file}: nothing else may differ`);
+      assert.equal(html.replace('\n' + NO_INDEX_TAG, ''), site.get(file).toString('utf8').replace(/\n<link rel="canonical" href="[^"]*">/, ''), `${file}: nothing else may differ`);
     }
-    // --development-source: one more tag in the home page.
+    // --development-source: one more tag, in the home page and each board's.
     assert.match(sourced, /asks to be left out/);
     const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
     assert.deepEqual(listFolder(inWork('sourced')).sort(), [...copy.keys()].sort());
     for (const [file, bytes] of copy) {
       const html = fs.readFileSync(path.join(inWork('sourced'), file));
-      if (file === 'index.html') assert.equal(html.toString('utf8').replace('\n' + sourceTag('main', commit), ''), bytes.toString('utf8'), 'only the source may differ');
+      if (file === 'index.html' || file.startsWith('board/')) assert.equal(html.toString('utf8').replace('\n' + sourceTag('main', commit), ''), bytes.toString('utf8'), 'only the source may differ');
       else assert.ok(html.equals(bytes), `${file} must not depend on --development-source`);
     }
   }
