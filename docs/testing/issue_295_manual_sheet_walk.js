@@ -53,7 +53,7 @@ const checks=[
    const r=version==='main'?shows(text,['696 Connections with a name'],['Pins with a name']):shows(text,['715 Connections with a name','2,346 Pins with a name']);return {pass:r.pass&&rows===(version==='main'?0:19)&&sources===(version==='main'?0:14),detail:`${r.detail}; signal names listed: ${rows}; sources listed: ${sources}`};}},
  both(7,'A name that could not be confirmed is still missing',pin('U402','10'),'The panel shows PCB net: Unlabelled source net. Only that line decides.',['PCB net: Unlabelled source net'],[NOTE]),
  named(8,'The processor has pin names','U100','64','/RESET','_CPURST'),
- both(9,'A pin with no name is headed by its signal',pin('CN651','134'),'The panel shows _FPUCS in large text, and CN651 · pin 134 with no name after it.',['PCB net: _FPUCS','CN651 · pin 134'],['pin function:'],'_FPUCS'),
+ both(9,'A pin with no name is headed by its signal',pin('CN651','136'),'The panel shows _OCS in large text, and CN651 · pin 136 with no name after it.',['PCB net: _OCS','CN651 · pin 136'],['pin function:'],'_OCS'),
  both(10,'The same signal reaches the same pads (control)',pin('U400','14'),'The panel shows PCB net: _CIPL_1, 5 connected component pads and 32 vias.',['PCB net: _CIPL_1','5 connected component pads','32 vias']),
  {id:11,name:'Another board is unchanged (control)',yourCheck:false,steps:'Choose Amiga 4000D Rev 2 in the board menu and press Esc. Type U400 in the search box and choose U400 · TOP · pin 24.',main:'The panel shows RGA6 in large text and PCB net: RGA_6.',branch:SAME,
   async run(page){await switchBoard(page,'a4000d-rev2');await pick(page,'U400','U400 · TOP · pin 24');return shows(await panel(page),['PCB net: RGA_6','pin function: RGA6']);}},

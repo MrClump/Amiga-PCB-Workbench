@@ -163,11 +163,11 @@ async function runBrowser(name,engine,base){
   text=await info(page);assert(text.includes('source labels disagree')&&text.includes('D306'),'The label note is missing: '+text.slice(0,300));
 
   // The view and selection come back after another board; search and hover do not.
-  await selectPad(page,'CN651','134','IN2');
-  const selected=await info(page);assert(await toggle.getAttribute('data-side')==='IN2'&&selected.includes('PCB net: _FPUCS'),'CN651 pin 134 on Inner 2 is not _FPUCS: '+selected.slice(0,200));
-  // The slot pin has no name of its own, so its signal heads the panel, not the one named pin on the net, another chip's Q.
+  await selectPad(page,'CN651','136','IN2');
+  const selected=await info(page);assert(await toggle.getAttribute('data-side')==='IN2'&&selected.includes('PCB net: _OCS'),'CN651 pin 136 on Inner 2 is not _OCS: '+selected.slice(0,200));
+  // The slot pin has no name of its own, so its signal heads the panel, not the one named pin on the net, the processor's /OCS.
   const heading=await page.locator('#selectedInfo .signal-name').innerText();
-  assert(heading==='_FPUCS'&&selected.includes('Pin designations on this net: Q'),'CN651 pin 134 is headed '+heading+', not _FPUCS');
+  assert(heading==='_OCS'&&/Pin designations on this net: \/OCS$/m.test(selected),'CN651 pin 136 is headed '+heading+', not _OCS, or its net has other named pins: '+selected.slice(0,300));
   await switchBoard(page,'a4000d-rev2');
   assert(await toggle.getAttribute('data-side')!=='IN2'&&!(await info(page)).includes('CN651'),'ReAmiga state leaked into the A4000D');
   await switchBoard(page,ID);
