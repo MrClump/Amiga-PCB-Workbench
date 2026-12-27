@@ -279,7 +279,8 @@ async function walk(browserName,version,root){
    const ctx=await browser.newContext({viewport:check.viewport||{width:1440,height:900}});const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
    let r;
    try{
-    await page.goto(pathToFileURL(path.join(dir,'index.html')).href);
+    // The checks are written for the A600, which is no longer the board opened first (issue #289).
+    await page.goto(pathToFileURL(path.join(dir,'index.html')).href+'?board=a600-rev2a');
     if(check.broken)await page.waitForFunction(()=>/Unable/.test(document.getElementById('status')?.textContent||''),null,{timeout:30000});else await waitForApp(page,60000);
     r=await check.run(page,version,ctx);
     if(errors.length&&r.pass!==null)r={pass:false,detail:r.detail+'; page errors: '+errors.join(' | ')};

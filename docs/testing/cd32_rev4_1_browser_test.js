@@ -141,7 +141,7 @@ async function runBrowser(name,engine,base){
   const context=await boardContext(browser,{viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html',{waitUntil:'load'});
-  await waitBoard(page,'a600-rev2a');
+  await waitBoard(page,'a500-rev8a');
   await page.locator('#boardSelect').selectOption('cd32-rev4-1');
   await waitBoard(page,'cd32-rev4-1');
   const data=await page.evaluate(()=>{
@@ -177,7 +177,7 @@ async function runBrowser(name,engine,base){
    assert(clipped.outOfBounds.top.length===2&&clipped.outOfBounds.top.every(b=>b.x<0&&b.x+b.width>50),'Top-side silk artwork crossing the left board edge was not identified for clipping');
    assert(clipped.outOfBounds.counts.bottom===409&&clipped.outOfBounds.bottom.length===6&&clipped.outOfBounds.bottom.every(b=>b.y>=1327.5),'Bottom-side out-of-frame silk paths are not outside the viewBox');
    assert(clipped.outOfBounds.counts.circles===27&&clipped.outOfBounds.circles.length===6&&clipped.outOfBounds.circles.every(b=>b.x+b.width<=0||b.y+b.height<=0||b.x>=2350.5||b.y>=1327.5),'Out-of-frame SVG circles are not fully outside the source viewBox');
-  assert(data.selector.some(x=>x.value==='cd32-rev4-1'&&x.label==='CD32 — Rev 4.1'),'CD32 Rev 4.1 missing from board selector');
+  assert(data.selector.some(x=>x.value==='cd32-rev4-1'&&x.label==='Amiga CD32 — Rev 4.1'),'CD32 Rev 4.1 missing from board selector');
   await showSide(page,'BOT');
   assert(await page.evaluate(()=>testArt.el('layer_bot').getAttribute('visibility'))==='visible','Bottom-side group not shown');
   assert(await page.evaluate(()=>testArt.el('layer_top').getAttribute('visibility'))==='hidden','Top-side group remained visible on bottom view');

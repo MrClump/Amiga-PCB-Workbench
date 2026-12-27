@@ -10,16 +10,16 @@ Every pair of component pads on the same net, leaving out power, ground, audio a
 
 | Board | Signal nets | Nets where every pair is certain | Pairs | Certain | Loop | Not drawn | Certain, but using part of a track |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Amiga 500 Rev 8A | 441 | 98.2% | 2,806 | 98.8% | 0.1% | 1.2% | 72.6% |
 | Amiga 600 Rev 2A | 570 | 98.6% | 2,554 | 99.1% | 0.9% | 0.0% | 67.9% |
 | Amiga 1200 Rev 1D.1 | 601 | 99.3% | 3,348 | 96.1% | 3.9% | 0.0% | 75.4% |
 | Amiga 1200 Rev 2B | 671 | 99.9% | 4,015 | 97.0% | 3.0% | 0.0% | 74.8% |
-| CD32 Rev 3 | 521 | 99.4% | 2,136 | 99.4% | 0.3% | 0.3% | 70.1% |
-| CD32 Rev 4.1 | 533 | 99.4% | 2,242 | 99.6% | 0.4% | 0.1% | 70.1% |
-| Amiga 500 Rev 8A | 441 | 98.2% | 2,806 | 98.8% | 0.1% | 1.2% | 72.6% |
-| Amiga 2000 Remake Rev 1.7 | 637 | 83.8% | 6,941 | 83.2% | 7.3% | 9.5% | 12.6% |
 | Amiga 2000 EATX Rev 3.1 | 782 | 99.2% | 4,848 | 98.4% | 1.6% | 0.0% | 4.3% |
+| Amiga 2000 Remake Rev 1.7 | 637 | 83.8% | 6,941 | 83.2% | 7.3% | 9.5% | 12.6% |
 | Amiga 4000D Rev 2 | 845 | 98.9% | 4,401 | 99.2% | 0.6% | 0.2% | 69.1% |
 | Amiga 4000T Rev 4 | 964 | 98.2% | 8,234 | 97.1% | 2.5% | 0.4% | 62.3% |
+| Amiga CD32 Rev 3 | 521 | 99.4% | 2,136 | 99.4% | 0.3% | 0.3% | 70.1% |
+| Amiga CD32 Rev 4.1 | 533 | 99.4% | 2,242 | 99.6% | 0.4% | 0.1% | 70.1% |
 | ReAmiga 4000CR | 884 | 98.8% | 5,850 | 97.6% | 0.6% | 0.0% | 41.4% |
 
 - **Certain:** the drawn copper joins the two pads by one route, with no other.
@@ -30,25 +30,25 @@ Every pair of component pads on the same net, leaving out power, ground, audio a
 
 ## Signal nets with a gap in the drawn copper
 
+**Amiga 500 Rev 8A:** 7 — LINE243 (`DRD_14`, 10 pads in 2 pieces), LINE254 (`N$7564`, 2 pads in 2 pieces), LINE302 (`AUDIN`, 2 pads in 2 pieces), LINE303 (`N$7327`, 2 pads in 2 pieces), LINE340 (`DRD_13`, 10 pads in 2 pieces), LINE397 (`DRD_12`, 10 pads in 2 pieces), LINE8 (`N$7058`, 3 pads in 3 pieces).
+
 **Amiga 600 Rev 2A:** none.
 
 **Amiga 1200 Rev 1D.1:** none.
 
 **Amiga 1200 Rev 2B:** none.
 
-**CD32 Rev 3:** 2 — LINE309 (`N$21022`, 4 pads in 2 pieces), LINE803 (`N$21027`, 4 pads in 2 pieces).
-
-**CD32 Rev 4.1:** 1 — LINE352 (`DRD_2`, 3 pads in 2 pieces).
-
-**Amiga 500 Rev 8A:** 7 — LINE243 (`DRD_14`, 10 pads in 2 pieces), LINE254 (`N$7564`, 2 pads in 2 pieces), LINE302 (`AUDIN`, 2 pads in 2 pieces), LINE303 (`N$7327`, 2 pads in 2 pieces), LINE340 (`DRD_13`, 10 pads in 2 pieces), LINE397 (`DRD_12`, 10 pads in 2 pieces), LINE8 (`N$7058`, 3 pads in 3 pieces).
+**Amiga 2000 EATX Rev 3.1:** none.
 
 **Amiga 2000 Remake Rev 1.7:** 84 — LINE13 (`28M`, 5 pads in 2 pieces), LINE35 (`A21`, 4 pads in 2 pieces), LINE38 (`DI`, 5 pads in 2 pieces), LINE39 (`DB`, 5 pads in 2 pieces), LINE40 (`DG`, 5 pads in 2 pieces), LINE41 (`DR`, 5 pads in 2 pieces), LINE65 (`BA20`, 8 pads in 2 pieces), LINE95 (`_HSYNC`, 9 pads in 3 pieces), LINE96 (`_VSYNC`, 8 pads in 5 pieces), LINE97 (`RED`, 5 pads in 2 pieces), LINE98 (`GREEN`, 5 pads in 2 pieces), LINE99 (`BLUE`, 5 pads in 2 pieces), and 72 more.
-
-**Amiga 2000 EATX Rev 3.1:** none.
 
 **Amiga 4000D Rev 2:** 4 — LINE1011 (`EA_2`, 2 pads in 2 pieces), LINE384 (`N$54461`, 4 pads in 2 pieces), LINE506 (`N$54779`, 4 pads in 3 pieces), LINE743 (`_DKWD`, 2 pads in 2 pieces).
 
 **Amiga 4000T Rev 4:** 2 — LINE1262 (`EAD_26`, 9 pads in 2 pieces), LINE561 (`_XCLKEN`, 8 pads in 2 pieces).
+
+**Amiga CD32 Rev 3:** 2 — LINE309 (`N$21022`, 4 pads in 2 pieces), LINE803 (`N$21027`, 4 pads in 2 pieces).
+
+**Amiga CD32 Rev 4.1:** 1 — LINE352 (`DRD_2`, 3 pads in 2 pieces).
 
 **ReAmiga 4000CR:** none.
 
@@ -58,16 +58,16 @@ When a whole net is recorded as tested, only copper that reaches one of its pads
 
 | Board | Nets | Share of track left out |
 | --- | --- | --- |
+| Amiga 500 Rev 8A | 4 | 0.6% |
 | Amiga 600 Rev 2A | 0 | none |
 | Amiga 1200 Rev 1D.1 | 0 | none |
 | Amiga 1200 Rev 2B | 0 | none |
-| CD32 Rev 3 | 0 | none |
-| CD32 Rev 4.1 | 0 | none |
-| Amiga 500 Rev 8A | 4 | 0.6% |
-| Amiga 2000 Remake Rev 1.7 | 247 | 14.8% |
 | Amiga 2000 EATX Rev 3.1 | 0 | none |
+| Amiga 2000 Remake Rev 1.7 | 247 | 14.8% |
 | Amiga 4000D Rev 2 | 0 | none |
 | Amiga 4000T Rev 4 | 0 | none |
+| Amiga CD32 Rev 3 | 0 | none |
+| Amiga CD32 Rev 4.1 | 0 | none |
 | ReAmiga 4000CR | 0 | none |
 
 ## Fingerprints
@@ -76,16 +76,16 @@ If a board's fingerprint differs from the last release, some of its nets have ch
 
 | Board | Pad records | Without artwork | Nets with 2 or more pads | Fingerprint |
 | --- | --- | --- | --- | --- |
+| Amiga 500 Rev 8A | 5,875 | 39 | 450 | `1-904e43a429e22fc2` |
 | Amiga 600 Rev 2A | 5,844 | none | 579 | `1-30d9bc5792fac02c` |
 | Amiga 1200 Rev 1D.1 | 7,759 | 2 | 611 | `1-3ce60ea12ac19e3d` |
 | Amiga 1200 Rev 2B | 8,146 | none | 676 | `1-f02d96801af9f3c7` |
-| CD32 Rev 3 | 5,766 | none | 527 | `1-7cf7a5bc978633d0` |
-| CD32 Rev 4.1 | 5,913 | none | 543 | `1-a6bf14b812834b2a` |
-| Amiga 500 Rev 8A | 5,875 | 39 | 450 | `1-904e43a429e22fc2` |
-| Amiga 2000 Remake Rev 1.7 | 10,251 | none | 649 | `1-f017363c56646422` |
 | Amiga 2000 EATX Rev 3.1 | 14,223 | none | 793 | `1-79fbc563e32e22bc` |
+| Amiga 2000 Remake Rev 1.7 | 10,251 | none | 649 | `1-f017363c56646422` |
 | Amiga 4000D Rev 2 | 10,989 | none | 872 | `1-53d3297fa5010300` |
 | Amiga 4000T Rev 4 | 22,263 | none | 984 | `1-5f2f5638b57e5f02` |
+| Amiga CD32 Rev 3 | 5,766 | none | 527 | `1-7cf7a5bc978633d0` |
+| Amiga CD32 Rev 4.1 | 5,913 | none | 543 | `1-a6bf14b812834b2a` |
 | ReAmiga 4000CR | 20,982 | none | 898 | `1-69b4a827fdc7a058` |
 
 ## Paths that are malformed in the source

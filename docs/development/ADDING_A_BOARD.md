@@ -160,7 +160,7 @@ Pass the board's `QA_DATA` through as `window.PCB_BOARD.qa` and interpret it in 
 
 ## 6. Register and load the board
 
-Add one exact model/revision entry to `js/board-registry.js`. Use the same stable ID in the registry, package directory and body data attribute / loader path. Do not register a board until its package is complete.
+Add one exact model/revision entry to `js/board-registry.js`, in its place in alphabetical order of the label, with numbers compared by size (Amiga 500, then 600, then 1200). The board menu and the website's front page show the boards as listed, and `docs/testing/board_order_test.js` fails if one is out of place. Use the same stable ID in the registry, package directory and body data attribute / loader path. Do not register a board until its package is complete.
 
 Confirm that:
 - the selector shows the exact model and revision;
