@@ -10,17 +10,17 @@ Every pair of component pads on the same net, leaving out power, ground, audio a
 
 | Board | Signal nets | Nets where every pair is certain | Pairs | Certain | Loop | Not drawn | Certain, but using part of a track |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Amiga 600 Rev 2A | 570 | 98.6% | 2,554 | 99.1% | 0.9% | 0.0% | 67.9% |
-| Amiga 1200 Rev 1D.1 | 601 | 99.3% | 3,348 | 96.1% | 3.9% | 0.0% | 75.4% |
-| Amiga 1200 Rev 2B | 671 | 99.9% | 4,015 | 97.0% | 3.0% | 0.0% | 74.8% |
+| Amiga 600 Rev 2A | 567 | 98.6% | 2,545 | 99.1% | 0.9% | 0.0% | 68.1% |
+| Amiga 1200 Rev 1D.1 | 598 | 99.3% | 3,339 | 96.1% | 3.9% | 0.0% | 75.6% |
+| Amiga 1200 Rev 2B | 668 | 99.9% | 4,006 | 97.0% | 3.0% | 0.0% | 75.0% |
 | CD32 Rev 3 | 521 | 99.4% | 2,136 | 99.4% | 0.3% | 0.3% | 70.1% |
 | CD32 Rev 4.1 | 533 | 99.4% | 2,242 | 99.6% | 0.4% | 0.1% | 70.1% |
-| Amiga 500 Rev 8A | 441 | 98.2% | 2,806 | 98.8% | 0.1% | 1.2% | 72.6% |
+| Amiga 500 Rev 8A | 438 | 98.2% | 2,803 | 98.8% | 0.1% | 1.2% | 72.7% |
 | Amiga 2000 Remake Rev 1.7 | 637 | 83.8% | 6,941 | 83.2% | 7.3% | 9.5% | 12.6% |
 | Amiga 2000 EATX Rev 3.1 | 782 | 99.2% | 4,848 | 98.4% | 1.6% | 0.0% | 4.3% |
 | Amiga 4000D Rev 2 | 845 | 98.9% | 4,401 | 99.2% | 0.6% | 0.2% | 69.1% |
 | Amiga 4000T Rev 4 | 964 | 98.2% | 8,234 | 97.1% | 2.5% | 0.4% | 62.3% |
-| ReAmiga 4000CR | 884 | 98.8% | 5,850 | 97.6% | 0.6% | 0.0% | 41.4% |
+| ReAmiga 4000CR | 881 | 98.8% | 5,841 | 97.6% | 0.6% | 0.0% | 41.4% |
 
 - **Certain:** the drawn copper joins the two pads by one route, with no other.
 - **Loop:** it joins them by two or more routes.
