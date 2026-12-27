@@ -106,5 +106,14 @@ jobs:
       - name: Run Amiga 2000 EATX Rev 3.1 package smoke test
         run: node docs/testing/a2000_eatx_r31_package_smoke_test.js .
 
+      - name: Rebuild ReAmiga 4000CR package from the committed archive
+        run: python scripts/build_reamiga_4000cr.py
+
+      - name: Check the committed ReAmiga 4000CR package matches the rebuild
+        run: git diff --exit-code -- data/reamiga-4000cr
+
+      - name: Run ReAmiga 4000CR package smoke test
+        run: node docs/testing/reamiga_4000cr_package_smoke_test.js .
+
       - name: Run core suite
         run: npm test -- --core-only

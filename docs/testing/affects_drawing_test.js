@@ -60,7 +60,8 @@ const boardFiles = {
   'a600-rev2a': ['data/a600-rev2a/adapter.js', 'scripts/build_a600_rev2a.py', 'docs/provenance/A600_REV2A.7z'],
   'a1200-rev1d1': ['data/a1200-rev1d1/board.js', 'docs/provenance/A1200_REV1D1.7z', 'docs/provenance/locator2/a1200-rev-1d1.geometry.json.xz'],
   'cd32-rev4-1': ['data/cd32-rev4-1/board.js', 'scripts/build_cd32_rev4_1.py', 'docs/provenance/locator2/cd32-rev-4-1.geometry.json.xz'],
-  'a2000-eatx-r31': ['data/a2000-eatx-r31/board.js', 'scripts/build_a2000_eatx_r31.py', 'docs/provenance/A2000_EATX_R31_SILK_TEXT.json']
+  'a2000-eatx-r31': ['data/a2000-eatx-r31/board.js', 'scripts/build_a2000_eatx_r31.py', 'docs/provenance/A2000_EATX_R31_SILK_TEXT.json'],
+  'reamiga-4000cr': ['data/reamiga-4000cr/board.js', 'scripts/build_reamiga_4000cr.py', 'docs/provenance/REAMIGA_4000CR.zip']
 };
 for (const [id, changed] of Object.entries(boardFiles)) for (const file of changed) {
   const [normal, svgBoards, svgTests] = chosen([file]);
