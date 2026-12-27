@@ -47,7 +47,7 @@ async function run(browser,errors){
  assert.equal(s.hash,'#place','the part after # is kept');await page.locator('#benchmark').waitFor();
  await open(page,'?benchmark');await choose(page,'a500-rev8a');await shows(page,'a500-rev8a',[['benchmark','']],'?benchmark alone');await page.locator('#benchmark').waitFor();
  // A name that is not a board.
- await open(page,'?board=not-a-board');const start=await page.evaluate(()=>BOARD.manifest.id);assert.equal(start,'a600-rev2a','an unknown name opens the default board');
+ await open(page,'?board=not-a-board');const start=await page.evaluate(()=>BOARD.manifest.id);assert.equal(start,'a500-rev8a','an unknown name opens the default board');
  await choose(page,'a500-rev8a');await shows(page,'a500-rev8a',[['board','a500-rev8a']],'chosen after an unknown name');
  await context.close();
 }

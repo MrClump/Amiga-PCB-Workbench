@@ -8,7 +8,7 @@ const board=context.window.PCB_BOARD;
 const appSource=fs.readFileSync(path.join(root,'js','loupe.js'),'utf8');
 function assert(ok,message){if(!ok)throw new Error(message);}
 assert(board,'Adapter did not publish PCB_BOARD');
-assert(board.manifest.id==='cd32-rev3'&&board.manifest.name==='CD32'&&board.manifest.revision==='Rev 3','Wrong board identity');
+assert(board.manifest.id==='cd32-rev3'&&board.manifest.name==='Amiga CD32'&&board.manifest.revision==='Rev 3','Wrong board identity');
 // Issue #64: the fit view is the outline plus an even 50-unit margin, not the 2350.5 x 1380 source canvas (docs/testing/fit_view_margin_test.js checks the margin).
 assert(board.manifest.viewBox.x===0&&board.manifest.viewBox.y===80&&board.manifest.viewBox.width===2250&&board.manifest.viewBox.height===1257.8,'Wrong fit viewBox');
 assert(board.manifest.viewBoxRevision===3,'CD32 viewBox revision was not advanced for the cropped fit view');

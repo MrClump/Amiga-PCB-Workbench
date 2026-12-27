@@ -1,6 +1,6 @@
 # Amiga PCB Workbench
 
-An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. It contains eleven bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 1200 Rev 2B**, **Amiga 2000 Remake Rev 1.7** (listed as Amiga 2000 Rev 6A up to v0.17.01), **Amiga 2000 EATX Rev 3.1**, jasonsbeer's open-source motherboard, **Amiga 4000D Rev 2**, **Amiga 4000T Rev 4**, **CD32 Rev 3**, **CD32 Rev 4.1** and **ReAmiga 4000CR**, John Hertell and Róbert Tihanyi's Amiga 4000 motherboard. The Amiga 2000 EATX, Amiga 4000T and ReAmiga 4000CR also have views of their two inner copper layers.
+An offline, browser-based Amiga PCB inspection tool for component, pad and electrical-net tracing. It contains eleven bundled boards: **Amiga 500 Rev 8A**, **Amiga 600 Rev 2A**, **Amiga 1200 Rev 1D.1**, **Amiga 1200 Rev 2B**, **Amiga 2000 Remake Rev 1.7** (listed as Amiga 2000 Rev 6A up to v0.17.01), **Amiga 2000 EATX Rev 3.1**, jasonsbeer's open-source motherboard, **Amiga 4000D Rev 2**, **Amiga 4000T Rev 4**, **Amiga CD32 Rev 3**, **Amiga CD32 Rev 4.1** and **ReAmiga 4000CR**, John Hertell and Róbert Tihanyi's Amiga 4000 motherboard. The Amiga 2000 EATX, Amiga 4000T and ReAmiga 4000CR also have views of their two inner copper layers.
 
 ![Amiga PCB Workbench showing the Amiga 1200 Rev 1D.1 with the CCK clock net traced across the board](assets/readme/a1200-overview.png)
 
@@ -52,9 +52,9 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 - **Show opposite traces/pads** also shows the selected connection's tracks and pads on the opposite side. On a board with inner layers, each click steps through off, the opposite side, the inner layers, and both; the tooltip names the layers shown.
 - **Opposite Transparency**, the button beside it, shows the whole opposite layer over the side in view, with its copper in orange. Set how strongly it shows with the slider, from Off to 100%. It is off to begin with, and is not available with **Accelerated rendering** off in Settings.
 
-![CD32 Rev 4.1 bottom side with the black PCB colour](assets/readme/cd32-bottom-black.png)
+![Amiga CD32 Rev 4.1 bottom side with the black PCB colour](assets/readme/cd32-bottom-black.png)
 
-*The CD32 Rev 4.1 bottom side, shown flipped as it looks on the bench, with the black PCB colour.*
+*The Amiga CD32 Rev 4.1 bottom side, shown flipped as it looks on the bench, with the black PCB colour.*
 
 ### Navigation
 
@@ -90,7 +90,7 @@ On a device with a touch screen, **Settings → Touch controls** lists these, un
 
 ### Boards and saved views
 
-- Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 1200 Rev 2B, Amiga 2000 Remake Rev 1.7, Amiga 2000 EATX Rev 3.1, Amiga 4000D Rev 2, Amiga 4000T Rev 4, CD32 Rev 3, CD32 Rev 4.1 and ReAmiga 4000CR in the toolbar.
+- Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 1200 Rev 2B, Amiga 2000 Remake Rev 1.7, Amiga 2000 EATX Rev 3.1, Amiga 4000D Rev 2, Amiga 4000T Rev 4, Amiga CD32 Rev 3, Amiga CD32 Rev 4.1 and ReAmiga 4000CR in the toolbar.
 - The application remembers the last-used board. Each board retains its own zoom, position, selected side, selected traces and opposite transparency; PCB colour, the **Show opposite** choice and panel layout are shared.
 - Saved traces are kept in the browser, on your device, separately for the website and for each offline copy. Clearing the browser's data for the app deletes them.
 
@@ -134,8 +134,8 @@ These are for people working on the project. They are not in the release ZIP and
 - [A1200 Rev 2B provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/A1200_REV2B_SOURCE.md) — source archive, reproducible package builder, the corrections made and their evidence, and source-data limitations.
 - [A4000D Rev 2 provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/A4000D_REV2_SOURCE.md) — source archive, the Rev B inner planes, reproducible package builder, what differs from the source and why, and source-data limitations.
 - [A4000T Rev 4 provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/A4000T_REV4_SOURCE.md) — source archive, the inner layers and ground plane, reproducible package builder, what differs from the source and why, and source-data limitations.
-- [CD32 Rev 3 provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/cd32-rev3.md) — pinned source archive, connector mapping and source-data limitations.
-- [CD32 Rev 4.1 provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/cd32-rev4-1.md) — pinned source archive, out-of-bounds artwork audit, connector mapping and source-data limitations.
+- [Amiga CD32 Rev 3 provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/cd32-rev3.md) — pinned source archive, connector mapping and source-data limitations.
+- [Amiga CD32 Rev 4.1 provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/cd32-rev4-1.md) — pinned source archive, out-of-bounds artwork audit, connector mapping and source-data limitations.
 - [ReAmiga 4000CR provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/REAMIGA_4000CR_SOURCE.md) — source files and terms, how connections and pin numbers were worked out and checked, reproducible package builder and limitations.
 - [A2000 Remake Rev 1.7 provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/A2000_REV6A_SOURCE.md) — upstream identification, supplied source archive, SQL/SVG audit, reproducible package builder and conversion decisions.
 - [A500 Rev 8A provenance](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/A500_REV8A_SOURCE.md) — supplied source archive, SQL/SVG audit, reproducible package builder and source-data limitations.
@@ -188,8 +188,8 @@ Each board has a datapack in `data/<board-id>/` with the same six files: `board.
 | Amiga 2000 EATX Rev 3.1 | `data/a2000-eatx-r31/` | `scripts/build_a2000_eatx_r31.py` | `js/data-quality/data-quality-a2000-eatx-r31.js` |
 | Amiga 4000D Rev 2 | `data/a4000d-rev2/` | `scripts/build_a4000d_rev2.py` | `js/data-quality/data-quality-a4000d-rev2.js` |
 | Amiga 4000T Rev 4 | `data/a4000t-rev4/` | `scripts/build_a4000t_rev4.py` | `js/data-quality/data-quality-a4000t-rev4.js` |
-| CD32 Rev 3 | `data/cd32-rev3/` | `scripts/build_cd32_rev3.py` | `js/data-quality/data-quality-cd32-rev3.js` |
-| CD32 Rev 4.1 | `data/cd32-rev4-1/` | `scripts/build_cd32_rev4_1.py` | `js/data-quality/data-quality-cd32-rev4-1.js` |
+| Amiga CD32 Rev 3 | `data/cd32-rev3/` | `scripts/build_cd32_rev3.py` | `js/data-quality/data-quality-cd32-rev3.js` |
+| Amiga CD32 Rev 4.1 | `data/cd32-rev4-1/` | `scripts/build_cd32_rev4_1.py` | `js/data-quality/data-quality-cd32-rev4-1.js` |
 | ReAmiga 4000CR | `data/reamiga-4000cr/` | `scripts/build_reamiga_4000cr.py` | `js/data-quality/data-quality-reamiga-4000cr.js` |
 
 - The Amiga 2000 Remake's folder keeps its historical board ID, `a2000-rev6a`.
@@ -209,7 +209,7 @@ These are in the [GitHub repository](https://github.com/MrClump/Amiga-PCB-Workbe
 
 ## Electrical data
 
-The displayed connectivity is derived from the bundled board dataset. Visual highlighting follows those net records; it does not independently prove the physical correctness of every board connection. Each board except the Amiga 500 Rev 8A has its own data-quality report. For the A1200 Rev 1D.1, the source defines LINE1 as the shared GROUND connection even though many per-pad signal labels say VIDEO. For CD32 Rev 4.1, LINE0 is the null-copper sentinel and LINE1 has no pad records or geometry; Workbench isolates each LINE0 endpoint and does not infer a ground net from the README convention. Missing source trace rows and copper strokes are reported as data limitations, not automatically treated as physical open circuits.
+The displayed connectivity is derived from the bundled board dataset. Visual highlighting follows those net records; it does not independently prove the physical correctness of every board connection. Each board except the Amiga 500 Rev 8A has its own data-quality report. For the A1200 Rev 1D.1, the source defines LINE1 as the shared GROUND connection even though many per-pad signal labels say VIDEO. For Amiga CD32 Rev 4.1, LINE0 is the null-copper sentinel and LINE1 has no pad records or geometry; Workbench isolates each LINE0 endpoint and does not infer a ground net from the README convention. Missing source trace rows and copper strokes are reported as data limitations, not automatically treated as physical open circuits.
 
 ## Re-running the rendering regression harness
 

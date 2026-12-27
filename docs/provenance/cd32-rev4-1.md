@@ -2,7 +2,7 @@
 
 ## Source identity
 
-- Board selector label: **CD32 — Rev 4.1**
+- Board selector label: **Amiga CD32 — Rev 4.1**
 - Embedded SVG marker: **CD32_REV4_1**
 - Source repository: https://github.com/MrClump/Amiga-PCB-explorer-Custom
 - Pinned source commit: aa538909b728113f8803df55653835b88385f395 (23 May 2023)

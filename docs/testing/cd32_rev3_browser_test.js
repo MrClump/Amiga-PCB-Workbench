@@ -158,7 +158,7 @@ async function runBrowser(name,engine,base){
   assert(clipState.clipPath&&clipState.shape?.startsWith('M50 130 H1190'),'CD32 physical-edge clip path was not installed');
   assert(clipState.groups.length>0&&clipState.groups.every(g=>g.clip==='url(#pcb-viewport-clip-cd32-rev3)'),'CD32 artwork layers are not all clipped: '+JSON.stringify(clipState.groups));
   assert(clipped.targets.length===6&&clipped.targets.every(x=>!x.intersects),'Out-of-frame SVG click targets are not clipped by the source viewBox');
-  assert(data.selector.some(x=>x.value==='cd32-rev3'&&x.label==='CD32 — Rev 3'),'CD32 Rev 3 missing from board selector');
+  assert(data.selector.some(x=>x.value==='cd32-rev3'&&x.label==='Amiga CD32 — Rev 3'),'CD32 Rev 3 missing from board selector');
   await showSide(page,'BOT');
   assert(await page.evaluate(()=>testArt.el('layer_bot').getAttribute('visibility'))==='visible','Bottom-side group not shown');
   assert(await page.evaluate(()=>testArt.el('layer_top').getAttribute('visibility'))==='hidden','Top-side group remained visible on bottom view');

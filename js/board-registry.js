@@ -11,8 +11,8 @@
     { id: 'a2000-rev6a', label: 'Amiga 2000 Remake — Rev 1.7' },
     { id: 'a4000d-rev2', label: 'Amiga 4000D — Rev 2' },
     { id: 'a4000t-rev4', label: 'Amiga 4000T — Rev 4' },
-    { id: 'cd32-rev3', label: 'CD32 — Rev 3' },
-    { id: 'cd32-rev4-1', label: 'CD32 — Rev 4.1' },
+    { id: 'cd32-rev3', label: 'Amiga CD32 — Rev 3' },
+    { id: 'cd32-rev4-1', label: 'Amiga CD32 — Rev 4.1' },
     { id: 'reamiga-4000cr', label: 'ReAmiga 4000CR' }
   ]);
 })();

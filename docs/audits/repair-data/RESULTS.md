@@ -18,8 +18,8 @@ Every pair of component pads on the same net, leaving out power, ground, audio a
 | Amiga 2000 Remake Rev 1.7 | 637 | 83.8% | 6,941 | 83.2% | 7.3% | 9.5% | 12.6% |
 | Amiga 4000D Rev 2 | 845 | 98.9% | 4,401 | 99.2% | 0.6% | 0.2% | 69.1% |
 | Amiga 4000T Rev 4 | 964 | 98.2% | 8,234 | 97.1% | 2.5% | 0.4% | 62.3% |
-| CD32 Rev 3 | 521 | 99.4% | 2,136 | 99.4% | 0.3% | 0.3% | 70.1% |
-| CD32 Rev 4.1 | 533 | 99.4% | 2,242 | 99.6% | 0.4% | 0.1% | 70.1% |
+| Amiga CD32 Rev 3 | 521 | 99.4% | 2,136 | 99.4% | 0.3% | 0.3% | 70.1% |
+| Amiga CD32 Rev 4.1 | 533 | 99.4% | 2,242 | 99.6% | 0.4% | 0.1% | 70.1% |
 | ReAmiga 4000CR | 884 | 98.8% | 5,850 | 97.6% | 0.6% | 0.0% | 41.4% |
 
 - **Certain:** the drawn copper joins the two pads by one route, with no other.
@@ -46,9 +46,9 @@ Every pair of component pads on the same net, leaving out power, ground, audio a
 
 **Amiga 4000T Rev 4:** 2 — LINE1262 (`EAD_26`, 9 pads in 2 pieces), LINE561 (`_XCLKEN`, 8 pads in 2 pieces).
 
-**CD32 Rev 3:** 2 — LINE309 (`N$21022`, 4 pads in 2 pieces), LINE803 (`N$21027`, 4 pads in 2 pieces).
+**Amiga CD32 Rev 3:** 2 — LINE309 (`N$21022`, 4 pads in 2 pieces), LINE803 (`N$21027`, 4 pads in 2 pieces).
 
-**CD32 Rev 4.1:** 1 — LINE352 (`DRD_2`, 3 pads in 2 pieces).
+**Amiga CD32 Rev 4.1:** 1 — LINE352 (`DRD_2`, 3 pads in 2 pieces).
 
 **ReAmiga 4000CR:** none.
 
@@ -66,8 +66,8 @@ When a whole net is recorded as tested, only copper that reaches one of its pads
 | Amiga 2000 Remake Rev 1.7 | 247 | 14.8% |
 | Amiga 4000D Rev 2 | 0 | none |
 | Amiga 4000T Rev 4 | 0 | none |
-| CD32 Rev 3 | 0 | none |
-| CD32 Rev 4.1 | 0 | none |
+| Amiga CD32 Rev 3 | 0 | none |
+| Amiga CD32 Rev 4.1 | 0 | none |
 | ReAmiga 4000CR | 0 | none |
 
 ## Fingerprints
@@ -84,8 +84,8 @@ If a board's fingerprint differs from the last release, some of its nets have ch
 | Amiga 2000 Remake Rev 1.7 | 10,251 | none | 649 | `1-f017363c56646422` |
 | Amiga 4000D Rev 2 | 10,989 | none | 872 | `1-53d3297fa5010300` |
 | Amiga 4000T Rev 4 | 22,263 | none | 984 | `1-5f2f5638b57e5f02` |
-| CD32 Rev 3 | 5,766 | none | 527 | `1-7cf7a5bc978633d0` |
-| CD32 Rev 4.1 | 5,913 | none | 543 | `1-a6bf14b812834b2a` |
+| Amiga CD32 Rev 3 | 5,766 | none | 527 | `1-7cf7a5bc978633d0` |
+| Amiga CD32 Rev 4.1 | 5,913 | none | 543 | `1-a6bf14b812834b2a` |
 | ReAmiga 4000CR | 20,982 | none | 898 | `1-69b4a827fdc7a058` |
 
 ## Paths that are malformed in the source
