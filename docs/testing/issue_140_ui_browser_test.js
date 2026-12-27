@@ -31,7 +31,6 @@ async function assertToolbarOnRight(page,width,height){
  await page.keyboard.press('Escape');
 }
 // Issue #214: the logo stays at the top left, level with the toolbar's first row, however many rows there are.
-// A desktop window that is too narrow for one row may have it a few pixels lower: CSS cannot see the wrap there.
 async function assertLogoAtTopLeft(page,width,height,wrapped){
  const where=`${width} × ${height}`;
  await resizeWindow(page,{width,height});
@@ -39,10 +38,9 @@ async function assertLogoAtTopLeft(page,width,height,wrapped){
   return {wrapped:last.top>=first.bottom-1,left:logo.left-header.left,top:logo.top-header.top,low:(logo.top+logo.bottom-first.top-first.bottom)/2,beside:logo.right<=first.left};});
  assert.equal(s.wrapped,wrapped,`${where}: the toolbar must ${wrapped?'wrap':'fit on one row'} for this check to mean anything`);
  assert(s.beside&&s.left>=0&&s.left<=12&&s.top>=0,`${where}: the logo must be at the left of the toolbar, inside the header`);
- const limit=wrapped&&width>900?6:1;
- assert(Math.abs(s.low)<=limit,`${where}: the logo must be level with the toolbar's first row (${s.low.toFixed(1)} px too low)`);
+ assert(Math.abs(s.low)<=1,`${where}: the logo must be level with the toolbar's first row (${s.low.toFixed(1)} px too low)`);
 }
-// Issue #231: on a touch phone held upright, the icons, the colour menu and Settings share one row. Everywhere else
+// Issue #231: on a touch phone held upright, the icons and Settings share one row. Everywhere else
 // the icons keep their size. Firefox has no phone emulation, so a preference makes its main pointer a finger (1).
 // Issue #234: with a large net selected, Clear stays in view and uncovered, before and after the pad list
 // is scrolled to its end. The list, not the whole panel, scrolls.
@@ -240,7 +238,7 @@ async function run(browserName){
  await assertBoardFillsMain(page,'sideways phone 844 × 390');
  await page.locator('#panelExpand').click();
  for(const [width,height] of [[360,800],[390,844],[412,915],[430,932],[600,960],[820,1180],[901,700],[940,700],[808,271]])await assertToolbarOnRight(page,width,height);
- for(const [width,height,wrapped] of [[580,320,true],[640,360,true],[808,271,true],[900,412,true],[901,700,true],[1100,700,false],[1440,900,false]])await assertLogoAtTopLeft(page,width,height,wrapped);
+ for(const [width,height,wrapped] of [[580,320,true],[640,360,true],[808,271,true],[900,412,true],[901,700,false],[1100,700,false],[1440,900,false]])await assertLogoAtTopLeft(page,width,height,wrapped);
  // Issue #231: a narrow desktop window, with a mouse, keeps the icons' size.
  await resizeWindow(page,{width:412,height:840});
  assert.deepEqual(await page.locator('#toolbar .icon-button').evaluateAll(all=>[...new Set(all.map(e=>e.getBoundingClientRect().width).filter(Boolean))].sort()),[38,42],'narrow desktop window: the icons must keep their size');
