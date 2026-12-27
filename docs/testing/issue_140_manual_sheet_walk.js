@@ -11,7 +11,7 @@
 // --current-only walks the branch alone, without a copy of the release. CI uses it.
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
-const {waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {chooseColour,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
 
 const args=process.argv.slice(2).filter(a=>!a.startsWith('--'));
 const flag=name=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'').split('=').slice(1).join('=');
@@ -22,7 +22,7 @@ const browsers=(flag('browsers')||'firefox,chromium').split(',');
 
 const A600_STATS='586 components · 5,844 pads/vias · 660 trace records';
 const PIN36='click_BOT_10051'; // A600 CN15 pin 36, bottom side.
-const RESET_PROMPT='Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout, and turn off this board\'s opposite transparency.';
+const RESET_PROMPT='Reset all view settings to their defaults? This will reset the current board view and connection panel layout, and turn off this board\'s opposite transparency.';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const visible=(page,sel)=>page.locator(sel).first().isVisible().catch(()=>false);
 const count=(page,sel)=>page.locator(sel).count();
@@ -77,7 +77,7 @@ const sideFacts=page=>page.evaluate(()=>{const r=e=>e.getBoundingClientRect();co
 const checks=[
  {id:1,name:'One toolbar row',async run(page,v){
   if(v==='release'){const h=await box(page,'header'),t=await box(page,'#toolbar');return {pass:t.top>=h.bottom-1,detail:`header ends at ${Math.round(h.bottom)} px, toolbar row starts at ${Math.round(t.top)} px`};}
-  const h=await box(page,'header');const ids=['#appLogo','#boardSelect','#search','#fit','#zoomIn','#zoomOut','#sideToggle','.opposite-control','#fullscreenToggle','#pcbColour','#settingsToggle'];
+  const h=await box(page,'header');const ids=['#appLogo','#boardSelect','#search','#fit','#zoomIn','#zoomOut','#sideToggle','.opposite-control','#fullscreenToggle','#settingsToggle'];
   const centres=[];for(const sel of ids){const b=await box(page,sel);centres.push(b.top+b.h/2);}
   const spread=Math.max(...centres)-Math.min(...centres),inside=centres.every(c=>c>h.top&&c<h.bottom),m=await box(page,'main');
   return {pass:inside&&spread<12&&Math.abs(m.top-h.bottom)<2,detail:`11 controls inside the ${Math.round(h.h)} px header, centres within ${spread.toFixed(1)} px; board starts ${Math.round(m.top-h.bottom)} px below it`};}},
@@ -135,11 +135,11 @@ const checks=[
   return {pass:href==='https://github.com/MrClump/Amiga-PCB-Workbench'&&target==='_blank'&&/noopener/.test(rel||''),detail:`${href}, new tab, rel="${rel}" (not opened: the walk is offline)`};}},
  {id:10,name:'Reset view settings',async run(page,v){
   if(v==='release')return {pass:await page.getByText('Reset view settings').count()===0,detail:'No reset action'};
-  await page.locator('#pcbColour').selectOption('black');await page.locator('.opposite-control').click();await page.locator('#panelCollapse').click();await showSide(page,'BOT');
+  await chooseColour(page,'black');await page.locator('.opposite-control').click();await page.locator('#panelCollapse').click();await showSide(page,'BOT');
   let prompt='';page.once('dialog',d=>{prompt=d.message();d.accept();});
   await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();await sleep(400);
-  const s=await page.evaluate(()=>({colour:document.getElementById('pcbColour').value,opposite:document.getElementById('showOppositeSide').checked,collapsed:document.querySelector('main').classList.contains('panel-collapsed'),side:document.getElementById('sideToggle').dataset.side,title:document.getElementById('sideToggle').title}));
-  return {pass:prompt===RESET_PROMPT&&s.colour==='green'&&!s.opposite&&!s.collapsed&&s.side==='TOP',detail:`asked "${prompt}"; then colour ${s.colour}, Show opposite ${s.opposite?'on':'off'}, panel ${s.collapsed?'collapsed':'open'}, "${s.title}"`};}},
+  const s=await page.evaluate(()=>({colour:document.querySelector('#pcbColour input:checked').value,opposite:document.getElementById('showOppositeSide').checked,collapsed:document.querySelector('main').classList.contains('panel-collapsed'),side:document.getElementById('sideToggle').dataset.side,title:document.getElementById('sideToggle').title}));
+  return {pass:prompt===RESET_PROMPT&&s.colour==='black'&&!s.opposite&&!s.collapsed&&s.side==='TOP',detail:`asked "${prompt}"; then colour ${s.colour}, Show opposite ${s.opposite?'on':'off'}, panel ${s.collapsed?'collapsed':'open'}, "${s.title}"`};}},
  {id:11,name:'Fit board and zoom',async run(page){
   const v0=await viewBox(page);await page.locator('#zoomIn').click();await sleep(200);await page.locator('#zoomIn').click();await sleep(300);
   const v1=await viewBox(page);await page.locator('#zoomOut').click();await sleep(300);const v2=await viewBox(page);await page.locator('#fit').click();await sleep(300);const v3=await viewBox(page);
