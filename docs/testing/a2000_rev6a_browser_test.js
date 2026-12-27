@@ -114,7 +114,7 @@ async function runBrowser(name,engine,base){
   const context=await boardContext(browser,{viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html',{waitUntil:'load'});
-  await waitBoard(page,'a600-rev2a');
+  await waitBoard(page,'a500-rev8a');
   await page.locator('#boardSelect').selectOption('a2000-rev6a');
   await waitBoard(page,'a2000-rev6a');
 

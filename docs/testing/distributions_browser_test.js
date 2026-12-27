@@ -448,7 +448,10 @@ async function journey(browser,options,url){
   return {board:window.PCB_BOARD.manifest.id,side:document.getElementById('sideToggle').dataset.side,colour:document.querySelector('#pcbColour input:checked').value,
    view:testArt.viewText(),selected:document.getElementById('selectedInfo').textContent,status:document.getElementById('status').textContent,classes};
  });};
- await page.goto(url);await waitForApp(page,60000);await record('start');
+ await page.goto(url);await waitForApp(page,60000);
+ // The website's page is the A600's own; the offline app opens on the A500 (issue #289).
+ if(await page.evaluate(()=>window.PCB_BOARD.manifest.id)!=='a600-rev2a')await switchBoard(page,'a600-rev2a');
+ await record('start');
  const pad=await page.evaluate(()=>window.PCB_BOARD.pads.find(p=>p.layer==='TOP'&&p.name!=='Via'&&p.traceId!=='LINE1'&&testArt.el(p.id)&&window.PCB_BOARD.traces[p.traceId]?.topCopper?.length).id);
  await clickShape(page,pad);
  await page.waitForFunction(()=>document.getElementById('selectedInfo').textContent.includes('PCB net:'));await record('pad selected');
