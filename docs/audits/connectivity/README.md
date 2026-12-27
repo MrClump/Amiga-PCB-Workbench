@@ -20,6 +20,7 @@ Each board is checked twice: **before**, with the source passed straight through
 | Amiga 2000 EATX Rev 3.1 | PASS | source only | 0 (0 declared) | 0 | none | none | — | — | 0 | [a2000-eatx-r31](a2000-eatx-r31.md) |
 | Amiga 4000D Rev 2 | PASS | Locator2 | 14 (14 declared) | 0 | none | +5V 39→1, +AVID 6→1, GROUND 13→1 | +5V 39→1, GND 13→301, AUDIO 11→1, +AVID 7→1 | 4 / 6 | 17 | [a4000d-rev2](a4000d-rev2.md) |
 | Amiga 4000T Rev 4 | PASS | Locator2 | 3 (3 declared) | 0 | none | +5V 53→1, GROUND 196→3 | GND 278→77, +5V 68→2, _STERM 6→4 | 14 / 13 | 17 | [a4000t-rev4](a4000t-rev4.md) |
+| ReAmiga 4000CR | PASS | source only | 0 (0 declared) | 0 | none | none | — | — | 0 | [reamiga-4000cr](reamiga-4000cr.md) |
 
 ## Running it
 

@@ -10,6 +10,7 @@
     { id: 'a2000-rev6a', label: 'Amiga 2000 Remake — Rev 1.7' },
     { id: 'a2000-eatx-r31', label: 'Amiga 2000 EATX — Rev 3.1' },
     { id: 'a4000d-rev2', label: 'Amiga 4000D — Rev 2' },
-    { id: 'a4000t-rev4', label: 'Amiga 4000T — Rev 4' }
+    { id: 'a4000t-rev4', label: 'Amiga 4000T — Rev 4' },
+    { id: 'reamiga-4000cr', label: 'ReAmiga 4000CR' }
   ]);
 })();
