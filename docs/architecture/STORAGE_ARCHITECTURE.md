@@ -4,7 +4,7 @@
 
 Workbench keeps the bundled motherboard datasets separate from user-owned working data. Selecting a different board must not mix connection identities, project records or verification history.
 
-The application currently persists interface state. The storage service is deliberately designed to support the later project and trace-verification features without scattering browser-storage calls through the PCB renderer.
+The application currently persists interface state and saved sets of traces. The storage service is deliberately designed to support the later project and trace-verification features without scattering browser-storage calls through the PCB renderer.
 
 ## Storage backend
 
@@ -16,7 +16,7 @@ The initial object stores are:
 |---|---|---|
 | `preferences` | `key` | Shared interface settings and last-used board |
 | `boardViews` | `boardId` | Per-board viewport, selected PCB side, selected traces and opposite layer opacity |
-| `projects` | `id` | Saved diagnostic projects |
+| `projects` | `id` | Saved sets of traces (`kind` is `savedTraces`); later, saved diagnostic projects |
 | `projectEvents` | `id` | Append-only project activity and notes |
 | `verifiedTraces` | `id` | User verification records for a specific board and trace |
 | `attachments` | `id` | Project attachments and supporting files |
@@ -32,6 +32,7 @@ The project-related stores include indexes for project, board, trace and timesta
 - On the website, a board's own page writes its board to the `lastBoardId` preference as it opens, and the landing page reads it for **Continue with** ([#268](https://github.com/MrClump/Amiga-PCB-Workbench/issues/268)). The offline app opens the last board directly.
 - Switching boards saves the current view and the selected board, then reloads the app. Reloading naturally clears search results and hover state.
 - `selections`, in the same `boardViews` record, is the board's set of selected traces ([#254](https://github.com/MrClump/Amiga-PCB-Workbench/issues/254)): whether multi-select is on, which trace is active, and for each trace its ID, the pad or track picked, colour, whether it is kept as a card, and order of use. It comes back after a change of board or of **Accelerated rendering**, a reload, and closing the app. `restoreSelections()` checks every value against the board's own data and leaves out what does not fit. The board data, not the record, decides which trace a stored pad or track is on, because a later version can have moved it. `lastSelectedPad` is still written, and is used only when no stored trace comes back, for example from a view saved by an earlier version. With in-memory settings only, no selection survives a reload.
+- A saved set of traces ([#278](https://github.com/MrClump/Amiga-PCB-Workbench/issues/278)) is a record in the `projects` store with `kind: 'savedTraces'`, `boardId`, `name`, `createdAt`, `updatedAt` and `traces`, which has the same form as `selections` above. Loupe reads the board's records each time the menu opens, through the `boardId` index, leaves out any that it cannot show, and brings a set back with `restoreSelections()`, so the same checks apply. The menu says how many traces could not be found. Anything else kept in this store must have another `kind`. The store already existed, so the database version did not change: a higher one would stop an older copy of the app that shares the database, such as another offline copy in the same browser, from opening it. **Reset view settings** leaves saved sets alone.
 - The current UI uses IndexedDB where available.
 - Where IndexedDB cannot be opened, the service falls back to localStorage, then sessionStorage, then in-memory settings. These reduced modes support only small preferences and board views; structured project data requires IndexedDB.
 - Stored records are treated as untrusted, because developer tools, an extension or another page in the same origin can write to the app's storage. Only plain objects are accepted as records: `get` and `getBoardView` return `null` for anything else, `getAll` skips anything else, and `getPreferences` also skips records without a string `key`. In the localStorage and sessionStorage fallbacks each record is parsed on its own, so a corrupt record is skipped with a console warning rather than hiding the records after it or stopping startup. Stored values are never inserted into the page as HTML, and callers validate the values they use ([#130](https://github.com/MrClump/Amiga-PCB-Workbench/issues/130)).
