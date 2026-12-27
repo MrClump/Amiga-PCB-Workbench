@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
-const { boardContext, waitForApp } = require('../docs/testing/ui_helpers.js');
+const { chooseColour, boardContext, waitForApp } = require('../docs/testing/ui_helpers.js');
 
 const root = path.resolve(__dirname, '..');
 const option = name => (process.argv.find(argument => argument.startsWith(`--${name}=`)) || '').slice(name.length + 3);
@@ -81,7 +81,7 @@ async function capture(browser, name) {
     await waitForApp(page);
     await page.locator('#panelCollapse').click();
     await page.waitForTimeout(300);
-    if (scene.colour) await page.locator('#pcbColour').selectOption(scene.colour);
+    if (scene.colour) await chooseColour(page,scene.colour);
     const point = await page.evaluate(setScene, { scene, width, visible: VISIBLE });
     await page.waitForTimeout(700); // longer than the viewport's moving state and the batched redraws
     if (point) { await page.mouse.move(point.x - 3, point.y - 3); await page.mouse.move(point.x, point.y); await page.waitForTimeout(700); }

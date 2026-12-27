@@ -23,7 +23,7 @@ async function assertToolbarOnRight(page,width,height){
  await resizeWindow(page,{width,height});
  await page.locator('#settingsToggle').click();await page.locator('#settingsMenu').waitFor();
  const s=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),bar=r(document.getElementById('toolbar')),menu=r(document.getElementById('settingsMenu')),rows=[];
-  for(const box of [...document.getElementById('toolbar').children].map(e=>r(e.classList.contains('toolbar-colour')?e.querySelector('select'):e)).filter(box=>box.width)){const middle=(box.top+box.bottom)/2,row=rows.find(row=>Math.abs(row.middle-middle)<12);if(row)row.boxes.push(box);else rows.push({middle,boxes:[box]});}
+  for(const box of [...document.getElementById('toolbar').children].map(r).filter(box=>box.width)){const middle=(box.top+box.bottom)/2,row=rows.find(row=>Math.abs(row.middle-middle)<12);if(row)row.boxes.push(box);else rows.push({middle,boxes:[box]});}
   return {bar:bar.right,ends:rows.map(row=>Math.max(...row.boxes.map(b=>b.right))),gap:Math.max(0,...rows.flatMap(row=>row.boxes.slice(1).map((b,i)=>b.left-row.boxes[i].right))),left:menu.left,right:menu.right,window:innerWidth};});
  for(const end of s.ends)assert(Math.abs(s.bar-end)<=1,`${where}: every toolbar row must reach the right edge (${Math.round(end)} of ${Math.round(s.bar)} px)`);
  assert(s.gap<=10,`${where}: controls in a toolbar row must sit together (${Math.round(s.gap)} px gap)`);
@@ -31,7 +31,6 @@ async function assertToolbarOnRight(page,width,height){
  await page.keyboard.press('Escape');
 }
 // Issue #214: the logo stays at the top left, level with the toolbar's first row, however many rows there are.
-// A desktop window that is too narrow for one row may have it a few pixels lower: CSS cannot see the wrap there.
 async function assertLogoAtTopLeft(page,width,height,wrapped){
  const where=`${width} × ${height}`;
  await resizeWindow(page,{width,height});
@@ -39,10 +38,9 @@ async function assertLogoAtTopLeft(page,width,height,wrapped){
   return {wrapped:last.top>=first.bottom-1,left:logo.left-header.left,top:logo.top-header.top,low:(logo.top+logo.bottom-first.top-first.bottom)/2,beside:logo.right<=first.left};});
  assert.equal(s.wrapped,wrapped,`${where}: the toolbar must ${wrapped?'wrap':'fit on one row'} for this check to mean anything`);
  assert(s.beside&&s.left>=0&&s.left<=12&&s.top>=0,`${where}: the logo must be at the left of the toolbar, inside the header`);
- const limit=wrapped&&width>900?6:1;
- assert(Math.abs(s.low)<=limit,`${where}: the logo must be level with the toolbar's first row (${s.low.toFixed(1)} px too low)`);
+ assert(Math.abs(s.low)<=1,`${where}: the logo must be level with the toolbar's first row (${s.low.toFixed(1)} px too low)`);
 }
-// Issue #231: on a touch phone held upright, the icons, the colour menu and Settings share one row. Everywhere else
+// Issue #231: on a touch phone held upright, the icons and Settings share one row. Everywhere else
 // the icons keep their size. Firefox has no phone emulation, so a preference makes its main pointer a finger (1).
 // Issue #234: with a large net selected, Clear stays in view and uncovered, before and after the pad list
 // is scrolled to its end. The list, not the whole panel, scrolls.
@@ -79,7 +77,7 @@ async function assertPhoneToolbar(browserName){
   const page=await(await boardContext(browser,{viewport:{width:412,height:840},hasTouch:true,...(browserName==='firefox'?{}:{isMobile:true})})).newPage();
   await page.goto(pathToFileURL(path.resolve('index.html')).href);await waitForApp(page,60000);
   assert.equal(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches),true,'the main pointer must be a finger for these checks to mean anything');
-  const measure=()=>page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),bar=document.getElementById('toolbar'),icons=[...bar.querySelectorAll('.icon-button')].map(r).filter(b=>b.width),all=[...icons,r(document.getElementById('pcbColour'))];
+  const measure=()=>page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),bar=document.getElementById('toolbar'),icons=[...bar.querySelectorAll('.icon-button')].map(r).filter(b=>b.width),all=icons;
    return {count:icons.length,tops:all.map(b=>b.top),bottoms:all.map(b=>b.bottom),widths:icons.map(b=>b.width),left:Math.min(...all.map(b=>b.left)),right:Math.max(...all.map(b=>b.right)),search:r(document.getElementById('search')).bottom,window:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth};});
   // 360 × 300 is a phone held upright with the on-screen keyboard open, in a browser that shortens the page for it.
   for(const [width,height] of [[320,640],[360,740],[390,844],[412,840],[430,932],[559,900],[360,300]])for(const hidden of [false,true]){
@@ -87,7 +85,7 @@ async function assertPhoneToolbar(browserName){
    await page.locator('.overlay-wrap').evaluate((e,hidden)=>{e.hidden=hidden;},hidden);await resizeWindow(page,{width,height});
    const s=await measure();
    assert.equal(s.count,hidden?8:9,`${where}: every icon must be there`);
-   assert(Math.max(...s.tops)-Math.min(...s.tops)<=1&&Math.max(...s.bottoms)-Math.min(...s.bottoms)<=1,`${where}: the icons and the colour menu must be on one row, at one height`);
+   assert(Math.max(...s.tops)-Math.min(...s.tops)<=1&&Math.max(...s.bottoms)-Math.min(...s.bottoms)<=1,`${where}: the icons must be on one row, at one height`);
    assert(Math.min(...s.tops)>=s.search,`${where}: the search box must keep its own row`);
    assert(Math.min(...s.widths)>=24&&Math.min(...s.bottoms)-Math.max(...s.tops)>=24,`${where}: every icon must be at least 24 × 24 px (${Math.min(...s.widths).toFixed(1)} px wide)`);
    assert(s.left>=0&&s.right<=s.window&&!s.overflow,`${where}: nothing may be cut off or scroll sideways`);
@@ -143,10 +141,30 @@ async function run(browserName){
  assert.equal(await sideToggle.getAttribute('aria-label'),'Bottom view (switch side)','side control label must come from the manifest side label');
  await page.evaluate(()=>setSide('TOP'));
  assert.equal(await sideToggle.getAttribute('aria-label'),'Top view (switch side)');
- const toolbarOrder=await page.evaluate(()=>{const ids=['fullscreenToggle','pcbColour','settingsToggle'];return ids.map(id=>document.getElementById(id).compareDocumentPosition(document.getElementById(ids[ids.indexOf(id)+1]||id)))});assert(toolbarOrder[0]&DOCUMENT_POSITION_FOLLOWING,'colour menu must follow fullscreen');assert(toolbarOrder[1]&DOCUMENT_POSITION_FOLLOWING,'Settings must follow colour menu');
- await page.locator('#pcbColour').selectOption('black');assert.equal(await page.locator('#pcbColour').inputValue(),'black');await page.locator('#pcbColour').selectOption('green');
- page.once('dialog',dialog=>dialog.accept());await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();
- assert.equal(await page.locator('#pcbColour').inputValue(),'green');assert.equal(await page.locator('#showOppositeSide').isChecked(),false);
+ // PCB colour is in the Settings menu, first in it, and not in the toolbar (issue #286).
+ assert(await page.evaluate(()=>document.getElementById('settingsMenu').firstElementChild.id==='pcbColour'),'PCB colour must be first in the Settings menu');
+ const chosen=()=>page.evaluate(()=>[document.querySelector('#pcbColour input:checked').value,document.body.dataset.pcbColour]);
+ await page.locator('#settingsToggle').click();
+ for(const colour of ['black','white','green']){
+  await page.locator(`#pcbColour input[value="${colour}"]`).check();
+  assert.deepEqual(await chosen(),[colour,colour],`choosing ${colour} must recolour the board`);
+  assert.equal(await page.locator('#settingsMenu').isVisible(),true,'the menu must stay open, to compare colours');
+ }
+ // By keyboard: an arrow moves to the next colour, and Escape closes the menu.
+ await page.keyboard.press('ArrowRight');assert.deepEqual(await chosen(),['black','black']);
+ await page.keyboard.press('Escape');assert.equal(await page.locator('#settingsMenu').isHidden(),true);
+ await preferencesSaved(page,{pcbColour:'black'});
+ // A window too short for the menu: it stops at the bottom and scrolls.
+ const size=page.viewportSize();await resizeWindow(page,{width:844,height:390});
+ await page.locator('#settingsToggle').click();await page.locator('#renderingNote').scrollIntoViewIfNeeded();
+ const fit=await page.evaluate(()=>{const menu=document.getElementById('settingsMenu'),r=menu.getBoundingClientRect();return {bottom:r.bottom,window:innerHeight,scrolls:menu.scrollHeight>menu.clientHeight,last:document.getElementById('renderingNote').getBoundingClientRect().bottom};});
+ assert(fit.scrolls&&fit.bottom<=fit.window&&fit.last<=fit.window,`844 × 390: the Settings menu must scroll to its end (${JSON.stringify(fit)})`);
+ await page.locator('#settingsToggle').click();await resizeWindow(page,size);
+ // Reset view settings leaves the colour alone.
+ let asked='';page.once('dialog',dialog=>{asked=dialog.message();dialog.accept();});await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();
+ assert(asked&&!/colour/i.test(asked),'the reset question must not mention colour');
+ assert.deepEqual(await chosen(),['black','black'],'Reset view settings must leave the PCB colour alone');
+ assert.equal(await page.locator('#showOppositeSide').isChecked(),false);
  assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),false);
  assert.equal(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--panel-width')),'');assert.equal(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--panel-height')),'');
  // The reset saves as it goes. It ends by clearing the selection and moving the focus to Settings.
@@ -220,7 +238,7 @@ async function run(browserName){
  await assertBoardFillsMain(page,'sideways phone 844 × 390');
  await page.locator('#panelExpand').click();
  for(const [width,height] of [[360,800],[390,844],[412,915],[430,932],[600,960],[820,1180],[901,700],[940,700],[808,271]])await assertToolbarOnRight(page,width,height);
- for(const [width,height,wrapped] of [[580,320,true],[640,360,true],[808,271,true],[900,412,true],[901,700,true],[1100,700,false],[1440,900,false]])await assertLogoAtTopLeft(page,width,height,wrapped);
+ for(const [width,height,wrapped] of [[580,320,true],[640,360,true],[808,271,true],[900,412,true],[901,700,false],[1100,700,false],[1440,900,false]])await assertLogoAtTopLeft(page,width,height,wrapped);
  // Issue #231: a narrow desktop window, with a mouse, keeps the icons' size.
  await resizeWindow(page,{width:412,height:840});
  assert.deepEqual(await page.locator('#toolbar .icon-button').evaluateAll(all=>[...new Set(all.map(e=>e.getBoundingClientRect().width).filter(Boolean))].sort()),[38,42],'narrow desktop window: the icons must keep their size');

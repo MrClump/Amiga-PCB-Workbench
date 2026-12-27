@@ -28,10 +28,11 @@
    </div>
   </div>
   <button id="fullscreenToggle" class="icon-button" type="button" title="Enter fullscreen" aria-label="Enter fullscreen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg></button>
-  <label class="toolbar-colour" for="pcbColour"><select id="pcbColour" aria-label="PCB colour"><option value="green" selected>Green</option><option value="black">Black</option><option value="white">White</option></select></label>
  <div class="settings-wrap">
   <button id="settingsToggle" class="icon-button settings-toggle" type="button" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="settingsMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="M19.4 13.5a7.8 7.8 0 0 0 0-3l2-1.5-2-3.5-2.4 1a7.8 7.8 0 0 0-2.6-1.5L14 2h-4l-.4 3a7.8 7.8 0 0 0-2.6 1.5l-2.4-1-2 3.5 2 1.5a7.8 7.8 0 0 0 0 3l-2 1.5 2 3.5 2.4-1a7.8 7.8 0 0 0 2.6 1.5L10 22h4l.4-3a7.8 7.8 0 0 0 2.6-1.5l2.4 1 2-3.5-2-1.5z"/></svg></button>
   <div id="settingsMenu" class="settings-menu" aria-label="Settings" hidden>
+   <div class="settings-colour" id="pcbColour" role="radiogroup" aria-labelledby="pcbColourLabel"><span id="pcbColourLabel">PCB colour</span><span class="colour-choices"><label title="Green"><input type="radio" name="pcbColour" value="green" aria-label="Green" checked><span class="colour-square colour-square-green" aria-hidden="true"></span></label><label title="Black"><input type="radio" name="pcbColour" value="black" aria-label="Black"><span class="colour-square colour-square-black" aria-hidden="true"></span></label><label title="White"><input type="radio" name="pcbColour" value="white" aria-label="White"><span class="colour-square colour-square-white" aria-hidden="true"></span></label></span></div>
+   <div class="settings-divider" role="separator"></div>
    <button class="settings-link settings-action" id="resetViewSettings" type="button">Reset view settings</button>
    <label class="settings-link settings-check">Accelerated rendering<input id="acceleratedRendering" type="checkbox" checked></label>
    <div class="settings-divider" role="separator"></div>
@@ -75,7 +76,7 @@
   <div class="shortcuts-head"><h2 id="shortcutsTitle">Keyboard shortcuts</h2><button id="shortcutsClose" class="icon-button" type="button" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <h3>Board</h3><table class="shortcuts-table" id="shortcutsBoard"></table>
   <h3>Search box</h3><table class="shortcuts-table" id="shortcutsSearch"></table>
-  <p class="shortcuts-note">Board shortcuts work when the search box, the board menu and the colour menu do not have the cursor. On a focused button or checkbox, Space presses it.</p>
+  <p class="shortcuts-note">Board shortcuts work when the search box and the board menu do not have the cursor. On a focused button or checkbox, Space presses it.</p>
  </div>
 </dialog>
 <dialog id="touchDialog" class="shortcuts-dialog" aria-labelledby="touchTitle">

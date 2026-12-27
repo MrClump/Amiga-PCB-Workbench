@@ -74,7 +74,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 | / | Go to the search box |
 | ? | Show the keyboard shortcuts |
 
-The board shortcuts work when the search box, the board menu and the colour menu do not have the cursor, and not with Ctrl, Alt or Cmd held. After you pick a search result the cursor leaves the search box, so they work straight away. The toolbar tooltips name each key, and **Settings → Keyboard shortcuts** lists them all.
+The board shortcuts work when the search box and the board menu do not have the cursor, and not with Ctrl, Alt or Cmd held. After you pick a search result the cursor leaves the search box, so they work straight away. The toolbar tooltips name each key, and **Settings → Keyboard shortcuts** lists them all.
 
 ### Touch controls
 
@@ -96,6 +96,7 @@ On a device with a touch screen, **Settings → Touch controls** lists these, un
 
 ### Settings
 
+- Choose the board colour, green, black or white, with the three squares at the top of Settings. **Reset view settings** leaves your choice as it is.
 - Open Settings for the keyboard shortcuts, the touch controls (with a touch screen), the README, changelog, active board's data-quality report, application version and GitHub project.
 
 ### Data-quality reports
