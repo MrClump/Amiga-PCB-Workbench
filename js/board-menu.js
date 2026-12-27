@@ -84,7 +84,9 @@
   });
   document.addEventListener('pointerdown',event=>{if(!grid.hidden&&event.target!==select&&!grid.contains(event.target))close(false);},true);
   grid.addEventListener('focusout',event=>{if(event.relatedTarget&&event.relatedTarget!==select&&!grid.contains(event.relatedTarget))close(false);});
+  // A browser may tell of the new window size before the query has changed, so both are listened for.
   window.addEventListener('resize',()=>{if(grid.hidden)return;if(wide.matches)place();else close(true);});
+  wide.addEventListener?.('change',()=>{if(!wide.matches)close(true);});
   window.addEventListener('pagehide',()=>close(false));
  }
 
