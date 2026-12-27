@@ -159,7 +159,7 @@ async function run(browserName){
  assert.equal(await page.locator('#sideToggle').getAttribute('data-side'),'TOP','Space on a focused button must not switch side');
  assert(Number((await viewBox(page)).split(' ')[2])<Number(fitted.split(' ')[2]),'Space on the focused Zoom in button must press it');
  // A drop-down menu with focus: no shortcut.
- await page.locator('#pcbColour').focus();const colourBox=await viewBox(page);await page.keyboard.press('f');
+ await page.locator('#boardSelect').focus();const colourBox=await viewBox(page);await page.keyboard.press('f');
  assert.equal(await viewBox(page),colourBox,'F must not act while a drop-down has focus');
  await page.evaluate(()=>document.activeElement?.blur());
  // Esc clears the selection.

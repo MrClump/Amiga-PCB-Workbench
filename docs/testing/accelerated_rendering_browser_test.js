@@ -12,13 +12,13 @@
 // What happens when Canvas fails, and the Firefox on Android rule, are in canvas_renderer_browser_test.js.
 const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const playwright=require('playwright');
-const {waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {chooseColour,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
 const address=pathToFileURL(path.resolve('index.html')).href;
 const NOTES={canvas:'Rendering: Canvas, GPU (default)',svg:'Rendering: SVG (accelerated off)'};
 
 const state=page=>page.evaluate(()=>({drawing:renderer?'canvas':'svg',canvases:document.querySelectorAll('#svgHost canvas').length,artworkInPage:!!document.getElementById('svg_drawbox'),
  ticked:document.getElementById('acceleratedRendering').checked,note:document.getElementById('renderingNote').textContent,status:document.getElementById('status').textContent,
- place:{board:BOARD.manifest.id,side,view:[vb.x,vb.y,vb.w,vb.h].map(v=>+v.toFixed(4)),pad:selectedDot,colour:document.getElementById('pcbColour').value}}));
+ place:{board:BOARD.manifest.id,side,view:[vb.x,vb.y,vb.w,vb.h].map(v=>+v.toFixed(4)),pad:selectedDot,colour:document.querySelector('#pcbColour input:checked').value}}));
 async function drawnAs(page,drawing,where){
  const s=await state(page);
  assert.equal(s.drawing,drawing,where+': drawing');assert.equal(s.canvases>0,drawing==='canvas',where+': canvases in the page');assert.equal(s.artworkInPage,drawing==='svg',where+': artwork in the page');
@@ -38,7 +38,7 @@ async function saved(browser,errors){
  const context=await browser.newContext({viewport:{width:1300,height:900}});await context.setOffline(true);
  let page=await open(context,errors);
  await drawnAs(page,'canvas','first start');
- await switchBoard(page,'cd32-rev3');await showSide(page,'BOT');await page.locator('#pcbColour').selectOption('black');
+ await switchBoard(page,'cd32-rev3');await showSide(page,'BOT');await chooseColour(page,'black');
  await page.evaluate(()=>selectDot(BOARD.pads.find(p=>p.name!=='Via'&&BOARD.manifest.layerToSide[p.layer]===side).id,true));
  await page.locator('#zoomIn').click();
  const before=(await state(page)).place;assert(before.pad);

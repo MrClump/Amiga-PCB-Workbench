@@ -204,6 +204,9 @@ async function setAcceleratedRendering(on){
  window.location.reload();
 }
 
+// The PCB colour is chosen with the radio buttons in the Settings menu (issue #286).
+function chosenColour(){return document.querySelector('#pcbColour input:checked')?.value;}
+function showChosenColour(name){const input=document.querySelector(`#pcbColour input[value="${name}"]`);if(input)input.checked=true;}
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
 const THEMES={
  // Green is the former "Current" palette and remains the default.
@@ -1149,7 +1152,7 @@ function loadSvg(){
  for(const groupId of sideGroupIds)svg.querySelector('#'+CSS.escape(groupId))?.classList.add('pcb-side-layer');
  applyBoardViewportClip();applyBoardBackdropClip();
  // The backdrop outside the board is black regardless of PCB palette.
- setSide(side);applyTheme($('pcbColour').value||BOARD.manifest.defaultTheme);
+ setSide(side);applyTheme(chosenColour()||BOARD.manifest.defaultTheme);
  // Before the canvas starts watching its size, so that it always redraws with the view already resized.
  watchViewerSize();
  startRenderer();
@@ -1337,7 +1340,7 @@ function init(){
   });
  }
  const requestedTheme=prefs.pcbColour;
- $('pcbColour').value=Object.prototype.hasOwnProperty.call(THEMES,requestedTheme)?requestedTheme:meta.defaultTheme;
+ showChosenColour(Object.prototype.hasOwnProperty.call(THEMES,requestedTheme)?requestedTheme:meta.defaultTheme);
  ghostOpposite=prefs.showOppositeSide===true;ghostInner=prefs.showInnerSides===true&&boardHasInnerSides();showGhostControl();
  const acceleratedRendering=$('acceleratedRendering');
  if(acceleratedRendering){acceleratedRendering.checked=prefs.acceleratedRendering!==false;acceleratedRendering.disabled=!!benchmarkDrawing;acceleratedRendering.addEventListener('change',()=>setAcceleratedRendering(acceleratedRendering.checked));}
@@ -1359,16 +1362,20 @@ function init(){
  $('panelExpand').onclick=()=>{document.querySelector('main').classList.remove('panel-collapsed');layoutChanged();persistPreference('panelCollapsed',false);};
  const settingsToggle=$('settingsToggle'),settingsMenu=$('settingsMenu');
  const closeSettings=restoreFocus=>{settingsMenu.hidden=true;settingsToggle.setAttribute('aria-expanded','false');if(restoreFocus)settingsToggle.focus();};
- settingsToggle.addEventListener('click',()=>{const opening=settingsMenu.hidden;settingsMenu.hidden=!opening;settingsToggle.setAttribute('aria-expanded',String(opening));});
+ // The menu stops at the bottom of the window and scrolls (issue #286). Where it starts depends on how the
+ // header has wrapped, so it is measured.
+ const fitSettingsMenu=()=>{if(!settingsMenu.hidden)settingsMenu.style.maxHeight=Math.max(0,window.innerHeight-settingsMenu.getBoundingClientRect().top-8)+'px';};
+ settingsToggle.addEventListener('click',()=>{const opening=settingsMenu.hidden;settingsMenu.hidden=!opening;settingsToggle.setAttribute('aria-expanded',String(opening));fitSettingsMenu();});
+ window.addEventListener('resize',fitSettingsMenu);
   const resetViewSettings=$('resetViewSettings');
   if(resetViewSettings)resetViewSettings.addEventListener('click',async()=>{
-   if(!window.confirm('Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout, and turn off this board\'s opposite transparency.'))return;
+   if(!window.confirm('Reset all view settings to their defaults? This will reset the current board view and connection panel layout, and turn off this board\'s opposite transparency.'))return;
    closeSettings();await flushPreferenceSaves();
-   for(const key of ['panelWidth','panelHeight','panelCollapsed','panelUndocked','panelPosition','padsCollapsed','pcbColour','showOppositeSide','showInnerSides']){
+   for(const key of ['panelWidth','panelHeight','panelCollapsed','panelUndocked','panelPosition','padsCollapsed','showOppositeSide','showInnerSides']){
     try{await window.PCBStorage.remove('preferences',key);}catch(error){console.warn('Unable to reset view preference '+key,error);}
    }
    mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');floatingPanel.reset();layoutChanged();
-   $('pcbColour').value=meta.defaultTheme;applyTheme(meta.defaultTheme);ghostOpposite=ghostInner=false;showGhostControl();
+   ghostOpposite=ghostInner=false;showGhostControl();
    setSide(meta.defaultSide);setOverlayOpacity(0);
    fitBoard();clearTrace();multiSelect=false;showMultiSelect();await persistBoardViewNow();settingsToggle.focus();
   });

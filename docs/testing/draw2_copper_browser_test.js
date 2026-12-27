@@ -11,7 +11,7 @@
 //   in the data quality report; a net without it has no such note;
 // - the boards known to have `draw2` still do, so the checks do not pass on nothing.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {drawing,boardContext,waitForApp,showSide,switchBoard,viewDrawn}=require('./ui_helpers.js');
+const {chooseColour,drawing,boardContext,waitForApp,showSide,switchBoard,viewDrawn}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 // --boards=<ids> checks only those boards.
@@ -57,7 +57,7 @@ async function checkBoard(page,judge,boardId){
  if(expected)assert(count>=expected,boardId+': expected at least '+expected+' draw2 shapes, found '+count);
  if(!count)return {board:boardId,status:'PASS',draw2:0};
  const sides=await page.evaluate(()=>Object.keys(BOARD.manifest.sides)),pictures={};
- await page.locator('#pcbColour').selectOption('green');
+ await chooseColour(page,'green');
  for(const key of sides){
   await showSide(page,key);await page.locator('#fit').click();
   // Each state is put on copies' classes directly, so that every shape is seen in every state.

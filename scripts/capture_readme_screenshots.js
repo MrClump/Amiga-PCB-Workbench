@@ -7,7 +7,7 @@
 // use this script. Check every picture by eye before committing it; the captions are in README.md.
 const fs=require('node:fs');const path=require('node:path');const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
-const {boardContext,waitForApp,showSide,switchBoard}=require('../docs/testing/ui_helpers.js');
+const {chooseColour,boardContext,waitForApp,showSide,switchBoard}=require('../docs/testing/ui_helpers.js');
 
 const root=path.resolve(__dirname,'..');
 const out=path.resolve((process.argv.find(a=>a.startsWith('--out='))||'').slice(6)||path.join(root,'assets','readme'));
@@ -90,7 +90,7 @@ const pictures={
  // The whole CD32 Rev 4.1 bottom side in black.
  async 'cd32-bottom-black.png'(browser,name){
   const page=await openBoard(browser,'cd32-rev4-1',{width:1440,height:900,scale:FULL});
-  await page.locator('#pcbColour').selectOption('black');
+  await chooseColour(page,'black');
   await showSide(page,'BOT');
   await page.locator('#fit').click();
   await page.mouse.move(0,0);

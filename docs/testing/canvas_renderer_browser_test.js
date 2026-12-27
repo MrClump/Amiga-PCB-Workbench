@@ -23,7 +23,7 @@
 // only those boards, shared between the parts in the same way, and --no-fallback leaves out the once-for-each-browser checks. --save=<folder>
 // keeps the pictures of every view that differs too much.
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
-const {pageTools,waitForApp,showSide}=require('./ui_helpers.js');
+const {chooseColour,pageTools,waitForApp,showSide}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,fallback='')=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+fallback).slice(name.length+3);
@@ -150,7 +150,7 @@ async function checkBoard(browser,name,board){
  for(const key of plan.sides){
   await both(pages,page=>showSide(page,key));await both(pages,page=>page.locator('#fit').click());
   for(const theme of plan.themes){
-   await both(pages,page=>page.locator('#pcbColour').selectOption(theme));
+   await both(pages,page=>chooseColour(page,theme));
    await shot(judge,pages,`${key}, fitted, ${theme}`,'fitted');
   }
   // Each quarter of the board, close up.
@@ -163,7 +163,7 @@ async function checkBoard(browser,name,board){
   // The net is also shown in the last colour, white, whose highlight differs most from the others.
   await both(pages,page=>page.evaluate(id=>selectDot(id,false),plan.nets[key]));
   await shot(judge,pages,`${key}, net selected, white`,'selected');
-  await both(pages,page=>page.locator('#pcbColour').selectOption('green'));
+  await both(pages,page=>chooseColour(page,'green'));
   await shot(judge,pages,`${key}, net selected, green`,'selected');
   // Zoomed in on the selected pad, close enough for the board to be drawn by tile.
   await both(pages,page=>page.evaluate(id=>centerOnSvgElement(id,30),plan.nets[key]));

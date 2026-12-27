@@ -17,7 +17,7 @@
 // - on a phone the cards are slim and stay on screen, and a tap pulses the trace.
 // And on a board shown turned (--turned=<id>), that the pin, the pulse and the return to the pad are in place.
 const path=require('node:path');const {pathToFileURL}=require('node:url');
-const {boardContext,waitForApp,switchBoard,viewSaved,drawing}=require('./ui_helpers.js');
+const {chooseColour,boardContext,waitForApp,switchBoard,viewSaved,drawing}=require('./ui_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
@@ -185,8 +185,8 @@ async function checkLimit({page,t}){
  let glow=await t.glow();assert(glow.active&&!glow.others,'only the active trace should glow',glow);
  await t.press('.trace-card-open',2);glow=await t.glow();assert(glow.active&&!glow.others,'the glow should follow the card',glow);
  const twelve=NETS.slice(0,12).map(([line])=>line);let shades=new Set(await t.colours(...twelve));assert(shades.size===12,'twelve traces should have twelve colours',[...shades]);
- await page.locator('#pcbColour').selectOption('white');await t.frames();shades=new Set(await t.colours(...twelve));
- assert(shades.size===12&&shades.has('rgb(0, 71, 171)'),'the White palette should have its own twelve colours',[...shades]);await t.picture('twelve-white');await page.locator('#pcbColour').selectOption('green');
+ await chooseColour(page,'white');await t.frames();shades=new Set(await t.colours(...twelve));
+ assert(shades.size===12&&shades.has('rgb(0, 71, 171)'),'the White palette should have its own twelve colours',[...shades]);await t.picture('twelve-white');await chooseColour(page,'green');
  // A shape that two traces share stays lit when one of them goes.
  const shared=await page.evaluate(()=>{const [a,b]=selections,el=b.els[0];a.els.push(el);a.ids.add(el.id);removeSelection(a);const lit=el.classList.contains('net-selected')&&el.classList.contains('trace-colour-2')&&!el.classList.contains('trace-colour-1');return lit;});
  assert(shared,'a shared shape should stay highlighted in the other trace\'s colour');

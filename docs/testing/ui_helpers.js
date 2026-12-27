@@ -157,4 +157,14 @@ async function pressDuringPulse(page,selector){
  else await page.locator(selector).click();
 }
 
-module.exports={drawing,pageTools,boardContext,hoverShape,clickShape,sendClick,waitForApp,showSide,switchBoard,resizeWindow,viewDrawn,viewSaved,preferencesSaved,pressDuringPulse};
+// The PCB colour is in the Settings menu (issue #286). Chooses one there and puts the menu away, leaving the
+// focus on nothing, as it was for a test that had not used the menu.
+async function chooseColour(page,colour){
+ const menu=page.locator('#settingsMenu');
+ if(await menu.isHidden())await page.locator('#settingsToggle').click();
+ await page.locator(`#pcbColour input[value="${colour}"]`).check();
+ await page.locator('#settingsToggle').click();
+ await page.evaluate(()=>document.activeElement?.blur());
+}
+
+module.exports={chooseColour,drawing,pageTools,boardContext,hoverShape,clickShape,sendClick,waitForApp,showSide,switchBoard,resizeWindow,viewDrawn,viewSaved,preferencesSaved,pressDuringPulse};

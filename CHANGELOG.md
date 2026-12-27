@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Changes
+- **PCB colour** is now in the **Settings** menu, as three colour squares, instead of a list in the toolbar ([#286](https://github.com/MrClump/Amiga-PCB-Workbench/issues/286)). Choosing a square redraws the board and leaves the menu open. **Reset view settings** no longer changes the colour.
+- The **Settings** menu now scrolls when the window is too short for it, such as on a phone held sideways, where its last items could not be reached ([#286](https://github.com/MrClump/Amiga-PCB-Workbench/issues/286)).
 - You can now save a set of selected traces under a name, and bring it back later, for example a video signal followed through several parts from its port to its chip ([#278](https://github.com/MrClump/Amiga-PCB-Workbench/issues/278)). Select two or more traces, then click the new bookmark icon in the title bar of **Connection details**, type a name and choose **Save**. The same icon lists the sets saved on that board, in order of name. Click one to show it: it replaces the traces selected now, brings back the same colours and cards, and zooms to show the whole circuit. A name used before offers to replace that set, and the bin icon deletes one, after asking. The sets are kept in your browser, on your device, so clearing the browser's data for the app deletes them. **Reset view settings** does not. This is in both the website and the offline app.
 
 ## v0.30.00 — Twelve traces and a front door
