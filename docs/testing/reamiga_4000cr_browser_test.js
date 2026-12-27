@@ -81,7 +81,7 @@ async function planeEdges(page,side){
  },side);
 }
 async function selectPad(page,name,pin,layer){
- const id=await page.evaluate(([n,p,l])=>window.PCB_BOARD.pads.find(x=>x.name===n&&x.pinInfo===p&&x.layer===l).id,[name,pin,layer]);
+ const id=await page.evaluate(([n,p,l])=>window.PCB_BOARD.pads.find(x=>x.name===n&&x.pinInfo.split(' ')[0]===p&&x.layer===l).id,[name,pin,layer]);
  await page.locator('#search').fill(name);
  await page.locator('#searchResults button[data-dot="'+id+'"]').click();
  return id;
@@ -142,6 +142,16 @@ async function runBrowser(name,engine,base){
   const listed=await page.locator('#connectedPads').innerText();
   assert(['U701','U801','D816','R709'].every(part=>listed.includes(part)),'_CIPL_1 does not reach its four other parts: '+listed.slice(0,300));
 
+  // Pin names come from the Amiga 4000D Rev 2 (issue #295): in the panel, the list and the search.
+  await selectPad(page,'U400','24','TOP');text=await info(page);
+  assert(text.includes('PCB net: RGA_6')&&/pin function: RGA6/i.test(text),'U400 pin 24 is not named RGA6: '+text.slice(0,200));
+  assert((await page.locator('#connectedPads').innerText()).includes('24 (RGA6)'),'The connected pads do not name U400 pin 24');
+  await page.locator('#search').fill('RGA6');await page.locator('#searchResults button[data-dot]').first().waitFor();
+  assert((await page.locator('#searchResults').innerText()).includes('U400'),'Searching for RGA6 does not find U400');
+  // A connection the source does not label, with the note that says where its name comes from.
+  await selectPad(page,'U402','4','TOP');text=await info(page);
+  assert(text.includes('PCB net: +AV')&&text.includes('comes from the same pin on the Amiga 4000D Rev 2'),'U402 pin 4 is not +AV, with its note: '+text.slice(0,300));
+
   // A part whose pin order is not confirmed shows no number: the keyboard connector.
   const bare=await page.evaluate(()=>window.PCB_BOARD.pads.find(p=>p.name==='CN175'&&p.layer==='TOP').id);
   await page.locator('#search').fill('CN175');await page.locator('#searchResults button[data-dot="'+bare+'"]').click();
@@ -153,16 +163,21 @@ async function runBrowser(name,engine,base){
   text=await info(page);assert(text.includes('source labels disagree')&&text.includes('D306'),'The label note is missing: '+text.slice(0,300));
 
   // The view and selection come back after another board; search and hover do not.
-  await selectPad(page,'CN651','134','IN2');
-  const selected=await info(page);assert(await toggle.getAttribute('data-side')==='IN2'&&selected.includes('PCB net: _FPUCS'),'CN651 pin 134 on Inner 2 is not _FPUCS: '+selected.slice(0,200));
+  await selectPad(page,'CN651','136','TOP');
+  assert(/pin function: _OCS/i.test(await info(page))&&(await page.locator('#connectedPads').innerText()).includes('136 (_OCS)'),'CN651 pin 136 is not named _OCS');
+  await selectPad(page,'CN900','37','IN2');
+  const selected=await info(page);assert(await toggle.getAttribute('data-side')==='IN2'&&selected.includes('PCB net: _IDE_CS1'),'CN900 pin 37 on Inner 2 is not _IDE_CS1: '+selected.slice(0,200));
+  // The drive connector's pin has no name of its own, so its signal heads the panel, not the one named pin on the net, a chip's IO1.
+  const heading=await page.locator('#selectedInfo .signal-name').innerText();
+  assert(heading==='_IDE_CS1'&&/Pin designations on this net: IO1$/m.test(selected),'CN900 pin 37 is headed '+heading+', not _IDE_CS1, or its net has other named pins: '+selected.slice(0,300));
   await switchBoard(page,'a4000d-rev2');
-  assert(await toggle.getAttribute('data-side')!=='IN2'&&!(await info(page)).includes('CN651'),'ReAmiga state leaked into the A4000D');
+  assert(await toggle.getAttribute('data-side')!=='IN2'&&!(await info(page)).includes('CN900'),'ReAmiga state leaked into the A4000D');
   await switchBoard(page,ID);
   const restored={side:await toggle.getAttribute('data-side'),search:await page.locator('#search').inputValue(),hover:await page.evaluate(()=>testArt.all('.net-hover,.pad-hover').length)};
   assert(restored.side==='IN2'&&await info(page)===selected&&restored.search===''&&restored.hover===0,'State was not restored correctly: '+JSON.stringify(restored));
 
   await page.locator('#settingsToggle').click();await page.locator('#qualityReportLink').click();
-  await page.waitForFunction(()=>document.querySelectorAll('#report .summary-card').length===8,null,{timeout:10000});
+  await page.waitForFunction(()=>document.querySelectorAll('#report .summary-card').length===9,null,{timeout:10000});
   const credit=await page.locator('#source-and-licence').innerText();
   assert(credit.includes('John Hertell and Róbert Tihanyi')&&credit.includes('AmigaKit is not allowed to sell'),'The report lacks its source and terms');
   assert(errors.length===0,name+' browser page errors: '+errors.join('; '));

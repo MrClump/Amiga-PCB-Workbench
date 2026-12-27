@@ -617,7 +617,9 @@ function traceLine(lineId,clickedDot=null,center=false,mode='lock',originElement
  const namedFunctions=[...new Set(visiblePads.map(p=>getPinParts(p.pinInfo).function).filter(Boolean))];
  const isGround=BOARD.isGroundLine(effectiveLine);
  const isUnconnected=BOARD.isUnconnectedTrace?.(effectiveLine)===true;
- const displayFunction=isGround?'':(selectedPin.function|| (namedFunctions.length===1?namedFunctions[0]:''));
+ // A selected pin is headed by its own name, never by another part's pin on the net (issue #295).
+ const lonePinName=(!row||row.name==='Via')&&namedFunctions.length===1?namedFunctions[0]:'';
+ const displayFunction=isGround?'':(selectedPin.function||lonePinName);
  const pinFunctionNote=namedFunctions.length?`Pin designations on this net: ${namedFunctions.join(', ')}`:'';
  const net=isGround?'GROUND':(row?signalName(row):signalName(pads[0]||{}));
  const qaWarnings=BOARD.traceWarnings(effectiveLine,relatedLineIds);

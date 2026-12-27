@@ -11,7 +11,7 @@ const BOARDS=[
  ['a1200-rev2b','CN9','-12V',{}],
  ['a2000-rev6a','CN202','-5V',{2:'_XCLKEN',3:'RED',4:'GREEN',5:'BLUE',6:'DI',7:'DB',8:'DG',9:'DR',11:'_HSYNC',12:'_VSYNC',14:'PIXELSW',15:'_VC1',21:'-5V',22:'+12V_USER',23:'+5V_USER'}],
  ['a4000d-rev2','CN450','-5V',{14:'PIXELSW',21:'-M450',22:'+M451',23:'+M452'}],
- ['reamiga-4000cr','CN450','-5V',{14:'PIXELSW'}]
+ ['reamiga-4000cr','CN450','-5V',{14:'PIXELSW',21:'-M450',22:'+M451',23:'+M452'}]
 ];
 for(const [id,ref,negative,sourceNames] of BOARDS){
  const window={};window.window=window;vm.createContext(window);

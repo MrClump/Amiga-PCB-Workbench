@@ -18,7 +18,7 @@ const BOARD_ID='a1200-rev2b',address=pathToFileURL(path.join(root,'index.html'))
 function assert(ok,message,detail){if(!ok)throw new Error(message+(detail===undefined?'':': '+JSON.stringify(detail)));}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 // The green and red video circuits, from the RGB port to the encoder, by part and pin.
-const GREEN=[['CN9','4 (4)'],['E259R','1 (IN)'],['U30','25 (IOG)'],['U12','3 (G_IN)']],RED=[['CN9','3 (3)'],['E260R','1 (IN)'],['U30','26 (IOR)']];
+const GREEN=[['CN9','4 (GREEN)'],['E259R','1 (IN)'],['U30','25 (IOG)'],['U12','3 (G_IN)']],RED=[['CN9','3 (RED)'],['E260R','1 (IN)'],['U30','26 (IOR)']];
 
 const frames=page=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
 // Selects the pads, on the top side, as clicks on them do, with Select several traces on.

@@ -38,11 +38,12 @@
  const isUnconnectedTrace=()=>false;
  const unconnectedTraceLabel=()=>'';
  const signalName=row=>row&&isGroundLine(row.traceId)?'GROUND':row&&row.signal||'Unlabelled source net';
- const conflicts=new Map(QA_DATA.labelConflicts.map(c=>[c.traceId,c])),shared=new Map(QA_DATA.sharedNames.flatMap(s=>s.traceIds.map(id=>[id,s])));
+ const conflicts=new Map(QA_DATA.labelConflicts.map(c=>[c.traceId,c])),fromRev2=new Set(QA_DATA.signalsFromRev2.map(s=>s.traceId)),shared=new Map(QA_DATA.sharedNames.flatMap(s=>s.traceIds.map(id=>[id,s])));
  function traceWarnings(id){
   const out=[],conflict=conflicts.get(id),same=shared.get(id);
   if(conflict)out.push('<li><strong>The source labels disagree on this connection.</strong> '+conflict.others.map(o=>esc(o.pad)+' is labelled '+esc(o.label)).join('; ')+'. The copper joins them, so they are shown as one connection.</li>');
   if(same)out.push('<li><strong>'+same.traceIds.length+' separate connections are labelled '+esc(same.name)+'.</strong> No copper joins them; often a resistor or a jumper sits between them. Only this one is highlighted.</li>');
+  if(fromRev2.has(id))out.push('<li><strong>The source does not name this connection.</strong> The name comes from the same pin on the Amiga 4000D Rev 2, which joins the same parts.</li>');
   return out;
  }
  // CN450 is the RGB video port. The source numbers its pins but does not name them; the names,
