@@ -99,7 +99,7 @@ for(const part of unnumbered)assert(board.pads.some(p=>p.name===part)&&board.pad
 // ground pins must then land on power and ground here.
 const documented=new Map();
 for(const {parts,pins,source,url} of qa.pinNamesFromDocuments){assert(source&&/^https:/.test(url),parts+' has no source');for(const part of parts){assert(!documented.has(part),part+' has two sources');documented.set(part,pins);}}
-const fromDocument=(part,pin)=>documented.has(part)&&(documented.get(part)==='all'||documented.get(part).includes(pin));
+const fromDocument=(part,pin)=>documented.has(part)&&(documented.get(part)==='All'||documented.get(part).split(', ').includes(pin));
 const NOT_NAMED=['U198','U212','U261','U460','J100','J104','J151','J212','J352','J852'],SAME_TYPE={U121:'U104',U160:'U352',U300:'U350',U854:'U850',U861:'U710'};
 const pinName=new Map();for(const r of rev2)if(r._NAME!=='Via'){const [n,name]=split(r._PININFO);if(name&&name!==n)pinName.set(r._NAME+' '+n,name);}
 const namedPins=new Set();let powerPins=0,documentPins=0;

@@ -1052,7 +1052,7 @@ class Board:
                         fail(f"{part} pin {pin} does not exist, or already has a name")
                     self.pin_names[pad] = name
             title, url = DOCUMENTS[document]
-            self.document_names.append({"parts": parts.split(), "pins": "all" if len(by_pin) == count[part] else list(by_pin), "source": title, "url": url})
+            self.document_names.append({"parts": parts.split(), "pins": "All" if len(by_pin) == count[part] else ", ".join(by_pin), "source": title, "url": url})
             self.stats["namesFromDocuments"] += len(by_pin) * len(parts.split())
         self.stats["namedPins"] = self.names_from_rev2 + self.stats["namesFromDocuments"]
 
