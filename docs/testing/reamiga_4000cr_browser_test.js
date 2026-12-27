@@ -165,6 +165,9 @@ async function runBrowser(name,engine,base){
   // The view and selection come back after another board; search and hover do not.
   await selectPad(page,'CN651','134','IN2');
   const selected=await info(page);assert(await toggle.getAttribute('data-side')==='IN2'&&selected.includes('PCB net: _FPUCS'),'CN651 pin 134 on Inner 2 is not _FPUCS: '+selected.slice(0,200));
+  // The slot pin has no name of its own, so its signal heads the panel, not the one named pin on the net, another chip's Q.
+  const heading=await page.locator('#selectedInfo .signal-name').innerText();
+  assert(heading==='_FPUCS'&&selected.includes('Pin designations on this net: Q'),'CN651 pin 134 is headed '+heading+', not _FPUCS');
   await switchBoard(page,'a4000d-rev2');
   assert(await toggle.getAttribute('data-side')!=='IN2'&&!(await info(page)).includes('CN651'),'ReAmiga state leaked into the A4000D');
   await switchBoard(page,ID);
