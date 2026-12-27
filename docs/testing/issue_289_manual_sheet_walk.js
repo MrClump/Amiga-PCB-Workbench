@@ -44,21 +44,21 @@ const checks=[
   async run(page,version){return same(await menu(page),version==='release'?OLD:NEW);}},
  {id:2,name:'The first board opened',yourCheck:true,steps:'Open the version in a private window, with nothing remembered.',release:'The Amiga 600 Rev 2A opens.',branch:'The Amiga 500 Rev 8A opens.',
   async run(page,version){const got=await chosen(page),[label,id]=version==='release'?[OLD[0],'a600-rev2a']:[NEW[0],'a500-rev8a'];return {pass:got===label&&await boardId(page)===id,detail:got};}},
- {id:3,name:'Every board in the menu opens itself',yourCheck:false,steps:'Choose each board in the menu in turn, from top to bottom.',release:'Each opens the board named.',branch:'The same as v0.30.00.',
-  async run(page){const wrong=[];const options=await page.locator('#boardSelect option').evaluateAll(all=>all.map(o=>({id:o.value,label:o.text})));
-   for(const o of options){if(await boardId(page)!==o.id)await switchBoard(page,o.id);if(await boardId(page)!==o.id||await chosen(page)!==o.label)wrong.push(o.label);}
-   return {pass:!wrong.length,detail:wrong.length?'wrong: '+wrong.join(', '):options.length+' boards, each opened the one named'};}},
- {id:4,name:'The last board used is remembered',yourCheck:false,steps:'Choose Amiga 4000D. Press F5.',release:'The Amiga 4000D is still open.',branch:'The same as v0.30.00.',
-  async run(page){await switchBoard(page,'a4000d-rev2');await page.reload();await waitForApp(page);const got=await chosen(page);return {pass:got==='Amiga 4000D — Rev 2',detail:got};}},
- {id:5,name:'A saved view comes back',yourCheck:false,steps:'Choose Amiga 600, press Space for the Bottom view. Choose Amiga 500, then Amiga 600 again.',release:'The Amiga 600 is still on its Bottom view.',branch:'The same as v0.30.00.',
-  async run(page){if(await boardId(page)!=='a600-rev2a')await switchBoard(page,'a600-rev2a');await showSide(page,'BOT');await switchBoard(page,'a500-rev8a');await switchBoard(page,'a600-rev2a');const side=await page.locator('#sideToggle').getAttribute('data-side');return {pass:side==='BOT',detail:'side: '+side};}},
- {id:6,name:'The order of the front page',yourCheck:true,steps:'Open the website (the development site for the new version). Read the board pictures left to right, row by row.',
+ {id:3,name:'The order of the front page',yourCheck:true,steps:'Open the website (the development site for the new version). Read the board pictures left to right, row by row.',
   release:'In the same order as the v0.30.00 menu.',branch:'In the same order as the new menu in check 1: Amiga 500 first, ReAmiga 4000CR last. Each picture matches its name.',
   async run(page,version,browser){return website(browser,version,async tab=>{await tab.goto(SITE+'/');
    const cards=await tab.locator('.board').evaluateAll(all=>all.map(c=>({name:c.querySelector('.name').innerText.replace(/\s+/g,' ').trim(),id:c.getAttribute('href').split('/')[1],picture:c.querySelector('img').getAttribute('src')})));
    const wanted=version==='release'?OLD:NEW,plain=s=>s.replace(/[^A-Za-z0-9.]/g,'');
    const matched=cards.every(c=>c.picture.endsWith('/'+c.id+'.jpg'));
    return {pass:matched&&cards.map(c=>plain(c.name)).join('|')===wanted.map(plain).join('|'),detail:cards.map(c=>c.name).join(', ')+'; pictures match their links: '+matched};});}},
+ {id:4,name:'Every board in the menu opens itself',yourCheck:false,steps:'Choose each board in the menu in turn, from top to bottom.',release:'Each opens the board named.',branch:'The same as v0.30.00.',
+  async run(page){const wrong=[];const options=await page.locator('#boardSelect option').evaluateAll(all=>all.map(o=>({id:o.value,label:o.text})));
+   for(const o of options){if(await boardId(page)!==o.id)await switchBoard(page,o.id);if(await boardId(page)!==o.id||await chosen(page)!==o.label)wrong.push(o.label);}
+   return {pass:!wrong.length,detail:wrong.length?'wrong: '+wrong.join(', '):options.length+' boards, each opened the one named'};}},
+ {id:5,name:'The last board used is remembered',yourCheck:false,steps:'Choose Amiga 4000D. Press F5.',release:'The Amiga 4000D is still open.',branch:'The same as v0.30.00.',
+  async run(page){await switchBoard(page,'a4000d-rev2');await page.reload();await waitForApp(page);const got=await chosen(page);return {pass:got==='Amiga 4000D — Rev 2',detail:got};}},
+ {id:6,name:'A saved view comes back',yourCheck:false,steps:'Choose Amiga 600, press Space for the Bottom view. Choose Amiga 500, then Amiga 600 again.',release:'The Amiga 600 is still on its Bottom view.',branch:'The same as v0.30.00.',
+  async run(page){if(await boardId(page)!=='a600-rev2a')await switchBoard(page,'a600-rev2a');await showSide(page,'BOT');await switchBoard(page,'a500-rev8a');await switchBoard(page,'a600-rev2a');const side=await page.locator('#sideToggle').getAttribute('data-side');return {pass:side==='BOT',detail:'side: '+side};}},
  {id:7,name:'A board\'s own address is unchanged',yourCheck:false,steps:'Open the website\'s address ending board/a600-rev2a/.',release:'The Amiga 600 opens.',branch:'The same as v0.30.00.',
   async run(page,version,browser){return website(browser,version,async tab=>{await tab.goto(SITE+'/board/a600-rev2a/');await waitForApp(tab,60000);const got=await chosen(tab);return {pass:got===OLD[0],detail:got};});}},
  {id:8,name:'The CD32 addresses are unchanged',yourCheck:false,steps:'Open the website\'s addresses ending board/cd32-rev3/ and board/cd32-rev4-1/.',release:'CD32 Rev 3 and CD32 Rev 4.1 open.',branch:'The same boards open, named Amiga CD32.',
