@@ -28,7 +28,7 @@ const EXPECTED = {
   // The outline is 46.384 units below the top of the frame, so the margin is 40, not 50.
   'a2000-rev6a': { margin: 40, revision: 2 },
   'a2000-eatx-r31': { margin: 50, revision: 1 },
-  'reamiga-4000cr': { margin: 50, revision: 1 },
+  'reamiga-4000cr': { margin: 50, revision: 2 },
   'a500-rev8a': { noOutline: true, revision: 1 }
 };
 

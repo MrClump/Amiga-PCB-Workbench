@@ -967,7 +967,9 @@ ADAPTER = r"""// ReAmiga 4000CR adapter. Board data: John Hertell and Róbert Ti
   title:'Amiga PCB Workbench — ReAmiga 4000CR',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'ReAmiga 4000CR PCB',versionLabel:'REAMIGA 4000CR',
-  viewBox:__VIEWBOX__,viewBoxRevision:1,
+  viewBox:__VIEWBOX__,viewBoxRevision:2,
+  // Turned a quarter clockwise from the source on every side, so CN651 is along the bottom, as on the Amiga 4000D.
+  rotation:90,
   viewportClip:{d:'__CLIP__',margin:__MARGIN__},
   defaultSide:'TOP',defaultTheme:'green',
   geometryFields:__FIELDS__,

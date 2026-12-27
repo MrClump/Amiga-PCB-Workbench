@@ -4,7 +4,7 @@
 // the board, pin numbers and pads without one, the notes on source labels, saved state across a board switch,
 // and the terms in the data-quality report.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {boardContext,waitForApp,showSide,switchBoard}=require('./ui_helpers.js');
+const {boardContext,waitForApp,showSide,switchBoard,viewDrawn}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]||'.'),ID='reamiga-4000cr',SIDES=['TOP','IN1','IN2','BOT'];
 // Every connector pin and shield tab goes right through the board.
@@ -58,6 +58,15 @@ async function checkConnectorPads(page,side){
  await page.waitForFunction(()=>testArt.all('.pad-hover,.net-hover').length===0,null,{timeout:5000});
  return {padsChecked:result.targets.length,realPointer:hovered};
 }
+// Every view is shown a quarter turn clockwise from the source, so the processor slot is along the bottom of the screen.
+async function slotAlongBottom(page,side){
+ await page.locator('#fit').click();await viewDrawn(page);
+ return page.evaluate(side=>{
+  const r=document.getElementById('pcbSvg').getBoundingClientRect(),rows=PCB_BOARD.pads.filter(p=>p.layer===side).map(p=>({part:p.name,y:testArt.centre(p.id).y}));
+  const all=rows.map(p=>p.y),low=Math.min(...all),high=Math.max(...all),slot=rows.filter(p=>p.part==='CN651').map(p=>(p.y-low)/(high-low));
+  return slot.length>=200&&Math.min(...slot)>.85&&low>=r.top&&high<=r.bottom;
+ },side);
+}
 async function selectPad(page,name,pin,layer){
  const id=await page.evaluate(([n,p,l])=>window.PCB_BOARD.pads.find(x=>x.name===n&&x.pinInfo===p&&x.layer===l).id,[name,pin,layer]);
  await page.locator('#search').fill(name);
@@ -76,6 +85,7 @@ async function runBrowser(name,engine,base){
   // The side control steps through all four views; the inner ones have an icon each.
   const icons=[],toggle=page.locator('#sideToggle');
   for(const [i,label] of ['Top','Inner 1','Inner 2','Bottom'].entries()){
+   assert(await slotAlongBottom(page,SIDES[i]),'CN651 is not along the bottom of the '+label+' view');
    assert(await toggle.getAttribute('data-side')===SIDES[i]&&await toggle.getAttribute('aria-label')===label+' view (switch side)','View '+(i+1)+' is not '+label);
    icons.push(await toggle.locator('.side-direction').getAttribute('d'));
    const drawn=await page.evaluate(()=>[...testArt.el('svg_drawbox').children].filter(g=>g.id!=='pcb_board'&&g.getAttribute('visibility')==='visible').map(g=>g.id).sort().join());

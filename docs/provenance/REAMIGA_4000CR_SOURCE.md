@@ -53,6 +53,7 @@ Most of the poured areas are tiny slivers between clearances: 780 of the 788 tou
 - **Inner planes.** The design file holds the settings for the poured copper, not its shape. The builder traces the shape from the two inner-layer Gerber files, sampled every 0.1 mm.
 - **Pin numbers.** The design file has none. See below.
 - **Text shown by the adapter:** "Resistor", "Resistor pack", "Capacitor" or "Diode" is put in front of a value, as on the other boards.
+- **Orientation:** the source draws the board on its end, with the rear connectors at the top. At the owner's request the app shows all four views a quarter turn clockwise (`rotation: 90` in the adapter), so the processor slot, CN651, is along the bottom of the screen. The committed data is as in the source.
 - **Precision:** 10 SVG units per millimetre, rounded to 1 µm.
 
 The builder uses only Python's standard library. It stops if a file differs from the table above, if the design holds anything it was not written for, or if any count changes.

@@ -10,7 +10,9 @@
   title:'Amiga PCB Workbench — ReAmiga 4000CR',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'ReAmiga 4000CR PCB',versionLabel:'REAMIGA 4000CR',
-  viewBox:{"x": -20.2345, "y": -20.275, "width": 2530.8595, "height": 3550.0345},viewBoxRevision:1,
+  viewBox:{"x": -20.2345, "y": -20.275, "width": 2530.8595, "height": 3550.0345},viewBoxRevision:2,
+  // Turned a quarter clockwise from the source on every side, so CN651 is along the bottom, as on the Amiga 4000D.
+  rotation:90,
   viewportClip:{d:'M29.7655 29.725L2460.625 29.725L2460.625 3479.7595L29.7655 3479.7595Z',margin:10},
   defaultSide:'TOP',defaultTheme:'green',
   geometryFields:["topCopper","topPadOverlay","topPadTargets","inner1Copper","inner1PadOverlay","inner1PadTargets","inner2Copper","inner2PadOverlay","inner2PadTargets","bottomCopper","bottomPadOverlay","bottomPadTargets"],
