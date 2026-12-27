@@ -25,6 +25,9 @@ async function runBrowser(name,engine,base){
   const context=await boardContext(browser,{viewport:{width:1500,height:1000}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/index.html',{waitUntil:'load'});
+  // The app opens on the A500 (issue #289), so move to another board first.
+  await waitBoard(page,'a500-rev8a');
+  await page.locator('#boardSelect').selectOption('a600-rev2a');
   await waitBoard(page,'a600-rev2a');
   await page.locator('#boardSelect').selectOption('a500-rev8a');
   await waitBoard(page,'a500-rev8a');
