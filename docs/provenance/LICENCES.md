@@ -38,7 +38,7 @@ This does not alter which licence applies: CC BY-SA 4.0 covers unmodified copies
 | Amiga 2000 EATX Rev 3.1 | `a2000-eatx-r31` | jasonsbeer | `licenses/a2000-eatx-r31/` |
 | Amiga 4000D Rev 2 | `a4000d-rev2` | Chris, benur75, aliastra (inner planes), Locator2 (check only) | `licenses/commodore-boards/` |
 | Amiga 4000T Rev 4 | `a4000t-rev4` | Chris, benur75, Locator2 (evidence) | `licenses/commodore-boards/` |
-| ReAmiga 4000CR | `reamiga-4000cr` | John Hertell and Róbert Tihanyi | `licenses/reamiga-4000cr/` |
+| ReAmiga 4000CR | `reamiga-4000cr` | John Hertell and Róbert Tihanyi; Chris, benur75 (pin names and 19 signal names) | `licenses/reamiga-4000cr/` |
 | CD32 Rev 3 | `cd32-rev3` | Chris, benur75, Locator2 (plane nets) | `licenses/commodore-boards/` |
 | CD32 Rev 4.1 | `cd32-rev4-1` | Chris, benur75, Locator2 (plane nets) | `licenses/commodore-boards/` |
 

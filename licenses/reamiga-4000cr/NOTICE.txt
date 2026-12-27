@@ -27,6 +27,12 @@ out from the copper, because the layout file has no list of them. The outlines
 of the inner-layer copper areas were traced from the Gerber files. Pin numbers
 were added where they could be confirmed. The copper was not altered.
 
+Pin names, such as RGA6, and the names of 19 connections that the layout does
+not label were added from the project's Amiga 4000D Rev 2 board data. They are
+not John Hertell and Róbert Tihanyi's work. That data is by Chris (Scrat) and
+benur75; its terms, CC BY-SA 4.0 for Chris's data, are in
+licenses/commodore-boards/ and apply to those names instead of the terms above.
+
 Source: the unmodified layout, Gerber files and terms, and the program that
 converts them, are in the Amiga PCB Workbench repository, at
 docs/provenance/REAMIGA_4000CR.zip and scripts/build_reamiga_4000cr.py:

@@ -10,6 +10,8 @@ A Sprint Layout file holds shapes and text, not a netlist. So:
 - Connection names are the labels the designers put on the pads.
 - The file does not number pins. PIN_ORDER holds the numbering that could be confirmed; every
   other pad is left without a number.
+- The file does not name pins either. Pin names, and names for SIGNALS_FROM_REV2's unlabelled
+  connections, come from the Amiga 4000D Rev 2 package, data/a4000d-rev2 (issue #295).
 - The file does not store the inner-layer copper areas, only the settings to pour them. Their
   outlines are traced from the inner-layer Gerbers, which hold the poured result.
 
@@ -63,7 +65,7 @@ EXPECTED = {
     "partPads": 4435, "tracks": 6002, "pourCutouts": 40, "copperTexts": 6, "copperAreas": 14,
     "pourAreas": 788, "silkTexts": 1620, "hiddenTexts": 67, "silkShapes": 3686, "connections": 1117,
     "namedConnections": 696, "singlePadConnections": 215, "labelConflicts": 7, "sharedNames": 79,
-    "copperWithoutPads": 800, "padRecords": 20982,
+    "copperWithoutPads": 800, "padRecords": 20982, "namedPins": 1834, "signalsFromRev2": 19,
 }
 
 
@@ -144,6 +146,41 @@ def pin_numbers(reference, pads):
         first = ring.index(pads[rule - 1])
         ordered = ring[first:] + ring[:first]
     return {p["id"]: str(n) for n, p in enumerate(ordered, 1)}
+
+
+# --- Names from the Amiga 4000D Rev 2 (issue #295) -------------------------------------------------
+# A pin's name belongs to the chip, so a part takes the names of the same pins of the same type of part.
+# The part types, the power and ground pins, and what each pin connects to were compared on both boards.
+REV2_PADS = "data/a4000d-rev2/pads.js"
+REV2_NAMES_SHA256 = "8c918a50082c07fe788f234f815d90f9d13dc69a9540113691ba76afdeb53a28"     # of the names taken, as checked
+# Parts whose names are not taken: another type of part here (U198, U212, U261, U460), or jumpers, whose
+# "names" on the Rev 2 only repeat the pin number.
+NOT_NAMED = set("U198 U212 U261 U460 J100 J104 J151 J212 J352 J852".split())
+# Parts without a counterpart there, and the Rev 2 part of the same type.
+SAME_TYPE = {"U121": "U104", "U160": "U352", "U300": "U350", "U854": "U850", "U861": "U710"}
+# Unlabelled connections that join the same parts on both boards, by one of their pins. Names that the
+# designers use on another connection are left out, and so are connections that differ between the boards.
+SIGNALS_FROM_REV2 = {
+    "+M452": "CN450 23", "+M451": "CN450 22", "-M450": "CN450 21", "+M350": "CN350 14", "+W352": "CN352 12",
+    "+W351": "CN352 23", "+5JOY": "CN975 7", "+W177": "U198 2", "+M178": "D177 1", "_CUTOFF": "U304 3",
+    "+12V_USER": "U304 14", "-12V_USER": "U304 1", "+AV": "U402 4", "-AV": "U402 11", "_UDS": "U150 58",
+    "_LDS": "U150 59", "_SBG": "U700 17", "_EBG_4": "U700 69", "_BLOCK": "U213 13",
+}
+
+
+def read_rev2():
+    """Return {(part, pin number): (pin name, signal)} from the Rev 2 package."""
+    text = (ROOT / REV2_PADS).read_text(encoding="utf-8")
+    found = {}
+    for row in json.loads(text[text.index("["):text.rindex("]") + 1]):
+        number, _, name = row["_PININFO"].partition(" (")
+        if row["_NAME"] == "Via" or not number:
+            continue
+        name = name[:-1] if name.endswith(")") and name[:-1] != number else ""
+        key, entry = (row["_NAME"], number), (name, row["_SIGNAL"])
+        if found.setdefault(key, entry)[0] != name:
+            fail("the Rev 2 names a pin twice: " + " ".join(key))
+    return found
 
 
 # --- The Sprint Layout file ----------------------------------------------------------------------
@@ -599,6 +636,7 @@ class Board:
         self.read_silk()
         self.join()
         self.name_nets()
+        self.name_from_rev2(read_rev2())
         self.write_records()
         found = {k: self.stats[k] for k in EXPECTED}
         if found != EXPECTED:
@@ -902,6 +940,30 @@ class Board:
         self.stats["singlePadConnections"] = sum(1 for n in self.nets.values() if n["pads"] == 1)
         self.stats["labelConflicts"], self.stats["sharedNames"] = len(self.conflicts), len(self.shared)
 
+    def name_from_rev2(self, rev2):
+        """Name pins, and the listed unlabelled connections, from the Amiga 4000D Rev 2."""
+        self.pin_names, at = {}, {}
+        for pad in self.physical:
+            pin = self.pins.get(pad["id"])
+            if pin:
+                at[f"{pad['part']} {pin}"] = pad
+                name = "" if pad["part"] in NOT_NAMED else rev2.get((SAME_TYPE.get(pad["part"], pad["part"]), pin), ("",))[0]
+                if name:
+                    self.pin_names[pad["id"]] = name
+        taken = sorted(f"{place} {self.pin_names[pad['id']]}" for place, pad in at.items() if pad["id"] in self.pin_names)
+        digest = hashlib.sha256("\n".join(taken).encode()).hexdigest()
+        if digest != REV2_NAMES_SHA256:
+            fail(f"the pin names from the Rev 2 are not the ones that were checked: {len(taken)} names, SHA-256 {digest}")
+        used = {net["name"] for net in self.nets.values()}
+        self.from_rev2 = []
+        for name, place in SIGNALS_FROM_REV2.items():
+            net = self.nets[self.root(at[place]["joint"])]
+            if net["name"] or name in used or rev2[tuple(place.split())][1] != name:
+                fail(f"{place} can no longer take the name {name} from the Rev 2")
+            net["name"] = name
+            self.from_rev2.append({"traceId": net["id"], "name": name, "pin": place})
+        self.stats["namedPins"], self.stats["signalsFromRev2"] = len(taken), len(self.from_rev2)
+
     def describe(self, pad):
         pin = self.pins.get(pad["id"])
         place = pad["part"] + (f" pin {pin}" if pin else "") if pad["part"] else pad["free"]
@@ -911,6 +973,7 @@ class Board:
         self.traces = {n["id"]: {f: [] for f in FIELDS} for n in self.nets.values()}
         for pad in self.physical:
             net, (tag, geometry, filled) = self.nets[self.root(pad["joint"])], pad["art"]
+            pin, pin_name = self.pins.get(pad["id"], ""), self.pin_names.get(pad["id"])
             for side in pad["sides"]:
                 art, target = f"art_{side}_{pad['id']}", f"click_{side}_{pad['id']}"
                 self.element(self.copper[side]["pads"], tag, art, "pads filled" if filled else "pads", geometry)
@@ -918,7 +981,7 @@ class Board:
                 self.traces[net["id"]][FIELD_PREFIX[side] + "PadOverlay"].append(art)
                 self.traces[net["id"]][FIELD_PREFIX[side] + "PadTargets"].append(target)
                 self.pads.append({"_DOT": target, "_LINE": net["id"], "_NAME": pad["part"] or pad["free"],
-                                  "_PARTVALUE": self.value.get(pad["part"], ""), "_PININFO": self.pins.get(pad["id"], ""),
+                                  "_PARTVALUE": self.value.get(pad["part"], ""), "_PININFO": f"{pin} ({pin_name})" if pin_name else pin,
                                   "_LAYER": side, "_SIGNAL": net["name"]})
                 self.by_layer[side]["padRecords"] += 1
         self.loose = []
@@ -995,11 +1058,12 @@ ADAPTER = r"""// ReAmiga 4000CR adapter. Board data: John Hertell and Róbert Ti
  const isUnconnectedTrace=()=>false;
  const unconnectedTraceLabel=()=>'';
  const signalName=row=>row&&isGroundLine(row.traceId)?'GROUND':row&&row.signal||'Unlabelled source net';
- const conflicts=new Map(QA_DATA.labelConflicts.map(c=>[c.traceId,c])),shared=new Map(QA_DATA.sharedNames.flatMap(s=>s.traceIds.map(id=>[id,s])));
+ const conflicts=new Map(QA_DATA.labelConflicts.map(c=>[c.traceId,c])),fromRev2=new Set(QA_DATA.signalsFromRev2.map(s=>s.traceId)),shared=new Map(QA_DATA.sharedNames.flatMap(s=>s.traceIds.map(id=>[id,s])));
  function traceWarnings(id){
   const out=[],conflict=conflicts.get(id),same=shared.get(id);
   if(conflict)out.push('<li><strong>The source labels disagree on this connection.</strong> '+conflict.others.map(o=>esc(o.pad)+' is labelled '+esc(o.label)).join('; ')+'. The copper joins them, so they are shown as one connection.</li>');
   if(same)out.push('<li><strong>'+same.traceIds.length+' separate connections are labelled '+esc(same.name)+'.</strong> No copper joins them; often a resistor or a jumper sits between them. Only this one is highlighted.</li>');
+  if(fromRev2.has(id))out.push('<li><strong>The source does not name this connection.</strong> The name comes from the same pin on the Amiga 4000D Rev 2, which joins the same parts.</li>');
   return out;
  }
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces:LINE_DATA,qa:QA_DATA,canonicalTraceId:id=>id,relatedTraceIds:id=>[id],isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings};
@@ -1030,10 +1094,12 @@ def quality_data(board):
         "sourceConventions": {
             "connections": "The layout file has no netlist. Connections are worked out from the copper: what touches on a layer, and what a plated hole joins.",
             "names": "Signal names are the labels the designers put on the pads. A connection takes the label most of its pads carry.",
+            "addedNames": f"{len(board.from_rev2)} connections without a label take the name that the Amiga 4000D Rev 2 board data has for them, where both boards join the same parts. The panel says so when you select one.",
             "records": "A drilled pad or a via has one record on each of the four copper layers, so one physical pin is listed four times. The Gerbers have its copper on every layer.",
             "ground": board.ground + ", labelled GND, is ground.",
             "pours": "The layout file does not store the inner-layer copper areas. Their outlines are traced from the inner-layer Gerbers, to within about 0.01 mm on straight and curved edges; sharp corners are cut by up to 0.05 mm.",
             "pinNumbers": "The layout file does not number pins. A number is shown only where the pin order was confirmed against the A4000D Rev 2 board, or the part uses the same footprint as a confirmed one. The processor, U100, is numbered from the pin 1 mark on the silkscreen.",
+            "pinNames": "The layout file does not name pins. Pin names come from the Amiga 4000D Rev 2 board data, for parts of the same type. The other pins show only a number.",
             "values": "The part type is put in front of a resistor's, capacitor's or diode's value, from its reference.",
             "precision": "Positions are rounded to 1 micrometre.",
         },
@@ -1041,6 +1107,7 @@ def quality_data(board):
         "partsWithoutPads": board.without_pads,
         "labelConflicts": board.conflicts,
         "sharedNames": board.shared,
+        "signalsFromRev2": board.from_rev2,
         "decorativeCopper": [c["id"] for c in board.loose if "squareMm" not in c],
         "unusedPourAreas": {
             "count": sum("squareMm" in c for c in board.loose),

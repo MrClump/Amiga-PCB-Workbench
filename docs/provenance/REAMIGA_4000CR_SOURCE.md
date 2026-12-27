@@ -34,7 +34,7 @@ The two Gerber files come from a ZIP inside the download, SHA-256 `162906039367e
 | Pads that belong to a part | 4,435 |
 | Pins with a number | 2,861, on 109 parts |
 | Tracks | 6,002 |
-| Connections | 1,117 (696 with a name, 215 with one pad) |
+| Connections | 1,117 (696 with a label in the source, 19 more named from the Amiga 4000D Rev 2, 215 with one pad) |
 | Visible silkscreen texts | 1,620 (67 hidden texts are not drawn) |
 
 | Layer | View | Pad and via records | Tracks | Poured copper areas |
@@ -51,7 +51,7 @@ Most of the poured areas are tiny slivers between clearances: 780 of the 788 tou
 - **Connections.** A Sprint Layout file has no net list. The builder works the connections out from the copper: pads, tracks and areas that touch on a layer are joined, and plated holes join the layers. `NET1` is ground, the only ground net.
 - **Signal names** come from the labels the designers gave the pads. A connection takes the label most of its pads have.
 - **Inner planes.** The design file holds the settings for the poured copper, not its shape. The builder traces the shape from the two inner-layer Gerber files, sampled every 0.1 mm.
-- **Pin numbers.** The design file has none. See below.
+- **Pin numbers and pin names.** The design file has none. See below.
 - **Text shown by the adapter:** "Resistor", "Resistor pack", "Capacitor" or "Diode" is put in front of a value, as on the other boards.
 - **Orientation:** the source draws the board on its end, with the rear connectors at the top. At the owner's request the app shows all four views a quarter turn clockwise (`rotation: 90` in the adapter), so the processor slot, CN651, is along the bottom of the screen. The committed data is as in the source.
 - **Precision:** 10 SVG units per millimetre, rounded to 1 µm.
@@ -67,6 +67,20 @@ The design lists each part's pads in the order its footprint was drawn, which is
 - **The pin 1 mark on the silkscreen:** U100, the processor, which has no counterpart on the Rev 2. The same mark is at pin 1 of the confirmed chips that have one.
 
 These 17 parts with three or more pads could not be confirmed, so the app shows their pins without a number: BT176, CN175, CN200, CN300, CN300B, CN302, CN303, CN402, CN403, CN404, J110, J500, J823, J900, J901, U101 and U102. Parts with two pads have no numbers either.
+
+## Names from the Amiga 4000D Rev 2
+
+The design file labels signals but does not name pins, and 421 connections have no label. Names were added from the Amiga 4000D Rev 2 package in `data/a4000d-rev2/` ([#295](https://github.com/MrClump/Amiga-PCB-Workbench/issues/295), 2026-12-27). They are not the designers' own labels.
+
+- **Pin names (1,834 of the 2,861 numbered pins).** A pin takes the name of the same pin of the same part on the Rev 2, such as `24 (RGA6)` on U400.
+  - Five parts are not in the Rev 2 data and take the names of a part of the same type: U121 from U104, U160 from U352, U300 from U350, U854 from U850 and U861 from U710.
+  - Not taken: U198, U212, U261 and U460, which are another type of part here, and the jumpers, whose names there only repeat the pin number.
+  - Still without names: the processor (U100), the other parts that the Rev 2 does not have, and the connectors, which have no pin names on the Rev 2 either.
+- **How the pin names were checked.** Every pin named as power or ground is on power or ground here; Paula's two audio supply pins are on `+AUD` and `AGND`. For the parts with few or no labels to compare, such as the audio amplifiers and transistors, the parts that each pin connects to were compared.
+- **Signal names (19 connections).** `SIGNALS_FROM_REV2` in the builder lists them. Each is unlabelled in the source, joins the same parts on both boards, and takes a name that no other connection here uses. The panel says where the name comes from.
+- **Not taken:** nine more unlabelled connections have pins that are named on the Rev 2. `VREF` (U402 pins 10 and 12) and `ZD` (U458 pin 6) join the same parts, but the designers use those names on other connections. The others, `NET281`, `NET661`, `NET733`, `NET938`, `NET1000`, `NET1004` and `NET1075`, join different parts.
+
+The builder stops if the names it would take are not the ones that were checked.
 
 ## Findings
 

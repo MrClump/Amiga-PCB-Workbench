@@ -20,7 +20,7 @@ Every pair of component pads on the same net, leaving out power, ground, audio a
 | Amiga 2000 EATX Rev 3.1 | 782 | 99.2% | 4,848 | 98.4% | 1.6% | 0.0% | 4.3% |
 | Amiga 4000D Rev 2 | 845 | 98.9% | 4,401 | 99.2% | 0.6% | 0.2% | 69.1% |
 | Amiga 4000T Rev 4 | 964 | 98.2% | 8,234 | 97.1% | 2.5% | 0.4% | 62.3% |
-| ReAmiga 4000CR | 884 | 98.8% | 5,850 | 97.6% | 0.6% | 0.0% | 41.4% |
+| ReAmiga 4000CR | 871 | 98.7% | 5,753 | 97.6% | 0.6% | 0.0% | 41.4% |
 
 - **Certain:** the drawn copper joins the two pads by one route, with no other.
 - **Loop:** it joins them by two or more routes.

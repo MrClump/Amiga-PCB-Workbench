@@ -27,7 +27,7 @@ for(const file of FILES)assert(read(`data/${ID}/${file}`).slice(0,300).includes(
 assert(manifest.dataQualityReport.script===`js/data-quality/data-quality-${ID}.js`,'Wrong data-quality report');
 
 // Contents. The connections were also worked out from the Gerber and drill files alone, with the same 1,117 groups.
-const EXPECTED={components:823,holes:4458,unplatedHoles:16,pads:7656,vias:3210,numberedPins:2861,partPads:4435,tracks:6002,pourCutouts:40,copperTexts:6,copperAreas:14,pourAreas:788,silkTexts:1620,hiddenTexts:67,silkShapes:3686,connections:1117,namedConnections:696,singlePadConnections:215,labelConflicts:7,sharedNames:79,copperWithoutPads:800,padRecords:20982,traceRecords:1117};
+const EXPECTED={components:823,holes:4458,unplatedHoles:16,pads:7656,vias:3210,numberedPins:2861,partPads:4435,tracks:6002,pourCutouts:40,copperTexts:6,copperAreas:14,pourAreas:788,silkTexts:1620,hiddenTexts:67,silkShapes:3686,connections:1117,namedConnections:696,singlePadConnections:215,labelConflicts:7,sharedNames:79,copperWithoutPads:800,padRecords:20982,namedPins:1834,signalsFromRev2:19,traceRecords:1117};
 assert(same(qa.counts,EXPECTED),'Wrong counts: '+JSON.stringify(qa.counts));
 for(const [layer,count] of Object.entries({TOP:6874,IN1:4442,IN2:4442,BOT:5224}))
  assert(qa.layers[layer].padRecords===count&&board.pads.filter(p=>p.layer===layer).length===count,'Wrong pad records on '+layer);
@@ -62,7 +62,8 @@ for(const [trace,record] of Object.entries(board.traces))for(const field of mani
 }
 
 // Ground and power planes.
-const pad=(name,pin,layer='TOP')=>board.pads.find(p=>p.name===name&&p.pinInfo===pin&&p.layer===layer);
+const split=info=>{const m=/^(\S+) \((.+)\)$/.exec(info||'');return m?[m[1],m[2]]:[info||'',''];};      // '24 (RGA6)' is pin 24, named RGA6
+const pad=(name,pin,layer='TOP')=>board.pads.find(p=>p.name===name&&split(p.pinInfo)[0]===pin&&p.layer===layer);
 const ground=pad('CN160','5').traceId,power=pad('CN160','6').traceId;
 assert(board.isGroundLine(ground)&&Object.keys(board.traces).filter(board.isGroundLine).length===1&&pad('CN160','5').signal==='GND','Wrong ground connection');
 assert(pad('CN160','6').signal==='+5V'&&pad('CN160','3').signal==='+12V'&&pad('CN160','2').signal==='-12V','Wrong power connector pins');
@@ -79,10 +80,11 @@ const rev2=vm.runInContext(read('data/a4000d-rev2/pads.js')+';FULL_SET',vm.creat
 const plain=s=>s.replace(/[_\s/-]/g,'').replace('GROUND','GND').toUpperCase(),known=new Map();
 for(const r of rev2){const n=/^\d+/.exec(r._PININFO||'');if(n&&r._SIGNAL&&!r._SIGNAL.startsWith('N$'))known.set(r._NAME+' '+n[0],plain(r._SIGNAL));}
 const CHANGED=new Set(['U212','U455','U456','U457','U460','U710','U852','U261','J100','J104']);
-const agree={};let right=0;const wrong=[];
+// So are the signal names taken from the Rev 2: they would only agree with themselves.
+const added=new Set(qa.signalsFromRev2.map(s=>s.traceId)),agree={};let right=0;const wrong=[];
 for(const p of board.pads){
- const other=known.get(p.name+' '+p.pinInfo);if(p.layer!=='TOP'||!p.pinInfo||!p.signal||!other||CHANGED.has(p.name))continue;
- if(plain(p.signal)===other){right++;agree[p.name]=(agree[p.name]||0)+1;}else wrong.push(`${p.name} pin ${p.pinInfo}: ${p.signal}, Rev 2 has ${other}`);
+ const [pin]=split(p.pinInfo),other=known.get(p.name+' '+pin);if(p.layer!=='TOP'||!p.pinInfo||!p.signal||!other||CHANGED.has(p.name)||added.has(p.traceId))continue;
+ if(plain(p.signal)===other){right++;agree[p.name]=(agree[p.name]||0)+1;}else wrong.push(`${p.name} pin ${pin}: ${p.signal}, Rev 2 has ${other}`);
 }
 assert(right>=1650&&wrong.length<=25,`Pin numbers do not match the A4000D Rev 2: ${right} agree, ${wrong.length} differ: ${wrong.slice(0,5).join('; ')}`);
 for(const [part,count] of Object.entries({CN651:180,CN452:98,CN600:93,U250:96,U211:78,U150:70,U175:40,U176:40,U400:45,CN900:29,CN351:27}))assert(agree[part]===count,`${part}: ${agree[part]} pins agree, not ${count}`);
@@ -92,9 +94,37 @@ const unnumbered=['BT176','CN175','CN200','CN300','CN300B','CN302','CN303','CN40
 assert(same(qa.partsWithoutPinNumbers,unnumbered),'Parts without pin numbers changed: '+qa.partsWithoutPinNumbers.join(' '));
 for(const part of unnumbered)assert(board.pads.some(p=>p.name===part)&&board.pads.every(p=>p.name!==part||p.pinInfo===''),part+' shows a pin number that was not confirmed');
 
+// Pin names (issue #295). The layout file has none: each comes from the same pin of the same type of part on the
+// Rev 2, and power and ground pins must then land on power and ground here.
+const NOT_NAMED=['U198','U212','U261','U460','J100','J104','J151','J212','J352','J852'],SAME_TYPE={U121:'U104',U160:'U352',U300:'U350',U854:'U850',U861:'U710'};
+const pinName=new Map();for(const r of rev2)if(r._NAME!=='Via'){const [n,name]=split(r._PININFO);if(name&&name!==n)pinName.set(r._NAME+' '+n,name);}
+const namedPins=new Set();let powerPins=0;
+for(const p of board.pads){
+ const [pin,name]=split(p.pinInfo),expected=NOT_NAMED.includes(p.name)?'':pinName.get((SAME_TYPE[p.name]||p.name)+' '+pin)||'';
+ assert(name===expected,`${p.name} pin ${pin} is named '${name}', not '${expected}'`);
+ if(!name)continue;namedPins.add(p.name+' '+pin);
+ // Paula's two audio supply pins are on the audio supply and the audio ground.
+ const supply=/^(GND|VSS)\d*$/.test(name)?p.signal==='GND':/^(VCC|VDD)\d*$/.test(name)&&!/^RP/.test(p.name)?/^\+5V|VCC$/.test(p.signal)||p.name==='U400'&&p.signal==='+AUD':null;
+ if(supply!==null){powerPins++;assert(supply,`${p.name} pin ${pin}, ${name}, is on ${p.signal||'an unlabelled connection'}`);}
+}
+assert(namedPins.size===1834,'Wrong number of named pins: '+namedPins.size);
+assert(pad('U400','24').pinInfo==='24 (RGA6)'&&pad('U700','61').pinInfo==='61 (EA3)'&&pad('U300','37').pinInfo==='37 (/RESET)','Chip pins are not named');
+for(const part of [...NOT_NAMED,'U100','CN651'])assert(board.pads.every(p=>p.name!==part||!split(p.pinInfo)[1]),part+' shows a pin name that was not confirmed');
+
+// Connections the source does not label, named from the Rev 2: the same parts there, a name used once, and a note.
+const partsOn=(rows,trace,line,name)=>[...new Set(rows.filter(r=>r[line]===trace&&!['Via','Pad'].includes(r[name])).map(r=>r[name]))].sort();
+for(const {traceId,name,pin} of qa.signalsFromRev2){
+ const [part,number]=pin.split(' '),there=rev2.find(r=>r._NAME===part&&split(r._PININFO)[0]===number);
+ assert(there._SIGNAL===name&&pad(part,number).traceId===traceId&&pad(part,number).signal===name,`${pin} is not ${name} on both boards`);
+ assert(same(partsOn(board.pads,traceId,'traceId','name'),partsOn(rev2,there._LINE,'_LINE','_NAME')),name+' does not join the same parts as on the Rev 2');
+ assert(board.pads.every(p=>p.signal!==name||p.traceId===traceId),name+' is used by another connection');
+ assert(board.traceWarnings(traceId).join().includes('comes from the same pin on the Amiga 4000D Rev 2'),name+' does not say where its name comes from');
+}
+assert(new Set(board.pads.filter(p=>p.signal).map(p=>p.traceId)).size===715,'Wrong number of named connections');
+
 // Text shown for a pad, and connectors: ordinary through-hole pads, so no card-edge fingers are declared.
 const value=name=>board.pads.find(p=>p.name===name).value;
 assert(value('R302')==='Resistor 1K'&&value('C150')==='Capacitor 220n'&&value('D306')==='Diode 1N4001'&&value('RP461')==='Resistor pack 1kx8'&&value('U400')==='PAULA','Part types are not shown with their values: '+['R302','C150','D306','RP461','U400'].map(value).join(', '));
 for(const c of qa.connectors)assert(new Set(Object.values(c.padsByLayer)).size===1&&Object.keys(c.padsByLayer).length===4,c.id+' is not through-hole on all layers');
 assert(!manifest.hoverablePadGeometry,'No card-edge finger geometry should be declared');
-console.log(JSON.stringify({status:'PASS',board:ID,counts:qa.counts,pinsMatchingRev2:right,pinsDiffering:wrong.length}));
+console.log(JSON.stringify({status:'PASS',board:ID,counts:qa.counts,pinsMatchingRev2:right,pinsDiffering:wrong.length,namedPins:namedPins.size,powerPinsRight:powerPins}));
