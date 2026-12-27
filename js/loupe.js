@@ -333,9 +333,9 @@ function panCenterOnSvgElement(id){const el=artworkElement(id);if(!el)return;let
 // The area that everything drawn of the selected connection covers, on every side of the board, in
 // unmirrored board coordinates. Inner-layer draw2 copper is highlighted but never drawn (issue #71), so it
 // does not count. Nor does a shape with no size: getBBox() reports an empty path as a point at 0,0.
-function selectionBounds(){
+function selectionBounds(elements=selectedElements){
  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
- for(const el of selectedElements){
+ for(const el of elements){
   if(el.classList.contains('draw2'))continue;
   let b;try{b=artworkBounds(el)}catch{continue}
   if(!b||[b.x,b.y,b.width,b.height].some(v=>!Number.isFinite(v))||(!b.width&&!b.height))continue;
@@ -346,8 +346,8 @@ function selectionBounds(){
 // Zooms in or out so that the whole selected connection is in view, with a margin round it. A short one is
 // not brought closer than a search result is, and the view is never wider than the fit view (issue #197).
 const SELECTION_MARGIN=.08,SELECTION_MIN_WIDTH=130,SELECTION_MIN_HEIGHT=90;
-function zoomToSelection(){
- const b=selectionBounds();if(!b)return false;
+function zoomToSelection(elements=selectedElements){
+ const b=selectionBounds(elements);if(!b)return false;
  const v=viewBounds(b);
  const rect=viewerRect();if(!(rect.width>0&&rect.height>0))return false;
  const grow=1+2*SELECTION_MARGIN,aspect=rect.width/rect.height,fit=readBoardViewBox();
@@ -930,6 +930,138 @@ function setupMultiSelect(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hold(false);});
  showMultiSelect();
 }
+// Saved traces (issue #278). A menu under the bookmark icon saves the selected traces under a name, and lists the ones
+// saved on this board. Each is a record in the storage service's "projects" store, with the same description of the
+// traces as the board view has, so restoreSelections() brings them back. That store needs IndexedDB; without it
+// the menu says that nothing can be saved, rather than keep something that would be lost.
+const SAVED_KIND='savedTraces',SAVED_NAME_MAX=60;
+// By name, ignoring capitals, with numbers in number order.
+const savedOrder=new Intl.Collator('en-GB',{sensitivity:'base',numeric:true});
+const countTraces=n=>n===1?'1 trace':n+' traces';
+const savedLines=items=>items.map(item=>canonicalLineId(item.rawLine)).sort().join('\n');
+// What was stored is untrusted. A record that cannot be shown is left where it is and not listed.
+async function readSavedTraces(){
+ const list=[];
+ for(const record of await window.PCBStorage.getByIndex('projects','boardId',BOARD.manifest.id)){
+  if(record?.kind!==SAVED_KIND||typeof record.id!=='string'||typeof record.name!=='string'||!record.name.trim()||!Array.isArray(record.traces?.items))continue;
+  const items=record.traces.items.filter(item=>typeof item?.rawLine==='string').slice(0,MAX_SELECTIONS);
+  if(items.length)list.push({record,name:record.name.trim().slice(0,SAVED_NAME_MAX),items,when:new Date(record.updatedAt)});
+ }
+ return list.sort((a,b)=>savedOrder.compare(a.name,b.name));
+}
+function saveTracesAs(name,replaced){
+ const now=new Date().toISOString(),traces=selectionsToSave();
+ // Every trace of a saved set comes back as a card, also one that was an ordinary selection.
+ for(const item of traces.items)item.saved=true;
+ const id=replaced?.record.id||`${SAVED_KIND}:${BOARD.manifest.id}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2,10)}`;
+ return window.PCBStorage.put('projects',{id,kind:SAVED_KIND,boardId:BOARD.manifest.id,name,createdAt:replaced?.record.createdAt||now,updatedAt:now,traces}).then(()=>id);
+}
+// Replaces the selection with a saved one, and shows all of it: on a side where one of its traces was picked, zoomed
+// so that every trace is in view.
+function showSavedTraces(saved){
+ clearTrace();restoreSelections({...saved.record.traces,items:saved.items});
+ const missing=saved.items.length-selections.length;
+ if(missing)showBoardMessage(`${missing} of the ${countTraces(saved.items.length)} in \u201c${saved.name}\u201d could not be found on this board.`);
+ if(!selections.length)return;
+ const sides=[activeSelection,...selections].map(item=>item&&getElementSide(artworkElement(item.home))).filter(Boolean);
+ if(sides.length&&!sides.includes(side))setSide(sides[0]);
+ zoomToSelection(selections.flatMap(item=>item.els));
+}
+function setupSavedTraces(){
+ const button=$('savedTraces'),menu=$('savedMenu');if(!button||!menu||typeof menu.replaceChildren!=='function')return;
+ const make=(tag,name='',text='')=>{const el=document.createElement(tag);if(name)el.className=name;if(text)el.textContent=text;if(tag==='button')el.type='button';return el;};
+ const TRASH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 10.5v5.5M14 10.5v5.5"/></svg>';
+ let saved=[],asking=null,problem='',opening=0;
+ const canSave=()=>window.PCBStorage.describe().projectStorageAvailable;
+ // As tall as its list, down to the bottom of the screen; only then does the list scroll. Where the panel is low, as on
+ // a phone, there can be more room above the icon, so then it opens upwards and grows to the top.
+ const place=()=>{
+  const EDGE=8,GAP=6,at=button.getBoundingClientRect(),below=innerHeight-at.bottom-GAP-EDGE,above=at.top-GAP-EDGE;
+  const list=menu.querySelector('.saved-list'),scrolled=list?.scrollTop||0;
+  menu.style.maxHeight='none';
+  const up=menu.offsetHeight>below&&above>below;
+  menu.style.maxHeight=Math.floor(up?above:below)+'px';if(list)list.scrollTop=scrolled;
+  menu.style.left=Math.max(EDGE,Math.min(innerWidth-menu.offsetWidth-EDGE,at.right-menu.offsetWidth))+'px';
+  menu.style.top=(up?at.top-GAP-menu.offsetHeight:at.bottom+GAP)+'px';
+ };
+ const close=(focusButton=false)=>{opening++;menu.hidden=true;button.classList.remove('is-on');button.setAttribute('aria-expanded','false');if(focusButton)button.focus();};
+ // The colours of the traces, as on their cards.
+ const dots=items=>{const box=make('span','saved-dots');for(const {colour} of items)if(Number.isInteger(colour)&&colour>=0&&colour<MAX_SELECTIONS)box.append(make('i',traceColour({colour})));return box;};
+ const rowOf=id=>[...menu.querySelectorAll('.saved-item')].find(row=>row.dataset.saved===id);
+ // Does something to the store, then reads it again, so that the list is always what is really there.
+ const change=async(work,failed)=>{
+  problem='';let result;
+  try{result=await work();}catch(error){console.warn(failed,error);problem=failed;}
+  try{saved=await readSavedTraces();}catch(error){console.warn('Unable to read the saved traces.',error);problem=problem||'The saved traces could not be read.';}
+  if(!menu.hidden)draw();
+  return result;
+ };
+ const saveForm=()=>{
+  const form=make('form','saved-row'),name=make('input'),save=make('button','','Save'),note=make('p','saved-note');
+  name.type='text';name.maxLength=SAVED_NAME_MAX;name.autocomplete='off';name.placeholder='Name, e.g. Green video output';name.setAttribute('aria-label','Name for the saved traces');
+  save.type='submit';save.disabled=true;note.setAttribute('role','status');
+  const same=()=>saved.find(one=>savedOrder.compare(one.name,name.value.trim())===0);
+  name.addEventListener('input',()=>{
+   const old=same();save.disabled=!name.value.trim();save.textContent=old?'Replace':'Save';
+   note.textContent=old?`\u201c${old.name}\u201d is already saved. Replace it with ${selections.length===1?'this trace':`these ${countTraces(selections.length)}`}?`:'';place();
+  });
+  form.addEventListener('submit',async event=>{
+   event.preventDefault();const text=name.value.trim();if(!text||save.disabled)return;
+   save.disabled=true;
+   const id=await change(()=>saveTracesAs(text,same()),'The traces could not be saved. The browser may be out of space.');
+   const row=id&&!menu.hidden&&rowOf(id);if(row){row.scrollIntoView({block:'nearest'});row.querySelector('.saved-open').focus({preventScroll:true});}
+  });
+  form.append(name,save);return [form,note];
+ };
+ const savedRow=(one,shown)=>{
+  const row=make('div','saved-item');row.dataset.saved=one.record.id;
+  if(asking===one.record.id){
+   const ask=make('div','saved-ask'),yes=make('button','is-danger','Delete'),no=make('button','','Cancel');
+   yes.addEventListener('click',async()=>{yes.disabled=true;asking=null;await change(()=>window.PCBStorage.remove('projects',one.record.id),'It could not be deleted.');if(!menu.hidden)menu.focus();});
+   no.addEventListener('click',()=>{asking=null;draw();rowOf(one.record.id)?.querySelector('.saved-delete').focus();});
+   ask.append(make('span','',`Delete \u201c${one.name}\u201d?`),yes,no);row.append(ask);return row;
+  }
+  const open=make('button','saved-open'),about=make('span','saved-about'),remove=make('button','saved-delete');
+  about.append(dots(one.items),make('span','',countTraces(one.items.length)+(Number.isNaN(one.when.getTime())?'':' \u00b7 '+one.when.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))));
+  if(savedLines(one.items)===shown){row.classList.add('is-shown');about.append(make('b','','Shown now'));}
+  open.title='Show these traces';open.append(make('span','saved-name',one.name),about);
+  // A click made with the keyboard has no count, and goes on from the icon.
+  open.addEventListener('click',event=>{close(event.detail===0);showSavedTraces(one);});
+  remove.title='Delete';remove.setAttribute('aria-label','Delete '+one.name);remove.innerHTML=TRASH;
+  remove.addEventListener('click',()=>{asking=one.record.id;draw();rowOf(asking)?.querySelector('.saved-ask button:last-child').focus();});
+  row.append(open,remove);return row;
+ };
+ function draw(){
+  const scrolled=menu.querySelector('.saved-list')?.scrollTop||0,top=make('section','saved-new');
+  top.append(make('h3','','Save selected traces'));
+  if(!canSave())top.append(make('p','','This browser does not let the app store saved traces here, so they cannot be saved.'));
+  else if(selections.length<2)top.append(make('p','','Select two or more traces to save them together under a name.'));
+  else{const chosen=make('div','saved-chosen');chosen.append(dots(selections),make('span','',countTraces(selections.length)+' selected'));top.append(chosen,...saveForm());}
+  if(problem){const warning=make('p','saved-note',problem);warning.setAttribute('role','alert');top.append(warning);}
+  menu.replaceChildren(top);
+  if(saved.length){
+   const list=make('section','saved-list'),heading=make('h3','','Saved traces '),shown=savedLines(selections);
+   heading.append(make('span','','\u00b7 this board'));list.append(heading,...saved.map(one=>savedRow(one,shown)));
+   menu.append(list);list.scrollTop=scrolled;
+  }
+  place();
+ }
+ button.addEventListener('click',async()=>{
+  if(!menu.hidden){close();return;}
+  const turn=++opening;asking=null;problem='';saved=[];
+  button.classList.add('is-on');button.setAttribute('aria-expanded','true');
+  if(canSave())await change(()=>{});
+  if(turn!==opening)return;
+  menu.hidden=false;draw();
+  // On a touch screen the name box is left alone, because the on-screen keyboard would cover the list.
+  const name=window.matchMedia?.('(pointer:fine)')?.matches?menu.querySelector('input'):null;(name||menu).focus({preventScroll:true});
+ });
+ document.addEventListener('pointerdown',event=>{if(!menu.hidden&&!menu.contains(event.target)&&!button.contains(event.target))close();},true);
+ menu.addEventListener('focusout',event=>{const to=event.relatedTarget;if(to&&!menu.contains(to)&&!button.contains(to))close();});
+ // Ahead of the board's shortcuts, where Esc clears the selection.
+ document.addEventListener('keydown',event=>{if(event.key!=='Escape'||menu.hidden)return;event.preventDefault();event.stopPropagation();close(true);},true);
+ window.addEventListener('resize',()=>{if(!menu.hidden)place();});
+}
 // Search results (issue #93). The arrow keys move a highlight through the results while the cursor
 // stays in the search box (aria-activedescendant), so Space and letters still type. Enter, like a
 // click, picks the highlighted result, or the only result; js/keyboard.js holds those rules.
@@ -1286,7 +1418,7 @@ function init(){
   if(target instanceof Element&&(target.closest('#search')||target.closest('#searchResults')))return;
   closeSearchResults();
  });
- setupMultiSelect();
+ setupMultiSelect();setupSavedTraces();
  setupKeyboardShortcuts(settingsToggle,closeSettings);
  setupReadingWindow(settingsToggle,closeSettings);
  // The bootstrap loads the selected board's own saved view. Restoring that
@@ -1337,12 +1469,12 @@ function setupFloatingPanel(mainElement,prefs){
   const on=!mainElement.classList.contains('pads-collapsed');setPadsCollapsed(on);persistPreference('padsCollapsed',on);
  });
  bar.addEventListener('pointerdown',e=>{
-  if(!floating()||move||e.button!==0||button.contains(e.target))return;
+  if(!floating()||move||e.button!==0||e.target.closest('button'))return;
   move={id:e.pointerId,dx:e.clientX-place.x,dy:e.clientY-place.y};
   bar.setPointerCapture(e.pointerId);bar.classList.add('is-moving');e.preventDefault();
  });
  // Otherwise the browser takes a quick flick for a scroll, and ignores a tap that follows it.
- bar.addEventListener('touchstart',e=>{if(floating()&&!button.contains(e.target))e.preventDefault();},{passive:false});
+ bar.addEventListener('touchstart',e=>{if(floating()&&!e.target.closest('button'))e.preventDefault();},{passive:false});
  bar.addEventListener('pointermove',e=>{
   if(move?.id!==e.pointerId)return;
   place={x:e.clientX-move.dx,y:e.clientY-move.dy};showPlace();
