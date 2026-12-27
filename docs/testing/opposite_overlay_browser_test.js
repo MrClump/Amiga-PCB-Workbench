@@ -148,7 +148,7 @@ async function eachBoard(browser,name,errors){
    const now=await page.evaluate(()=>({overlayOpacity,focus:document.activeElement.id||document.activeElement.nodeName,menuOpen:!document.getElementById('settingsMenu').hidden}));
    throw new Error('The reset did not finish: '+JSON.stringify({...now,asked,errors})+'\n'+error.stack);
   });};
- await reset();await shows(page,40,'reset refused');assert.equal(asked,'Reset all view settings to their defaults? This will reset the current board view, PCB colour and connection panel layout, and turn off this board\'s opposite transparency.');
+ await reset();await shows(page,40,'reset refused');assert.equal(asked,'Reset all view settings to their defaults? This will reset the current board view and connection panel layout, and turn off this board\'s opposite transparency.');
  await page.keyboard.press('Escape');answer=true;await reset();await shows(page,0,'reset');
  await page.reload();await waitForApp(page);await shows(page,0,'reset, then reloaded');
  await switchBoard(page,'cd32-rev4-1');await shows(page,75,'the reset left the other board alone');
