@@ -4,7 +4,7 @@
 // no browser: board packages run in a Node VM and the generated HTML is scanned for tags.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.resolve(process.argv[2] || '.');
-const BOARDS = ['a600-rev2a', 'a1200-rev1d1', 'a1200-rev2b', 'cd32-rev3', 'cd32-rev4-1', 'a500-rev8a', 'a2000-rev6a', 'a2000-eatx-r31', 'a4000d-rev2', 'a4000t-rev4'];
+const BOARDS = ['a600-rev2a', 'a1200-rev1d1', 'a1200-rev2b', 'cd32-rev3', 'cd32-rev4-1', 'a500-rev8a', 'a2000-rev6a', 'a2000-eatx-r31', 'a4000d-rev2', 'a4000t-rev4', 'reamiga-4000cr'];
 const PACKAGE_FILES = ['board.js', 'pads.js', 'traces.js', 'components.js', 'qa.js', 'adapter.js'];
 let checks = 0;
 function assert(ok, message) { checks++; if (!ok) throw new Error(message); }
@@ -106,6 +106,11 @@ const mutations = {
     inject(s, 'qa.js', '"component":"J900","layer"', `"component":${inJson('jumper')},"layer"`, 'jumper');
     inject(s, 'qa.js', '"net":"Net-(J900-B)"}]', `"net":${inJson('joinedNet')}}]`, 'joinedNet');
     return ['jumper', 'joinedNet'];
+  },
+  'reamiga-4000cr': s => {
+    inject(s, 'qa.js', /("others":\[\{"label":)"[^"]*"/, `$1${inJson('padLabel')}`, 'padLabel');
+    inject(s, 'qa.js', /("sharedNames":\[\{"name":)"[^"]*"/, `$1${inJson('sharedName')}`, 'sharedName');
+    return ['padLabel', 'sharedName'];
   }
 };
 for (const [id, mutate] of Object.entries(mutations)) {
@@ -127,7 +132,8 @@ const PAGES = {
   'cd32-rev3 report': ['cd32-rev3', 'data-quality-cd32-rev3.js'],
   'cd32-rev4-1 report': ['cd32-rev4-1', 'data-quality-cd32-rev4-1.js'],
   'a2000 report': ['a2000-rev6a', 'data-quality-a2000-rev6a.js'],
-  'a2000-eatx report': ['a2000-eatx-r31', 'data-quality-a2000-eatx-r31.js']
+  'a2000-eatx report': ['a2000-eatx-r31', 'data-quality-a2000-eatx-r31.js'],
+  'reamiga report': ['reamiga-4000cr', 'data-quality-reamiga-4000cr.js']
 };
 function renderPage(boardId, script, mutateSource) {
   const report = { innerHTML: '' };

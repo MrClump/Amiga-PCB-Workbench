@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changes
+- New board: **ReAmiga 4000CR**, the Amiga 4000 motherboard by John Hertell and Róbert Tihanyi ([#287](https://github.com/MrClump/Amiga-PCB-Workbench/issues/287)). It has views of all four copper layers, with the ground and +5V planes. Where a part's pin numbers could not be confirmed, its pins are shown without a number. The designers' own terms apply to this board's data and pictures: among them, AmigaKit is not allowed to sell it. This is in both the website and the offline app.
 - You can now save a set of selected traces under a name, and bring it back later, for example a video signal followed through several parts from its port to its chip ([#278](https://github.com/MrClump/Amiga-PCB-Workbench/issues/278)). Select two or more traces, then click the new bookmark icon in the title bar of **Connection details**, type a name and choose **Save**. The same icon lists the sets saved on that board, in order of name. Click one to show it: it replaces the traces selected now, brings back the same colours and cards, and zooms to show the whole circuit. A name used before offers to replace that set, and the bin icon deletes one, after asking. The sets are kept in your browser, on your device, so clearing the browser's data for the app deletes them. **Reset view settings** does not. This is in both the website and the offline app.
 
 ## v0.30.00 — Twelve traces and a front door

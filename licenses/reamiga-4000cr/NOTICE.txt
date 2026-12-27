@@ -1,0 +1,37 @@
+ReAmiga 4000CR board data
+=========================
+
+The files in data/reamiga-4000cr/ are derived from the Sprint Layout file and
+the inner-layer Gerber files of the ReAmiga 4000CR, a motherboard by
+John Hertell and Róbert Tihanyi:
+
+  https://www.reamiga.info/?page_id=165
+
+The ReAmiga 4000CR board data, and pictures of it, are not covered by the
+application's GPL licence. They are shared on the terms set by John Hertell
+and Róbert Tihanyi, which are in AboutThis.txt beside this file. In
+particular:
+
+- AmigaKit is not allowed to sell this board data, or any product that
+  includes it.
+- Other companies must contact John or Róbert before selling it. Selling on
+  a hobby basis is allowed.
+- If you change it, your version must stay open.
+
+It comes with no warranty.
+
+Changes made: in December 2026 the Amiga PCB Workbench project converted the
+layout into SVG artwork and pad, connection and component records for its
+viewer. Positions were rounded to one micrometre. The connections were worked
+out from the copper, because the layout file has no list of them. The outlines
+of the inner-layer copper areas were traced from the Gerber files. Pin numbers
+were added where they could be confirmed. The copper was not altered.
+
+Source: the unmodified layout, Gerber files and terms, and the program that
+converts them, are in the Amiga PCB Workbench repository, at
+docs/provenance/REAMIGA_4000CR.zip and scripts/build_reamiga_4000cr.py:
+
+  https://github.com/MrClump/Amiga-PCB-Workbench
+
+This notice covers the ReAmiga 4000CR board data only, not the application or
+its other boards.
