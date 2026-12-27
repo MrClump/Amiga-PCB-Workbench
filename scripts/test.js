@@ -45,7 +45,7 @@ const steps = [
       'docs/testing/rendering_performance_regression_harness.js',
       'docs/testing/a1200_large_net_hover_test.js',
       'docs/testing/a1200_p1_expansion_hover_test.js',
-      'docs/testing/connector_contacts_test.js', 'docs/testing/rgb_video_port_test.js',
+      'docs/testing/connector_contacts_test.js', 'docs/testing/rgb_video_port_test.js', 'docs/testing/issue_299_manual_sheet_walk.js',
       'scripts/copper_paths.js', 'scripts/check_copper_paths.js', 'scripts/net_fingerprint.js', 'scripts/audit_repair_data.js', 'docs/testing/copper_paths_test.js', 'docs/testing/repair_data_test.js',
       'docs/testing/a1200_p1_expansion_hover_browser_test.js', 'docs/testing/a1200_line1345_browser_test.js', 'docs/testing/a1200_plane_nets_browser_test.js',
       'docs/testing/storage_regression_browser_test.js', 'docs/testing/a500_rev8a_browser_test.js',
