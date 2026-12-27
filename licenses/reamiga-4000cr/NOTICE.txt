@@ -33,7 +33,7 @@ not John Hertell and Róbert Tihanyi's work. That data is by Chris (Scrat) and
 benur75; its terms, CC BY-SA 4.0 for Chris's data, are in
 licenses/commodore-boards/ and apply to those names instead of the terms above.
 
-The names of 512 more pins, and the pin numbers of U101 and U102, were added
+The names of 538 more pins, and the pin numbers of U101 and U102, were added
 from the chips' published datasheets, from pin lists on amiga-stuff.com and
 nerdone.it, and from Commodore's Amiga 4000CR schematic as redrawn by
 amigawiki.org, which is marked for private use only. Only the names and

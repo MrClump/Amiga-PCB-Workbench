@@ -74,11 +74,13 @@ These 15 parts with three or more pads could not be confirmed, so the app shows 
 
 The design file labels signals but does not name pins, and 421 connections have no label. Names were added from the Amiga 4000D Rev 2 package in `data/a4000d-rev2/` ([#295](https://github.com/MrClump/Amiga-PCB-Workbench/issues/295), 2026-12-27). They are not the designers' own labels.
 
-- **Pin names (1,834 of the 2,945 numbered pins).** A pin takes the name of the same pin of the same part on the Rev 2, such as `24 (RGA6)` on U400.
+- **Pin names (2,208 of the 2,945 numbered pins).** A pin takes the name of the same pin of the same part on the Rev 2, such as `24 (RGA6)` on U400.
   - Five parts are not in the Rev 2 data and take the names of a part of the same type: U121 from U104, U160 from U352, U300 from U350, U854 from U850 and U861 from U710.
   - Not taken: U198, U212, U261 and U460, which are another type of part here, and the jumpers, whose names there only repeat the pin number.
+  - On three connectors, the processor slot (CN651), the expansion riser (CN600) and the video riser (CN452), the Rev 2 also only repeats the pin number. They have the same pins on both boards, as the owner pointed out, so 374 pins take the name of their signal on the Rev 2, such as `136 (_OCS)`. `GROUND` is written `GND`, and `AUDIO`, the audio ground on CN452 pins 74 and 76, is written `AGND`, as this board labels it.
   - The other chips are named from documents: see the next section.
 - **How the pin names were checked.** Every pin named as power or ground is on power or ground here; Paula's two audio supply pins are on `+AUD` and `AGND`. For the parts with few or no labels to compare, such as the audio amplifiers and transistors, the parts that each pin connects to were compared.
+- **How the connector names were checked.** The designers' label for the signal is the same on every one of these pins except CN600 pin 35, which is `MS_2` on the Rev 2 and `MB_2` here. The slot's names were also compared with the Amiga 4000T's 200-pin slot, CN800, and agree on all 180 pins.
 - **Signal names (19 connections).** `SIGNALS_FROM_REV2` in the builder lists them. Each is unlabelled in the source, joins the same parts on both boards, and takes a name that no other connection here uses. The panel says where the name comes from.
 - **Not taken:** nine more unlabelled connections have pins that are named on the Rev 2. `VREF` (U402 pins 10 and 12) and `ZD` (U458 pin 6) join the same parts, but the designers use those names on other connections. The others, `NET281`, `NET661`, `NET733`, `NET938`, `NET1000`, `NET1004` and `NET1075`, join different parts.
 
@@ -86,11 +88,11 @@ The builder stops if the names it would take are not the ones that were checked.
 
 ## Names from datasheets and the schematic
 
-The Rev 2 does not name the pins of the processor, the maths chip and some others. Their names, 512 in all, are in `DOCUMENT_NAMES` in the builder ([#295](https://github.com/MrClump/Amiga-PCB-Workbench/issues/295), 2026-12-27). Only the names were taken; the documents are not in the repository. An active-low pin starts with `/`, as on the Rev 2.
+The Rev 2 does not name the pins of the processor, the maths chip and some others. Their names, 538 in all, are in `DOCUMENT_NAMES` in the builder ([#295](https://github.com/MrClump/Amiga-PCB-Workbench/issues/295), 2026-12-27). Only the names were taken; the documents are not in the repository. An active-low pin starts with `/`, as on the Rev 2.
 
 | Parts | Pins | Document | Bytes | SHA-256 |
 |---|---|---|---:|---|
-| U100, U101, U460; U890 pin 6 | 245 | [Commodore's Amiga 4000CR schematic](https://www.amigawiki.org/dnl/schematics/A4000CR_Rd.pdf), 365412 Rev A, redrawn by amigawiki.org, version 1.38 | 1,462,629 | `2138cc2875ea99d4073cebb681a0fd487e3b1dd6dfe3bae8816bb392a4432201` |
+| U100, U101, U460; U890 pin 6; 20 pins of CN651 and 6 of CN600 | 271 | [Commodore's Amiga 4000CR schematic](https://www.amigawiki.org/dnl/schematics/A4000CR_Rd.pdf), 365412 Rev A, redrawn by amigawiki.org, version 1.38 | 1,462,629 | `2138cc2875ea99d4073cebb681a0fd487e3b1dd6dfe3bae8816bb392a4432201` |
 | U102 | 16 | [Dallas DS1000](https://dtsheet.com/model/1465868) | 69,964 | `d79a735874eccfe21a42e3773dde9f9b1148c2ba700b02d21a47392f7826bed3` |
 | U198 | 3 | [ST L79](https://www.st.com/resource/en/datasheet/l79.pdf), DS0428 Rev 24 | 590,060 | `6bdb1e0a1c61a10d7b6855b22c6de260c752faba065d346cf3083b8d1d0ac639` |
 | U212, U-96 | 40 | [Lattice GAL16V8](https://people.ece.ubc.ca/edc/485/gal16v8.pdf), 16v8_07 | 314,576 | `bbe7bc602f62cd54973b0de11c75371440651c94f29e5cfd487a070fc11dc8e5` |
@@ -104,9 +106,10 @@ The Rev 2 does not name the pins of the processor, the maths chip and some other
 
 - **The schematic is marked "for private use only".** The owner approved taking pin names from it on 2026-12-27. The drawing is not copied.
 - **Checked against the board.** Every power and ground pin is on power or ground. On the processor, the maths chip, the video chip and the chip RAM, each pin's name is the same as the designers' label for its signal, except where the board uses another word, such as `_CPURST` for `/RESET`; the package smoke test lists those. The processor's names were also compared with the pin diagram in Motorola's [68EC030 addendum](https://www.nxp.jp/docs/en/reference-manual/MC68EC030UM.pdf). It agrees everywhere except pin 65, which that version of the chip does not use. The 68030 manual's own copy of the diagram is missing.
+- **Connector pins without a signal on the Rev 2.** CN651 pins 121 and 129 are `SIZ0` and `SIZ1`: they go to R660 and R661 on both boards, as on the schematic. The other 18 on CN651, and pins 11, 40, 42, 44, 91 and 96 on CN600, have no wire on the schematic and reach no other part here, so they are `NC`.
 - **Equivalent parts.** The designers' parts list has a DS1100Z for U102 and an ATF16V8B for U212 and U-96. Their own datasheets could not be opened, so the DS1000 and GAL16V8 were used. U102's wiring, and the power and ground pins of U212 and U-96, fit them. U212's and U-96's names are the generic ones, because what each pin does is set by its programming.
 - **Not used:** the ADV7120 for U460, whose pin order is different, and amiga-stuff.com's table for the maths chip, which disagrees with the schematic and the board between pins 14 and 20.
-- **Still without names:** pin 1 of the oscillators U104, U121 and U154, whose datasheet could not be opened; diodes; and the connectors, which have no pin names on the Rev 2 either.
+- **Still without names:** pin 1 of the oscillators U104, U121 and U154, whose datasheet could not be opened; diodes; and the other connectors, which have no pin names on the Rev 2 either.
 
 ## Findings
 

@@ -66,7 +66,7 @@ EXPECTED = {
     "partPads": 4435, "tracks": 6002, "pourCutouts": 40, "copperTexts": 6, "copperAreas": 14,
     "pourAreas": 788, "silkTexts": 1620, "hiddenTexts": 67, "silkShapes": 3686, "connections": 1117,
     "namedConnections": 696, "singlePadConnections": 215, "labelConflicts": 7, "sharedNames": 79,
-    "copperWithoutPads": 800, "padRecords": 20982, "namedPins": 2346, "namesFromDocuments": 512, "signalsFromRev2": 19,
+    "copperWithoutPads": 800, "padRecords": 20982, "namedPins": 2746, "namesFromDocuments": 538, "signalsFromRev2": 19,
 }
 
 
@@ -169,10 +169,14 @@ def pin_numbers(reference, pads):
 # A pin's name belongs to the chip, so a part takes the names of the same pins of the same type of part.
 # The part types, the power and ground pins, and what each pin connects to were compared on both boards.
 REV2_PADS = "data/a4000d-rev2/pads.js"
-REV2_NAMES_SHA256 = "8c918a50082c07fe788f234f815d90f9d13dc69a9540113691ba76afdeb53a28"     # of the names taken, as checked
+REV2_NAMES_SHA256 = "09fa93e01de94232682b8d8ef03656b0c646a8814edf9c2ed1df57902ba6b067"     # of the names taken, as checked
 # Parts whose names are not taken: another type of part here (U198, U212, U261, U460), or jumpers, whose
 # "names" on the Rev 2 only repeat the pin number.
 NOT_NAMED = set("U198 U212 U261 U460 J100 J104 J151 J212 J352 J852".split())
+# The processor slot, the expansion riser and the video riser. The Rev 2 repeats the pin number as the name of each of
+# their pins, so the name is the signal that the Rev 2 has on the pin. AUDIO there is the audio ground, AGND here.
+REV2_CONNECTORS = {"CN651": 200, "CN600": 100, "CN452": 100}
+CONNECTOR_WORDS = {"GROUND": "GND", "AUDIO": "AGND"}
 # Parts without a counterpart there, and the Rev 2 part of the same type.
 SAME_TYPE = {"U121": "U104", "U160": "U352", "U300": "U350", "U854": "U850", "U861": "U710"}
 # Unlabelled connections that join the same parts on both boards, by one of their pins. Names that the
@@ -233,6 +237,8 @@ DOCUMENT_NAMES = [
     ("U850 U852 U853 U854", "simm", {"19": "MA10", "67": "PRD1", "68": "PRD2", "69": "PRD3", "70": "PRD4",
                                      **dict.fromkeys("29 35 36 37 38 46 48 66 71".split(), "NC")}),
     ("U890", "schematic", {"6": "/DSACK0"}),
+    ("CN651", "schematic", {"121": "SIZ0", "129": "SIZ1", **dict.fromkeys("30 34 42 46 54 58 70 78 79 90 111 114 146 150 158 162 170 171".split(), "NC")}),
+    ("CN600", "schematic", dict.fromkeys("11 40 42 44 91 96".split(), "NC")),
     ("Q812 Q813", "bc856", "B E C"),
 ]
 
@@ -1017,9 +1023,14 @@ class Board:
             pin = self.pins.get(pad["id"])
             if pin:
                 at[f"{pad['part']} {pin}"] = pad
-                name = "" if pad["part"] in NOT_NAMED else rev2.get((SAME_TYPE.get(pad["part"], pad["part"]), pin), ("",))[0]
+                name, signal = ("", "") if pad["part"] in NOT_NAMED else rev2.get((SAME_TYPE.get(pad["part"], pad["part"]), pin), ("", ""))
+                if pad["part"] in REV2_CONNECTORS and not signal.startswith("N$"):      # N$ is a signal without a name
+                    name = CONNECTOR_WORDS.get(signal, signal)
                 if name:
                     self.pin_names[pad["id"]] = name
+        for part, count in REV2_CONNECTORS.items():
+            if sum(place.startswith(part + " ") for place in at) != count or sum(key[0] == part for key in rev2) != count:
+                fail(f"{part} does not have {count} pins on both boards")
         taken = sorted(f"{place} {self.pin_names[pad['id']]}" for place, pad in at.items() if pad["id"] in self.pin_names)
         digest = hashlib.sha256("\n".join(taken).encode()).hexdigest()
         if digest != REV2_NAMES_SHA256:
@@ -1191,7 +1202,7 @@ def quality_data(board):
             "ground": board.ground + ", labelled GND, is ground.",
             "pours": "The layout file does not store the inner-layer copper areas. Their outlines are traced from the inner-layer Gerbers, to within about 0.01 mm on straight and curved edges; sharp corners are cut by up to 0.05 mm.",
             "pinNumbers": "The layout file does not number pins. A number is shown only where the pin order was confirmed against the A4000D Rev 2 board, or the part uses the same footprint as a confirmed one. The processor, U100, is numbered from the pin 1 mark on the silkscreen, and the maths chip, U101, against Commodore's schematic. The delay line, U102, has the pads of two packages, so its numbers start with DIP or SO.",
-            "pinNames": "The layout file does not name pins. Pin names come from the Amiga 4000D Rev 2 board data, for parts of the same type. The pins it does not name take theirs from datasheets and from Commodore's schematic, listed below. The rest show only a number.",
+            "pinNames": "The layout file does not name pins. Pin names come from the Amiga 4000D Rev 2 board data, for parts of the same type. On the processor slot and the two risers, CN651, CN600 and CN452, a pin takes the name of its signal there. The pins it does not name take theirs from datasheets and from Commodore's schematic, listed below. The rest show only a number.",
             "values": "The part type is put in front of a resistor's, capacitor's or diode's value, from its reference.",
             "precision": "Positions are rounded to 1 micrometre.",
         },
