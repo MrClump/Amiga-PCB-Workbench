@@ -59,7 +59,7 @@ const CHECKS=[
   async p=>{await choose(p,'black');const asked=await reset(p);return asked.includes('PCB colour')&&await colour(p)==='green';}],
  ['7 keyboard',
   async p=>{await openMenu(p);await p.locator('#pcbColour input:checked').focus();await p.keyboard.press('ArrowRight');const moved=await colour(p);await p.keyboard.press('Escape');return moved==='black'&&!await menuOpen(p)&&await p.evaluate(()=>document.activeElement.id)==='settingsToggle';},
-  async p=>{await p.locator('#pcbColour').focus();await p.keyboard.press('ArrowDown');return await colour(p)==='black';}],,
+  async p=>{await p.locator('#pcbColour').focus();await p.keyboard.press('ArrowDown');return await colour(p)==='black';}],
  ['8 selection keeps through a colour change',
   async p=>highlightStays(p),async p=>highlightStays(p)],
  ['9 short window',async p=>menuFit(p),async p=>!await menuFit(p)],
