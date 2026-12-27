@@ -108,6 +108,8 @@ for(const r of rev2)if(CONNECTORS[r._NAME]&&!r._SIGNAL.startsWith('N$')){const [
 for(const [part,count] of Object.entries(CONNECTORS))assert(connectorNames[part].size===count,`${part}: ${connectorNames[part].size} pins have a signal on the Rev 2, not ${count}`);
 const namedPins=new Set(),powerPins=new Set();let documentPins=0;
 for(const p of board.pads){
+ // The RGB video port, CN450, takes its names from the standard Amiga pinout: rgb_video_port_test.js checks them.
+ if(p.name==='CN450')continue;
  const [pin,name]=split(p.pinInfo),expected=NOT_NAMED.includes(p.name)?'':pinName.get((SAME_TYPE[p.name]||p.name)+' '+pin)||'';
  if(fromDocument(p.name,pin))assert(name&&!expected,`${p.name} pin ${pin} should be named from its document only`);
  else assert(name===expected,`${p.name} pin ${pin} is named '${name}', not '${expected}'`);
@@ -168,7 +170,7 @@ for(const {traceId,name,pin} of qa.signalsFromRev2){
  assert(board.pads.every(p=>p.signal!==name||p.traceId===traceId),name+' is used by another connection');
  assert(board.traceWarnings(traceId).join().includes('comes from the same pin on the Amiga 4000D Rev 2'),name+' does not say where its name comes from');
 }
-assert(new Set(board.pads.filter(p=>p.signal).map(p=>p.traceId)).size===715,'Wrong number of named connections');
+assert(new Set(board.pads.filter(p=>p.signal).map(p=>p.traceId)).size===728,'Wrong number of named connections'); // 715 from the source and the Rev 2, and 13 at the RGB video port.
 
 // Text shown for a pad, and connectors: ordinary through-hole pads, so no card-edge fingers are declared.
 const value=name=>board.pads.find(p=>p.name===name).value;

@@ -109,7 +109,7 @@ The Rev 2 does not name the pins of the processor, the maths chip and some other
 - **Connector pins without a signal on the Rev 2.** CN651 pins 121 and 129 are `SIZ0` and `SIZ1`: they go to R660 and R661 on both boards, as on the schematic. The other 18 on CN651, and pins 11, 40, 42, 44, 91 and 96 on CN600, have no wire on the schematic and reach no other part here, so they are `NC`.
 - **Equivalent parts.** The designers' parts list has a DS1100Z for U102 and an ATF16V8B for U212 and U-96. Their own datasheets could not be opened, so the DS1000 and GAL16V8 were used. U102's wiring, and the power and ground pins of U212 and U-96, fit them. U212's and U-96's names are the generic ones, because what each pin does is set by its programming.
 - **Not used:** the ADV7120 for U460, whose pin order is different, and amiga-stuff.com's table for the maths chip, which disagrees with the schematic and the board between pins 14 and 20.
-- **Still without names:** pin 1 of the oscillators U104, U121 and U154, whose datasheet could not be opened; diodes; and the other connectors, which have no pin names on the Rev 2 either.
+- **Still without names:** pin 1 of the oscillators U104, U121 and U154, whose datasheet could not be opened; diodes; and the other connectors, which have no pin names on the Rev 2 either. The RGB video port, CN450, takes its names from the standard Amiga pinout instead ([RGB_VIDEO_PORT.md](RGB_VIDEO_PORT.md)).
 
 ## Findings
 

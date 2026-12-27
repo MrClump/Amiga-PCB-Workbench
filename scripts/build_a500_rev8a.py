@@ -440,7 +440,20 @@ def main():
   if(duplicate.length)out.push('<li><strong>Duplicate source geometry references were deduplicated in the generated package.</strong> See the A500 QA data.</li>');
   return out;
  }
- window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,signalName,traceWarnings};
+ // CN9 is the RGB video port. The source numbers its pins but does not name them; the names,
+ // in pin order from 1, are recorded in docs/provenance/RGB_VIDEO_PORT.md.
+ const RGB_PINS=['_XCLK','_XCLKEN','RED','GREEN','BLUE','DI','DB','DG','DR','_CSYNC','_HSYNC','_VSYNC','GNDRTN','_ZD','_C1','GND','GND','GND','GND','GND','-12V','+12V','+5V'];
+ const sourceName=v=>!!v&&!['null','-','unknown'].includes(v)&&!/^N\\$/.test(v);
+ const namedNets=new Set(pads.filter(p=>sourceName(p.signalLabel)||sourceName(p.signal)).map(p=>p.traceId)),rgbNets=new Map();
+ for(const p of pads){
+  const pin=p.name==='CN9'&&String(p.pinInfo).match(/^((?:pin)?(\\d+))(?!\\d)/),name=pin&&RGB_PINS[pin[2]-1];
+  if(!name)continue;
+  p.pinInfo=pin[1]+' ('+name+')';
+  if(!isGroundLine(p.traceId)&&!namedNets.has(p.traceId))rgbNets.set(p.traceId,name);
+ }
+ for(const p of pads){const name=rgbNets.get(p.traceId);if(name)p.signal=p.signalLabel=name;}
+ const rgbNote=id=>rgbNets.has(id)?['<li><strong>The source does not name this connection.</strong> The name is that of the RGB video port pin it reaches.</li>']:[];
+ window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,signalName,traceWarnings:(...args)=>[...rgbNote(args[0]),...traceWarnings(...args)]};
 })();
 """
     (out / "adapter.js").write_text(adapter, encoding="utf-8")
