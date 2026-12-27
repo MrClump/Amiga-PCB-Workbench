@@ -20,7 +20,7 @@ Every pair of component pads on the same net, leaving out power, ground, audio a
 | Amiga 2000 EATX Rev 3.1 | 782 | 99.2% | 4,848 | 98.4% | 1.6% | 0.0% | 4.3% |
 | Amiga 4000D Rev 2 | 845 | 98.9% | 4,401 | 99.2% | 0.6% | 0.2% | 69.1% |
 | Amiga 4000T Rev 4 | 964 | 98.2% | 8,234 | 97.1% | 2.5% | 0.4% | 62.3% |
-| ReAmiga 4000CR | 871 | 98.7% | 5,753 | 97.6% | 0.6% | 0.0% | 41.4% |
+| ReAmiga 4000CR | 874 | 98.7% | 5,756 | 97.6% | 0.6% | 0.0% | 41.4% |
 
 - **Certain:** the drawn copper joins the two pads by one route, with no other.
 - **Loop:** it joins them by two or more routes.
@@ -86,7 +86,7 @@ If a board's fingerprint differs from the last release, some of its nets have ch
 | Amiga 2000 EATX Rev 3.1 | 14,223 | none | 793 | `1-79fbc563e32e22bc` |
 | Amiga 4000D Rev 2 | 10,989 | none | 872 | `1-53d3297fa5010300` |
 | Amiga 4000T Rev 4 | 22,263 | none | 984 | `1-5f2f5638b57e5f02` |
-| ReAmiga 4000CR | 20,982 | none | 898 | `1-69b4a827fdc7a058` |
+| ReAmiga 4000CR | 20,982 | none | 901 | `1-6432e0765a51aa6d` |
 
 ## Paths that are malformed in the source
 

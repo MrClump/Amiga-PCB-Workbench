@@ -11,7 +11,8 @@ A Sprint Layout file holds shapes and text, not a netlist. So:
 - The file does not number pins. PIN_ORDER holds the numbering that could be confirmed; every
   other pad is left without a number.
 - The file does not name pins either. Pin names, and names for SIGNALS_FROM_REV2's unlabelled
-  connections, come from the Amiga 4000D Rev 2 package, data/a4000d-rev2 (issue #295).
+  connections, come from the Amiga 4000D Rev 2 package, data/a4000d-rev2 (issue #295). For the pins
+  it cannot name, they come from the chips' datasheets and Commodore's schematic: DOCUMENT_NAMES.
 - The file does not store the inner-layer copper areas, only the settings to pour them. Their
   outlines are traced from the inner-layer Gerbers, which hold the poured result.
 
@@ -61,11 +62,11 @@ SILK_TOLERANCE = 0.002
 
 # What the audited files hold. A difference means they are not the files this builder was written for.
 EXPECTED = {
-    "components": 823, "holes": 4458, "unplatedHoles": 16, "pads": 7656, "vias": 3210, "numberedPins": 2861,
+    "components": 823, "holes": 4458, "unplatedHoles": 16, "pads": 7656, "vias": 3210, "numberedPins": 2945,
     "partPads": 4435, "tracks": 6002, "pourCutouts": 40, "copperTexts": 6, "copperAreas": 14,
     "pourAreas": 788, "silkTexts": 1620, "hiddenTexts": 67, "silkShapes": 3686, "connections": 1117,
     "namedConnections": 696, "singlePadConnections": 215, "labelConflicts": 7, "sharedNames": 79,
-    "copperWithoutPads": 800, "padRecords": 20982, "namedPins": 1834, "signalsFromRev2": 19,
+    "copperWithoutPads": 800, "padRecords": 20982, "namedPins": 2346, "namesFromDocuments": 512, "signalsFromRev2": 19,
 }
 
 
@@ -81,6 +82,7 @@ def fail(message):
 #   an integer n: number the pads anticlockwise, seen from the top, starting at the n-th listed pad
 #   "listed":     number the pads in the order they are listed
 #   a list:       the listed position of pin 1, pin 2, ...
+#   a dict:       the listed position of each pin number, for a part whose pads repeat a number
 #   a function:   given the pads, return them in pin order
 
 def rows(x_sign):
@@ -104,6 +106,15 @@ def cpu_slot(pads):
     return [column[row] for row in range(50) for column in columns]
 
 
+# U101 is a socket with staggered rows. Its numbers were confirmed against Commodore's 4000CR schematic: from
+# the silkscreen's pin 1 mark, anticlockwise, outer row and inner row in turn, all 68 pads carry the right signal.
+FPU_SOCKET = [50, 54, 49, 55, 61, 62, 64, 63, 65, 30, 5, 66, 4, 67, 29, 32, 28, 31, 68, 27, 26, 13, 8, 6, 25, 11, 9, 7, 10, 57, 12, 3, 14, 2,
+              15, 1, 22, 19, 23, 18, 58, 17, 24, 34, 16, 33, 45, 35, 44, 36, 59, 39, 46, 40, 47, 41, 48, 37, 42, 38, 53, 43, 60, 20, 52, 21, 51, 56]
+# U102 has the pads of two packages, for either form of the delay line. Both use some of the same numbers for
+# different pins, so the package is part of the number. Each tap joins the same copper in both.
+DELAY_LINE = {"DIP-1": 7, "DIP-4": 5, "DIP-6": 3, "DIP-7": 1, "DIP-8": 2, "DIP-10": 4, "DIP-12": 6, "DIP-14": 8,
+              "SO-1": 15, "SO-2": 10, "SO-3": 11, "SO-4": 9, "SO-5": 12, "SO-6": 14, "SO-7": 13, "SO-8": 16}
+
 PIN_ORDER = [
     ("listed", "U103 U150 U211 U212 U213 U300 U350 U450 U455 U456 U457 U458 U460 U700 U701 U704 U707 U708 U714 U801 "
                "U850 U852 U853 U854 U890 U891 U892 U893 U894 U901 U902 U903 U904 U-96 U198 "
@@ -116,6 +127,8 @@ PIN_ORDER = [
     (15, "U177 U354 U907 U975"),
     (21, "U702 U703 U706"),
     (116, "U100"),      # not on Rev 2; the silkscreen triangle marks pin 1, as on every confirmed chip that has one
+    (FPU_SOCKET, "U101"),
+    (DELAY_LINE, "U102"),
     ([2, 3, 1], "D177 D178 D180 D181 D300 Q300 Q400 Q430 Q440 Q812 Q813 Q901"),
     ([3, 2, 1], "J100 J104 J151 J212 J352 J852"),
     ([3, 4, 1, 2], "U104 U121 U154"),
@@ -133,6 +146,10 @@ def pin_numbers(reference, pads):
     rule = next((rule for rule, names in PIN_ORDER if reference in names.split()), None)
     if rule is None:
         return {}
+    if isinstance(rule, dict):
+        if sorted(rule.values()) != list(range(1, len(pads) + 1)):
+            fail(reference + " has other pads than its pin table")
+        return {pads[i - 1]["id"]: number for number, i in rule.items()}
     if rule == "listed":
         ordered = pads
     elif isinstance(rule, list):
@@ -166,6 +183,58 @@ SIGNALS_FROM_REV2 = {
     "+12V_USER": "U304 14", "-12V_USER": "U304 1", "+AV": "U402 4", "-AV": "U402 11", "_UDS": "U150 58",
     "_LDS": "U150 59", "_SBG": "U700 17", "_EBG_4": "U700 69", "_BLOCK": "U213 13",
 }
+
+
+# --- Names from datasheets and the schematic (issue #295) -------------------------------------------
+# For the pins that the Rev 2 does not name. Only the names were taken, not the drawings or their text.
+# docs/provenance/REAMIGA_4000CR_SOURCE.md records each document, and how its names were checked.
+DOCUMENTS = {
+    "schematic": ("Commodore's Amiga 4000CR schematic, 365412 Rev A, redrawn by amigawiki.org", "https://www.amigawiki.org/dnl/schematics/A4000CR_Rd.pdf"),
+    "ds1000": ("Dallas Semiconductor DS1000 datasheet", "https://dtsheet.com/model/1465868"),
+    "l79": ("STMicroelectronics L79 datasheet", "https://www.st.com/resource/en/datasheet/l79.pdf"),
+    "gal16v8": ("Lattice GAL16V8 datasheet", "https://people.ece.ubc.ca/edc/485/gal16v8.pdf"),
+    "f04": ("Texas Instruments SN74F04 datasheet", "https://www.ti.com/lit/ds/symlink/sn74f04.pdf"),
+    "ls240": ("Texas Instruments SN74LS240 datasheet", "https://www.ti.com/lit/ds/symlink/sn74ls240.pdf"),
+    "dram": ("OKI MSM514800 datasheet", "https://dtsheet.com/model/2708642"),
+    "cia": ("8520 pin list, amiga-stuff.com", "https://amiga-stuff.com/hardware/8520.html"),
+    "paula": ("Paula PLCC-52 pinout, nerdone.it", "https://www.nerdone.it/2025/04/07/pinout-csg-391077-01-8364r7pl-paula-plcc-52/"),
+    "simm": ("Micron MT8D432 72-pin memory module datasheet", "https://www.pjrc.com/tech/mp3/simm/datasheet.html"),
+    "bc856": ("onsemi BC856A datasheet", "https://www.onsemi.com/download/data-sheet/pdf/bc856alt1-d.pdf"),
+}
+
+
+def span(prefix, first, last):
+    """span("D", 31, 28) is "D31 D30 D29 D28"."""
+    return " ".join(f"{prefix}{n}" for n in range(first, last + (1 if last >= first else -1), 1 if last >= first else -1))
+
+
+# Parts, document, and their names: all of them in pin order, or only the pins listed.
+DOCUMENT_NAMES = [
+    ("U100", "schematic",
+     f"GND GND /DSACK0 VCC GND CLK /AVEC VCC FC2 FC1 GND FC0 /RMC /OCS /CIOUT /BG /BGACK VCC GND /BR A0 A1 A31 A30 GND {span('A', 29, 26)} VCC "
+     f"{span('A', 25, 22)} GND {span('A', 21, 14)} GND {span('A', 13, 10)} VCC NC {span('A', 9, 4)} GND A3 A2 GND NC /IPEND VCC /RESET /MMUDIS GND GND "
+     f"/IPL2 /IPL1 /IPL0 /CDIS VCC /REFILL /STATUS D0 D1 GND {span('D', 2, 7)} NC VCC {span('D', 8, 11)} GND {span('D', 12, 15)} GND {span('D', 16, 19)} GND "
+     f"{span('D', 20, 23)} VCC {span('D', 24, 27)} GND {span('D', 28, 31)} VCC VCC R/W /ECS SIZ1 SIZ0 /DBEN /CIIN GND /DS /AS /CBREQ /CBACK VCC /HALT /BERR /STERM /DSACK1"),
+    ("U101", "schematic",
+     f"D2 D1 D0 /SENSE GND GND GND GND GND VCC CLK GND /RESET GND NC VCC VCC /SIZE GND /DS /AS {span('A', 4, 0)} VCC R/W /CS GND /DSACK0 /DSACK1 "
+     f"{span('D', 31, 24)} GND D23 VCC {span('D', 22, 16)} GND VCC VCC {span('D', 15, 9)} VCC D8 GND {span('D', 7, 3)}"),
+    ("U102", "ds1000", {"DIP-1": "IN", "DIP-4": "TAP2", "DIP-6": "TAP4", "DIP-7": "GND", "DIP-8": "TAP5", "DIP-10": "TAP3", "DIP-12": "TAP1", "DIP-14": "VCC",
+                        "SO-1": "IN", "SO-2": "TAP2", "SO-3": "TAP4", "SO-4": "GND", "SO-5": "TAP5", "SO-6": "TAP3", "SO-7": "TAP1", "SO-8": "VCC"}),
+    ("U198", "l79", "GND IN OUT"),
+    ("U212 U-96", "gal16v8", "I/CLK I I I I I I I I GND I//OE" + " I/O/Q" * 8 + " VCC"),
+    ("U215", "f04", {"8": "OUT", "9": "IN"}),
+    ("U260 U261 U262 U263", "dram", "VCC DQ1 DQ2 DQ3 DQ4 NC /WE /RAS A9 A0 A1 A2 A3 VCC VSS A4 A5 A6 A7 A8 NC /OE /CAS DQ5 DQ6 DQ7 DQ8 VSS"),
+    ("U300 U350", "cia", {"5": "NC", "6": "NC", "28": "NC", "40": "NC"}),
+    ("U400", "paula", {"16": "NC", "17": "NC", "18": "NC", "47": "NC"}),
+    ("U460", "schematic",
+     f"GND GND {span('B', 0, 3)} CLOCK {span('R', 0, 3)} {span('G', 0, 3)} REFWHT COMP VREF FSA GND GND VAA VAA ISYNC GREEN RED BLUE GND /SYNC /BLANK "
+     f"{span('G', 7, 4)} {span('R', 7, 4)} {span('B', 7, 4)} VAA VAA"),
+    ("U801", "ls240", "/1G 1A1 2Y4 1A2 2Y3 1A3 2Y2 1A4 2Y1 GND 2A1 1Y4 2A2 1Y3 2A3 1Y2 2A4 1Y1 /2G VCC"),
+    ("U850 U852 U853 U854", "simm", {"19": "MA10", "67": "PRD1", "68": "PRD2", "69": "PRD3", "70": "PRD4",
+                                     **dict.fromkeys("29 35 36 37 38 46 48 66 71".split(), "NC")}),
+    ("U890", "schematic", {"6": "/DSACK0"}),
+    ("Q812 Q813", "bc856", "B E C"),
+]
 
 
 def read_rev2():
@@ -637,6 +706,7 @@ class Board:
         self.join()
         self.name_nets()
         self.name_from_rev2(read_rev2())
+        self.name_from_documents()
         self.write_records()
         found = {k: self.stats[k] for k in EXPECTED}
         if found != EXPECTED:
@@ -962,7 +1032,29 @@ class Board:
                 fail(f"{place} can no longer take the name {name} from the Rev 2")
             net["name"] = name
             self.from_rev2.append({"traceId": net["id"], "name": name, "pin": place})
-        self.stats["namedPins"], self.stats["signalsFromRev2"] = len(taken), len(self.from_rev2)
+        self.names_from_rev2, self.stats["signalsFromRev2"] = len(taken), len(self.from_rev2)
+
+    def name_from_documents(self):
+        """Name the pins that the Rev 2 does not name, from DOCUMENT_NAMES. Every pin listed must exist, once, unnamed."""
+        at = {(pad["part"], self.pins[pad["id"]]): pad["id"] for pad in self.physical if pad["id"] in self.pins}
+        self.document_names, count = [], collections.Counter(part for part, _ in at)
+        for parts, document, names in DOCUMENT_NAMES:
+            for part in parts.split():
+                if isinstance(names, str):
+                    by_pin = {str(n): name for n, name in enumerate(names.split(), 1)}
+                    if len(by_pin) != count[part]:
+                        fail(f"{part} has {count[part]} pins, not the {len(by_pin)} that are named")
+                else:
+                    by_pin = names
+                for pin, name in by_pin.items():
+                    pad = at.get((part, pin))
+                    if pad is None or pad in self.pin_names:
+                        fail(f"{part} pin {pin} does not exist, or already has a name")
+                    self.pin_names[pad] = name
+            title, url = DOCUMENTS[document]
+            self.document_names.append({"parts": parts.split(), "pins": "all" if len(by_pin) == count[part] else list(by_pin), "source": title, "url": url})
+            self.stats["namesFromDocuments"] += len(by_pin) * len(parts.split())
+        self.stats["namedPins"] = self.names_from_rev2 + self.stats["namesFromDocuments"]
 
     def describe(self, pad):
         pin = self.pins.get(pad["id"])
@@ -1098,8 +1190,8 @@ def quality_data(board):
             "records": "A drilled pad or a via has one record on each of the four copper layers, so one physical pin is listed four times. The Gerbers have its copper on every layer.",
             "ground": board.ground + ", labelled GND, is ground.",
             "pours": "The layout file does not store the inner-layer copper areas. Their outlines are traced from the inner-layer Gerbers, to within about 0.01 mm on straight and curved edges; sharp corners are cut by up to 0.05 mm.",
-            "pinNumbers": "The layout file does not number pins. A number is shown only where the pin order was confirmed against the A4000D Rev 2 board, or the part uses the same footprint as a confirmed one. The processor, U100, is numbered from the pin 1 mark on the silkscreen.",
-            "pinNames": "The layout file does not name pins. Pin names come from the Amiga 4000D Rev 2 board data, for parts of the same type. The other pins show only a number.",
+            "pinNumbers": "The layout file does not number pins. A number is shown only where the pin order was confirmed against the A4000D Rev 2 board, or the part uses the same footprint as a confirmed one. The processor, U100, is numbered from the pin 1 mark on the silkscreen, and the maths chip, U101, against Commodore's schematic. The delay line, U102, has the pads of two packages, so its numbers start with DIP or SO.",
+            "pinNames": "The layout file does not name pins. Pin names come from the Amiga 4000D Rev 2 board data, for parts of the same type. The pins it does not name take theirs from datasheets and from Commodore's schematic, listed below. The rest show only a number.",
             "values": "The part type is put in front of a resistor's, capacitor's or diode's value, from its reference.",
             "precision": "Positions are rounded to 1 micrometre.",
         },
@@ -1108,6 +1200,7 @@ def quality_data(board):
         "labelConflicts": board.conflicts,
         "sharedNames": board.shared,
         "signalsFromRev2": board.from_rev2,
+        "pinNamesFromDocuments": board.document_names,
         "decorativeCopper": [c["id"] for c in board.loose if "squareMm" not in c],
         "unusedPourAreas": {
             "count": sum("squareMm" in c for c in board.loose),
