@@ -2,11 +2,11 @@
 // Issue #300 manual test sheet walk: the signal names on the parallel, serial, floppy, joystick and CD32 AUX port pins.
 // It follows each check of the owner's sheet, in a fresh page opened from disk, on the latest release and on the new
 // version, and prints one result per check and version. A pass means that version did what the sheet's expected column
-// for it says. Two checks run at a time.
+// for it says. Three checks run at a time.
 //
 // Usage: node docs/testing/issue_300_manual_sheet_walk.js <v0.30.00 dir> [new version dir] [--control]
 // Make the release copy with: git archive v0.30.00 | tar -x -C <v0.30.00 dir>
-// --control puts the release in the new version's slot, to show that the checks tell them apart.
+// --control runs only the new version's checks, on the release, to show that they tell the versions apart.
 const path=require('node:path');const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
 
@@ -25,7 +25,10 @@ const NOTE='The source does not name this connection',DIFFERS='in the standard p
 // Search for the connector, click its first result for the pin, and read Connection details.
 const pin=(ref,number,branch,old)=>async(page,version)=>{
  const rows=await results(page,ref);
- await rows.filter({hasText:new RegExp('^'+ref+' · \\w+ · pin (pin)?'+number+'(?!\\d)')}).first().click();
+ // By the visible text: a row's two lines run together in its plain text, so that CN13's "pin 2", "6-PIN" reads "pin 26".
+ const wanted=new RegExp('^'+ref+' · \\w+ · pin (pin)?'+number+'(?!\\d)'),index=(await rows.allInnerTexts()).findIndex(text=>wanted.test(text));
+ if(index<0)throw new Error('no search result for '+ref+' pin '+number);
+ await rows.nth(index).click();
  return judge(await card(page),version==='branch'?branch:old);
 };
 const found=(text,wanted)=>async(page,version)=>{const all=await (await results(page,text)).allInnerTexts(),hit=all.some(t=>wanted.test(t));
@@ -56,10 +59,10 @@ const checks=[
 ];
 
 (async()=>{
- const browser=await playwright.chromium.launch(),jobs=checks.flatMap(check=>(check.only&&!control?[check.only]:['release','branch']).map(version=>({check,version}))),lines=[];
+ const browser=await playwright.chromium.launch(),jobs=checks.flatMap(check=>(control?check.only?[]:['branch']:check.only?[check.only]:['release','branch']).map(version=>({check,version}))),lines=[];
  const work=async()=>{for(let job;(job=queue.shift());){
   const {check,version}=job,context=await browser.newContext({viewport:{width:1280,height:720}}),errors=[];let r;
-  try{const page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
+  try{const page=await context.newPage();page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));
    await open(page,version,check.board);
    r=await check.run(page,version);if(errors.length)r={pass:false,detail:r.detail+'; page errors: '+errors.join(' | ')};
   }catch(error){r={pass:false,detail:'Error: '+String(error.message||error).split('\n')[0]};}
@@ -67,7 +70,7 @@ const checks=[
   lines[jobs.indexOf(job)]={r,text:`check ${check.id} ${version} chromium ${browser.version()} ${r.pass?'Pass':'Fail'} — ${r.detail}`};
  }};
  const queue=[...jobs];
- try{await Promise.all([work(),work()]);}finally{await browser.close();}
+ try{await Promise.all([work(),work(),work()]);}finally{await browser.close();}
  for(const line of lines)console.log(line.text);
  const failures=lines.filter(l=>!l.r.pass).length;
  console.log(`${lines.length} results, ${failures} failed${control?' (control run: the release is in the new version\'s slot)':''}`);
