@@ -4,6 +4,8 @@ Audit for issue [#281](https://github.com/MrClump/Amiga-PCB-Workbench/issues/281
 
 **Yes.** Pad IDs are stable enough to keep in a user's records, and on every board most routes between two pads can be identified with certainty. The owner agreed the rules below on 27 December 2026. No board data or application code was changed.
 
+The ReAmiga 4000CR was added later the same day and is the first new board to go through the check. It passes: 97.6% of its signal pairs have one certain route, and it has no gaps. It is also the first board with signal routes that go through a filled area (104 pairs, covered by rule 5). The findings below describe the first ten boards; [RESULTS.md](RESULTS.md) covers every board.
+
 ## Findings
 
 ### Pad and copper IDs have never changed

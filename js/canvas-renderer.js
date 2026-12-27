@@ -234,7 +234,7 @@ function attach({svg,host,view,board,fit=board,viewScale,mode,onFail}){
   s={id:styles.size,visible:css.visibility==='visible',opacity,fill,stroke:width>0?stroke:null,hasStroke:!!stroke,
    fillAlpha:fill?opacity*parseFloat(css.fillOpacity):0,strokeAlpha:stroke&&width>0?opacity*parseFloat(css.strokeOpacity):0,
    width,cap:css.strokeLinecap,join:css.strokeLinejoin,miter:parseFloat(css.strokeMiterlimit)||4,rule:css.fillRule==='evenodd'?'evenodd':'nonzero',
-   pointer:css.pointerEvents,cursor:css.cursor==='pointer'?'pointer':'',glow,moves:!!css.animationName&&css.animationName!=='none'};
+   pointer:css.pointerEvents.toLowerCase(),cursor:css.cursor==='pointer'?'pointer':'',glow,moves:!!css.animationName&&css.animationName!=='none'};
   copy.remove();styles.set(key,s);return s;
  }
  const paints=s=>s.visible&&(s.fillAlpha>0||s.strokeAlpha>0);
@@ -523,13 +523,13 @@ function attach({svg,host,view,board,fit=board,viewScale,mode,onFail}){
   for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++){const c=cy*cellsX+cx;(index[c]||(index[c]=[])).push(r);}
  }
  const tester=document.createElement('canvas').getContext('2d');if(!tester)throw new Error('Canvas 2D is not available.');
- // The rules of the CSS pointer-events property.
+ // The rules of the CSS pointer-events property. Browsers report its value in lower case.
  function hit(r,x,y){
   const s=styleOf(r),rule=s.pointer;if(rule==='none')return false;
   const anyVisibility=rule==='painted'||rule==='fill'||rule==='stroke'||rule==='all';
   if(!anyVisibility&&!s.visible)return false;
-  const paintedOnly=rule==='auto'||rule==='visiblePainted'||rule==='painted';
-  const onFill=paintedOnly?!!s.fill:rule!=='stroke'&&rule!=='visibleStroke',onStroke=(paintedOnly?s.hasStroke:rule!=='fill'&&rule!=='visibleFill')&&s.width>0;
+  const paintedOnly=rule==='auto'||rule==='visiblepainted'||rule==='painted';
+  const onFill=paintedOnly?!!s.fill:rule!=='stroke'&&rule!=='visiblestroke',onStroke=(paintedOnly?s.hasStroke:rule!=='fill'&&rule!=='visiblefill')&&s.width>0;
   if(!r.path)r.path=buildPath([r]);
   if(onFill&&tester.isPointInPath(r.path,x,y,s.rule))return true;
   if(!onStroke)return false;

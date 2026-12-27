@@ -170,6 +170,8 @@ The A4000D Rev 2 also has its own package, adapter and report, `js/data-quality/
 
 The A4000T Rev 4 has its own package, adapter and report, `js/data-quality/data-quality-a4000t-rev4.js`. It has four views, like the A2000 EATX. Its source has no records for inner-layer pads, so the adapter makes one for each plated hole on each inner layer, copied from the hole's own record. See `docs/provenance/A4000T_REV4_SOURCE.md`.
 
+The ReAmiga 4000CR has its own package, adapter and report, `js/data-quality/data-quality-reamiga-4000cr.js`, and four views. Its builder works out the connections from the copper, because the source has no net list. See `docs/provenance/REAMIGA_4000CR_SOURCE.md`.
+
 ## A1200 connector-specific hover behaviour
 
 The A1200 Rev 1D.1 adapter declares a narrowly scoped `hoverablePadGeometry` signature for the P1 150-pin trapdoor expansion connector. P1 contacts are not ordinary FULL_SET/COMPONENT pad records in the pinned source database; matching edge-finger copper paths are associated with their source trace IDs. The shared engine allows hover preview only when a path matches this manifest signature. Ordinary copper-track hover remains disabled.

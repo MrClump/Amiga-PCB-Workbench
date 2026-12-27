@@ -20,11 +20,12 @@ Every pair of component pads on the same net, leaving out power, ground, audio a
 | Amiga 2000 EATX Rev 3.1 | 782 | 99.2% | 4,848 | 98.4% | 1.6% | 0.0% | 4.3% |
 | Amiga 4000D Rev 2 | 845 | 98.9% | 4,401 | 99.2% | 0.6% | 0.2% | 69.1% |
 | Amiga 4000T Rev 4 | 964 | 98.2% | 8,234 | 97.1% | 2.5% | 0.4% | 62.3% |
+| ReAmiga 4000CR | 884 | 98.8% | 5,850 | 97.6% | 0.6% | 0.0% | 41.4% |
 
 - **Certain:** the drawn copper joins the two pads by one route, with no other.
 - **Loop:** it joins them by two or more routes.
 - **Not drawn:** some of the way has no copper in the data.
-- A filled copper area is a fourth case. No signal net on any board depends on one.
+- A filled copper area is a fourth case. ReAmiga 4000CR: 104 pairs.
 - The last column is the share of certain routes that use only part of at least one track, because the track carries on past the pad or the branch.
 
 ## Signal nets with a gap in the drawn copper
@@ -49,6 +50,8 @@ Every pair of component pads on the same net, leaving out power, ground, audio a
 
 **Amiga 4000T Rev 4:** 2 — LINE1262 (`EAD_26`, 9 pads in 2 pieces), LINE561 (`_XCLKEN`, 8 pads in 2 pieces).
 
+**ReAmiga 4000CR:** none.
+
 ## Copper that a whole net leaves out
 
 When a whole net is recorded as tested, only copper that reaches one of its pads turns green. This is how much of the drawn track on signal nets does not, by length. It comes from shapes that the source lists on more than one net.
@@ -65,6 +68,7 @@ When a whole net is recorded as tested, only copper that reaches one of its pads
 | Amiga 2000 EATX Rev 3.1 | 0 | none |
 | Amiga 4000D Rev 2 | 0 | none |
 | Amiga 4000T Rev 4 | 0 | none |
+| ReAmiga 4000CR | 0 | none |
 
 ## Fingerprints
 
@@ -82,6 +86,7 @@ If a board's fingerprint differs from the last release, some of its nets have ch
 | Amiga 2000 EATX Rev 3.1 | 14,223 | none | 793 | `1-79fbc563e32e22bc` |
 | Amiga 4000D Rev 2 | 10,989 | none | 872 | `1-53d3297fa5010300` |
 | Amiga 4000T Rev 4 | 22,263 | none | 984 | `1-5f2f5638b57e5f02` |
+| ReAmiga 4000CR | 20,982 | none | 898 | `1-69b4a827fdc7a058` |
 
 ## Paths that are malformed in the source
 
