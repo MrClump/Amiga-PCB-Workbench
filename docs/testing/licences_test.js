@@ -38,7 +38,8 @@ const table = read('docs/provenance/LICENCES.md');
 const REPORT_TERMS = {
   'commodore-boards': ['CC BY-SA 4.0', 'Chris (Scrat)', 'benur75', 'licenses/commodore-boards'],
   'a2000-rev6a': ['CC0-1.0', 'Floppie209', 'benur75', 'licenses/a2000-rev6a'],
-  'a2000-eatx-r31': ['GPL-3.0', 'jasonsbeer', 'licenses/a2000-eatx-r31']
+  'a2000-eatx-r31': ['GPL-3.0', 'jasonsbeer', 'licenses/a2000-eatx-r31'],
+  'reamiga-4000cr': ['John Hertell and Róbert Tihanyi', 'AmigaKit is not allowed to sell', 'must stay open', 'licenses/reamiga-4000cr']
 };
 for (const board of boards) {
   const covering = notices.filter(notice => notice.text.includes(`data/${board}/`)).map(notice => notice.folder);

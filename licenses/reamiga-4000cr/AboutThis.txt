@@ -1,0 +1,33 @@
+This is open project.
+
+
+Feel free to use it. BUT if you change it let it be open.
+It is ok to sell it at a hobby-basis.  if you are doing this as a company, please contact John or Róbert first.
+
+I haven't assigned any license-type to this as I hope people are intelligent enough. as it is a simple rule:
+
+DO NOT BE A DICK!
+(so rebranding it with a logo and smack a trademark on it etc.. is being a Dick!)
+AmigaKIT is NOT allowed to sell ANY of my ReAmiga projects.
+
+If you do own PCBs you will not get support from us!  We might help if I have time etc.
+If you want some kind of support you need to buy boards from us.
+(but with support I will not mean helping you free of charge when you cannot solder etc)
+
+
+THIS IS A HOBBY PROJECT WITH NO WARRANTY WHAT-SO-EVER THIS INCLUDES BOMFILE etc!
+
+SUPPORT IS ALWAYS GIVEN BY THE PERSON BUILDING THE BOARD (OR SOLD THE PCB!)  
+
+
+You can contact me on chucky@thegang.nu
+/ John Hertell
+
+OR Róbert Tihanyi  at: varlaisaran@gmail.com
+
+
+
+This project is done from the original board from Commodore of the Amiga 4000 RevD CR.
+WE DO know that there are the ALICE project, nothing from that board is used in this project.
+even if we did take his "Logic" files but that is just due to lazyness, I could read the GAL files but well "didn't"
+
