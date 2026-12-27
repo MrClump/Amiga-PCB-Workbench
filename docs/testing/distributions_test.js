@@ -203,20 +203,20 @@ function checkFailures() {
   const landing = `${POLICY_TAG}<title>Home</title><link href="online-only/landing.css">\n${BOARDS_SLOT}\n${SLOT}`;
   const withLanding = {
     'index.html': `${POLICY_TAG}<title>V</title>\n<body data-pcb-board="b-1">\n<script src="js/loupe.js"></script>\n${SLOT}`, [REGISTRY]: TWO_BOARDS, [LANDING]: landing,
-    'online-only/landing.css': 'a{}', [BOARD_PICTURES + 'b-1.jpg']: 'one', [BOARD_PICTURES + 'b2.jpg']: 'two',
+    'online-only/landing.css': 'a{}', 'package-contents.txt': 'index.html\njs/\nassets/\n', ...Object.fromEntries(['green', 'black', 'white'].flatMap(colour => ['b-1', 'b2'].map(id => [`${BOARD_PICTURES}${colour}/${id}.jpg`, id]))),
     [SEARCH]: '{"publicAddress":"https://a.example/","description":"Home words","boardDescription":"All about {board}"}'
   };
   expectFailure({ zip: false }, { ...withLanding, [LANDING]: landing.replace(BOARDS_SLOT, '') }, /slot for the boards exactly once, but has it 0 times/, 'landing page without its slot');
   expectFailure({ zip: false }, { ...withLanding, [LANDING]: landing.replace(SLOT, '') }, /online-only slot exactly once/, 'landing page without the loader\'s slot');
-  expectFailure({ zip: false }, { ...withLanding, [BOARD_PICTURES + 'b2.jpg']: null }, /no picture for the landing page: online-only\/boards\/b2\.jpg/, 'board without a picture');
+  expectFailure({ zip: false }, { ...withLanding, [BOARD_PICTURES + 'white/b2.jpg']: null }, /no picture of a board: assets\/boards\/white\/b2\.jpg/, 'board without a picture');
   expectFailure({ zip: false }, { ...withLanding, [REGISTRY]: registry('load()') }, /cannot read this line as a board/, 'unreadable registry');
   const landed = repository(withLanding), text = (name, file) => fs.readFileSync(path.join(inWork(name), file), 'utf8');
   buildOnline({ root: landed, out: inWork('landed') });
-  assert.deepEqual(listFolder(inWork('landed')).sort(), ['board/b-1/index.html', 'board/b2/index.html', 'index.html', 'js/board-registry.js', 'js/loupe.js',
-    'online-only/boards/b-1.jpg', 'online-only/boards/b2.jpg', 'online-only/landing.css', LOADER, SITEMAP].sort(), 'the landing page is published as the home page only');
+  assert.deepEqual(listFolder(inWork('landed')).sort(), [...['black', 'green', 'white'].flatMap(colour => [`assets/boards/${colour}/b-1.jpg`, `assets/boards/${colour}/b2.jpg`]), 'board/b-1/index.html', 'board/b2/index.html', 'index.html', 'js/board-registry.js', 'js/loupe.js',
+    'online-only/landing.css', LOADER, SITEMAP].sort(), 'the landing page is published as the home page only');
   assert.equal(text('landed', 'index.html'), `${policyTag(ONLINE_POLICY)}${searchTags({ publicAddress: 'https://a.example/', description: 'Home words' })}<title>Home</title><link href="online-only/landing.css">\n`
-    + `<a class="board" href="board/b-1/"><span class="picture"><img src="online-only/boards/b-1.jpg" alt=""></span><span class="name">Board One <span class="revision">— Rev 1</span></span></a>\n`
-    + `<a class="board" href="board/b2/"><span class="picture"><img src="online-only/boards/b2.jpg" alt=""></span><span class="name">Board Two</span></a>\n${LOADER_TAG}`);
+    + `<a class="board" href="board/b-1/"><span class="picture"><img src="assets/boards/green/b-1.jpg" alt=""></span><span class="name">Board One <span class="revision">— Rev 1</span></span></a>\n`
+    + `<a class="board" href="board/b2/"><span class="picture"><img src="assets/boards/green/b2.jpg" alt=""></span><span class="name">Board Two</span></a>\n${LOADER_TAG}`);
   assert.equal(text('landed', 'board/b-1/index.html'), `${policyTag(ONLINE_POLICY)}${searchTags({ publicAddress: 'https://a.example/board/b-1/', description: 'All about Board One Rev 1' })}<title>Board One Rev 1 | Amiga PCB Workbench</title>\n`
     + `<body data-pcb-board="b-1" data-app-root="../../" data-board-address="../{board}/">\n<script src="../../js/loupe.js"></script>\n${LOADER_TAG.replace('src="', 'src="../../')}`);
   assert.equal(text('landed', SITEMAP), sitemap('https://a.example/', parseRegistry(TWO_BOARDS)));
@@ -237,7 +237,7 @@ function checkFailures() {
   // The offline ZIP takes nothing of it.
   buildReleaseZip({ root: landed, version: 'v1.0', outDir: inWork('landed-zip') });
   const landedZip = readZip(fs.readFileSync(path.join(inWork('landed-zip'), 'Amiga_PCB_Workbench_v1.0.zip')));
-  assert.deepEqual([...landedZip.keys()].sort(), ['index.html', 'js/board-registry.js', 'js/loupe.js']);
+  assert.deepEqual([...landedZip.keys()].sort(), [...['black', 'green', 'white'].flatMap(colour => [`assets/boards/${colour}/b-1.jpg`, `assets/boards/${colour}/b2.jpg`]), 'index.html', 'js/board-registry.js', 'js/loupe.js'], 'the pictures are part of the application (#293)');
   assert.equal(landedZip.get('index.html').toString('utf8'), withLanding['index.html'], 'the offline page is the one in the repository');
 
   // A file of exactly the limit is allowed, and a good repository builds.

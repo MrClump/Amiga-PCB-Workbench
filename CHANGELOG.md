@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changes
+- On a computer with a mouse or trackpad, the board menu now opens as a grid with a picture of every board, in your PCB colour ([#293](https://github.com/MrClump/Amiga-PCB-Workbench/issues/293)). The board you are on has a green border. The arrow keys and **Enter** choose a board, and **Esc** closes the grid. Phones and tablets keep the list, as does a window 700 pixels wide or less. This is in both the website and the offline app.
 - New board: **ReAmiga 4000CR**, the Amiga 4000 motherboard by John Hertell and Róbert Tihanyi ([#287](https://github.com/MrClump/Amiga-PCB-Workbench/issues/287)). It has views of all four copper layers, with the ground and +5V planes. Where a part's pin numbers could not be confirmed, its pins are shown without a number. The designers' own terms apply to this board's data and pictures: among them, AmigaKit is not allowed to sell it. This is in both the website and the offline app.
 - The boards in the board menu, and on the website's front page, are now in alphabetical order, with model numbers in order of size: the Amiga 500 is first, and the ReAmiga 4000CR last ([#289](https://github.com/MrClump/Amiga-PCB-Workbench/issues/289)). This is in both the website and the offline app.
 - The two CD32 boards are now named **Amiga CD32** ([#289](https://github.com/MrClump/Amiga-PCB-Workbench/issues/289)). Their addresses on the website, and your saved views, are unchanged.

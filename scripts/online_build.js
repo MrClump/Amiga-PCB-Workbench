@@ -34,7 +34,10 @@ const NO_INDEX_TAG = '<meta name="robots" content="noindex">';
 const LANDING = 'online-only/landing.html';
 const BOARDS_SLOT = '<!-- boards: added by the online build -->';
 const REGISTRY = 'js/board-registry.js';
-const BOARD_PICTURES = 'online-only/boards/';
+// The pictures of the boards, a folder for each PCB colour. They are part of the application, for its
+// board menu (#293); the landing page shows the first colour.
+const BOARD_PICTURES = 'assets/boards/';
+const PICTURE_COLOURS = Object.freeze(['green', 'black', 'white']);
 const boardPage = id => `board/${id}/index.html`;
 // What a development build was made from (issue #206). online-only/online-development-notice.js shows it.
 const SOURCE_NAME = 'development-source';
@@ -122,7 +125,7 @@ function fillBoards(html, boards) {
   const links = boards.map(({ id, label }) => {
     const [name, ...revision] = label.split(' — ');
     const words = revision.length ? `${name} <span class="revision">— ${revision.join(' — ')}</span>` : name;
-    return `<a class="board" href="board/${id}/"><span class="picture"><img src="${BOARD_PICTURES}${id}.jpg" alt=""></span><span class="name">${words}</span></a>`;
+    return `<a class="board" href="board/${id}/"><span class="picture"><img src="${BOARD_PICTURES}${PICTURE_COLOURS[0]}/${id}.jpg" alt=""></span><span class="name">${words}</span></a>`;
   });
   return html.replace(BOARDS_SLOT, () => links.join('\n'));
 }
@@ -223,8 +226,8 @@ function onlineContents(root, commit, { noIndex = false, developmentSource, main
   const pages = new Map([['index.html', fillSlot(contents.get('index.html').toString('utf8'))]]);
   const boards = tracked.includes(LANDING) ? parseRegistry(contents.get(REGISTRY).toString('utf8')) : [];
   if (boards.length) {
-    const missing = boards.filter(({ id }) => !contents.has(`${BOARD_PICTURES}${id}.jpg`));
-    if (missing.length) throw new Error(`no picture for the landing page: ${missing.map(({ id }) => `${BOARD_PICTURES}${id}.jpg`).join(', ')}`);
+    const missing = boards.flatMap(({ id }) => PICTURE_COLOURS.map(colour => `${BOARD_PICTURES}${colour}/${id}.jpg`)).filter(file => !contents.has(file));
+    if (missing.length) throw new Error(`no picture of a board: ${missing.join(', ')}`);
     for (const board of boards) pages.set(boardPage(board.id), boardViewer(pages.get('index.html'), board));
     pages.set('index.html', fillBoards(fillSlot(readText(LANDING)), boards));
   }
@@ -333,6 +336,6 @@ function writeOutput(out, contents, { limit = MAX_FILE_BYTES } = {}) {
 }
 
 module.exports = {
-  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, SOURCE_NAME, sourceTag, UNRELEASED, UNRELEASED_PAGE, UNRELEASED_NAME, parseSearch, searchTags, sitemap, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
+  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, PICTURE_COLOURS, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, SOURCE_NAME, sourceTag, UNRELEASED, UNRELEASED_PAGE, UNRELEASED_NAME, parseSearch, searchTags, sitemap, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
   offlineContents, onlineContents, listFolder, checkSameFiles, checkSizes, contentsHash, readZip, writeOutput
 };

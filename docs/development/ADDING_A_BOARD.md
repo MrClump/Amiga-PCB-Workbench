@@ -169,9 +169,9 @@ Confirm that:
 - switching boards preserves only that board's saved view/selection and clears transient hover/search state;
 - the existing boards still load and behave as before.
 
-### Take the board's picture for the website
+### Take the board's pictures
 
-The website's landing page shows a picture of every registered board, and the online build fails without one ([#268](https://github.com/MrClump/Amiga-PCB-Workbench/issues/268)). Run `node scripts/capture_board_pictures.js --board=<id>`, check `online-only/boards/<id>.jpg` by eye, and commit it in the same pull request. The board's page, its address `board/<id>/` and its place in the sitemap then follow from the registry. Write the registry entry on one line, like the others, because the build reads it as text.
+The board menu and the website's landing page show a picture of every registered board, in each PCB colour; the core tests and the online build fail without them ([#268](https://github.com/MrClump/Amiga-PCB-Workbench/issues/268), [#293](https://github.com/MrClump/Amiga-PCB-Workbench/issues/293)). Run `node scripts/capture_board_pictures.js --board=<id>`, check `assets/boards/<colour>/<id>.jpg` by eye for green, black and white, and commit them in the same pull request. The board's page, its address `board/<id>/` and its place in the sitemap then follow from the registry. Write the registry entry on one line, like the others, because the build reads it as text.
 
 ### Update the README overview diagram
 
