@@ -12,6 +12,7 @@
 - You can now save a set of selected traces under a name, and bring it back later, for example a video signal followed through several parts from its port to its chip ([#278](https://github.com/MrClump/Amiga-PCB-Workbench/issues/278)). Select two or more traces, then click the new bookmark icon in the title bar of **Connection details**, type a name and choose **Save**. The same icon lists the sets saved on that board, in order of name. Click one to show it: it replaces the traces selected now, brings back the same colours and cards, and zooms to show the whole circuit. A name used before offers to replace that set, and the bin icon deletes one, after asking. The sets are kept in your browser, on your device, so clearing the browser's data for the app deletes them. **Reset view settings** does not. This is in both the website and the offline app.
 
 ### Fixes
+- The tab that hides the connection panel and the tab that shows it again are now the same size, and the first no longer covers the edge of **Connection details**.
 - With **Accelerated rendering** on, pointing or clicking just outside the edge of some copper, by up to half a unit of the artwork, no longer finds that copper ([#287](https://github.com/MrClump/Amiga-PCB-Workbench/issues/287)). The two ways of drawing the board now agree there. This is on every board.
 
 ## v0.30.00 — Twelve traces and a front door
