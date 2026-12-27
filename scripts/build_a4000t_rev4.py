@@ -25,6 +25,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cd32_plane_nets as matcher  # noqa: E402  (shared Locator2 matcher)
+import port_pins  # noqa: E402  (names of the port pins, issue #300)
 import source_archive  # noqa: E402  (guarded source-archive extraction, issue #128)
 from build_a1200_rev1d1 import COLS, GEOM, csv, line_sort, parse  # noqa: E402  (same source format)
 from build_a1200_rev2b import expect, points  # noqa: E402
@@ -613,7 +614,7 @@ def main():
                        "ALLOWANCES": dump({"padLineMismatches": allowances}), "VIEWBOX": dump(VIEW_BOX), "CLIP": OUTLINE, "MARGIN": str(MARGIN), "FIELDS": dump(FIELDS)}.items():
         expect("placeholder " + key, adapter.count("__" + key + "__"), 1)
         adapter = adapter.replace("__" + key + "__", value)
-    (out / "adapter.js").write_text(adapter, encoding="utf-8", newline="\n")
+    (out / "adapter.js").write_text(port_pins.add(adapter, "a4000t-rev4"), encoding="utf-8", newline="\n")
     print(json.dumps(counts, indent=1))
     print("Amiga 4000T Rev 4 package generated.")
 

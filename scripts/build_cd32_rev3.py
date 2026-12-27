@@ -5,6 +5,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import cd32_plane_nets
 import connector_contacts
+import port_pins
 import source_archive
 REPO="MrClump/Amiga-PCB-explorer-Custom"
 COMMIT="aa538909b728113f8803df55653835b88385f395"
@@ -273,6 +274,6 @@ def main():
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,signalName,traceWarnings:id=>[...innerLayerNote(id),...traceWarnings(id)]};
 })();
 """
- (out/"adapter.js").write_text(adapter.replace("__CONNECTIVITY__",json.dumps(connectivity,separators=(",",":"))),encoding="utf-8")
+ (out/"adapter.js").write_text(port_pins.add(adapter.replace("__CONNECTIVITY__",json.dumps(connectivity,separators=(",",":"))),"cd32-rev3"),encoding="utf-8")
  print(json.dumps({"status":"PASS","counts":qa["counts"],"line0Pads":len(line0),"planeNets":{k:(len(v["lines"]),len(v["endpoints"])) for k,v in conn["planes"].items()},"attachedCopper":{k:len(v["topCopper"])+len(v["bottomCopper"]) for k,v in orphan_copper["attached"].items()},"isolatedEndpoints":len(conn["isolatedEndpoints"]),"supplements":supplements,"fingerprintMismatches":mismatches},indent=2))
 if __name__=="__main__": main()
