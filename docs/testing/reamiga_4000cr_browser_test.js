@@ -67,6 +67,19 @@ async function slotAlongBottom(page,side){
   return slot.length>=200&&Math.min(...slot)>.85&&low>=r.top&&high<=r.bottom;
  },side);
 }
+// A copper area is found only inside its edge, not also under half the width of an outline that it does not have.
+// The browser's own geometry says what is inside. A tenth of a pixel is left for rounding.
+async function planeEdges(page,side){
+ await showSide(page,side);
+ return page.evaluate(side=>{
+  const pad=PCB_BOARD.pads.find(p=>p.name==='U100'&&p.layer==='TOP');centerOnSvgElement(pad.id,30);
+  const r=document.getElementById('pcbSvg').getBoundingClientRect(),found=[];let seed=7,outside=0;
+  const random=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+  for(let i=0;i<1500;i++){const x=Math.round(r.left+4+random()*(r.width-8)),y=Math.round(r.top+4+random()*(r.height-8)),el=testArt.hit(x,y);if(el?.classList?.contains('zone'))found.push([x,y,el]);}
+  testArt.inPage(()=>{for(const [x,y,el] of found){const m=el.getScreenCTM().inverse(),inside=(a,b)=>el.isPointInFill(new DOMPoint(x+a,y+b).matrixTransform(m));if(![[0,0],[.1,0],[-.1,0],[0,.1],[0,-.1]].some(d=>inside(...d)))outside++;}});
+  return {points:found.length,outside};
+ },side);
+}
 async function selectPad(page,name,pin,layer){
  const id=await page.evaluate(([n,p,l])=>window.PCB_BOARD.pads.find(x=>x.name===n&&x.pinInfo===p&&x.layer===l).id,[name,pin,layer]);
  await page.locator('#search').fill(name);
@@ -119,6 +132,8 @@ async function runBrowser(name,engine,base){
    await page.mouse.click(at.px,at.py);
    const text=await info(page);assert(text.includes('PCB net: '+name),found.side+' plane click selected: '+text.slice(0,120));planes[name]=found.side;
   }
+
+  for(const side of ['IN1','IN2']){const edge=await planeEdges(page,side);assert(edge.points>500&&edge.outside===0,side+': '+edge.outside+' of '+edge.points+' points find a copper area that they are outside');}
 
   // Paula's _CIPL_1 output: a confirmed pin number, and a net that crosses from top to bottom.
   await selectPad(page,'U400','14','TOP');
