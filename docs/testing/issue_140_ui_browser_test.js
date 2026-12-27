@@ -112,6 +112,8 @@ async function run(browserName){
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto(pathToFileURL(path.resolve('index.html')).href);
  await waitForApp(page,60000);
+ // The pads and nets below are the Amiga 600's, which is not the board the app opens on.
+ await switchBoard(page,'a600-rev2a');
  assert.equal(await page.locator('#toolbarToggle').count(),0);
  assert.equal(await page.locator('#boardVersion').count(),0);
  assert.equal(await page.locator('#infoPanel .card').count(),1);

@@ -152,8 +152,8 @@ async function bootstrapCases(storageName) {
   assert.equal(window.PCB_APP_SETTINGS.boardView, null, 'corrupt board view falls back to null');
   checks += 3;
   // A corrupt remembered board falls back to the default board.
-  const fallbackWindow = await bootstrapCase(storageName, [[PREFIX + 'preferences:lastBoardId', '"a500-rev8a"']]);
-  assert.equal(fallbackWindow.document.body.dataset.pcbBoard, 'a600-rev2a');
+  const fallbackWindow = await bootstrapCase(storageName, [[PREFIX + 'preferences:lastBoardId', '"a600-rev2a"']]);
+  assert.equal(fallbackWindow.document.body.dataset.pcbBoard, 'a500-rev8a');
   checks += 1;
 }
 

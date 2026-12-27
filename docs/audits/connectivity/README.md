@@ -10,16 +10,16 @@ Each board is checked twice: **before**, with the source passed straight through
 
 | Board | Result | Reference | Pad/LINE mismatches | Null-line pads listed by a LINE | Catch-all lines | Label fragmentation (pieces) | Locator2 fragmentation (pieces) | Mixed lines before / after | A/B probes | Report |
 |---|---|---|---|---|---|---|---|---|---|---|
+| Amiga 500 Rev 8A | PASS | Locator2 | 0 (0 declared) | 0 | none | none | none | 3 / 3 | 0 | [a500-rev8a](a500-rev8a.md) |
 | Amiga 600 Rev 2A | PASS | Locator2 | 0 (0 declared) | 0 | none | none | none | 1 / 1 | 0 | [a600-rev2a](a600-rev2a.md) |
 | Amiga 1200 Rev 1D.1 | PASS | Locator2 | 2 (2 declared) | 0 | `LINE1345` | VCC 176→4 | VCC 178→1, GND 22→3, VIDEO 6→6 | 13 / 13 | 13 | [a1200-rev1d1](a1200-rev1d1.md) |
 | Amiga 1200 Rev 2B | PASS | Locator2 | 4 (4 declared) | 0 | none | VCC 172→3 | VCC 171→2 | 36 / 35 | 6 | [a1200-rev2b](a1200-rev2b.md) |
-| CD32 Rev 3 | PASS | Locator2 | 0 (0 declared) | 170 | none | +AV 15→1, +VID 12→2, VCC 171→2 | VCC 258→3, GND 240→1, AUDIO 42→1, +AV 15→1, +VID 11→1 | 7 / 6 | 22 | [cd32-rev3](cd32-rev3.md) |
-| CD32 Rev 4.1 | PASS | Locator2 | 0 (0 declared) | 38 | none | +AV 15→1, +VID 14→14, GROUND 631→2, VCC 359→1 | GND 631→3, VCC 359→1, AUDIO 39→1, +AV 15→1 | 6 / 6 | 20 | [cd32-rev4-1](cd32-rev4-1.md) |
-| Amiga 500 Rev 8A | PASS | Locator2 | 0 (0 declared) | 0 | none | none | none | 3 / 3 | 0 | [a500-rev8a](a500-rev8a.md) |
-| Amiga 2000 Remake Rev 1.7 | PASS | source only | 0 (0 declared) | 0 | none | none | — | — | 0 | [a2000-rev6a](a2000-rev6a.md) |
 | Amiga 2000 EATX Rev 3.1 | PASS | source only | 0 (0 declared) | 0 | none | none | — | — | 0 | [a2000-eatx-r31](a2000-eatx-r31.md) |
+| Amiga 2000 Remake Rev 1.7 | PASS | source only | 0 (0 declared) | 0 | none | none | — | — | 0 | [a2000-rev6a](a2000-rev6a.md) |
 | Amiga 4000D Rev 2 | PASS | Locator2 | 14 (14 declared) | 0 | none | +5V 39→1, +AVID 6→1, GROUND 13→1 | +5V 39→1, GND 13→301, AUDIO 11→1, +AVID 7→1 | 4 / 6 | 17 | [a4000d-rev2](a4000d-rev2.md) |
 | Amiga 4000T Rev 4 | PASS | Locator2 | 3 (3 declared) | 0 | none | +5V 53→1, GROUND 196→3 | GND 278→77, +5V 68→2, _STERM 6→4 | 14 / 13 | 17 | [a4000t-rev4](a4000t-rev4.md) |
+| Amiga CD32 Rev 3 | PASS | Locator2 | 0 (0 declared) | 170 | none | +AV 15→1, +VID 12→2, VCC 171→2 | VCC 258→3, GND 240→1, AUDIO 42→1, +AV 15→1, +VID 11→1 | 7 / 6 | 22 | [cd32-rev3](cd32-rev3.md) |
+| Amiga CD32 Rev 4.1 | PASS | Locator2 | 0 (0 declared) | 38 | none | +AV 15→1, +VID 14→14, GROUND 631→2, VCC 359→1 | GND 631→3, VCC 359→1, AUDIO 39→1, +AV 15→1 | 6 / 6 | 20 | [cd32-rev4-1](cd32-rev4-1.md) |
 | ReAmiga 4000CR | PASS | source only | 0 (0 declared) | 0 | none | none | — | — | 0 | [reamiga-4000cr](reamiga-4000cr.md) |
 
 ## Running it

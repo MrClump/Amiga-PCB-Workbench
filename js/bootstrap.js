@@ -7,7 +7,7 @@
       const storage = window.PCBStorage;
       await storage.init();
       const registry = window.PCB_BOARD_REGISTRY || [];
-      const defaultBoard = document.body.dataset.pcbBoard || 'a600-rev2a';
+      const defaultBoard = document.body.dataset.pcbBoard || 'a500-rev8a';
       const remembered = await storage.getPreference('lastBoardId', defaultBoard);
       const params = new URLSearchParams(window.location.search);
       const requested = params.get('board');
