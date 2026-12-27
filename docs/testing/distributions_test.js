@@ -21,9 +21,10 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { spawn, spawnSync } = require('node:child_process');
 const { readList, selectFiles, trackedFiles } = require('../../scripts/package_contents');
-const { SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, sourceTag, parseSearch, searchTags, sitemap, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, listFolder, readZip } = require('../../scripts/online_build');
+const { SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, sourceTag, UNRELEASED, UNRELEASED_PAGE, parseSearch, searchTags, sitemap, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, listFolder, readZip } = require('../../scripts/online_build');
 const { buildOnline } = require('../../scripts/build_online');
 const { buildReleaseZip } = require('../../scripts/build_release_zip');
+const { unreleased, unreleasedHtml } = require('../../scripts/unreleased');
 
 // Approved by the owner on 22 December 2026 (#149). Any change to it needs the owner's approval.
 const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'";
@@ -137,6 +138,14 @@ const someCommit = '0123456789'.repeat(4);
 assert.equal(sourceTag('pull request #7, branch fix/a', someCommit), '<meta name="development-source" content="pull request #7, branch fix/a, commit 0123456">');
 assert.equal(sourceTag('"><script>&', someCommit), '<meta name="development-source" content="&quot;&gt;&lt;script&gt;&amp;, commit 0123456">');
 for (const source of ['', ' ', 'a\nb', 'a\u0000', 'x'.repeat(301), null]) assert.throws(() => sourceTag(source, someCommit), /one line of up to 300 characters/);
+// --- What is not yet in a release ---
+const log = (...lines) => ['# Changelog', ...lines].join('\n');
+const mainLog = log('## Unreleased', '### Changes', '- A **bold** `<b>` thing ([#5](https://github.com/a/b/issues/5)). More about it.', '### Known issues', '- Broken.', '## v1.2 — Name', '- Old one. Detail.');
+const waiting = unreleased(mainLog, log('## Unreleased', '### Changes', '- A **bold** `<b>` thing ([#5](https://github.com/a/b/issues/5)). Reworded.', '- Old one. Still here.', '### Fixes', '- New on the branch, in Rev 1D.1. Detail.'));
+assert.deepEqual([waiting.release, waiting.merged.length, waiting.unmerged.map(entry => entry.group)], ['v1.2', 1, ['Fixes']]);
+assert.equal(unreleasedHtml(waiting), '<h2>Merged, waiting for a release</h2>\n<p>1 change since v1.2.</p>\n<h3>Changes</h3>\n<ul>\n<li>A <strong>bold</strong> <code>&lt;b&gt;</code> thing. <a href="https://github.com/a/b/issues/5">#5</a></li>\n</ul>\n<h2>Being tested here, not merged yet</h2>\n<h3>Fixes</h3>\n<ul>\n<li>New on the branch, in Rev 1D.1.</li>\n</ul>');
+assert.equal(unreleasedHtml(unreleased(log('## v1.2'), log('## v1.2'))), '<h2>Merged, waiting for a release</h2>\n<p>Nothing since v1.2.</p>');
+
 const headersFile = path.join(root, 'online-only/_headers');
 if (fs.existsSync(headersFile)) {
   const rules = fs.readFileSync(headersFile, 'utf8').split(/\r?\n/).filter(line => line && !line.startsWith('#'));
@@ -144,7 +153,7 @@ if (fs.existsSync(headersFile)) {
     'only pages.dev addresses may be kept out of search results; a rule for the public address would remove the site');
 }
 const workflow = name => fs.readFileSync(path.join(root, '.github/workflows', name), 'utf8');
-assert.match(workflow('deploy-development-site.yml'), /build_online\.js --noindex --commit="\$COMMIT" --development-source="\$SOURCE" /, 'the development site must stay out of search results');
+assert.match(workflow('deploy-development-site.yml'), /build_online\.js --noindex --commit="\$COMMIT" --development-source="\$SOURCE" --main=HEAD /, 'the development site must stay out of search results');
 assert.doesNotMatch(workflow('deploy-public-site.yml'), /noindex/i, 'the public site must not ask to be left out');
 
 // --- Failures, on synthetic repositories ---
@@ -218,6 +227,13 @@ function checkFailures() {
     assert.ok(text('landed-hidden', file).includes(NO_INDEX_TAG) && text('landed-hidden', file).includes('<meta name="development-source" content="main, commit '), file);
     assert.doesNotMatch(text('landed-hidden', file), /canonical/, file);
   }
+  // The list of what is not yet released is a development build's only, and counts main's and the branch's.
+  const listed = repository({ ...withLanding, 'CHANGELOG.md': mainLog, [UNRELEASED]: `${POLICY_TAG}<!-- unreleased: added by the online build -->` });
+  buildOnline({ root: listed, out: inWork('listed'), noIndex: true, developmentSource: 'main' });
+  assert.equal(text('listed', UNRELEASED_PAGE), `${policyTag(ONLINE_POLICY)}\n${NO_INDEX_TAG}${unreleasedHtml(unreleased(mainLog, mainLog))}`);
+  assert.ok(text('listed', 'board/b-1/index.html').includes('<meta name="development-unreleased" content="1">'));
+  buildOnline({ root: listed, out: inWork('listed-public') });
+  assert.ok(!fs.existsSync(path.join(inWork('listed-public'), UNRELEASED_PAGE)) && !text('listed-public', 'index.html').includes('development-unreleased'));
   // The offline ZIP takes nothing of it.
   buildReleaseZip({ root: landed, version: 'v1.0', outDir: inWork('landed-zip') });
   const landedZip = readZip(fs.readFileSync(path.join(inWork('landed-zip'), 'Amiga_PCB_Workbench_v1.0.zip')));
@@ -331,10 +347,11 @@ async function main() {
     // --development-source: one more tag, in the home page and each board's.
     assert.match(sourced, /asks to be left out/);
     const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
-    assert.deepEqual(listFolder(inWork('sourced')).sort(), [...copy.keys()].sort());
+    const listsUnreleased = tracked.includes(UNRELEASED);
+    assert.deepEqual(listFolder(inWork('sourced')).sort(), [...copy.keys(), ...(listsUnreleased ? [UNRELEASED_PAGE] : [])].sort());
     for (const [file, bytes] of copy) {
       const html = fs.readFileSync(path.join(inWork('sourced'), file));
-      if (file === 'index.html' || file.startsWith('board/')) assert.equal(html.toString('utf8').replace('\n' + sourceTag('main', commit), ''), bytes.toString('utf8'), 'only the source may differ');
+      if (file === 'index.html' || file.startsWith('board/')) assert.equal(html.toString('utf8').replace('\n' + sourceTag('main', commit), '').replace(/\n<meta name="development-unreleased" content="\d+">/, ''), bytes.toString('utf8'), 'only the source may differ');
       else assert.ok(html.equals(bytes), `${file} must not depend on --development-source`);
     }
   }

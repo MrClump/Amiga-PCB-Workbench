@@ -9,6 +9,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
 const { LIST_FILE, parseList, selectFiles, trackedFiles } = require('./package_contents');
+const { unreleased, unreleasedHtml } = require('./unreleased');
 
 // The one line in the repository's index.html that the online build replaces, in its own copy only.
 const SLOT = '<!-- online-only scripts: added by the online build -->';
@@ -37,6 +38,13 @@ const BOARD_PICTURES = 'online-only/boards/';
 const boardPage = id => `board/${id}/index.html`;
 // What a development build was made from (issue #206). online-only/online-development-notice.js shows it.
 const SOURCE_NAME = 'development-source';
+// The development site's page of what is not yet in a release, made from CHANGELOG.md. A development build
+// publishes it at the top level, and tells the notice how many changes it lists.
+const UNRELEASED = 'online-only/unreleased.html';
+const UNRELEASED_PAGE = 'unreleased.html';
+const UNRELEASED_SLOT = '<!-- unreleased: added by the online build -->';
+const UNRELEASED_NAME = 'development-unreleased';
+const CHANGELOG = 'CHANGELOG.md';
 // The content security policy in every page, and what the online build changes it to, in its own copies:
 // the same, plus Cloudflare Web Analytics, which the public website's host adds (issue #151).
 // The owner approved both. The offline application keeps the first.
@@ -192,9 +200,10 @@ function offlineContents(root, commit) {
 // the slot filled, the online policy in every page, the TOP_LEVEL files, the landing page and a page for each
 // board if there is a landing page, and the search tags and sitemap. With `noIndex`, for a copy that search
 // engines should leave out, every page says so instead, and there is no canonical address or sitemap;
-// `developmentSource` then says what the copy was made from. Someone hosting their own copy may have deleted
+// `developmentSource` then says what the copy was made from, and there is a page of what is not yet in a
+// release: `main` is the commit that counts as merged, by default the one being built. Someone hosting their own copy may have deleted
 // online-only/; the slot then stays empty and the output is the offline application.
-function onlineContents(root, commit, { noIndex = false, developmentSource } = {}) {
+function onlineContents(root, commit, { noIndex = false, developmentSource, main = commit } = {}) {
   if (developmentSource !== undefined && !noIndex) throw new Error('--development-source needs --noindex; it is not for the public website');
   const contents = offlineContents(root, commit);
   const tracked = trackedFiles(root, commit);
@@ -223,7 +232,14 @@ function onlineContents(root, commit, { noIndex = false, developmentSource } = {
   const search = tracked.includes(SEARCH) ? parseSearch(readText(SEARCH)) : null;
   if (search && noIndex) search.publicAddress = null;
   if (search && search.publicAddress) contents.set(SITEMAP, Buffer.from(sitemap(search.publicAddress, boards), 'utf8'));
-  const sourceLine = developmentSource === undefined ? '' : '\n' + sourceTag(developmentSource, commit);
+  let sourceLine = developmentSource === undefined ? '' : '\n' + sourceTag(developmentSource, commit);
+  if (developmentSource !== undefined && tracked.includes(UNRELEASED) && tracked.includes(CHANGELOG)) {
+    const waiting = unreleased(readCommitted(root, main, [CHANGELOG]).get(CHANGELOG).toString('utf8'), readText(CHANGELOG));
+    const page = readText(UNRELEASED), found = count(page, UNRELEASED_SLOT);
+    if (found !== 1) throw new Error(`${UNRELEASED} must have its slot exactly once, but has it ${found} times: ${UNRELEASED_SLOT}`);
+    contents.set(UNRELEASED_PAGE, Buffer.from(page.replace(UNRELEASED_SLOT, () => unreleasedHtml(waiting)), 'utf8'));
+    sourceLine += `\n<meta name="${UNRELEASED_NAME}" content="${waiting.merged.length + waiting.unmerged.length}">`;
+  }
   const tagsFor = file => {
     if (!pages.has(file)) return '';
     const board = boards.find(({ id }) => boardPage(id) === file);
@@ -317,6 +333,6 @@ function writeOutput(out, contents, { limit = MAX_FILE_BYTES } = {}) {
 }
 
 module.exports = {
-  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, SOURCE_NAME, sourceTag, parseSearch, searchTags, sitemap, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
+  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, SOURCE_NAME, sourceTag, UNRELEASED, UNRELEASED_PAGE, UNRELEASED_NAME, parseSearch, searchTags, sitemap, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
   offlineContents, onlineContents, listFolder, checkSameFiles, checkSizes, contentsHash, readZip, writeOutput
 };

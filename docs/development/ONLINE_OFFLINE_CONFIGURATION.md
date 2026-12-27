@@ -89,7 +89,11 @@ The core test fails if the list and the folder disagree.
 
 ### The development notice
 
-`online-only/online-development-notice.js` puts a notice at the top of the Settings menu, and of the [landing page](#the-landing-page-and-board-addresses), saying that the site is for testing ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). It appears only when the flag is ONLINE and the page's origin is `developmentOrigin`. Every website gets the same files, so the script is also on the public website, where it does nothing. If the build was given `--development-source`, as the development site's is, the notice also says which branch and commit the site is [showing](#showing-a-branch) ([#206](https://github.com/MrClump/Amiga-PCB-Workbench/issues/206)). The offline ZIP holds the `developmentOrigin` setting, which it does not use, but not the script.
+`online-only/online-development-notice.js` puts a notice at the top of the Settings menu, and of the [landing page](#the-landing-page-and-board-addresses), saying that the site is for testing ([#150](https://github.com/MrClump/Amiga-PCB-Workbench/issues/150)). It appears only when the flag is ONLINE and the page's origin is `developmentOrigin`. Every website gets the same files, so the script is also on the public website, where it does nothing. If the build was given `--development-source`, as the development site's is, the notice also says which branch and commit the site is [showing](#showing-a-branch) ([#206](https://github.com/MrClump/Amiga-PCB-Workbench/issues/206)).
+
+Such a build also has a link at the foot of the notice, **Not yet released**, with a count, to `unreleased.html`. That page, made from `online-only/unreleased.html` by `scripts/unreleased.js`, lists the first sentence of each entry under **Unreleased** in `CHANGELOG.md`, to help judge whether a release is due. Entries on `main` are listed as merged; entries only on the branch being shown are listed apart. Known issues are left out, and so is anything with no changelog entry. The public website has neither the page nor the link.
+
+The offline ZIP holds the `developmentOrigin` setting, which it does not use, but not the script.
 
 ### The websites' links and the analytics notice
 
@@ -208,7 +212,7 @@ How it works:
 1. [`development-site-label.yml`](../../.github/workflows/development-site-label.yml) runs when a labelled pull request changes, or when the label is added or removed. It has no permissions, checks nothing out and only finishes.
 2. That starts `deploy-development-site.yml`, by `workflow_run`, which always runs `main`'s copy on `main`. It takes nothing from the pull request's run except that it succeeded.
 3. [`scripts/choose_development_source.js`](../../scripts/choose_development_source.js) asks GitHub which open pull request to show, or chooses `main`.
-4. `main`'s `scripts/build_online.js` packages that commit, with `--development-source` to say what it was made from. It reads the files with Git and runs none of them, so no code from the branch runs in the workflow. A branch that changes the build itself is therefore packaged by `main`'s version of it.
+4. `main`'s `scripts/build_online.js` packages that commit, with `--development-source` to say what it was made from and `--main=HEAD` to say what counts as merged. It reads the files with Git and runs none of them, so no code from the branch runs in the workflow. A branch that changes the build itself is therefore packaged by `main`'s version of it.
 
 Do not merge the two workflows by using `pull_request_target`. GitHub has blocked it by default in public repositories since 2 December 2026, because it is easily misused.
 

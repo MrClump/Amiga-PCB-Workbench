@@ -78,7 +78,7 @@ jobs:
         env:
           COMMIT: ${{ steps.choose.outputs.commit }}
           SOURCE: ${{ steps.choose.outputs.source }}
-        run: node scripts/build_online.js --noindex --commit="$COMMIT" --development-source="$SOURCE" --out="$RUNNER_TEMP/site"
+        run: node scripts/build_online.js --noindex --commit="$COMMIT" --development-source="$SOURCE" --main=HEAD --out="$RUNNER_TEMP/site"
 
       - name: Upload the built site
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
