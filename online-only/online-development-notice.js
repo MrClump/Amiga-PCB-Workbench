@@ -1,7 +1,7 @@
 // ONLINE-ONLY. Says in the Settings menu, and on the landing page, that this is the development site, on that site only (#150), and
-// which branch and commit it shows (#206).
+// which branch and commit it shows (#206), with a link to the list of what is not yet in a release.
 // Depends on: window.PCB_ENVIRONMENT (js/environment.js), developmentOrigin in js/site-config.js, the
-// #settingsMenu element in index.html or #landingNotices in landing.html (#268), and the development-source tag that the build adds to it, if any.
+// #settingsMenu element in index.html or #landingNotices in landing.html (#268), and the development-source and development-unreleased tags that the build adds to it, if any.
 // Nothing in the core depends on this file.
 (function () {
   'use strict';
@@ -31,6 +31,17 @@
     line.textContent = 'Showing ' + source.content + '.';
     Object.assign(line.style, { marginTop: '5px', overflowWrap: 'anywhere' });
     notice.append(line);
+  }
+  const unreleased = document.querySelector('meta[name="development-unreleased"]');
+  if (unreleased) {
+    const link = document.createElement('a');
+    link.id = 'developmentUnreleased';
+    // A board's page is two folders down, and says so.
+    link.href = (document.body.dataset.appRoot || '') + 'unreleased.html';
+    const changes = Number(unreleased.content);
+    link.textContent = 'Not yet released: ' + (changes === 1 ? '1 change' : changes ? changes + ' changes' : 'nothing');
+    Object.assign(link.style, { display: 'block', marginTop: '7px', color: 'inherit', textDecoration: 'underline' });
+    notice.append(link);
   }
   place.prepend(notice);
 })();
