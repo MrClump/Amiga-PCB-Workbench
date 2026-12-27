@@ -14,4 +14,10 @@ const labels = Array.from(context.window.PCB_BOARD_REGISTRY, board => board.labe
 assert(labels.length, 'no boards registered');
 const inOrder = [...labels].sort(new Intl.Collator('en', { numeric: true }).compare);
 assert.deepStrictEqual(labels, inOrder, 'js/board-registry.js is out of order. It should read:\n' + inOrder.join('\n'));
+// The board menu shows each board's picture in the PCB colour in use (issue #293), so every board needs
+// all of them.
+const { PICTURE_COLOURS, BOARD_PICTURES } = require(path.join(root, 'scripts/online_build.js'));
+const missing = context.window.PCB_BOARD_REGISTRY.flatMap(({ id }) => PICTURE_COLOURS.map(colour => `${BOARD_PICTURES}${colour}/${id}.jpg`))
+  .filter(file => !fs.existsSync(path.join(root, file)));
+assert.deepStrictEqual(Array.from(missing), [], 'run node scripts/capture_board_pictures.js; missing:\n' + Array.from(missing).join('\n'));
 console.log(JSON.stringify({ status: 'PASS', boards: labels.length }));
