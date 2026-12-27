@@ -1,7 +1,7 @@
 'use strict';
 // The path rule of issue #281 on small made-up layouts, where the right answer is known. No browser.
 const assert = require('assert');
-const { analyseNet, judge, certainRoute, readPath } = require('../../scripts/copper_paths.js');
+const { analyseNet, judge, certainRoute, wholeNet, readPath } = require('../../scripts/copper_paths.js');
 
 const pad = (id, x, y, layer = 'TOP') => ({ id, layer, kind: 'circle', x, y, r: 5 });
 const track = (id, points, layer = 'TOP', width = 2) => ({ id, layer, width, lines: [points] });
@@ -82,6 +82,20 @@ const tests = {
     const n = net([track('t', [[0, 0], [100, 10]])], [pad('A', 0, 0), pad('B', 160, 20), pad('C', 0, 200), { ...area('Z', 0, 0, 1, 1), rings: [ring] }]);
     assert.equal(judge(n, 'A', 'B'), 'area');
     assert.equal(judge(n, 'A', 'C'), 'not drawn');
+  },
+  'a whole net leaves out copper that reaches none of its pads'() {
+    // One shape drawn for two nets, as the source of a bus does: only the first line belongs to these pads.
+    const bus = { ...track('t', []), lines: [[[0, 0], [100, 0]], [[0, 20], [100, 20]]] };
+    const whole = wholeNet(net([bus], [pad('A', 0, 0), pad('B', 100, 0)]));
+    assert.deepEqual(whole.links.map(l => l.s.a[1]), [0]);
+    assert.equal(whole.pieces, 1);
+  },
+  'a whole net keeps its loops and both sides of a gap, and counts the pieces'() {
+    const loop = wholeNet(net([track('t', [[0, 0], [100, 0]]), track('u', [[0, 0], [0, 50], [100, 50], [100, 0]])], [pad('A', 0, 0), pad('B', 100, 0)]));
+    assert.deepEqual([...new Set(loop.links.map(l => l.s.track.id))].sort(), ['t', 'u']);
+    const gap = wholeNet(net([track('t', [[0, 0], [40, 0]]), track('u', [[60, 0], [100, 0]])], [pad('A', 0, 0), pad('B', 100, 0)]));
+    assert.equal(gap.links.length, 2);
+    assert.equal(gap.pieces, 2);
   },
   'a malformed path is read up to its fault, and reported'() {
     let faults = 0;

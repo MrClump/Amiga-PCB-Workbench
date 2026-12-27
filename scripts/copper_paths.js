@@ -315,6 +315,15 @@ function certainRoute(net, a, b) {
   return { links, inside, partial: [...used].some(([track, length]) => net.lengths.get(track) - length > track.width) };
 }
 
+// The copper to show when every pad of a net has been tested: only what reaches one of its pads. A source can list one shape
+// on several nets, such as the tracks of a whole bus, and the rest of that shape is another net's copper. `pieces` is how
+// many separate pieces the pads are in: more than one means that the drawing has a gap.
+function wholeNet(net) {
+  const reached = new Set([...net.pins.values()].map(p => net.any(p)));
+  const isReached = node => reached.has(net.any(net.find(node)));
+  return { links: net.graph.filter(l => l.s && isReached(l.from)), inside: net.inside.filter(p => isReached(p.s.na)), pieces: reached.size };
+}
+
 // ---- A board ------------------------------------------------------------------------------------------------------
 const LAYER_OF_FIELD = { topCopper: 'TOP', bottomCopper: 'BOT', inner1Copper: 'IN1', inner2Copper: 'IN2', topFlash: 'TOP', bottomFlash: 'BOT', topPadOverlay: 'TOP', bottomPadOverlay: 'BOT', inner1PadOverlay: 'IN1', inner2PadOverlay: 'IN2' };
 const isVia = pad => /^via$/i.test(pad.name || '');
@@ -330,11 +339,13 @@ function* netsOf(board) {
   for (const pad of board.pads) if (pad.traceId && !(board.isUnconnectedTrace && board.isUnconnectedTrace(board.canonicalTraceId(pad.traceId)))) entry(board.canonicalTraceId(pad.traceId)).pads.push(pad);
   for (const [id, { lines, pads }] of byNet) {
     if (new Set(pads.filter(p => !isVia(p)).map(p => p.name + '|' + p.pinInfo)).size < 2) continue;
-    const tracks = [], blobs = [], terminals = [], through = [], used = new Set();
+    const tracks = [], blobs = [], copper = [], terminals = [], through = [], used = new Set();
     for (const line of lines) for (const [field, layer] of Object.entries(LAYER_OF_FIELD)) for (const ref of board.traces[line][field] || []) {
       const shape = shapes.get(ref); if (!shape || used.has(ref) || shape.cls.includes('pads_click')) continue;
       used.add(ref);
-      if (shape.kind === 'path' && !shape.cls.includes('pads') && !shape.cls.includes('zone')) tracks.push({ id: ref, layer: shape.cls.includes('draw2') ? 'HIDDEN' : layer, width: shape.width, lines: readPath(shape.d, fault(ref)) });
+      const track = shape.kind === 'path' && !shape.cls.includes('pads') && !shape.cls.includes('zone'), hidden = track && shape.cls.includes('draw2');
+      copper.push({ id: ref, layer: hidden ? 'HIDDEN' : layer, use: track ? 'track' : shape.cls.includes('zone') ? 'area' : 'pad', shape });
+      if (track) tracks.push({ id: ref, layer: hidden ? 'HIDDEN' : layer, width: shape.width, lines: readPath(shape.d, fault(ref)) });
       else blobs.push({ ...asBlob(shape, layer), area: shape.cls.includes('zone') });
     }
     const flat = new Grid(); for (const b of blobs) if (!b.area) flat.add(b, b.kind === 'circle' ? [b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r] : boxOf(b.rings.flat()));
@@ -356,8 +367,8 @@ function* netsOf(board) {
       if (spot.blobs.length > 1) through.push(spot.blobs);
     }
     if (new Set(terminals.map(t => t.key)).size < 2) continue;
-    yield { id, tracks, blobs, terminals, through, ground: board.isGroundLine(id) === true, faults };
+    yield { id, padIds: pads.map(p => p.id), copper, tracks, blobs, terminals, through, ground: board.isGroundLine(id) === true, faults };
   }
 }
 
-module.exports = { loadBoard, readPath, readShapes, analyseNet, judge, certainRoute, netsOf };
+module.exports = { loadBoard, readPath, readShapes, analyseNet, judge, certainRoute, wholeNet, netsOf };

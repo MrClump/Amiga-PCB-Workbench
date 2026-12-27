@@ -125,6 +125,32 @@ The toolbar selector is populated from `js/board-registry.js`. The last-used boa
 
 The storage service persists each board's `viewBox`, side and opposite layer opacity separately, keyed by board ID. Shared preferences store PCB colour, whether **Show opposite** shows the opposite side (`showOppositeSide`) and the inner layers (`showInnerSides`, used and changed only on a board that has them), accelerated rendering, panel width / height and panel collapse, and whether the panel is undocked (`panelUndocked`), where it is (`panelPosition`) and whether its list of connected pads is hidden (`padsCollapsed`). The toolbar no longer has a collapse preference. Switching board saves pending settings, then reloads the page. A reload deliberately clears temporary selection, hover and search state, apart from the selected traces when **Accelerated rendering** is changed; trace identities are not transferable between unrelated PCB revisions.
 
+## What repair records rely on
+
+Repair projects (#26) will keep users' tests and notes about pads and nets for years, while board data can be corrected at any time. The owner agreed these rules on 27 December 2026; the [audit](../audits/repair-data/README.md) has the reasons and the results for each board. The app does not use them yet.
+
+**What a record may keep**
+
+- The board ID and the IDs of pads. Pad names and pin numbers are for people to read: they are not unique on every board.
+- Never copper IDs. A net ID may be kept only as a note of what it was; the net is worked out from the pads, through the adapter, whenever the record is opened.
+- The fingerprint of the net (`scripts/net_fingerprint.js`), so that a test is marked for retest when the net's pads or copper change.
+
+**What each board package must provide**
+
+- Every pad has an ID that is unique on the board, and keeps it in every later release. A pad record that is corrected keeps its ID; a new pad gets a new one, and an ID is never used again for another pad.
+- Every pad's `layer` is a key of `manifest.layerToSide`.
+- Every pad's `traceId` leads, through `canonicalTraceId`, to a net in `traces` or to one that `isUnconnectedTrace` covers.
+- `canonicalTraceId` gives the same answer when asked again about its own answer, and `relatedTraceIds` gives exactly the trace IDs that it joins.
+- Every copper element listed in `traces` is in the SVG. Copper that the source lacks is left out, never invented.
+
+**What may turn green**
+
+- The route between two pads, if the drawn copper joins them and there is no other route. Only the route itself: a track often carries on to another pad.
+- Only the pads, if there are two or more routes, a gap, or a filled area on the way. The app says which.
+- When the whole net has been tested, all of its drawn copper that reaches one of its pads. A source can list one shape, such as the tracks of a bus, on several nets. If the drawing has a gap, the app says so.
+
+`node scripts/audit_repair_data.js --check` tests every registered board against the second list, as part of the core tests. That IDs stay the same between releases is compared with `--releases`, which needs the release tags.
+
 ## Persistent storage boundary
 
 `js/storage.js` is the only application layer that accesses IndexedDB or its preference fallbacks. The benchmark's results go straight to `sessionStorage`, as they are for one tab only. IndexedDB is the primary backend. The initial database has stores for preferences, board views, projects, project events, verified traces and attachments. Only preferences and board views are currently used by the interface. Project, event, verification and attachment stores establish the future data model but do not yet implement those features.

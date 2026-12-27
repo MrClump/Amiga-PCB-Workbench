@@ -187,7 +187,8 @@ Add or adapt focused automated checks for the new board. Prefer reusable package
 - QA diagnostics are generated and known source gaps remain visible;
 - representative pad/net selection and geometry highlighting;
 - shared loader/rendering behaviour and existing-board regressions;
-- the [connectivity integrity checks](#connectivity-integrity-checks), with the board's report committed and passing.
+- the [connectivity integrity checks](#connectivity-integrity-checks), with the board's report committed and passing;
+- the [repair data checks](#repair-data-checks), with the results committed and passing.
 
 The board's own browser test runs on every pull request that runs the browser tests. Look at how long it takes in CI. If it makes a job the longest one, give it a job of its own in `browser-tests.yml`, so that the wait does not grow ([keeping the wait short](../testing/TESTING_GUIDE.md#keeping-the-wait-short)).
 
@@ -226,6 +227,22 @@ The thresholds and the fail/report split are the owner's decisions on #83. A lab
 1. Run `node scripts/connectivity_ab_report.js <board-id>` (add `--browsers=chromium,firefox` for both). It serves the working tree twice: once as committed, and once with `scripts/connectivity_before_view.js` appended to the adapter response, which is the source passed straight through. It selects each probe pad in both, screenshots the board and the panel, compares the highlighted counts with the expected ones, and writes `.build/connectivity-ab/<board-id>/index.html`. The screenshots are not committed.
 2. The owner reviews the page and checks a sample of the probe pads in the live app.
 3. The owner records Pass or Fail per finding in the board issue's manual acceptance table, with browser/device, date and evidence. The screenshot report supports the manual check; it never replaces it.
+
+## Repair data checks
+
+Users' repair records refer to a board's pads and nets, so its data must fit the [rules they rely on](../architecture/ARCHITECTURE.md#what-repair-records-rely-on). Once the board is registered, or whenever its data changes, run from the repository root:
+
+```sh
+node scripts/audit_repair_data.js                       # all boards; writes docs/audits/repair-data/RESULTS.md
+node scripts/check_copper_paths.js <id>                 # checks the routes on one board by a second method
+node scripts/audit_repair_data.js --releases <id>       # a board already released: what changed since each release
+```
+
+1. **Fix every FAIL line**, in the board's builder or adapter. It names the pads, nets or copper that break a rule.
+2. **Read the board's rows in RESULTS.md** and commit the file. Gaps, malformed paths, pads without artwork and copper left out of a whole net are reported, not failed. Record the ones that come from the source in the board's provenance document, and never draw copper to close a gap.
+3. **For a board already released,** no pad may be gone, and none renamed or moved unless that is the correction being made. If fingerprints changed, users' tests on those nets will ask to be done again: say how many nets in the pull request.
+
+The core tests run `node scripts/audit_repair_data.js --check`, which fails if a board breaks a rule or RESULTS.md is out of date.
 
 ## 8. Complete manual acceptance and record evidence
 

@@ -49,6 +49,40 @@ Every pair of component pads on the same net, leaving out power, ground, audio a
 
 **Amiga 4000T Rev 4:** 2 — LINE1262 (`EAD_26`, 9 pads in 2 pieces), LINE561 (`_XCLKEN`, 8 pads in 2 pieces).
 
+## Copper that a whole net leaves out
+
+When a whole net is recorded as tested, only copper that reaches one of its pads turns green. This is how much of the drawn track on signal nets does not, by length. It comes from shapes that the source lists on more than one net.
+
+| Board | Nets | Share of track left out |
+| --- | --- | --- |
+| Amiga 600 Rev 2A | 0 | none |
+| Amiga 1200 Rev 1D.1 | 0 | none |
+| Amiga 1200 Rev 2B | 0 | none |
+| CD32 Rev 3 | 0 | none |
+| CD32 Rev 4.1 | 0 | none |
+| Amiga 500 Rev 8A | 4 | 0.6% |
+| Amiga 2000 Remake Rev 1.7 | 247 | 14.8% |
+| Amiga 2000 EATX Rev 3.1 | 0 | none |
+| Amiga 4000D Rev 2 | 0 | none |
+| Amiga 4000T Rev 4 | 0 | none |
+
+## Fingerprints
+
+If a board's fingerprint differs from the last release, some of its nets have changed, and users' tests on those nets will ask to be done again. `node scripts/audit_repair_data.js --releases ID` says how many.
+
+| Board | Pad records | Without artwork | Nets with 2 or more pads | Fingerprint |
+| --- | --- | --- | --- | --- |
+| Amiga 600 Rev 2A | 5,844 | none | 579 | `1-30d9bc5792fac02c` |
+| Amiga 1200 Rev 1D.1 | 7,759 | 2 | 611 | `1-3ce60ea12ac19e3d` |
+| Amiga 1200 Rev 2B | 8,146 | none | 676 | `1-f02d96801af9f3c7` |
+| CD32 Rev 3 | 5,766 | none | 527 | `1-7cf7a5bc978633d0` |
+| CD32 Rev 4.1 | 5,913 | none | 543 | `1-a6bf14b812834b2a` |
+| Amiga 500 Rev 8A | 5,875 | 39 | 450 | `1-904e43a429e22fc2` |
+| Amiga 2000 Remake Rev 1.7 | 10,251 | none | 649 | `1-f017363c56646422` |
+| Amiga 2000 EATX Rev 3.1 | 14,223 | none | 793 | `1-79fbc563e32e22bc` |
+| Amiga 4000D Rev 2 | 10,989 | none | 872 | `1-53d3297fa5010300` |
+| Amiga 4000T Rev 4 | 22,263 | none | 984 | `1-5f2f5638b57e5f02` |
+
 ## Paths that are malformed in the source
 
 **Amiga 2000 Remake Rev 1.7:** `422bfc4c8b1d080fb9f5fcd8b1c19e1a`, `fc96fb11576afff9c0797c92ce8d4c58`. A browser draws nothing for them.
