@@ -53,13 +53,13 @@ const CHECKS=[
   async p=>(await p.locator('#pcbColour option').allTextContents()).join()==='Green,Black,White'],
  ['5 kept after reload and board change',
   async p=>{await choose(p,'black');await preferencesSaved(p,{pcbColour:'black'});await reload(p);const a=await colour(p);await switchBoard(p,'cd32-rev3');return a==='black'&&await colour(p)==='black';},
-  null],
+  'same'],
  ['6 reset view settings',
   async p=>{await choose(p,'black');const asked=await reset(p);return Boolean(asked)&&!asked.includes('PCB colour')&&await colour(p)==='black';},
   async p=>{await choose(p,'black');const asked=await reset(p);return asked.includes('PCB colour')&&await colour(p)==='green';}],
  ['7 keyboard',
   async p=>{await openMenu(p);await p.locator('#pcbColour input:checked').focus();await p.keyboard.press('ArrowRight');const moved=await colour(p);await p.keyboard.press('Escape');return moved==='black'&&!await menuOpen(p)&&await p.evaluate(()=>document.activeElement.id)==='settingsToggle';},
-  null],
+  async p=>{await p.locator('#pcbColour').focus();await p.keyboard.press('ArrowDown');return await colour(p)==='black';}],,
  ['8 selection keeps through a colour change',
   async p=>highlightStays(p),async p=>highlightStays(p)],
  ['9 short window',async p=>menuFit(p),async p=>!await menuFit(p)],
@@ -78,7 +78,7 @@ async function highlightStays(page){
  for(const [label,dir,index] of [['new',newDir,1],['comparison',oldDir,2]]){
   if(!fs.existsSync(path.join(dir,'index.html')))throw new Error('No index.html in '+dir);
   for(const check of CHECKS){
-   const run=check[index];if(!run)continue;
+   const run=check[index]==='same'?check[1]:check[index];if(!run)continue;
    const context=await browser.newContext({viewport:{width:1366,height:768}}),page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto(pathToFileURL(path.resolve(dir,'index.html')).href);await waitForApp(page,60000);
