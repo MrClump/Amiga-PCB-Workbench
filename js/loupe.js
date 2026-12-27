@@ -1334,6 +1334,8 @@ function init(){
   }
   boardSelect.value=meta.id;
   boardSelect.addEventListener('change',()=>switchBoard(boardSelect.value));
+  // On a computer with a mouse the list is replaced by a grid of pictures (issue #293).
+  window.PCBBoardMenu?.attach(boardSelect,{root:APP_ROOT,colour:()=>chosenColour()||meta.defaultTheme});
   // Back can bring this page back as it was left, with the menu turned off and naming the next board.
   window.addEventListener('pageshow',event=>{
    if(!event.persisted)return;
