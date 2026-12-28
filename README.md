@@ -95,7 +95,17 @@ On a device with a touch screen, **Settings → Touch controls** lists these, un
 
 - Choose between Amiga 500 Rev 8A, Amiga 600 Rev 2A, Amiga 1200 Rev 1D.1, Amiga 1200 Rev 2B, Amiga 2000 Remake Rev 1.7, Amiga 2000 EATX Rev 3.1, Amiga 4000D Rev 2, Amiga 4000T Rev 4, Amiga CD32 Rev 3, Amiga CD32 Rev 4.1 and ReAmiga 4000CR in the toolbar.
 - The application remembers the last-used board. Each board retains its own zoom, position, selected side, selected traces and opposite transparency; PCB colour, the **Show opposite** choice and panel layout are shared.
-- Saved traces are kept in the browser, on your device, separately for the website and for each offline copy. Clearing the browser's data for the app deletes them.
+- Saved traces are kept in the browser, on your device, separately for the website and for each offline copy. Clearing the browser's data for the app deletes them, so keep a copy in a file, as below.
+
+### Backing up and moving to another computer
+
+**Settings → Save and Import** copies your saved traces between browsers, computers, and the website and offline copies. Nothing is uploaded: the file goes only where you put it.
+
+- Both windows list your sets by board. Click a board's name to see its sets, or use the icon beside it to tick or untick them all.
+- **Export** saves the sets you tick to one `.pcbproj` file. Some browsers ask where to save it; the others put it in your downloads. To be asked in Firefox on a computer, tick **Always ask you where to save files** in its settings, under **General → Files and Applications → Downloads**. The file is not encrypted, and your settings are not in it.
+- **Import a file** checks the file first and shows what is new, already on the board, in conflict with what you have, or not usable. Nothing changes until you confirm. Untick anything you do not want. For a conflict, where the set in the file differs from yours, choose **Keep both** or **Replace board version**, or untick it to leave yours as it is. A set whose name is already used on its board gets a new one, which you can change.
+- A file from a newer version of the app cannot be imported until you update.
+- **Delete saved data** lets you choose what to remove: your saved traces, your settings, the view remembered for each board, or all three. It cannot be undone, so export first. Offline copies of the app opened in the same browser can share their storage, and would lose the same data.
 
 ### Settings
 

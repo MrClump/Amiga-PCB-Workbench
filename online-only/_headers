@@ -1,6 +1,13 @@
 # ONLINE-ONLY. Response headers for the public website's host, Cloudflare Pages (#182). The online build puts
-# this at the top level. It keeps the project's own pages.dev addresses out of search results; the public
-# address matches neither rule. Other hosts ignore this file.
+# this at the top level. Other hosts ignore this file.
+#
+# Every address: no other website may show the site inside a page of its own, where it could trick a visitor into
+# pressing the buttons that import or delete saved data (#280). A page cannot ask for this in its own policy.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+
+# The project's own pages.dev addresses stay out of search results. The public address must match neither of these
+# rules, and must never be given X-Robots-Tag.
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
 

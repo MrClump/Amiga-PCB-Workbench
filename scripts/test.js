@@ -38,7 +38,7 @@ const steps = [
     label: 'JavaScript syntax',
     syntaxFiles: [
       'js/board-registry.js', 'docs/testing/board_order_test.js', 'docs/testing/issue_289_manual_sheet_walk.js',
-      'js/version.js', 'docs/testing/app_version_test.js', 'js/pad-label.js', 'docs/testing/pad_label_test.js', 'js/search-results.js', 'docs/testing/search_results_test.js', 'docs/testing/search_results_browser_test.js', 'docs/testing/issue_302_manual_sheet_walk.js', 'js/keyboard.js', 'js/board-menu.js', 'docs/testing/board_menu_browser_test.js', 'docs/testing/issue_293_manual_sheet_walk.js', 'docs/testing/keyboard_shortcuts_test.js', 'docs/testing/keyboard_browser_test.js', 'docs/testing/issue_230_manual_sheet_walk.js', 'docs/testing/issue_231_manual_sheet_walk.js', 'js/storage.js', 'js/bootstrap.js', 'js/board-loader.js', 'js/loupe.js',
+      'js/version.js', 'docs/testing/app_version_test.js', 'js/pad-label.js', 'docs/testing/pad_label_test.js', 'js/backup-format.js', 'js/backup.js', 'docs/testing/backup_format_test.js', 'docs/testing/backup_browser_test.js', 'docs/testing/issue_280_manual_sheet_walk.js', 'js/search-results.js', 'docs/testing/search_results_test.js', 'docs/testing/search_results_browser_test.js', 'docs/testing/issue_302_manual_sheet_walk.js', 'js/keyboard.js', 'js/board-menu.js', 'docs/testing/board_menu_browser_test.js', 'docs/testing/issue_293_manual_sheet_walk.js', 'docs/testing/keyboard_shortcuts_test.js', 'docs/testing/keyboard_browser_test.js', 'docs/testing/issue_230_manual_sheet_walk.js', 'docs/testing/issue_231_manual_sheet_walk.js', 'js/storage.js', 'js/bootstrap.js', 'js/board-loader.js', 'js/loupe.js',
       'scripts/capture_readme_screenshots.js', 'scripts/build_documents.js', 'js/document-readme.js', 'js/document-changelog.js', 'js/data-quality/data-quality-a600-rev2a.js', 'docs/testing/documents_test.js', 'docs/testing/reading_window_browser_test.js', 'docs/testing/issue_164_manual_sheet_walk.js', 'docs/testing/board_loader_smoke_test.js',
       'docs/testing/a1200_rev1d1_package_smoke_test.js', 'js/data-quality/data-quality-a1200-rev1d1.js', 'docs/testing/a1200_rev2b_package_smoke_test.js', 'js/data-quality/data-quality-a1200-rev2b.js', 'docs/testing/a1200_rev2b_browser_test.js', 'docs/testing/a4000d_rev2_package_smoke_test.js', 'js/data-quality/data-quality-a4000d-rev2.js', 'docs/testing/a4000d_rev2_browser_test.js', 'docs/testing/a4000t_rev4_package_smoke_test.js', 'js/data-quality/data-quality-a4000t-rev4.js', 'docs/testing/a4000t_rev4_browser_test.js', 'docs/testing/cd32_rev3_package_smoke_test.js', 'js/data-quality/data-quality-cd32-rev3.js', 'docs/testing/cd32_rev3_browser_test.js',
       'docs/testing/cd32_rev4_1_package_smoke_test.js', 'js/data-quality/data-quality-cd32-rev4-1.js', 'docs/testing/cd32_rev4_1_browser_test.js', 'docs/testing/a500_rev8a_package_smoke_test.js',
@@ -85,6 +85,7 @@ const steps = [
   { label: 'Nightly run: its issue and its permissions (issue #248)', command: process.execPath, args: ['docs/testing/nightly_report_test.js', '.'] },
   { label: 'Public website release check and workflow (issue #151)', command: process.execPath, args: ['docs/testing/public_release_test.js', '.'] },
   { label: 'Source-text escaping (issue #129)', command: process.execPath, args: ['docs/testing/source_text_escaping_test.js', '.'] },
+  { label: 'Backup file format (issue #280)', command: process.execPath, args: ['docs/testing/backup_format_test.js', '.'] },
   { label: 'Corrupt stored records (issue #130)', command: process.execPath, args: ['docs/testing/storage_corrupt_records_test.js', '.'] },
   { label: 'Board loader', command: process.execPath, args: ['docs/testing/board_loader_smoke_test.js'] },
   { label: 'A1200 package smoke test', command: process.execPath, args: ['docs/testing/a1200_rev1d1_package_smoke_test.js', '.'] },
@@ -288,6 +289,7 @@ const browserTests = [
   { id: 'multi-select', label: 'Selecting several traces (issue #236)', file: 'docs/testing/trace_multi_select_browser_test.js' },
   { id: 'undock', label: 'Undocking the connection panel (issue #251)', file: 'docs/testing/undock_panel_browser_test.js' },
   { id: 'saved-traces', label: 'Saving selected traces (issue #278)', file: 'docs/testing/saved_traces_browser_test.js' },
+  { id: 'backup', label: 'Back up, transfer and delete saved data (issue #280)', file: 'docs/testing/backup_browser_test.js' },
   { id: 'address', label: 'Board selector with a board in the address (issue #199)', file: 'docs/testing/board_address_browser_test.js' },
   { id: 'board-menu', label: 'Board menu as a grid of pictures (issue #293)', file: 'docs/testing/board_menu_browser_test.js' },
   // Every board drawn both ways takes minutes, so it is in parts that can run at the same time.
