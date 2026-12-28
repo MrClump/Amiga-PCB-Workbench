@@ -174,7 +174,7 @@ async function drawnAsSvg(browser,name,errors){
  const change=async()=>{await page.locator('#settingsToggle').click();await Promise.all([page.waitForEvent('load',{timeout:60000}),page.getByLabel('Accelerated rendering').click()]);await waitForApp(page,60000);};
  const wide=await gaps(page);await change();
  let s=await state(page);assert.deepEqual([s.drawing,s.shown,s.open,s.opacity],['svg',false,false,.4],'drawn as SVG by choice');
- const closed=await gaps(page);assert.equal(closed.length,wide.length-1,'one control fewer');assert(closed.every(gap=>gap===wide[0]),'the others close the gap: '+closed);
+ const closed=await gaps(page);assert.equal(closed.length,wide.length-1,'one control fewer');assert.deepEqual(closed,wide.slice(0,-1),'the others close the gap');    // the divider after Projects, with its wider gaps, comes before the hidden button
  await showSide(page,'BOT');await page.locator('#zoomIn').click();
  await change();await shows(page,40,'back on Canvas');
  // Canvas fails while the panel is open.

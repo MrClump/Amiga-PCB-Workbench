@@ -145,7 +145,10 @@ function openAsNew(){
 async function switchBoard(nextBoardId){
  if(!window.PCB_BOARD_REGISTRY?.some(board=>board.id===nextBoardId))return;
  if(nextBoardId===BOARD.manifest.id)return;
- const selector=$('boardSelect');if(selector)selector.disabled=true;
+ const selector=$('boardSelect');
+ // A change to the open project that could not be saved is not dropped without asking (issue #282).
+ if(projectPanel&&!await projectPanel.mayLeave()){if(selector)selector.value=BOARD.manifest.id;return;}
+ if(selector)selector.disabled=true;
  await flushPreferenceSaves();
  await persistBoardViewNow();
  const url=new URL(window.location.href);
@@ -672,6 +675,7 @@ function selectSvgTrack(id,at=null){clearHover();const line=ELEMENT_TO_LINE.get(
 // An item that is not saved is an ordinary single selection: it has no card, and the next click replaces it.
 const MAX_SELECTIONS=12;        // the number of trace colours in css/explorer.css
 const LARGE_SELECTION=2000;     // a net with more shapes than this does not pulse
+let projectPanel=null;           // the repair project's tab, from js/projects.js; a trace that is picked takes its place
 let selections=[],activeSelection=null,multiSelect=false,multiSelectHeld=false,selectionOrder=0;
 const platform=()=>typeof navigator==='undefined'?'':navigator.platform;
 const selectingSeveral=()=>multiSelect||multiSelectHeld;
@@ -685,7 +689,7 @@ function traceSelection(item,center=false){
  item.els=selectedElements;item.ids=selectedElementIds;item.info=lockedInfoHtml;item.pads=lockedPadsHtml;activeSelection=item;
 }
 function activateSelection(item){
- clearHover();item.used=++selectionOrder;if(item===activeSelection)return;
+ clearHover();projectPanel?.showConnection();item.used=++selectionOrder;if(item===activeSelection)return;
  releaseActive();activeSelection=item;
  selectedLine=item.line;selectedDot=item.dot;selectedElements=item.els;selectedElementIds=item.ids;lastSelectedPadForPersistence=item.dot;
  selectedOriginElement=artworkElement(item.dot||item.origin);selectedOriginElement?.classList.add('origin-pulse');
@@ -700,7 +704,7 @@ function addSelection(rawLine,dot,origin,{center=false,at=null}={}){
  if(selections.length>=MAX_SELECTIONS){showSelections();showBoardMessage(`You can select up to ${MAX_SELECTIONS} traces. Remove one first.`);return;}
  let colour=0;while(selections.some(item=>item.colour===colour))colour++;
  const item={rawLine,line,dot,origin,home:dot||origin,colour,saved,used:++selectionOrder,isGround:BOARD.isGroundLine(line)};
- releaseActive();traceSelection(item,center);selections.push(item);showSelections();
+ releaseActive();traceSelection(item,center);selections.push(item);showSelections();projectPanel?.showConnection();
  if(!saved&&at)showTracePin(item,at);
 }
 // Takes the highlight off one trace. A shape that it shares with another selected trace stays highlighted.
@@ -945,10 +949,11 @@ function setupMultiSelect(){
 // saved on this board. Each is a record in the storage service's "projects" store, with the same description of the
 // traces as the board view has, so restoreSelections() brings them back. That store needs IndexedDB; without it
 // the menu says that nothing can be saved, rather than keep something that would be lost.
+// The user is shown "circuits" (the owner's choice, December 2026). In the code and in stored data they are traces.
 const SAVED_KIND='savedTraces',SAVED_NAME_MAX=60;
 // By name, ignoring capitals, with numbers in number order.
 const savedOrder=new Intl.Collator('en-GB',{sensitivity:'base',numeric:true});
-const countTraces=n=>n===1?'1 trace':n+' traces';
+const countCircuits=n=>n===1?'1 circuit':n+' circuits';
 const savedLines=items=>items.map(item=>canonicalLineId(item.rawLine)).sort().join('\n');
 // What was stored is untrusted. A record that cannot be shown is left where it is and not listed.
 async function readSavedTraces(){
@@ -972,7 +977,7 @@ function saveTracesAs(name,replaced){
 function showSavedTraces(saved){
  clearTrace();restoreSelections({...saved.record.traces,items:saved.items});
  const missing=saved.items.length-selections.length;
- if(missing)showBoardMessage(`${missing} of the ${countTraces(saved.items.length)} in \u201c${saved.name}\u201d could not be found on this board.`);
+ if(missing)showBoardMessage(`${missing} of the ${countCircuits(saved.items.length)} in \u201c${saved.name}\u201d could not be found on this board.`);
  if(!selections.length)return;
  // A few pads are in the board's records but not in its artwork. Their record says which side they are on.
  const homeSide=item=>{const el=artworkElement(item.home);return el?getElementSide(el):BOARD.manifest.layerToSide[DOT_MAP.get(item.home)?.layer];};
@@ -1005,23 +1010,23 @@ function setupSavedTraces(){
  const change=async(work,failed)=>{
   problem='';let result;
   try{result=await work();}catch(error){console.warn(failed,error);problem=failed;}
-  try{saved=await readSavedTraces();}catch(error){console.warn('Unable to read the saved traces.',error);problem=problem||'The saved traces could not be read.';}
+  try{saved=await readSavedTraces();}catch(error){console.warn('Unable to read the saved traces.',error);problem=problem||'The saved circuits could not be read.';}
   if(!menu.hidden)draw();
   return result;
  };
  const saveForm=()=>{
   const form=make('form','saved-row'),name=make('input'),save=make('button','','Save'),note=make('p','saved-note');
-  name.type='text';name.maxLength=SAVED_NAME_MAX;name.autocomplete='off';name.placeholder='Name, e.g. Green video output';name.setAttribute('aria-label','Name for the saved traces');
+  name.type='text';name.maxLength=SAVED_NAME_MAX;name.autocomplete='off';name.placeholder='Name, e.g. Green video output';name.setAttribute('aria-label','Name for the saved circuits');
   save.type='submit';save.disabled=true;note.setAttribute('role','status');
   const same=()=>saved.find(one=>savedOrder.compare(one.name,name.value.trim())===0);
   name.addEventListener('input',()=>{
    const old=same();save.disabled=!name.value.trim();save.textContent=old?'Replace':'Save';
-   note.textContent=old?`\u201c${old.name}\u201d is already saved. Replace it with ${selections.length===1?'this trace':`these ${countTraces(selections.length)}`}?`:'';place();
+   note.textContent=old?`\u201c${old.name}\u201d is already saved. Replace it with ${selections.length===1?'this circuit':`these ${countCircuits(selections.length)}`}?`:'';place();
   });
   form.addEventListener('submit',async event=>{
    event.preventDefault();const text=name.value.trim();if(!text||save.disabled)return;
    save.disabled=true;
-   const id=await change(()=>saveTracesAs(text,same()),'The traces could not be saved. The browser may be out of space.');
+   const id=await change(()=>saveTracesAs(text,same()),'The circuits could not be saved. The browser may be out of space.');
    const row=id&&!menu.hidden&&rowOf(id);if(row){row.scrollIntoView({block:'nearest'});row.querySelector('.saved-open').focus({preventScroll:true});}
   });
   form.append(name,save);return [form,note];
@@ -1035,9 +1040,9 @@ function setupSavedTraces(){
    ask.append(make('span','',`Delete \u201c${one.name}\u201d?`),yes,no);row.append(ask);return row;
   }
   const open=make('button','saved-open'),about=make('span','saved-about'),remove=make('button','saved-delete');
-  about.append(dots(one.items),make('span','',countTraces(one.items.length)+(Number.isNaN(one.when.getTime())?'':' \u00b7 '+one.when.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))));
+  about.append(dots(one.items),make('span','',countCircuits(one.items.length)+(Number.isNaN(one.when.getTime())?'':' \u00b7 '+one.when.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))));
   if(savedLines(one.items)===shown){row.classList.add('is-shown');about.append(make('b','','Shown now'));}
-  open.title='Show these traces';open.append(make('span','saved-name',one.name),about);
+  open.title='Show these circuits';open.append(make('span','saved-name',one.name),about);
   // A click made with the keyboard has no count, and goes on from the icon.
   open.addEventListener('click',event=>{close(event.detail===0);showSavedTraces(one);});
   remove.title='Delete';remove.setAttribute('aria-label','Delete '+one.name);remove.innerHTML=TRASH;
@@ -1046,14 +1051,14 @@ function setupSavedTraces(){
  };
  function draw(){
   const scrolled=menu.querySelector('.saved-list')?.scrollTop||0,top=make('section','saved-new');
-  top.append(make('h3','','Save selected traces'));
-  if(!canSave())top.append(make('p','','This browser does not let the app store saved traces here, so they cannot be saved.'));
-  else if(selections.length<2)top.append(make('p','','Select two or more traces to save them together under a name.'));
-  else{const chosen=make('div','saved-chosen');chosen.append(dots(selections),make('span','',countTraces(selections.length)+' selected'));top.append(chosen,...saveForm());}
+  top.append(make('h3','','Save selected circuits'));
+  if(!canSave())top.append(make('p','','This browser does not let the app store saved circuits here, so they cannot be saved.'));
+  else if(selections.length<2)top.append(make('p','','Select two or more circuits to save them together under a name.'));
+  else{const chosen=make('div','saved-chosen');chosen.append(dots(selections),make('span','',countCircuits(selections.length)+' selected'));top.append(chosen,...saveForm());}
   if(problem){const warning=make('p','saved-note',problem);warning.setAttribute('role','alert');top.append(warning);}
   menu.replaceChildren(top);
   if(saved.length){
-   const list=make('section','saved-list'),heading=make('h3','','Saved traces '),shown=savedLines(selections);
+   const list=make('section','saved-list'),heading=make('h3','','Saved circuits '),shown=savedLines(selections);
    heading.append(make('span','','\u00b7 this board'));list.append(heading,...saved.map(one=>savedRow(one,shown)));
    menu.append(list);list.scrollTop=scrolled;
   }
@@ -1516,7 +1521,8 @@ function init(){
  setupMultiSelect();setupSavedTraces();
  setupKeyboardShortcuts(settingsToggle,closeSettings);
  setupReadingWindow(settingsToggle,closeSettings);
- window.PCBBackup?.attach({opener:settingsToggle,beforeOpen:()=>{closeSettings(false);closeSearchResults();},afterDelete:types=>{if(types.includes('settings'))openAsNew();else window.location.reload();}});
+ projectPanel=window.PCBProjects?.attach({board:meta,preferences:prefs,beforeOpen:()=>{closeSettings(false);closeSearchResults();},switchBoard,layoutChanged,say:showBoardMessage})||null;
+ window.PCBBackup?.attach({opener:settingsToggle,beforeOpen:()=>{closeSettings(false);closeSearchResults();},afterDelete:types=>{if(types.includes('projects'))projectPanel?.drop();if(types.includes('settings'))openAsNew();else window.location.reload();}});
  // The bootstrap loads the selected board's own saved view. Restoring that
  // board's pad is safe on both normal reopen and board switching: a board with
  // no prior selection has no pad to restore, and another board's selection is
@@ -1646,7 +1652,7 @@ function setupKeyboardShortcuts(settingsToggle,closeSettings){
   help:()=>shortcutsPanel.open(null)
  };
  document.addEventListener('keydown',event=>{
-  if(shortcutsPanel.isOpen()||touchPanel.isOpen()||$('reportDialog')?.open||$('backupDialog')?.open)return; // An open window handles its own keys; Esc closes it.
+  if(shortcutsPanel.isOpen()||touchPanel.isOpen()||$('reportDialog')?.open||$('backupDialog')?.open||$('projectsDialog')?.open)return; // An open window handles its own keys; Esc closes it.
   const action=K.boardAction(event);if(!action)return;
   // Space must not scroll the page, / must not open the browser's quick find, and the key must not
   // also type into the search box that / focuses.

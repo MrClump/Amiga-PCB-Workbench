@@ -233,16 +233,16 @@ The thresholds and the fail/report split are the owner's decisions on #83. A lab
 Users' repair records refer to a board's pads and nets, so its data must fit the [rules they rely on](../architecture/ARCHITECTURE.md#what-repair-records-rely-on). Once the board is registered, or whenever its data changes, run from the repository root:
 
 ```sh
-node scripts/audit_repair_data.js                       # all boards; writes docs/audits/repair-data/RESULTS.md
+node scripts/audit_repair_data.js                       # all boards; writes docs/audits/repair-data/RESULTS.md and js/board-fingerprints.js
 node scripts/check_copper_paths.js <id>                 # checks the routes on one board by a second method
 node scripts/audit_repair_data.js --releases <id>       # a board already released: what changed since each release
 ```
 
 1. **Fix every FAIL line**, in the board's builder or adapter. It names the pads, nets or copper that break a rule.
-2. **Read the board's rows in RESULTS.md** and commit the file. Gaps, malformed paths, pads without artwork and copper left out of a whole net are reported, not failed. Record the ones that come from the source in the board's provenance document, and never draw copper to close a gap.
+2. **Read the board's rows in RESULTS.md** and commit both files. Gaps, malformed paths, pads without artwork and copper left out of a whole net are reported, not failed. Record the ones that come from the source in the board's provenance document, and never draw copper to close a gap.
 3. **For a board already released,** no pad may be gone, and none renamed or moved unless that is the correction being made. If fingerprints changed, users' tests on those nets will ask to be done again: say how many nets in the pull request.
 
-The core tests run `node scripts/audit_repair_data.js --check`, which fails if a board breaks a rule or RESULTS.md is out of date.
+The core tests run `node scripts/audit_repair_data.js --check`, which fails if a board breaks a rule or either file is out of date.
 
 ## 8. Complete manual acceptance and record evidence
 

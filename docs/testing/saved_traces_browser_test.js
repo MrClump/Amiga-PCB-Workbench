@@ -64,28 +64,28 @@ async function checkDesktop(browser){
  const at=await open(browser),{page}=at;
  assert(await page.evaluate(()=>document.getElementById('savedTraces').nextElementSibling.id)==='panelUndock','the icon should be just left of the undock icon');
  let m=await openMenu(page);
- assert(m.expanded==='true'&&!m.form&&!m.names.length&&/Select two or more traces/.test(m.text),'with nothing selected it should ask for traces',m);
+ assert(m.expanded==='true'&&!m.form&&!m.names.length&&/Select two or more circuits/.test(m.text),'with nothing selected it should ask for circuits',m);
  await closeMenu(page);
  await select(page,GREEN.slice(0,1));m=await openMenu(page);assert(!m.form,'one trace should not be enough',m);await closeMenu(page);
 
  await select(page,GREEN);const green=await chosen(page);
  assert(green.cards===4,'four cards should be there',green);
- m=await openMenu(page);assert(m.form&&/4 traces selected/.test(m.text),'four traces should be ready to save',m);
+ m=await openMenu(page);assert(m.form&&/4 circuits selected/.test(m.text),'four traces should be ready to save',m);
  assert(await page.locator('.saved-row button').isDisabled(),'a name should be needed');
  await page.locator('.saved-row input').fill('   ');assert(await page.locator('.saved-row button').isDisabled(),'spaces should not count as a name');
  await closeMenu(page);
  assert(same(await chosen(page),green),'Esc should close the menu and leave the selection alone',await chosen(page));
  assert(await page.evaluate(()=>document.activeElement.id)==='savedTraces','Esc should give the focus back to the icon');
  await openMenu(page);m=await save(page,'  Green video 10 ');
- assert(same(m.names,['Green video 10'])&&same(m.shown,['Green video 10'])&&/^4 traces · .*Shown now$/.test(m.about[0]),'the set should be listed as the one shown',m);
+ assert(same(m.names,['Green video 10'])&&same(m.shown,['Green video 10'])&&/^4 circuits · .*Shown now$/.test(m.about[0]),'the set should be listed as the one shown',m);
  m=await save(page,'green video 2');m=await save(page,'Audio');
  assert(same(m.names,['Audio','green video 2','Green video 10']),'the list should be in order of name',m);
  await closeMenu(page);
 
  await select(page,RED);const red=await chosen(page);await openMenu(page);await page.locator('.saved-row input').fill('AUDIO');
- assert(await page.locator('.saved-row button').innerText()==='Replace'&&/“Audio” is already saved\. Replace it with these 3 traces\?/.test((await menu(page)).text),'a name used before should offer to replace it',await menu(page));
+ assert(await page.locator('.saved-row button').innerText()==='Replace'&&/“Audio” is already saved\. Replace it with these 3 circuits\?/.test((await menu(page)).text),'a name used before should offer to replace it',await menu(page));
  const id=(await stored(page)).find(r=>r.name==='Audio').id;m=await save(page,'AUDIO');
- assert(same(m.names,['AUDIO','green video 2','Green video 10'])&&/^3 traces/.test(m.about[0])&&(await stored(page)).find(r=>r.name==='AUDIO').id===id,'it should be replaced, not added',m);
+ assert(same(m.names,['AUDIO','green video 2','Green video 10'])&&/^3 circuits/.test(m.about[0])&&(await stored(page)).find(r=>r.name==='AUDIO').id===id,'it should be replaced, not added',m);
 
  // From the other side and a close view, everything should come back into sight.
  await closeMenu(page);await page.evaluate(()=>{clearTrace();setSide('BOT');vb={x:0,y:0,w:130,h:90};setViewBox();if(multiSelect)document.getElementById('multiSelect').click();});
@@ -116,7 +116,7 @@ async function checkLists(browser){
  const at=await open(browser),{page}=at;
  // An ordinary selection beside a card counts, and comes back as a card.
  await page.evaluate(pins=>{const pad=([part,pin])=>BOARD.pads.find(p=>p.name===part&&p.pinInfo===pin).id;selectDot(pad(pins[0]));saveSelection();selectDot(pad(pins[1]));},GREEN);
- await openMenu(page);let m=await save(page,'Pair');assert(/^2 traces/.test(m.about[0]),'a card and an ordinary selection are two traces',m);await closeMenu(page);
+ await openMenu(page);let m=await save(page,'Pair');assert(/^2 circuits/.test(m.about[0]),'a card and an ordinary selection are two traces',m);await closeMenu(page);
  await openMenu(page);const pair=await load(page,'Pair');assert(pair.cards===2&&!pair.several,'both should come back as cards',pair);
 
  const good=(await stored(page))[0];
@@ -139,8 +139,8 @@ async function checkLists(browser){
  },good);
  m=await openMenu(page);assert(same(m.names,['<img src=x onerror=window.hacked=1>','No pad','Part gone']),'only the records that can be shown should be listed',m);
  assert(await page.evaluate(()=>!document.querySelector('#savedMenu img')&&!window.hacked),'a name should never be read as HTML');
- assert(m.about[2]==='2 traces','a date that cannot be read should be left out',m);
- const part=await load(page,'Part gone');assert(part.cards===1&&/^1 of the 2 traces in “Part gone” could not be found on this board\.$/.test(await page.locator('#boardMessage').innerText()),'a trace that is gone should be reported',part);
+ assert(m.about[2]==='2 circuits','a date that cannot be read should be left out',m);
+ const part=await load(page,'Part gone');assert(part.cards===1&&/^1 of the 2 circuits in “Part gone” could not be found on this board\.$/.test(await page.locator('#boardMessage').innerText()),'a trace that is gone should be reported',part);
 
  await openMenu(page);const noPad=await load(page,'No pad');assert(noPad.cards===2,'traces without a pad should still be shown',noPad);
 
@@ -157,7 +157,7 @@ async function checkLists(browser){
 async function checkNoStorage(browser){
  const at=await open(browser,{},()=>Object.defineProperty(window,'indexedDB',{value:undefined})),{page}=at;
  await select(page,GREEN);const m=await openMenu(page);
- assert(!m.form&&/does not let the app store saved traces/.test(m.text),'without IndexedDB it should say that nothing can be saved',m);
+ assert(!m.form&&/does not let the app store saved circuits/.test(m.text),'without IndexedDB it should say that nothing can be saved',m);
  await done(at);
 }
 async function checkPhone(browser,engine){

@@ -16,7 +16,7 @@ The initial object stores are:
 |---|---|---|
 | `preferences` | `key` | Shared interface settings and last-used board |
 | `boardViews` | `boardId` | Per-board viewport, selected PCB side, selected traces and opposite layer opacity |
-| `projects` | `id` | Saved sets of traces (`kind` is `savedTraces`); later, saved diagnostic projects |
+| `projects` | `id` | Saved sets of traces (`kind` is `savedTraces`) and repair projects (`kind` is `repairProject`) |
 | `projectEvents` | `id` | Append-only project activity and notes |
 | `verifiedTraces` | `id` | User verification records for a specific board and trace |
 | `attachments` | `id` | Project attachments and supporting files |
@@ -38,6 +38,32 @@ The project-related stores include indexes for project, board, trace and timesta
 - Stored records are treated as untrusted, because developer tools, an extension or another page in the same origin can write to the app's storage. Only plain objects are accepted as records: `get` and `getBoardView` return `null` for anything else, `getAll` skips anything else, and `getPreferences` also skips records without a string `key`. In the localStorage and sessionStorage fallbacks each record is parsed on its own, so a corrupt record is skipped with a console warning rather than hiding the records after it or stopping startup. Stored values are never inserted into the page as HTML, and callers validate the values they use ([#130](https://github.com/MrClump/Amiga-PCB-Workbench/issues/130)).
 - Project records, verification history and attachments are not silently written to the reduced fallback. Those features must check `PCBStorage.describe().projectStorageAvailable` and explain the limitation to the user.
 
+## Repair projects
+
+Repair projects ([#282](https://github.com/MrClump/Amiga-PCB-Workbench/issues/282)) are made with the **Projects** button in the toolbar. `js/projects.js` has the window, the strip under the toolbar and the **Project** tab. So far a project has a name, a history and the saved sets of traces added to it. The app calls those **saved circuits**; the code and the stored data call them saved traces.
+
+A project is a record in the `projects` store with `kind: 'repairProject'`, `id`, `boardId`, `name`, `createdAt`, `updatedAt` and:
+
+| Field | Content |
+|---|---|
+| `schemaVersion` | `PROJECT_VERSION` in `js/backup-format.js`. A project with a higher one was made by a newer version of the app: it is listed, but not opened, changed, exported or imported. Raise it when a project can hold something that an older version would lose |
+| `revision` | Goes up by one at each save |
+| `boardFingerprint` | That of the board when the project was made, from `js/board-fingerprints.js`, which `scripts/audit_repair_data.js` writes |
+| `savedTraceIds` | The saved sets of traces added to it. One that has since been deleted is ignored |
+
+- **Parts.** Its history is in `projectEvents`, and its tests will be in `verifiedTraces`. Each part has the project's `projectId`, and an ID that is the project's ID, a colon, and an ID of its own. References between parts use the last piece only, so a copy of a project needs none of them changed.
+- **Saving.** `PCBStorage.saveProject(project, { events, tests })` writes the project and its new parts in one transaction. It is given the revision that the page last saw. If the stored one differs, another tab has saved it since: nothing is written, and the error is a `ProjectChangedError`, or a `ProjectGoneError` if the project was deleted. **Every change to a project's parts must go through it**, because an import looks only at the projects to see whether anything has changed.
+- **Saving from the page.** `js/projects.js` keeps each change to the open project as a function until it is stored, and saves it at once, one save at a time. The strip under the toolbar says how that went:
+  - *The browser refused:* the change stays on screen, with **Try again**. The next change saves both.
+  - *Changed in another tab:* nothing is written until the user chooses **Load the newer version and add my change**, which makes the change to the newer version.
+  - *Deleted in another tab:* the project is not brought back.
+  - Leaving the project, changing board or closing the page with a change that is not saved asks first.
+  - With nothing to save, the project is read again when the user comes back to the tab, and after **Save and Import** closes.
+- **Deleting.** `PCBStorage.deleteProject(id)` removes the project, its parts and the note that it was open, in one transaction. Saved sets of traces added to it are kept. The bin icon in the **Projects** window does this, after asking and offering **Export first**. It works for every project in the list, also one that cannot be opened.
+- **Which one is open** is kept for each board, in the preference `openProject:` followed by the board's ID (`PCBStorage.OPEN_PROJECT`). The preference `panelTab` has the tab that was in view, `project` or `connection`.
+- **Board data that has changed.** If the project's `boardFingerprint` is not the one in `js/board-fingerprints.js`, the **Project** tab says that the app's data for the board has changed and that earlier results may no longer be valid. The project keeps its first fingerprint. **Dismiss** closes that note for the tab, in the `sessionStorage` key `pcb-project-notes`, by project ID. With the box ticked it also adds a `boardDataNoted` entry to the project's history, with the fingerprint of the data at that time, so the note stays closed until the data is different again. The entry goes with the project in a `.pcbproj` file. Which tests are affected will come from the fingerprint kept with each test ([#283](https://github.com/MrClump/Amiga-PCB-Workbench/issues/283)).
+- **Reading.** `withParts()` in `js/backup-format.js` puts each project's history into it, and `listProjects()` lists every project, with the reason if one cannot be opened.
+
 ## Backup files
 
 **Settings → Save and Import** writes and reads `.pcbproj` files ([#280](https://github.com/MrClump/Amiga-PCB-Workbench/issues/280)). The format does not depend on IndexedDB. `js/backup-format.js` holds the format, the checks and the import rules, and has no page or storage access; `js/backup.js` is the window.
@@ -49,7 +75,9 @@ A file is JSON in UTF-8, for one item or the whole library:
 | `format` | Always `amiga-pcb-workbench` |
 | `formatVersion` | `1`. Separate from the database version. A file with a higher number is refused whole, with advice to update the app |
 | `exportedAt`, `appVersion` | When, and by which version, the file was made. For people to read; nothing depends on them |
-| `items` | 1 to 1,000 items. Each has `kind`, `id`, `boardId`, `name`, `createdAt`, `updatedAt` and, for `savedTraces`, `traces` in the form that `selectionsToSave()` writes |
+| `items` | 1 to 1,000 items. Each has `kind`, `id`, `boardId`, `name`, `createdAt`, `updatedAt` and, for `savedTraces`, `traces` in the form that `selectionsToSave()` writes. A `repairProject` has `schemaVersion`, `boardFingerprint`, `savedTraceIds` and `history`, but not its `revision`, which is for one browser only |
+
+**What goes together.** A project takes the saved sets of traces added to it with it: in **Save and Import** they stay ticked while the project is, and **Export first** adds them. A project for a board that this version does not have can be exported too, with its sets, but not imported here. One from a newer version of the app, or that is damaged, cannot be exported.
 
 Settings and board views are never in a file, nor is anything about the user or the device.
 
@@ -64,14 +92,14 @@ Settings and board views are never in a file, nor is anything about the user or 
 | New ID | Imported with its ID, unless the user unticks it |
 | Same ID, board, name and traces | Skipped and reported. Dates do not count |
 | Same ID, different contents | The user chooses: keep both, with a new ID (chosen to begin with), replace, or untick it to leave it out |
-| Name already used on that board | Imported under a free name, such as "Name (2)", which the user can change. Names are compared as the saved traces menu does, ignoring capitals |
+| Name already used on that board by something of the same kind | Imported under a free name, such as "Name (2)", which the user can change. Names are compared as the saved traces menu does, ignoring capitals. Two projects can share a name, so for a project any name the user types is accepted |
 | ID of a record of another kind or board, or of one that cannot be read | Left out; that record is never replaced |
 
-`PCBStorage.putAllIfUnchanged(store, records, seen)` writes all the records in one transaction or none. If the store no longer holds what the user was shown, it writes nothing, and the review is shown again.
+`PCBStorage.putAllIfUnchanged(store, records, seen)` writes all the records in one transaction or none. If the store no longer holds what the user was shown, it writes nothing, and the review is shown again. A project's parts are written with it, and replace those it had. If a set of traces gets a new ID, the projects in the file that have it follow it.
 
-**Deleting.** `PCBStorage.deleteData(types)` deletes the types of data named, or everything. The types are `traces`, `settings` and `views`; `DATA_TYPES` in `js/storage.js` puts every store in one of them, and a new store must be added there. It empties their stores in one transaction, then removes the app's own keys for them, and no others, from localStorage and sessionStorage. It does not delete the database, because another open tab could block that. After it, the page writes nothing more to those stores until it is loaded again, so a save that was waiting cannot put old state back. Another open tab still can. In Chromium, pages opened from disk share one storage area whatever folder they are in, so clearing one offline copy clears the others in that browser; the window says so. The settings include the last board used, so deleting them starts the app as new; otherwise the page is loaded again on the same board.
+**Deleting.** `PCBStorage.deleteData(types)` deletes the types of data named, or everything. The types are `traces`, `projects`, `settings` and `views`; `typesOf()` in `js/storage.js` says which of them a record belongs to, and a new store must be added there. Saved traces and projects share a store, so they are told apart by `kind`: `traces` deletes only saved sets of traces, damaged ones included, and `projects` deletes everything else in that store, also of a kind that this version does not know, with every project's parts and the notes of which are open. It all happens in one transaction. Then the app's own keys for settings and board views, and no others, are removed from localStorage and sessionStorage. It does not delete the database, because another open tab could block that. After it, the page writes nothing more of those types until it is loaded again, so a save that was waiting cannot put old state back. Another open tab still can. In Chromium, pages opened from disk share one storage area whatever folder they are in, so clearing one offline copy clears the others in that browser; the window says so. The settings include the last board used, so deleting them starts the app as new; otherwise the page is loaded again on the same board.
 
-**Adding a kind**, such as projects ([#282](https://github.com/MrClump/Amiga-PCB-Workbench/issues/282)): add its checks to `clean()` in `js/backup-format.js`, with limits, and make the import cover every store that it uses.
+**Adding a kind:** add its own fields to `KINDS` in `js/backup-format.js`, with limits, and make the import and the deletion cover every store that it uses.
 
 ## Future safeguards
 

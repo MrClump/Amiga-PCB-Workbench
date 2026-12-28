@@ -127,13 +127,13 @@ The storage service persists each board's `viewBox`, side and opposite layer opa
 
 ## What repair records rely on
 
-Repair projects (#26) will keep users' tests and notes about pads and nets for years, while board data can be corrected at any time. The owner agreed these rules on 27 December 2026; the [audit](../audits/repair-data/README.md) has the reasons and the results for each board. The app does not use them yet.
+Repair projects (#26) will keep users' tests and notes about pads and nets for years, while board data can be corrected at any time. The owner agreed these rules on 27 December 2026; the [audit](../audits/repair-data/README.md) has the reasons and the results for each board. So far a project keeps only the fingerprint of its board's data (#282); the rules for pads and nets will be used when it holds tests (#283).
 
 **What a record may keep**
 
 - The board ID and the IDs of pads. Pad names and pin numbers are for people to read: they are not unique on every board.
 - Never copper IDs. A net ID may be kept only as a note of what it was; the net is worked out from the pads, through the adapter, whenever the record is opened.
-- The fingerprint of the net (`scripts/net_fingerprint.js`), so that a test is marked for retest when the net's pads or copper change.
+- The fingerprint of the net (`scripts/net_fingerprint.js`), so that a test is marked for retest when the net's pads or copper change. The app must say why: its data for the board has changed, so the result may no longer be valid. **Retest** alone does not explain that (the owner's decision, 28 December 2026).
 
 **What each board package must provide**
 
@@ -153,7 +153,7 @@ Repair projects (#26) will keep users' tests and notes about pads and nets for y
 
 ## Persistent storage boundary
 
-`js/storage.js` is the only application layer that accesses IndexedDB or its preference fallbacks. The benchmark's results go straight to `sessionStorage`, as they are for one tab only. IndexedDB is the primary backend. The initial database has stores for preferences, board views, projects, project events, verified traces and attachments. Preferences, board views and saved traces, which are in the projects store, are used by the interface. The event, verification and attachment stores, and projects themselves, establish the future data model but do not yet implement those features.
+`js/storage.js` is the only application layer that accesses IndexedDB or its preference fallbacks. The benchmark's results go straight to `sessionStorage`, as they are for one tab only. IndexedDB is the primary backend. The initial database has stores for preferences, board views, projects, project events, verified traces and attachments. Preferences, board views, saved traces, projects and their events are used by the interface; saved traces are in the projects store. The verification and attachment stores establish the future data model but do not yet implement those features.
 
 If IndexedDB is unavailable, the service falls back to localStorage, then sessionStorage, then in-memory preferences. The reduced modes do not claim to persist projects or verification history. Browser support for IndexedDB on `file://` URLs varies, so the service checks capabilities at runtime and exposes its storage mode. See `docs/architecture/STORAGE_ARCHITECTURE.md`.
 

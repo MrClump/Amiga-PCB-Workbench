@@ -21,7 +21,8 @@ const file=(items,more={})=>JSON.stringify({format:'amiga-pcb-workbench',formatV
 const review=(items,stored=[])=>{const got=F.read(file(items));assert.ok(!got.problem,'the file should be accepted: '+got.problem);return F.review(got.items,stored,BOARDS);};
 const states=rows=>plain(rows.map(row=>row.state+(row.reason?' '+row.reason:'')));
 let made=0;
-const store=(rows,stored)=>plain(F.toStore(rows,F.finalNames(rows,stored,BOARDS),{now:'2026-12-28T12:00:00.000Z',newId:()=>'copy-'+(++made)}));
+const storeAll=(rows,stored)=>plain(F.toStore(rows,F.finalNames(rows,stored,BOARDS),stored,{now:'2026-12-28T12:00:00.000Z',newId:()=>'copy-'+(++made)}));
+const store=(rows,stored)=>storeAll(rows,stored).records;
 
 // --- Written and read back ---
 const saved=[record('b','Green 10'),record('a','green 2'),record('c','Audio',{boardId:'a500-rev8a'})];
@@ -99,7 +100,7 @@ const unusable={
 for(const [what,item] of Object.entries(unusable)){const row=review([item])[0];assert.equal(row.state,'bad',what);assert.equal(typeof row.name,'string',what);assert.deepEqual(store([row],[]),[],what);}
 // Unknown fields never get through, and a file cannot reach the prototype of anything.
 const hostile=`{"format":"amiga-pcb-workbench","formatVersion":1,"items":[{"__proto__":{"polluted":1},"constructor":{"prototype":{"polluted":1}},"polluted":1,"schemaVersion":99,"projectId":"p","kind":"savedTraces","id":"__proto__","boardId":"a1200-rev2b","name":"X","traces":{"__proto__":{"polluted":1},"extra":1,"multiSelect":true,"active":0,"items":[{"__proto__":{"polluted":1},"html":"<b>","rawLine":"L","colour":0,"saved":true,"used":0}]}}]}`;
-const [safe]=F.toStore(...(()=>{const rows=F.review(F.read(hostile).items,[],BOARDS);return [rows,F.finalNames(rows,[],BOARDS)];})(),{now:about.exportedAt,newId:()=>'n'});
+const [safe]=F.toStore(...(()=>{const rows=F.review(F.read(hostile).items,[],BOARDS);return [rows,F.finalNames(rows,[],BOARDS),[]];})(),{now:about.exportedAt,newId:()=>'n'}).records;
 assert.deepEqual(Object.keys(safe).sort(),['boardId','createdAt','id','kind','name','traces','updatedAt']);
 assert.deepEqual(Object.keys(safe.traces).sort(),['active','items','multiSelect']);
 assert.deepEqual(Object.keys(safe.traces.items[0]).sort(),['colour','dot','home','origin','rawLine','saved','used']);
@@ -118,7 +119,85 @@ assert.equal(F.write(many.map(r=>({...r,traces:{...r.traces,items:huge}})),about
 // --- Damaged records in the store ---
 list=F.listStored([record('a','Good'),{id:'x'},record('p','A project',{kind:'project'}),record('b','Other',{boardId:'a3000'})],BOARDS);
 assert.deepEqual([list.items.length,list.unreadable],[1,3]);
-assert.equal(namesOf(review([record('n','A project')]),[record('p','A project',{kind:'project'})])[0].name,'A project (2)','a record of another kind keeps its name');
+// A project of a board that is not here can be exported, with its own sets of traces and no others.
+list=F.listStored([{...record('q','Far'),kind:'repairProject',schemaVersion:1,boardId:'a3000',savedTraceIds:['b'],history:[]},record('b','Its set',{boardId:'a3000'}),record('c','Alone',{boardId:'a3000'}),record('a','Good')],BOARDS);
+assert.equal(JSON.stringify([list.items.map(item=>item.id),list.unreadable]),'[["a","q","b"],1]');
+assert.equal(namesOf(review([record('n','A project')]),[record('p','A project',{kind:'project'})])[0].name,'A project','a record of another kind is in another list, so it can have the same name');
+assert.equal(namesOf(review([record('n','Broken')]),[record('p','Broken',{traces:null})])[0].name,'Broken (2)','a damaged set keeps its name');
+
+// --- Repair projects (issue #282) ---
+const alike=(got,wanted,message)=>assert.deepEqual(plain(got),wanted,message);
+const PRINT='1-f02d96801af9f3c7',entry=(id,type='created',more={})=>({id,type,createdAt:'2026-12-20T10:00:00.000Z',...more});
+const project=(id,name,more={})=>({kind:'repairProject',schemaVersion:1,id,boardId:'a1200-rev2b',name,createdAt:'2026-12-20T10:00:00.000Z',updatedAt:'2026-12-21T10:00:00.000Z',boardFingerprint:PRINT,savedTraceIds:[],history:[entry('e1')],...more});
+// As in the two stores: the projects store has no history, and the history says which project it is of.
+const split=items=>{
+ const events=[],records=items.map(({history,...item})=>{for(const {id,...rest} of history||[])events.push({schemaVersion:1,...rest,id:item.id+':'+id,projectId:item.id,boardId:item.boardId});return item.kind==='repairProject'?{...item,revision:4}:item;});
+ return {records,events,all:F.withParts(records,events)};
+};
+{
+ const renamed=entry('e2','renamed',{createdAt:'2026-12-21T09:00:00.000Z',details:{name:'No green'}});
+ const noted=entry('e3','boardDataNoted',{createdAt:'2026-12-21T09:30:00.000Z',details:{boardFingerprint:PRINT}});
+ const kept=[project('p','No green',{savedTraceIds:['s'],history:[noted,renamed,entry('e1')]}),record('s','Video')],{records,events,all}=split(kept);
+ const list=F.listStored(all,BOARDS);alike([list.items.length,list.unreadable],[2,0]);
+ const text=F.write(list.items,about),items=F.read(text).items;
+ alike(items.find(item=>item.id==='p').history.map(e=>e.id),['e1','e2','e3'],'the history is in order of date');
+ assert.ok(!('revision' in items.find(item=>item.id==='p')),'the revision is for this browser only');
+ alike(states(F.review(items,all,BOARDS)),['same','same']);
+ const fresh=F.review(items,[],BOARDS);alike(states(fresh),['new','new']);
+ const made=storeAll(fresh,[]),back=made.records.find(r=>r.id==='p');
+ alike([back.revision,back.savedTraceIds,back.boardFingerprint,back.schemaVersion,'history' in back],[1,['s'],PRINT,1,false]);
+ alike(byId(made.parts.projectEvents),byId(events).map(({schemaVersion,...rest})=>rest),'export then import gives the same history');
+
+ // Kept beside the one here: the copy has its own ID, and so does its history.
+ const changed=items.map(item=>item.id==='p'?{...item,name:'No green at all'}:item),clash=F.review(changed,all,BOARDS);
+ alike(states(clash).sort(),['clash','same']);
+ let result=storeAll(clash,all);const copy=result.records[0];
+ assert.match(copy.id,/^copy-/);alike([result.records.length,copy.name,copy.revision,copy.savedTraceIds],[1,'No green at all',1,['s']]);
+ alike(result.parts.projectEvents.map(e=>[e.id,e.projectId]),[[copy.id+':e1',copy.id],[copy.id+':e2',copy.id],[copy.id+':e3',copy.id]]);
+ clash.find(row=>row.state==='clash').choice='replace';result=storeAll(clash,all);
+ alike([result.records[0].id,result.records[0].revision],['p',5],'a replaced project has a higher revision than it had, for any tab that has it open');
+
+ // A set of traces that gets a new ID takes the project with it. One that is left out, and is not here, is dropped.
+ const other=[record('s','Mine',{traces:{multiSelect:true,active:0,items:[trace('LINE9')]}})],both=F.review(items,other,BOARDS);result=storeAll(both,other);
+ const set=result.records.find(r=>r.kind==='savedTraces');assert.match(set.id,/^copy-/);alike(result.records.find(r=>r.id==='p').savedTraceIds,[set.id]);
+ const alone=F.review(items,[],BOARDS);alone.find(row=>row.item.kind==='savedTraces').ticked=false;alike(storeAll(alone,[]).records.map(r=>[r.id,r.savedTraceIds]),[['p',[]]]);
+ both.find(row=>row.item.kind==='savedTraces').ticked=false;alike(storeAll(both,other).records.map(r=>[r.id,r.savedTraceIds]),[['p',['s']]],'left out, the project uses the one here');
+ alike(F.review([project('p','P',{savedTraceIds:['s','gone']}),record('s','X',{boardId:'a500-rev8a'})],[],BOARDS)[0].item.savedTraceIds.length,0,'a set of another board, or that is nowhere');
+ alike(plain(split([project('p','P',{savedTraceIds:['s','gone']}),record('s','X')]).all[0].savedTraceIds),['s'],'a set that has been deleted is not in its project');
+
+ // Two projects can have one name. An import is still offered a free one, which the user can change back.
+ const twin=F.review([project('n','no green')],all,BOARDS);
+ alike(namesOf(twin,all)[0],{name:'no green (2)',renamed:true,problem:null});
+ twin[0].typed='No green';assert.equal(namesOf(twin,all)[0].problem,null);twin[0].typed=' ';assert.equal(namesOf(twin,all)[0].problem,'empty');
+ assert.equal(namesOf(F.review([project('n','Video')],all,BOARDS),all)[0].name,'Video','a set of traces with the same name does not matter');
+ alike(states(F.review([project('s','X'),record('p','Y')],all,BOARDS)),['bad taken','bad taken'],'the ID of a record of the other kind');
+}
+const badProjects={
+ 'no version':{schemaVersion:undefined},'a version as text':{schemaVersion:'1'},'no history':{history:undefined},'a history that is not a list':{history:{}},'a list of sets that is not one':{savedTraceIds:'s'},'a set ID that is a number':{savedTraceIds:[5]},
+ 'a fingerprint of another form':{boardFingerprint:'<b>'},'a long history':{history:Array.from({length:F.LIMITS.history+1},(_,i)=>entry('e'+i))},'one entry twice':{history:[entry('e1'),entry('e1')]},'an unknown entry':{history:[entry('e1','exploded')]},
+ 'an entry named like a built-in property':{history:[entry('e1','constructor')]},'an entry with no date':{history:[entry('e1','created',{createdAt:'soon'})]},'a colon in the ID of an entry':{history:[entry('x:e1')]},'a note of no board data':{history:[entry('e1','boardDataNoted',{details:{boardFingerprint:'<b>'}})]},'an empty new name':{history:[entry('e1','renamed',{details:{name:' '}})]},'no details':{history:[entry('e1','renamed')]},'no name':{name:'\u202e'}
+};
+for(const [what,change] of Object.entries(badProjects))alike(states(review([project('p','P',change)])),['bad damaged'],what);
+alike(states(review([project('p','P',{schemaVersion:2,tests:[]}),project('q','Q',{boardId:'a3000'})])),['bad newer','bad board']);
+{
+ const [row]=review([JSON.parse(JSON.stringify(project('p','P',{extra:1,revision:99,tests:[1]})).replace('{','{"__proto__":{"polluted":1},'))]);
+ alike(Object.keys(row.item).sort(),['boardFingerprint','boardId','createdAt','history','id','kind','name','savedTraceIds','schemaVersion','updatedAt']);
+ alike(plain(review([project('p','P',{history:[entry('e1','renamed',{details:{name:'<b>N</b>',html:'<b>'},projectId:'q'})]})])[0].item.history[0]),entry('e1','renamed',{details:{name:'<b>N</b>'}}));
+}
+{ // Every project is listed, also one that cannot be opened, with the reason.
+ const {records,events}=split([project('old','Old',{updatedAt:'2026-11-01T10:00:00Z'}),project('new','New'),project('a5','Other',{boardId:'a500-rev8a'}),project('far','Far',{boardId:'a3000'}),project('next','Next',{schemaVersion:2}),project('bad','Bad',{savedTraceIds:null}),record('s','Video')]);
+ records.push({id:'x',kind:'repairProject'},{id:'y',kind:'mystery'});
+ const got=F.listProjects(F.withParts(records,events),BOARDS);
+ alike(plain(got.map(p=>p.id+(p.problem?' '+p.problem:''))),['a5','bad damaged','new','next newer','old','x damaged','far board']);
+ assert.equal(got.find(p=>p.id==='x').name,'Project without a name');assert.equal(got.find(p=>p.id==='far').item.history.length,1,'one for a board this version does not have can still be read');
+ // A line of history that is damaged, or that says it is of another project, does not take the rest with it.
+ const lines=F.withParts([project('p','P',{history:undefined})],[{id:'p:e1',projectId:'p',type:'created',createdAt:'2026-12-20'},{id:'p:e2',projectId:'p',type:'?'},{id:'q:e3',projectId:'p',type:'created',createdAt:'2026-12-20'},{id:5},{}]);
+ alike(plain(lines[0].history.map(e=>e.id)),['e1']);
+}
+{
+ load('js/board-fingerprints.js');const prints=context.window.PCB_BOARD_FINGERPRINTS;
+ for(const {id} of BOARDS)assert.equal(review([project('p','P',{boardId:id,boardFingerprint:prints[id]})])[0].state,'new',id+': the fingerprint of the board should be accepted');
+}
 
 // --- The app's own limits and IDs ---
 const loupe=fs.readFileSync(path.join(root,'js/loupe.js'),'utf8');
@@ -131,4 +210,4 @@ for(const {id:board} of BOARDS){
  assert.ok(ids.size>1000,board+': the IDs of its shapes should be found, not '+ids.size);
  for(const id of ids){assert.equal(review([record('n','X',{traces:{multiSelect:false,active:0,items:[trace(id,{dot:id})]}})])[0].state,'new',board+': '+id);checked++;}
 }
-console.log(`Backup file format: PASS (${Object.keys(unusable).length} damaged items, ${checked} board IDs)`);
+console.log(`Backup file format: PASS (${Object.keys(unusable).length+Object.keys(badProjects).length} damaged items, ${checked} board IDs)`);
