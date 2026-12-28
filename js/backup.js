@@ -7,8 +7,8 @@
 (function(){
  'use strict';
  const ICONS={x:'M6 6l12 12M18 6L6 18',tickall:'M8 4h12v12M4 8h12v12H4zM7 14l2.5 2.5 4-5',untickall:'M8 4h12v12M4 8h12v12H4z',tick:'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5.5',untick:'M5 5h14v14H5z',closed:'M9 6l6 6-6 6',open:'M6 9l6 6 6-6'};
- const STATES={new:['New','is-good'],same:['Already here',''],clash:['Different here','is-warning'],bad:['Cannot be used','is-bad']};
- const REASONS={board:'Its board is not in this version of the app',kind:'This version of the app cannot use this kind of item',damaged:'It is damaged',twice:'It is in the file more than once',taken:'Something else saved here has the same ID'};
+ const STATES={new:['New','is-good'],same:['Already on this board',''],clash:['Conflict','is-warning'],bad:['Cannot be used','is-bad']};
+ const REASONS={board:'Its board is not in this version of the app',kind:'This version of the app cannot use this kind of item',damaged:'It is damaged',twice:'It is in the file more than once',taken:'Something else saved in this browser has the same ID'};
 
  const make=(tag,name='',...content)=>{const el=document.createElement(tag);if(name)el.className=name;if(tag==='button')el.type='button';el.append(...content);return el;};
  function drawing(icon){
@@ -22,7 +22,7 @@
  const quoted=name=>'\u201c'+name+'\u201d';
  const day=(date,time)=>{const at=new Date(date||NaN);return Number.isNaN(at.getTime())?'':at.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',...(time?{hour:'2-digit',minute:'2-digit'}:{})});};
  const describe=item=>['Saved traces',count(item.traces.items.length,'trace'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
- const about=item=>[count(item.traces.items.length,'trace'),day(item.updatedAt)].filter(Boolean).join(', ');
+ const about=item=>[count(item.traces.items.length,'trace'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
 
  // opener: what gets the focus back. beforeOpen(): closes the menus. afterDelete(): loads the app again.
  function attach({opener,beforeOpen,afterDelete}){
@@ -61,8 +61,8 @@
   let lists=0;
   function boardList(groups,{canTick,isOn,set,draw,none}){
    const refreshers=[],all=groups.flatMap(group=>group.entries).filter(canTick),total=make('b');total.setAttribute('aria-live','polite');
-   refreshers.push(()=>{total.textContent=all.length?`${all.filter(isOn).length} of ${all.length} ticked`:none;});
-   const content=[make('div','backup-tickrow',total,...(all.length?[iconButton('tickall','Tick all',()=>set(all,true)),iconButton('untickall','Untick all',()=>set(all,false))]:[]))];
+   refreshers.push(()=>{total.textContent=all.length?`${all.filter(isOn).length} of ${all.length} selected`:none;});
+   const content=[make('div','backup-tickrow',total,...(all.length?[iconButton('tickall','Select all',()=>set(all,true)),iconButton('untickall','Deselect all',()=>set(all,false))]:[]))];
    for(const {title,entries,about,open} of groups){
     const items=make('div','backup-items'),arrow=make('span','backup-arrow'),words=make('small'),toggle=make('button','backup-open',arrow,make('span','',make('b','',title),words)),ticks=entries.filter(canTick);
     items.id='backupItems'+(++lists);toggle.setAttribute('aria-controls',items.id);
@@ -72,7 +72,7 @@
     const row=make('div','backup-board',make('h3','',toggle));
     if(ticks.length){
      const icon=iconButton('untick','',()=>set(ticks,!ticks.every(isOn)));row.append(icon);
-     refreshers.push(()=>{const every=ticks.every(isOn);setIcon(icon,every?'untick':'tick',(every?'Untick all for ':'Tick all for ')+title);});
+     refreshers.push(()=>{const every=ticks.every(isOn);setIcon(icon,every?'untick':'tick',(every?'Deselect all for ':'Select all for ')+title);});
     }
     for(const entry of entries){
      const {name,about:words,chip,more}=draw(entry),box=make('input'),can=canTick(entry);
@@ -89,7 +89,7 @@
   // Returns what to tell the user, or '' if they cancelled.
   async function saveFile(items){
    const now=new Date(),text=F.write(items,{appVersion:String(window.APP_VERSION?.label||'').replace(/^v/,''),exportedAt:now.toISOString()});
-   if(text===null)return 'These are too many for one file. Untick some, and export them in another file.';
+   if(text===null)return 'These are too many for one file. Deselect some, and export them in another file.';
    const name=`amiga-backup-${now.getDate()}-${now.toLocaleString('en-GB',{month:'short'}).toLowerCase()}${F.EXTENSION}`;
    const type='application/octet-stream',blob=new Blob([text],{type});
    if(typeof window.showSaveFilePicker==='function'){
@@ -130,7 +130,7 @@
    const refresh=()=>{const n=ticked().length;save.disabled=!n;save.textContent=n?'Export '+count(n,'item'):'Export';status.textContent='';list?.refresh();};
    if(items.length){
     const groups=boards.map(board=>({title:board.label,entries:items.filter(item=>item.boardId===board.id)})).filter(group=>group.entries.length);
-    for(const group of groups)group.about=()=>[`${group.entries.filter(isOn).length} of ${group.entries.length} ticked`];
+    for(const group of groups)group.about=()=>[`${group.entries.filter(isOn).length} of ${group.entries.length} selected`];
     list=boardList(groups,{canTick:()=>true,isOn,set:(some,on)=>{for(const item of some)if(on)off.delete(item.id);else off.add(item.id);refresh();},draw:item=>({name:item.name,about:describe(item)})});
     content.push(...list.content,make('p','backup-note','The file is not encrypted: anyone who has it can read it. Your settings are not included.'));
    }else content.push(make('div','backup-box',make('b','','Nothing saved yet'),make('p','backup-muted','Saved traces will be listed here. You can import a file now.')));
@@ -174,7 +174,7 @@
     const more=make('div','backup-more');
     if(row.state==='clash'){
      const group=make('div','backup-choices');group.setAttribute('role','radiogroup');group.setAttribute('aria-label','What to do with '+row.name);
-     for(const [value,title,words] of [['both','Keep both',()=>{const name=names.get(row);return name?`The one in the file becomes ${quoted(name.name)}`:'The one in the file is added too';}],['replace','Replace mine',()=>`Mine is lost, with its ${count(row.mine.traces.items.length,'trace')}`]]){
+     for(const [value,title,words] of [['both','Keep both',()=>{const name=names.get(row);return name?`Keep the board version and rename the file version to ${quoted(name.name)}.`:'Keep the board version and add the file version.';}],['replace','Replace board version',()=>`Replace the board version with the file version. The board\u2019s ${count(row.mine.traces.items.length,'trace')} will be removed.`]]){
       const radio=make('input'),small=make('small');radio.type='radio';radio.name='backup-choice-'+index;radio.value=value;radio.checked=row.choice===value;
       radio.addEventListener('change',()=>{row.choice=value;refresh();});
       refreshers.push(()=>{if(value!=='both'||row.choice==='both')small.textContent=words();});
@@ -183,7 +183,7 @@
      more.append(group);
     }
     // Shown when the name in the file is already used on the board, with a free one filled in.
-    const input=make('input'),note=make('small','backup-name-note'),field=make('label','backup-name',make('span','','New name, because this board already has '+quoted(row.item.name)),input,note);
+    const input=make('input'),note=make('small','backup-name-note'),field=make('label','backup-name',make('span','','Name for the file version'),make('small','',`This board already has ${quoted(row.item.name)}. Choose a different name.`),input,note);
     input.type='text';input.maxLength=F.LIMITS.name;input.autocomplete='off';note.id='backupName'+index;note.setAttribute('role','status');input.setAttribute('aria-describedby',note.id);
     input.addEventListener('input',()=>{row.typed=input.value;refresh();});
     refreshers.push(()=>{
@@ -203,8 +203,8 @@
     group.entries.sort((a,b)=>ORDER.indexOf(a.state)-ORDER.indexOf(b.state)||F.compareNames(a.name,b.name));
     // A closed row still says what is in it, and if a name typed there stops the import.
     group.about=()=>{
-     const parts=['new','clash','same'].filter(state=>inState(group,state)).map(state=>make('span',state==='clash'?'is-warning':'',inState(group,state)+' '+STATES[state][0].toLowerCase()));
-     const can=group.entries.filter(F.canTick),on=can.filter(row=>row.ticked).length;if(on<can.length)parts.push(make('span','',`${on} of ${can.length} ticked`));
+     const parts=['new','clash','same'].filter(state=>inState(group,state)).map(state=>make('span',state==='clash'?'is-warning':'',state==='clash'?count(inState(group,state),'conflict'):inState(group,state)+' '+STATES[state][0].toLowerCase()));
+     const can=group.entries.filter(F.canTick),on=can.filter(row=>row.ticked).length;if(on<can.length)parts.push(make('span','',`${on} of ${can.length} selected`));
      if(group.entries.some(row=>names.get(row)?.problem))parts.push(make('span','is-warning','a name needs changing'));
      return parts.flatMap((part,n)=>n?[' \u00b7 ',part]:[part]);
     };
@@ -217,7 +217,7 @@
    const list=boardList(groups,{canTick:F.canTick,isOn:row=>row.ticked,set:(some,on)=>{for(const row of some)row.ticked=on;refresh();},none:'Nothing to import',draw:row=>{
     const [label,look]=STATES[row.state];
     return {name:row.name,chip:row.item?make('span','backup-chip '+look,label):null,more:F.canTick(row)?choices(row,rows.indexOf(row)):null,
-     about:row.state==='bad'?REASONS[row.reason]:row.state==='clash'?`In the file: ${about(row.item)}. Here: ${row.mine.name===row.item.name?'':quoted(row.mine.name)+', '}${about(row.mine)}.`:describe(row.item)};
+     about:row.state==='bad'?REASONS[row.reason]:row.state==='clash'?`File version: ${about(row.item)}\nBoard version: ${row.mine.name===row.item.name?'':quoted(row.mine.name)+' \u00b7 '}${about(row.mine)}`:describe(row.item)};
    }});
    const refresh=()=>{
     names=F.finalNames(rows,seen,boards);status.textContent='';
@@ -225,7 +225,7 @@
     list.refresh();for(const update of refreshers)update();
    };
    const made=day(file.exportedAt,true),leftOut=rows.some(row=>!F.canTick(row));
-   show('Check the import',file.name+(made?' \u00b7 made '+made:''),[...(problem?[info(problem,'is-warning')]:[]),...list.content,...(leftOut?[make('p','backup-note','Items already here and those that cannot be used are left out.')]:[])],[cancel(),save],{status});
+   show('Check the import',file.name+(made?' \u00b7 made '+made:''),[...(problem?[info(problem,'is-warning')]:[]),...list.content,...(leftOut?[make('p','backup-note','Items already on their board and those that cannot be used are left out.')]:[])],[cancel(),save],{status});
    refresh();
   }
   const newId=item=>`${item.kind}:${item.boardId}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2,10)}`;
@@ -234,7 +234,7 @@
     status.classList.remove('is-bad');status.textContent='';
     try{await storage.putAllIfUnchanged('projects',F.toStore(rows,names,{now:new Date().toISOString(),newId}),seen);}
     catch(error){
-     if(error?.name==='StoreChangedError'){await openPage(at=>showReview(at,file,'What is saved here changed after the file was checked, so it has been checked again. Nothing has been imported yet.'));return;}
+     if(error?.name==='StoreChangedError'){await openPage(at=>showReview(at,file,'What is saved in this browser changed after the file was checked, so it has been checked again. Nothing has been imported yet.'));return;}
      console.warn('Unable to import the file.',error);
      status.classList.add('is-bad');status.textContent='The import failed, and nothing has been changed. The browser may be out of space.';return;
     }
@@ -250,7 +250,7 @@
    line('is-good','\u2713 Imported with a new name',row=>written(row)&&!replaced(row)&&names.get(row).renamed,finalName);
    line('is-good','\u2713 Replaced',row=>written(row)&&replaced(row),row=>finalName(row)===row.mine.name?finalName(row):`${row.mine.name}, now ${quoted(finalName(row))}`);
    line('','Skipped, as you chose',row=>F.canTick(row)&&!row.ticked);
-   line('','Skipped, already here',row=>row.state==='same');
+   line('','Skipped, already on the board',row=>row.state==='same');
    for(const [reason,words] of Object.entries(REASONS))line('is-warning','Skipped. '+words,row=>row.reason===reason);
    show('Import finished','',[list],[closeButton('Done')]);
   }

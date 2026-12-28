@@ -1,6 +1,6 @@
 'use strict';
 // Back up and transfer (issue #280). Checks in a real browser, from disk, that:
-// - Export lists what is saved by board, all ticked, and writes the ticked items to a file, by a download or by
+// - Export lists what is saved by board, all selected, and writes the selected items to a file, by a download or by
 //   Save As where the browser has it;
 // - both windows show a row for each board, which opens to show its items, and keep the buttons in view;
 // - an import changes nothing until it is agreed to, lets items be left out, offers each choice for an item that differs, and says what it did;
@@ -43,7 +43,7 @@ const press=(page,name)=>page.locator('#backupDialog').getByRole('button',{name,
 async function openWindow(page){await page.locator('#settingsToggle').click();await page.locator('#openBackup').click();await title(page,'Back up and transfer');}
 async function choose(page,file){await press(page,'Import a file');await title(page,'Import a file');await pick(page,file);}
 async function pick(page,file){const chooser=page.waitForEvent('filechooser');await press(page,'Choose a file');await (await chooser).setFiles(file);}
-// Each board's row, as "name: what it says (open)", and each item, as "mark: name", with [x] or [ ] if it can be ticked.
+// Each board's row, as "name: what it says (open)", and each item, as "mark: name", with [x] or [ ] if it can be selected.
 const boardRows=page=>page.evaluate(()=>[...document.querySelectorAll('.backup-open')].map(b=>`${b.querySelector('b').textContent}: ${b.querySelector('small').textContent}${b.getAttribute('aria-expanded')==='true'?' (open)':''}`));
 const items=page=>page.evaluate(()=>[...document.querySelectorAll('.backup-items .backup-pick')].filter(line=>!line.closest('.backup-choices')).map(line=>{const box=line.querySelector('input'),chip=line.querySelector('.backup-chip');return (box?box.checked?'[x] ':'[ ] ':'')+(chip?chip.textContent+': ':'')+line.querySelector('b').textContent;}));
 const openBoard=(page,name)=>page.locator('.backup-open',{hasText:name}).click();
@@ -75,18 +75,18 @@ async function checkExport(browser){
  await openWindow(page);
  const list=()=>page.evaluate(()=>({boards:[...document.querySelectorAll('.backup-board h3 b')].map(h=>h.textContent),names:[...document.querySelectorAll('.backup-items .backup-pick b')].map(b=>b.textContent),ticks:[...document.querySelectorAll('.backup-pick input')].map(i=>i.checked?1:0).join(''),markup:document.querySelectorAll('#backupDialog img, .backup-pick b b').length,button:document.querySelector('.backup-actions .is-primary').textContent}));
  let l=await list();
- assert(same(l.boards,['Amiga 500 — Rev 8A','Amiga 1200 — Rev 2B'])&&l.names.length===3&&l.names.includes('<b>Bold</b><img src=x onerror=alert(1)>')&&l.markup===0&&l.ticks==='111'&&l.button==='Export 3 items','the list should have every set, by board, all ticked, as plain text',l);
- assert(same(await boardRows(page),['Amiga 500 — Rev 8A: 1 of 1 ticked','Amiga 1200 — Rev 2B: 2 of 2 ticked'])&&!await page.locator('.backup-pick').first().isVisible(),'with several boards each should be one closed row',await boardRows(page));
+ assert(same(l.boards,['Amiga 500 — Rev 8A','Amiga 1200 — Rev 2B'])&&l.names.length===3&&l.names.includes('<b>Bold</b><img src=x onerror=alert(1)>')&&l.markup===0&&l.ticks==='111'&&l.button==='Export 3 items','the list should have every set, by board, all selected, as plain text',l);
+ assert(same(await boardRows(page),['Amiga 500 — Rev 8A: 1 of 1 selected','Amiga 1200 — Rev 2B: 2 of 2 selected'])&&!await page.locator('.backup-pick').first().isVisible(),'with several boards each should be one closed row',await boardRows(page));
  assert(/not encrypted/.test(await words(page))&&/1 other saved item cannot be used/.test(await words(page)),'it should say what the file is, and what is not listed',await words(page));
- await press(page,'Untick all');l=await list();assert(l.ticks==='000'&&l.button==='Export'&&await page.locator('.backup-actions .is-primary').isDisabled(),'Untick all',l);
- await press(page,'Tick all for Amiga 1200 — Rev 2B');l=await list();assert(l.ticks==='011'&&l.button==='Export 2 items','the tick icon beside a board',l);
- await press(page,'Untick all for Amiga 1200 — Rev 2B');await press(page,'Tick all');l=await list();assert(l.ticks==='111','Tick all',l);
+ await press(page,'Deselect all');l=await list();assert(l.ticks==='000'&&l.button==='Export'&&await page.locator('.backup-actions .is-primary').isDisabled(),'Deselect all',l);
+ await press(page,'Select all for Amiga 1200 — Rev 2B');l=await list();assert(l.ticks==='011'&&l.button==='Export 2 items','the tick icon beside a board',l);
+ await press(page,'Deselect all for Amiga 1200 — Rev 2B');await press(page,'Select all');l=await list();assert(l.ticks==='111','Select all',l);
  // Opened with the keyboard, which leaves the focus on the row.
  await page.locator('.backup-open',{hasText:'Rev 2B'}).focus();await page.keyboard.press('Enter');
- await page.locator('.backup-pick',{hasText:'Red and blue'}).click();l=await list();assert(l.button==='Export 2 items'&&same(await boardRows(page),['Amiga 500 — Rev 8A: 1 of 1 ticked','Amiga 1200 — Rev 2B: 1 of 2 ticked (open)']),'one unticked',[l,await boardRows(page)]);
+ await page.locator('.backup-pick',{hasText:'Red and blue'}).click();l=await list();assert(l.button==='Export 2 items'&&same(await boardRows(page),['Amiga 500 — Rev 8A: 1 of 1 selected','Amiga 1200 — Rev 2B: 1 of 2 selected (open)']),'one unticked',[l,await boardRows(page)]);
  await openBoard(page,'Rev 2B');assert(!await page.locator('.backup-pick',{hasText:'Red and blue'}).isVisible(),'a board should close again');
  const {data}=await exportFile(page);
- assert(same(data.items.map(i=>i.id).sort(),['b','c'])&&same(Object.keys(data).sort(),['appVersion','exportedAt','format','formatVersion','items'])&&/^\d+\.\d+\.\d+(\+dev)?$/.test(data.appVersion),'the file should hold the ticked items only',data);
+ assert(same(data.items.map(i=>i.id).sort(),['b','c'])&&same(Object.keys(data).sort(),['appVersion','exportedAt','format','formatVersion','items'])&&/^\d+\.\d+\.\d+(\+dev)?$/.test(data.appVersion),'the file should hold the selected items only',data);
  await page.mouse.click(5,400);await closed(page);
  await done(at);
 }
@@ -122,11 +122,11 @@ async function checkImport(browser){
 
  // Cancelled.
  await openWindow(page);await choose(page,file);await title(page,'Check the import');
- assert(same(await items(page),['[x] New: <i>Sound</i>','[x] Different here: No green','[x] New: RED AND BLUE','Already here: Red and blue','A3000 board','Later']),'each item should be marked, by board',await items(page));
- assert(same(await boardRows(page),['Amiga 600 — Rev 2A: 1 new','Amiga 1200 — Rev 2B: 1 new · 1 different here · 1 already here (open)','Cannot be used: 2 items'])&&/^3 of 3 ticked/m.test(await words(page)),'a board with something to decide should be open, the others closed',await boardRows(page));
+ assert(same(await items(page),['[x] New: <i>Sound</i>','[x] Conflict: No green','[x] New: RED AND BLUE','Already on this board: Red and blue','A3000 board','Later']),'each item should be marked, by board',await items(page));
+ assert(same(await boardRows(page),['Amiga 600 — Rev 2A: 1 new','Amiga 1200 — Rev 2B: 1 new · 1 conflict · 1 already on this board (open)','Cannot be used: 2 items'])&&/^3 of 3 selected/m.test(await words(page)),'a board with something to decide should be open, the others closed',await boardRows(page));
  await openBoard(page,'Cannot be used');
  let text=await words(page);
- assert(/backup\.pcbproj · made 26 Dec 2026/.test(text)&&/In the file: 5 traces, 21 Dec 2026\. Here: 3 traces/.test(text)&&/The one in the file becomes “No green \(2\)”/.test(text)&&/Its board is not in this version/.test(text),'the review should explain each item',text);
+ assert(/backup\.pcbproj · made 26 Dec 2026/.test(text)&&/File version: 5 traces · 21 Dec 2026\nBoard version: 3 traces · 21 Dec 2026/.test(text)&&/Keep the board version and rename the file version to “No green \(2\)”\./.test(text)&&/The board’s 3 traces will be removed\./.test(text)&&/This board already has “RED AND BLUE”\. Choose a different name\./.test(text)&&/Its board is not in this version/.test(text),'the review should explain each item',text);
  assert(await page.locator('#backupDialog i').count()===0,'a name should never be read as HTML');
  await press(page,'Cancel');await closed(page);assert(await stored(page)===before,'cancelling should change nothing',await stored(page));
 
@@ -137,23 +137,23 @@ async function checkImport(browser){
  await name.fill('no GREEN');assert(await go.isDisabled()&&/already has that name/.test(await words(page))&&/a name needs changing/.test((await boardRows(page))[1]),'a name in use should be refused');
  await name.fill('  ');assert(await go.isDisabled()&&/Type a name/.test(await words(page)),'an empty name should be refused');
  // The name proposed for the other one makes way for it.
- await name.fill('No green (2)');assert(await go.isEnabled()&&/becomes “No green \(3\)”/.test(await words(page)),'a proposed name should not be the one typed',await words(page));
+ await name.fill('No green (2)');assert(await go.isEnabled()&&/rename the file version to “No green \(3\)”/.test(await words(page)),'a proposed name should not be the one typed',await words(page));
  await name.fill('Colour');await go.click();await title(page,'Import finished');
- assert(same(await summary(page),['✓ Imported: <i>Sound</i>','✓ Imported with a new name: Colour, No green (2)','Skipped, already here: Red and blue','Skipped. Its board is not in this version of the app: A3000 board','Skipped. This version of the app cannot use this kind of item: Later']),'the summary',await summary(page));
+ assert(same(await summary(page),['✓ Imported: <i>Sound</i>','✓ Imported with a new name: Colour, No green (2)','Skipped, already on the board: Red and blue','Skipped. Its board is not in this version of the app: A3000 board','Skipped. This version of the app cannot use this kind of item: Later']),'the summary',await summary(page));
  assert(await stored(page)==='a=Red and blue:2 | b=No green:3 | copy=No green (2):5 | m=Colour:2 | n=<i>Sound</i>:4','keeping both',await stored(page));
  await press(page,'Done');await closed(page);
  // The menu of saved traces reads the store each time, so the new sets are there at once.
  assert(await page.evaluate(async()=>(await PCBStorage.getByIndex('projects','boardId','a600-rev2a')).length)===1,'an imported set should be on its own board');
 
  // Left out, and Replace.
- for(const [choice,wanted,line] of [['Untick',before,'Skipped, as you chose: No green'],['Replace mine','a=Red and blue:2 | b=No green:5','✓ Replaced: No green']]){
+ for(const [choice,wanted,line] of [['Untick',before,'Skipped, as you chose: No green'],['Replace board version','a=Red and blue:2 | b=No green:5','✓ Replaced: No green']]){
   await page.evaluate(async records=>{for(const r of await PCBStorage.getAll('projects'))await PCBStorage.remove('projects',r.id);for(const r of records)await PCBStorage.put('projects',r);},mine);
   await openWindow(page);await choose(page,fileOf(backup([record('b','No green',undefined,5),record('n','New')])));await title(page,'Check the import');
   if(choice==='Untick'){
    const box=page.locator('.backup-pick',{hasText:'No green'}).locator('input[type=checkbox]');
    await box.uncheck();assert(!await page.locator('.backup-choices').isVisible()&&await go.innerText()==='Import 1 item','an unticked item should offer no choice',await words(page));
-   await press(page,'Untick all');assert(await go.isDisabled()&&/^0 of 2 ticked/m.test(await words(page))&&same(await boardRows(page),['Amiga 1200 — Rev 2B: 1 new · 1 different here · 0 of 2 ticked (open)']),'Untick all on an import',await words(page));
-   await press(page,'Tick all for Amiga 1200 — Rev 2B');assert(await go.innerText()==='Import 2 items'&&await page.locator('.backup-choices').isVisible(),'the tick icon beside a board on an import',await words(page));
+   await press(page,'Deselect all');assert(await go.isDisabled()&&/^0 of 2 selected/m.test(await words(page))&&same(await boardRows(page),['Amiga 1200 — Rev 2B: 1 new · 1 conflict · 0 of 2 selected (open)']),'Deselect all on an import',await words(page));
+   await press(page,'Select all for Amiga 1200 — Rev 2B');assert(await go.innerText()==='Import 2 items'&&await page.locator('.backup-choices').isVisible(),'the tick icon beside a board on an import',await words(page));
    await box.uncheck();
   }else await page.locator('#backupDialog').getByRole('radio',{name:choice}).check();
   assert(!await page.locator('.backup-name').first().isVisible(),choice+' needs no new name');
@@ -162,10 +162,10 @@ async function checkImport(browser){
   await press(page,'Done');await closed(page);
  }
  await openWindow(page);await choose(page,fileOf(backup([record('n','New')])));await title(page,'Check the import');
- assert(await go.isDisabled()&&/^Nothing to import/m.test(await words(page))&&!await page.locator('#backupDialog').getByRole('button',{name:'Tick all'}).count(),'with nothing to import the button should be off',await words(page));await page.keyboard.press('Escape');await closed(page);
+ assert(await go.isDisabled()&&/^Nothing to import/m.test(await words(page))&&!await page.locator('#backupDialog').getByRole('button',{name:'Select all'}).count(),'with nothing to import the button should be off',await words(page));await page.keyboard.press('Escape');await closed(page);
  // Boards with something to decide stay closed when opening them would make a long list.
  await openWindow(page);await choose(page,fileOf(backup([record('b','No green',undefined,7),...Array.from({length:12},(_,i)=>record('t'+i,'Tune '+i)),record('u','Else','cd32-rev3')])));await title(page,'Check the import');
- assert(same(await boardRows(page),['Amiga 1200 — Rev 2B: 12 new · 1 different here','Amiga CD32 — Rev 3: 1 new'])&&(await items(page))[0]==='[x] Different here: No green','a long list should start closed, with what differs first',[await boardRows(page),await items(page)]);
+ assert(same(await boardRows(page),['Amiga 1200 — Rev 2B: 12 new · 1 conflict','Amiga CD32 — Rev 3: 1 new'])&&(await items(page))[0]==='[x] Conflict: No green','a long list should start closed, with what differs first',[await boardRows(page),await items(page)]);
  await page.keyboard.press('Escape');await closed(page);
  // Many names in the summary are cut short.
  await openWindow(page);await choose(page,fileOf(backup(Array.from({length:14},(_,i)=>record('s'+i,'Set '+(i+1),'cd32-rev3')))));await title(page,'Check the import');await go.click();await title(page,'Import finished');
