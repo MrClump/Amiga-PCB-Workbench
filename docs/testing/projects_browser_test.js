@@ -138,7 +138,7 @@ async function checkChanges(browser){
  await reload(page);const forgotten=await page.evaluate(async id=>{for(const end=Date.now()+15000;Date.now()<end;await new Promise(go=>setTimeout(go,50)))if(!(PCBStorage.OPEN_PROJECT+id in await PCBStorage.getPreferences()))return true;return false;},A600);
  assert(forgotten,'a project that is gone should be forgotten');
  assert(same(await state(page),NONE),'a project that is gone should not be open',await state(page));
- await page.evaluate(()=>PCBStorage.deleteData(['projects']));assert(await page.evaluate(()=>sessionStorage.getItem('pcb-project-notes'))===null,'deleting the projects should leave nothing of them in the session');
+ await page.evaluate(()=>{sessionStorage.setItem(PCBStorage.OPEN_TEST,'{}');return PCBStorage.deleteData(['projects']);});assert(await page.evaluate(()=>sessionStorage.getItem(PCBStorage.OPEN_TEST))===null,'nor of an open test');assert(await page.evaluate(()=>sessionStorage.getItem('pcb-project-notes'))===null,'deleting the projects should leave nothing of them in the session');
  await done(at);
 }
 

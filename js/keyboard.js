@@ -20,6 +20,8 @@
 //   results and their sides.
 // - multiSelectKey() names the key that selects several traces while it is held (issue #236): Cmd on a Mac,
 //   where Ctrl and a click is a right click, and Ctrl elsewhere. js/loupe.js follows the key.
+// - TEST_KEYS lists the keys of a guided continuity test (issue #283), for the same panel. testAction(key) says which
+//   of them a key is, whatever its case: 'pass', 'fail', 'undo' or 'save'. js/guided-test.js uses it while a test is open.
 // - TOUCH_CONTROLS lists the touch gestures for the Touch controls panel (issue #230).
 // Classic script: defines window.PCBKeyboard.
 (function(){
@@ -42,6 +44,13 @@
   {keys:['Enter'],label:'Open or close a heading, or select a result (choose its side first if it has more than one)'},
   {keys:['Esc'],label:'Close the results'}
  ].map(Object.freeze));
+ const TEST_KEYS=Object.freeze([
+  {action:'pass',keys:['P'],label:'Pass: the two pads are joined'},
+  {action:'fail',keys:['X'],label:'Fail: they are not joined'},
+  {action:'undo',keys:['U'],label:'Undo the last test'},
+  {action:'save',keys:['Enter'],label:'Save the test, when every pad has been tested'}
+ ].map(Object.freeze));
+ const testAction=key=>TEST_KEYS.find(({keys:[own]})=>own.toLowerCase()===String(key).toLowerCase())?.action||null;
  // What a finger does on the board; the handlers are in setupSvg() in js/loupe.js.
  const TOUCH_CONTROLS=Object.freeze([
   {gesture:'Tap a pad or track',label:'Select its connection'},
@@ -110,5 +119,5 @@
  function multiSelectKey(platform){return /Mac|iPhone|iPad/.test(String(platform||''))?{key:'Meta',name:'Cmd'}:{key:'Control',name:'Ctrl'};}
  // "Fit board (F)": a tooltip that names the key.
  function tooltip(text,action){const s=shortcut(action);return s?`${text} (${s.keys.join(' ')})`:text;}
- window.PCBKeyboard=Object.freeze({SHORTCUTS,SEARCH_KEYS,TOUCH_CONTROLS,boardAction,nextResultIndex,nextSideIndex,enterResultIndex,shortcut,tooltip,multiSelectKey,isTextEntry,isPressable});
+ window.PCBKeyboard=Object.freeze({SHORTCUTS,SEARCH_KEYS,TEST_KEYS,TOUCH_CONTROLS,boardAction,testAction,nextResultIndex,nextSideIndex,enterResultIndex,shortcut,tooltip,multiSelectKey,isTextEntry,isPressable});
 })();

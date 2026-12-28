@@ -69,14 +69,14 @@ footer{color:#8e9ba8;font-size:10px;padding:8px 11px;border-top:1px solid var(--
   scrollbar-gutter:stable;
 }
 #selectedInfo{
-  max-height:min(34vh,400px);min-height:0;overflow-x:hidden;overflow-y:scroll;
+  max-height:min(34vh,400px);min-height:0;overflow-x:hidden;overflow-y:auto;
   padding-right:7px;scrollbar-width:auto;
-  scrollbar-color:var(--scroll-thumb) var(--scroll-track);scrollbar-gutter:stable;
+  scrollbar-color:var(--scroll-thumb) var(--scroll-track);scrollbar-gutter:auto;
 }
 #connectedPads{
-  max-height:min(46vh,540px);min-height:0;overflow-x:auto;overflow-y:scroll;
+  max-height:min(46vh,540px);min-height:0;overflow-x:auto;overflow-y:auto;
   padding-right:7px;scrollbar-width:auto;
-  scrollbar-color:var(--scroll-thumb) var(--scroll-track);scrollbar-gutter:stable;
+  scrollbar-color:var(--scroll-thumb) var(--scroll-track);scrollbar-gutter:auto;
 }
 #connectedPads .tablewrap{max-height:none;overflow:visible;margin-top:0;border:0}
 .side::-webkit-scrollbar,#searchResults::-webkit-scrollbar,#selectedInfo::-webkit-scrollbar,#connectedPads::-webkit-scrollbar{width:13px;height:13px}
@@ -730,44 +730,83 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .project-icons{display:flex;gap:6px}
 .backup-name select{width:100%;min-height:38px;padding:7px 10px;background:#0d141c;border-color:#506172;border-radius:6px}
 @media(pointer:coarse){.project-strip .backup-icon{width:44px;height:44px}.project-strip>button:not(.backup-icon){min-height:44px}.panel-tabs button{min-height:46px}.project-body>button,.project-note button{min-height:44px}.project-note label{min-height:44px;margin:2px 0}.project-note input{width:22px;height:22px}.backup-name select{min-height:44px;font-size:16px}}
-/* Issue #283: the guided continuity test, in the connection panel and over the board. */
+/* Issue #283: the guided continuity test, in the connection panel, in windows over the board, and on the board. */
 .test-panel{flex:none;margin-top:8px;font-size:12px;line-height:1.45}.test-panel.is-behind{visibility:hidden}
-.test-panel [hidden],.test-panel[hidden]{display:none!important}
+.test-panel [hidden],.test-panel[hidden],.test-window[hidden],.test-window [hidden]{display:none!important}
 .test-panel p{margin:5px 0}
 .test-panel button:not(.test-link){min-height:34px;padding:6px 9px;border-radius:5px;font-size:12px}
 .test-panel button:hover:not(:disabled):not(.test-link){border-color:#8ba0b3;background:#293746}
-.test-panel button:disabled{opacity:.45;cursor:not-allowed}
+.test-panel button:disabled{opacity:.45;cursor:not-allowed}.test-next button:disabled{opacity:.4}
 .test-panel .is-primary{background:#123f70;border-color:#368de0;color:#fff}.test-panel button.is-primary:hover:not(:disabled){background:#1a5290}
 .test-panel button.is-danger{background:#7a1f28;border-color:#c74a56;color:#fff}.test-panel button.is-danger:hover:not(:disabled){background:#93303a}
 .test-panel button.is-pass,.backup-dialog .is-pass{background:#14532d;border-color:#3fae6a;color:#fff}.test-panel button.is-pass:hover:not(:disabled),.backup-dialog .is-pass:hover:not(:disabled){background:#1b6b3b}
 .test-panel button:focus-visible,.test-panel select:focus-visible,.test-panel input:focus-visible,#connectedPads .test-link:focus-visible{outline:2px solid #8dc5ff;outline-offset:1px}
 .test-panel select,.test-panel input{width:100%;min-width:0;min-height:34px;padding:6px 9px;font-size:12px;background:#0d141c;border:1px solid #506172;border-radius:5px;color:inherit}
+.test-panel kbd{margin-left:8px;padding:0 5px;border:1px solid #ffffff80;border-radius:4px;background:#0006;color:#fff;font:600 10px system-ui,"Segoe UI",sans-serif;vertical-align:1px}.test-undo kbd{display:inline-block;margin-left:6px;text-decoration:none}
 .test-panel .test-begin{width:100%;margin:9px 0 2px}.test-wide{width:100%;margin-bottom:6px}
 .test-chips{display:flex;gap:4px;flex-wrap:wrap}.test-chip{border:1px solid #5d7185;border-radius:12px;padding:2px 6px;font-size:10px;line-height:1.45;color:#c5d0da;white-space:nowrap}
 .test-chip.is-good{border-color:#3fae6a;color:#5fe08a}.test-chip.is-bad{border-color:#c74a56;color:#ff8f8f}.test-chip.is-warning{border-color:#a77a2a;color:#ffd28a}
-.test-info{margin:8px 0;padding:7px 9px;border-radius:6px}.test-info.is-warning{background:#4a3410}.test-info.is-warning b{color:#ffd28a}.test-info.is-good{background:#0f3823}
+.test-info{margin:8px 0;padding:7px 9px;border-radius:6px}.test-info.is-warning{background:#4a3410}.test-info.is-warning b{color:#ffd28a}
+.test-info.is-move{background:#000;border:1px solid #dfe5ea}.test-info.is-move b{color:#fff}
+.test-info.is-apart{margin:8px 0 0;background:#4a3410}.test-info.is-apart b{color:#ffd28a}
+.test-info.is-adrift{background:#4a3410;border:1px solid #ffb020}.test-info.is-adrift b,.test-panel p .is-loose,.test-state.is-loose{color:#ffc24d}
 .test-box{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:7px;background:#121820}
 .test-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.test-grow{flex:1 1 auto}
-.test-field{display:block;margin:8px 0}.test-field>span{display:block;margin-bottom:4px;color:var(--muted)}
-.test-dot{display:inline-block;flex:none;width:11px;height:11px;border:3px solid;border-radius:50%;margin-right:6px;vertical-align:-1px}.test-dot.is-first{color:#5fd4ff}.test-dot.is-next{margin:0;color:#ff9d00}
-.test-next{margin:8px 0;padding:8px 9px;border:1px solid #ff9d00;border-radius:7px;background:#ff9d0014}
+.test-panel button.backup-icon{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border-radius:6px}
+.test-head{flex-wrap:nowrap}.test-panel .test-head button.backup-icon{width:30px;height:30px;min-height:0}
+.test-panel button.panel-button.panel-button,.test-window button.panel-button.panel-button{display:inline-flex;width:30px;height:30px;min-height:0;padding:5px;border-radius:6px}
+.test-panel #testDiscard:hover{border-color:#c74a56;background:#4a1a20;color:#ffb3b3}
+.test-field{display:block;margin:8px 0}.test-field>span{display:block;margin-bottom:4px;color:var(--muted)}.test-field #testFirstPad{border-color:#dfe5ea;font-size:14px;font-weight:700}
+.test-word{display:inline-block;margin-right:7px;padding:1px 6px;border-radius:4px;color:#fff;font-size:11px;font-weight:800;letter-spacing:.03em}
+.test-word.is-first{background:#000;box-shadow:0 0 0 1px #fff}.test-word.is-next{min-width:42px;box-sizing:border-box;background:#e3202f;text-align:center}
+.test-next{margin:8px 0;padding:8px 9px;border:1px solid #e3202f;border-radius:7px;background:#e3202f14}.test-next .test-wide{margin:8px 0 6px}
+.test-next.is-done{border-color:#2fae63;background:#0f3823}.test-next.is-done .test-word{background:#2fae63;color:#04140a}
 .test-next-name{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:2px 0 7px;font-size:14px;overflow-wrap:anywhere}
 .test-bar{height:8px;margin:8px 0;overflow:hidden;border-radius:4px;background:#2a3744}.test-bar i{display:block;height:100%;background:#2fae63}
 .test-panel p .is-bad,.test-state.is-bad{color:#ff8f8f}
 .test-link{min-height:24px;padding:0;background:none;border:0;color:#8dc5ff;font-weight:inherit;text-align:left;text-decoration:underline}.test-link:hover{background:none}
 #testRest{margin-top:8px}
-/* With the test open the whole panel scrolls, instead of only the list. */
+.test-end{margin-top:10px;flex-wrap:nowrap;align-items:stretch}.test-end .test-grow{flex:1 1 0;min-width:0}
+.test-panel button.test-note-add{display:inline-flex;align-items:center;gap:6px;flex:none}.test-note-add svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.test-note-head{flex-wrap:nowrap;margin-bottom:4px}.test-note-head label{color:var(--muted)}
+.test-panel button.test-note-close{display:inline-grid;place-items:center;width:20px;height:20px;min-height:20px;padding:0;border:0;background:none;color:var(--muted);border-radius:4px}.test-panel button.test-note-close:hover{background:#293746;color:#fff}
+.test-note-close svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+/* The map of the net. */
+.test-map{display:block;width:100%;height:auto;margin:10px 0 0;border:1px solid #2a3744;border-radius:6px;background:#0a0f14;box-sizing:border-box}
+.map-line{fill:none;stroke:#e5484d;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.map-line.is-pass{stroke:#3ddc84;stroke-width:3.5}.map-line.is-loose{stroke:#ffb020;stroke-width:3}
+.map-area{fill:#e5484d;fill-opacity:.28}.map-area.is-pass{fill:#3ddc84}
+.map-pad{fill:#e5484d;stroke:#0a0f14;stroke-width:1}.map-pad.is-pass{fill:#3ddc84}.map-pad.is-loose{fill:#ffb020}.map-pad.is-fail{fill:#fff;stroke:#e5484d;stroke-width:1.5}
+.map-cross{stroke:#d3202a;stroke-width:2.2;stroke-linecap:round}.map-ring{fill:#15181c;stroke:#fff;stroke-width:1.5}.map-ring.is-next{fill:none;stroke-dasharray:3 2}
+.is-dense .map-line:not(.is-pass,.is-loose){stroke-width:1;stroke:#6e262b}.is-dense .map-line.is-pass{stroke-width:2}.is-dense .map-area:not(.is-pass){fill-opacity:.12}.is-dense .map-pad{stroke-width:.5}.is-dense .map-pad.is-pass{stroke:#3ddc84;stroke-width:2}
+.test-map-note{margin:4px 0 0;font-size:11px}.test-map-home{position:relative}.test-map-home.is-out{display:none}.test-map-home>.panel-button{position:absolute;right:4px;top:4px}
+/* The test and its map in windows over the board (js/float-window.js). */
+.test-window{position:absolute;left:0;top:0;z-index:6;box-sizing:border-box;display:flex;flex-direction:column;border:1px solid #8ba0b3;border-radius:8px;background:#0a0f14f5;box-shadow:0 12px 32px #000c;overflow:hidden;will-change:transform;font-size:12px;text-align:left}
+#testWindow{margin:0;padding:0;background:#141b23fa}#testWindow .test-box{margin:0;padding:0 11px 12px;border:0;border-radius:0;background:none;overflow-y:auto;min-height:0}
+#testWindow .test-head{position:sticky;top:0;z-index:1;margin:0 -11px 8px;padding:4px 5px 4px 11px;background:#1c2631}
+.test-window :is(.test-head,.test-map-bar){cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.test-window.is-moving :is(.test-head,.test-map-bar){cursor:grabbing}
+.test-map-bar{display:flex;align-items:center;gap:8px;flex:none;height:38px;padding:0 4px 0 11px;background:#1c2631}.test-map-bar .muted{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.test-map-window .test-map{margin:0;border:0;border-radius:0;background:none}.test-map-window .test-map-note{margin:0;padding:0 18px 7px 10px}
+.test-corner{position:absolute;right:0;bottom:0;z-index:2;width:18px;height:18px;cursor:nwse-resize;touch-action:none}.test-corner::after{content:"";position:absolute;right:4px;bottom:4px;width:7px;height:7px;border:solid #8ba0b3;border-width:0 2px 2px 0}#testWindow .test-corner{cursor:ew-resize}
+/* With the test open the whole panel scrolls, instead of only the list. It does not move by itself when a part above changes. */
 .connection-card>.body.is-testing{overflow-y:auto}.connection-card>.body.is-testing :is(.selected-wrap,#connectedPads){flex:none}
 .connection-card>.body.is-testing :is(.selected-wrap,#selectedInfo,#connectedPads){max-height:none;overflow:visible;scrollbar-gutter:auto}
-#connectedPads .test-link{font-size:inherit;font-weight:700}#connectedPads tr.is-tested td{background:#22303d}.test-state{display:block;color:#5fe08a;font-size:10px}
-/* The marks are drawn in screen pixels, and let clicks through to the board, except on the tick and the cross. */
+#connectionBody,#connectionBody *{overflow-anchor:none}
+#connectedPads .test-link{font-size:inherit;font-weight:700}#connectedPads .test-take{display:block;margin-top:2px;font-size:11px;font-weight:600}
+#connectedPads tr.is-tested td{background:#22303d}#connectedPads tr.is-loose td{background:#3a2c12}.test-state{display:block;color:#5fe08a;font-size:10px}
+/* The marks are drawn in screen pixels, and let clicks through to the board, except on the tick, the cross and Undo. */
 .test-marks{display:none;position:absolute;inset:0;width:100%;height:100%;z-index:3;overflow:hidden;background:transparent;pointer-events:none}
 .test-marks text{font:600 15px system-ui,"Segoe UI",sans-serif;stroke:#000;stroke-width:5px;stroke-linejoin:round;paint-order:stroke}
 .test-halo{animation:testPulse .8s ease-in-out infinite alternate}.test-lit-pulse{animation:testPulse 1s ease-in-out infinite alternate}
 @keyframes testPulse{from{opacity:.35}to{opacity:1}}
+.test-tip{fill:#f2f4f6;stroke:#000;stroke-width:1.5}.test-handle{stroke:#fff;stroke-width:2}.test-grip{stroke:#fff;stroke-opacity:.6;stroke-width:2}
+.test-label>rect{stroke:#fff;stroke-width:2}.test-label.is-new>rect{animation:testPulse .8s ease-in-out infinite alternate}
+.test-marks .test-label text{font:600 13px system-ui,"Segoe UI",sans-serif;fill:#fff;stroke:none}.test-marks .test-label .test-tag{font-weight:800}
+.test-choice{pointer-events:auto;cursor:pointer}.test-choice .test-area{fill:#000;fill-opacity:0;stroke:none}.test-choice .test-face{fill:#fff;stroke:#000;stroke-width:1.5}.test-choice:is(:hover,.is-chosen) .test-face{stroke-width:3.5}
+.test-choice path{fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.test-choice.is-pass path{stroke:#0f7a34}.test-choice.is-fail path{stroke:#c40f20}.test-marks .test-label .test-choice text{fill:#000;font-size:12px;font-weight:700}
 .test-cross rect{fill:#d3122a;stroke:#fff;stroke-width:3}.test-cross path{fill:none;stroke:#fff;stroke-width:5}
-.test-choice{pointer-events:auto;cursor:pointer}.test-area{fill:#000;fill-opacity:0}.test-face{stroke:#fff;stroke-width:2}.test-choice.is-good .test-face{fill:#16803c}.test-choice.is-bad .test-face{fill:#d3122a}.test-choice:hover .test-face{stroke-width:3.5}
-.test-choice path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.test-doubt rect{fill:#ffb020;stroke:#000;stroke-width:3}.test-marks .test-doubt text{font:800 25px system-ui,"Segoe UI",sans-serif;fill:#000;stroke:none}
 .test-lit circle{fill:none;stroke:#ff18d0;stroke-width:3.5}.test-lit .test-lit-pulse{fill:#ff18d0;fill-opacity:.28;stroke-opacity:.4;stroke-width:12}
-@media(prefers-reduced-motion:reduce){.test-halo,.test-lit-pulse{animation:none}}
-@media(pointer:coarse){.test-panel button:not(.test-link),.test-panel select,.test-panel input{min-height:44px}.test-panel select,.test-panel input{font-size:16px}#connectedPads .test-link{min-height:36px}}
+@media(prefers-reduced-motion:reduce){.test-halo,.test-lit-pulse,.test-label.is-new>rect{animation:none}}
+@media(pointer:coarse){.test-panel kbd{display:none}.test-panel button:not(.test-link),.test-panel select,.test-panel input{min-height:44px}.test-panel select,.test-panel input{font-size:16px}#connectedPads .test-link{min-height:36px}
+ .test-panel button.backup-icon{width:44px;height:44px}.test-panel button.panel-button.panel-button,.test-window button.panel-button.panel-button,.test-panel .test-head button.backup-icon{width:40px;height:40px;min-height:0}
+ .test-panel button.test-note-close{width:44px;height:44px;min-height:44px;margin:-10px -10px -10px 0}.test-map-bar{height:46px}.test-corner{width:36px;height:36px}}

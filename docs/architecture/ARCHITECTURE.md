@@ -176,13 +176,24 @@ Working out a net takes a few milliseconds, but the ground net of a large board 
 
 **The guided test**
 
-`js/guided-test.js` is the part that the user sees. It knows nothing about how a board is drawn: `testView()` in `js/loupe.js` gives it the selected net, the side in view, the place of each pad and a way to move the view.
+One probe is held on a pad that is joined to the first one, and the app says which pad to touch next with the other. The part that the user sees is in these files. None of them knows how a board is drawn: `testView()` in `js/loupe.js` gives them the selected net, the side in view, the place of each pad and a way to move the view.
 
-- Its marks are in `#testMarks`, an SVG over the board that is drawn in screen pixels. It is the same with **Accelerated rendering** on or off. Clicks go through it to the board, except on the tick and the cross.
-- During a test, `js/loupe.js` offers each click to it first. A click on a pad of the net makes that pad the next one, and a click elsewhere on the net does nothing. A click on another net selects that net as usual. Pointing at a net does not highlight it.
-- When the next pad is on the other side, the board turns over by itself. It does so once for each next pad, so the user can turn it back. A pin that goes through the board is marked on the side in view, and does not turn it.
-- Each result goes in the project's `unsavedTests` at once. **Save test** turns them into tests in the same save that removes them, so a save that fails loses nothing.
-- Results are only for pads tested back to the first one. When the user chooses another first pad that was itself good, the other good pads are kept. Any other result would say something that was not tested, so the app asks whether to save or clear it.
+| File | What it has |
+| --- | --- |
+| `js/guided-test.js` | The test in **Connection details**, the keys, the list of pads, and what turns and moves the board |
+| `js/test-steps.js` | What each action does to a test, which pad comes next, and what is saved. No page or storage, so Node can test it |
+| `js/test-marks.js` | The marks on the pads and the two probes, in `#testMarks`, an SVG over the board |
+| `js/test-map.js` | The map of the net |
+| `js/float-window.js` | The windows over the board that the test and the map can be taken out into |
+| `js/test-button.js` | The multimeter button beside the pin |
+
+- **The marks** are drawn in screen pixels, so they are the same with **Accelerated rendering** on or off. Clicks go through them to the board, except on the tick, the cross and **Undo**.
+- **Clicks and keys.** During a test, `js/loupe.js` offers each click to it first. A click on a pad of the net makes that pad the next one, and a second click takes back its result. A click on another net, or Esc, only says that the test has to be closed first. Pointing at a net does not highlight it. `TEST_KEYS` in `js/keyboard.js` has the keys.
+- **The held probe.** When the next pad cannot be reached from the side that the held probe is on, the held probe moves to a pad that has passed there. Each result says which pad was held for it. It counts only while passes lead from that pad back to the first one. If one of those is taken back or fails, the results behind it are shown as **Not joined** until it passes again, and are saved as joined to each other only.
+- **Choosing another pad to hold.** The results say nothing about a pad that has not passed, so the app asks whether to save them or clear them.
+- **The board** turns over by itself when the next pad is on the other side. It does so once for each next pad, so the user can turn it back. The view moves only if one of the two pads is out of it, is under a window, or is too small to make out.
+- **What is kept.** Each result goes in the project's `unsavedTests` at once, and the place of the probes in `probes`. **Save test** turns them into tests in the same save that removes them, so a save that fails loses nothing. A test that is open when the page is loaded again is opened again.
+- **Not built yet:** the guided test of ground and the main supplies. The panel says so on those nets.
 
 ## Persistent storage boundary
 

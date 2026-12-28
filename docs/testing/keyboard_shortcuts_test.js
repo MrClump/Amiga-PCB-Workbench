@@ -82,6 +82,10 @@ assert.strictEqual(K.tooltip('Plain','nope'),'Plain');
 assert.strictEqual(JSON.stringify(K.SEARCH_KEYS.map(s=>s.keys.join(' '))),JSON.stringify(['↑ ↓','← →','Enter','Esc']));
 assert(Object.isFrozen(K.SHORTCUTS)&&Object.isFrozen(K.SHORTCUTS[0]),'the list must not be changeable at run time');
 
+// The keys of a guided continuity test (issue #283). None of them is a board shortcut too.
+for(const [name,action] of [['p','pass'],['P','pass'],['x','fail'],['u','undo'],['Enter','save'],['Backspace',null],['Escape',null],[undefined,null]])assert.strictEqual(K.testAction(name),action,String(name));
+for(const {keys:[name],label} of K.TEST_KEYS)assert(label&&key(name)===null&&key(name.toLowerCase())===null,name+' is also a board shortcut');
+
 // The touch controls (issue #230).
 assert(K.TOUCH_CONTROLS.length>0&&K.TOUCH_CONTROLS.every(t=>t.gesture&&t.label&&Object.isFrozen(t)));
 
@@ -89,7 +93,7 @@ assert(K.TOUCH_CONTROLS.length>0&&K.TOUCH_CONTROLS.every(t=>t.gesture&&t.label&&
 const app=fs.readFileSync(path.join(root,'js/loupe.js'),'utf8'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 assert(/K\.boardAction\(event\)/.test(app),'js/loupe.js must decide board shortcuts with PCBKeyboard.boardAction');
 assert(/K\.nextResultIndex\(/.test(app)&&/K\.nextSideIndex\(/.test(app)&&/K\.enterResultIndex\(/.test(app),'js/loupe.js must use the shared search-result rules');
-assert(/K\.SHORTCUTS/.test(app)&&/K\.SEARCH_KEYS/.test(app)&&/K\.TOUCH_CONTROLS/.test(app),'the panel must be built from the shared lists');
+assert(/K\.SHORTCUTS/.test(app)&&/K\.SEARCH_KEYS/.test(app)&&/K\.TEST_KEYS/.test(app)&&/K\.TOUCH_CONTROLS/.test(app),'the panel must be built from the shared lists');
 assert(!/keyCode/.test(app),'use event.key, not the obsolete keyCode');
 const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
 assert(scripts.includes('js/keyboard.js'),'index.html must load js/keyboard.js');

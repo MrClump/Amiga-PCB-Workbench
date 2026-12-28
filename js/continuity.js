@@ -190,7 +190,16 @@
    // Both sides of a pin are marked, whichever of them was touched.
    return {...drawn.get(key),pads:[...pins].flatMap(pin=>net.pins.get(pin))};
   }
-  return Object.freeze({netOf,padsAt,results,review,standing,count,status,verified});
+  // All that is drawn of a net, for its map: {layers, areas}, with the outlines of each filled area. For a large net this
+  // is every track, because finding those that reach one of its pads takes too long there.
+  function copper({id,large}){
+   const net=nets.get(id),areas=net.blobs.filter(one=>one.area&&one.rings&&one.layer!=='HIDDEN').map(one=>one.rings);
+   if(!large)return {layers:toDraw(wholeNet(nets.graph(id))),areas};
+   const layers=new Map();
+   for(const {layer,lines} of net.tracks){if(!layers.has(layer))layers.set(layer,{tracks:[],shapes:[]});for(const line of lines)for(let i=1;i<line.length;i++)layers.get(layer).tracks.push({a:line[i-1],b:line[i]});}
+   return {layers,areas};
+  }
+  return Object.freeze({netOf,padsAt,copper,results,review,standing,count,status,verified});
  }
  window.PCBContinuity=Object.freeze({create});
 })();

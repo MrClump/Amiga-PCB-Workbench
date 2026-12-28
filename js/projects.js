@@ -24,17 +24,17 @@
  function attach({board,preferences,beforeOpen,switchBoard,layoutChanged,say,view}){
   const F=window.PCBBackupFormat,W=window.PCBWindow,storage=window.PCBStorage,boards=window.PCB_BOARD_REGISTRY;
   const at=id=>document.getElementById(id),dialog=at('projectsDialog'),opener=at('projects'),strip=at('projectStrip');
-  const nothing={showConnection(){},mayLeave:async()=>true,drop(){},selectionChanged(){},viewChanged(){},isTesting:()=>false,padClicked:()=>false,lineClicked:()=>false,listClicked:()=>false};
+  const nothing={showConnection(){},mayLeave:async()=>true,drop(){},selectionChanged(){},viewChanged(){},resetWindows(){},isTesting:()=>false,padClicked:()=>false,lineClicked:()=>false,listClicked:()=>false};
   if(!opener)return nothing;
   if(!F||!W||!dialog||!strip||typeof dialog.showModal!=='function'){opener.hidden=true;return nothing;}
   const {make,iconButton,button,count,quoted,day,info,statusLine,notStoring}=W;
-  const {show,whileBusy,openPage,isCurrent,open:openWindow,close}=W.create(dialog,{titleId:'projectsTitle',name:'Projects',onClose:()=>answer?.(false)});
+  const {show,whileBusy,openPage,isCurrent,open:openWindow,close}=W.create(dialog,{titleId:'projectsTitle',name:'Projects',onClose:()=>{after=null;answer?.(false);}});
   const OPEN_KEY=storage.OPEN_PROJECT+board.id,boardLabel=id=>boards.find(one=>one.id===id)?.label||id||'Unknown board';
   // The open project, or null: as it is in the store (record, and kept as F.listProjects() gives it), and as it is on
   // screen, with the changes that are not in the store yet. A change is {apply(project), entry, tests}: what it makes of
-  // the name, savedTraceIds, unsavedTests and probes, its line in the history, and tests to add. So it can also be made to a newer
-  // version of the project.
-  let project=null,kept=null,record=null,unsaved=[],state='saved',reading=0,saving=null,answer=null,dropped=false,guide=null;
+  // the name, savedTraceIds, unsavedTests and probes, its line in the history, and tests to add. So it can also be made
+  // to a newer version of the project. after: what to do once a project of this board is open.
+  let project=null,kept=null,record=null,unsaved=[],state='saved',reading=0,saving=null,answer=null,dropped=false,guide=null,after=null;
 
   async function read(){
    const [records,events,tests]=await Promise.all(['projects','projectEvents','verifiedTraces'].map(store=>storage.getAll(store)));
@@ -210,9 +210,10 @@
    return input;
   }
   async function openProject(id,boardId){
-   await storage.setPreference(storage.OPEN_PROJECT+boardId,id);tab='project';await storage.setPreference('panelTab','project');
+   await storage.setPreference(storage.OPEN_PROJECT+boardId,id);tab='project';await storage.setPreference('panelTab','project');const then=after;
    if(boardId!==board.id){close();await switchBoard(boardId);return;}
    await load(id);close();
+   if(then&&project?.id===id){showTab('connection');then();}
   }
 
   async function openFrom(id,boardId,problem){
@@ -307,8 +308,20 @@
   function ask(from,title,content,actions){
    openWindow(from,()=>show(title,'',content,[button('Cancel',close),...actions.map(([text,act,look])=>button(text,()=>{close();act();},look))],{closesOutside:true}));
   }
+  // For something that needs a project when none is open. then(): called once one is, unless the user gives up first.
+  function wantProject(then){
+   beforeOpen();
+   openWindow(opener,async now=>{
+    if(!storage.describe().projectStorageAvailable){showList(now);return;}
+    const {list}=await read();if(!isCurrent(now))return;after=then;
+    show('Tests are saved in a project','',[make('p','','A project keeps your continuity tests for one board you\u2019re working on.')],
+     [button('Cancel',close),...(list.length?[button('Open a project',()=>openPage(showList))]:[]),button('New project',()=>openPage(showNew),'is-primary')],{closesOutside:true});
+   });
+  }
+  // Where the test's windows are, which is kept with the other settings.
+  const windowPlaces={read:key=>preferences[key],keep(key,value){storage.setPreference(key,value).catch(error=>console.warn('Unable to save the place of a window.',error));}};
   if(view&&window.PCBGuidedTest&&window.PCBContinuity&&at('testPanel')){
-   guide=window.PCBGuidedTest.create({view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,say,inView:()=>tab==='connection'});
+   guide=window.PCBGuidedTest.create({view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,wantProject,say,inView:()=>tab==='connection',preference:windowPlaces});
   }
 
   opener.addEventListener('click',()=>{if(dialog.open)return;beforeOpen();openWindow(opener,showList);});
@@ -321,7 +334,7 @@
   // mayLeave(): before the board changes. drop(): the projects have been deleted here, so there is nothing left to save.
   // The rest are for the guided test: the selected trace or the view has changed, and clicks that it may use.
   return {showConnection(){if(project&&tab==='project')showTab('connection');},mayLeave,drop(){setUnsaved([]);},
-   selectionChanged(){guide?.refresh();},viewChanged(){guide?.viewChanged();},isTesting:()=>Boolean(guide?.isOpen()),
+   selectionChanged(){guide?.refresh();},viewChanged(){guide?.viewChanged();},resetWindows(){guide?.resetWindows();},isTesting:()=>Boolean(guide?.isOpen()),
    padClicked:id=>Boolean(guide?.padClicked(id)),lineClicked:line=>Boolean(guide?.lineClicked(line)),listClicked:id=>Boolean(guide?.listClicked(id))};
  }
  window.PCBProjects=Object.freeze({attach});

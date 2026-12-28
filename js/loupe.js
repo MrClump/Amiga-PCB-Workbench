@@ -760,10 +760,13 @@ function testView(){
   board:BOARD,
   selection:()=>activeSelection&&{line:activeSelection.line,dot:activeSelection.dot},
   title:()=>activeSelection?cardText(activeSelection).signal:'',
+  hidePin:hideTracePin,
+  showPanel(){if(document.querySelector('main').classList.contains('panel-collapsed'))$('panelExpand').click();},
   pads:line=>PADS_BY_LINE.get(line)||BOARD.relatedTraceIds(line).flatMap(id=>PADS_BY_LINE.get(id)||[]),
   lineOf:id=>canonicalLineId(DOT_MAP.get(id)?.traceId),
-  side:()=>side,sideOf:layer=>BOARD.manifest.layerToSide[layer]||BOARD.manifest.defaultSide,sideName:key=>BOARD.manifest.sides[key]?.label||key,turnTo:setSide,
+  side:()=>side,sideOf:id=>BOARD.manifest.layerToSide[DOT_MAP.get(id)?.layer]||BOARD.manifest.defaultSide,sideName:key=>BOARD.manifest.sides[key]?.label||key,turnTo:setSide,
   previewing:()=>hoverLine!==null,
+  shown:viewBounds,   // a box of the artwork as it is shown, with x and y in its middle
   box(id){
    if(!measured.has(id)){const el=artworkElement(id),b=el&&artworkBounds(el);measured.set(id,b?{x:b.x,y:b.y,width:b.width,height:b.height,round:el.tagName.toLowerCase()==='circle'}:null);}
    const b=measured.get(id);return b&&{...viewBounds(b),round:b.round};
@@ -1514,10 +1517,10 @@ function init(){
   if(resetViewSettings)resetViewSettings.addEventListener('click',async()=>{
    if(!window.confirm('Reset all view settings to their defaults? This will reset the current board view and connection panel layout, and turn off this board\'s opposite transparency.'))return;
    closeSettings();await flushPreferenceSaves();
-   for(const key of ['panelWidth','panelHeight','panelCollapsed','panelUndocked','panelPosition','padsCollapsed','showOppositeSide','showInnerSides']){
+   for(const key of ['panelWidth','panelHeight','panelCollapsed','panelUndocked','panelPosition','padsCollapsed','showOppositeSide','showInnerSides','testWindow','testMapWindow']){
     try{await window.PCBStorage.remove('preferences',key);}catch(error){console.warn('Unable to reset view preference '+key,error);}
    }
-   mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');floatingPanel.reset();layoutChanged();
+   mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');floatingPanel.reset();projectPanel?.resetWindows();layoutChanged();
    ghostOpposite=ghostInner=false;showGhostControl();
    setSide(meta.defaultSide);setOverlayOpacity(0);
    fitBoard();clearTrace();multiSelect=false;showMultiSelect();await persistBoardViewNow();settingsToggle.focus();
@@ -1645,7 +1648,7 @@ function setupKeyboardShortcuts(settingsToggle,closeSettings){
  updateSideToggle();
  const fillTable=(table,rows,fillFirst)=>{if(!table||typeof document.createElement!=='function')return;table.textContent='';for(const row of rows){const tr=document.createElement('tr'),first=document.createElement('td'),label=document.createElement('td');fillFirst(first,row);label.textContent=row.label;tr.append(first,label);table.append(tr);}};
  const showKeys=(cell,row)=>row.keys.forEach((key,i)=>{if(i)cell.append(' ');const kbd=document.createElement('kbd');kbd.textContent=key;cell.append(kbd);});
- fillTable($('shortcutsBoard'),[...K.SHORTCUTS,{keys:[K.multiSelectKey(platform()).name],label:'Hold to select several traces'}],showKeys);fillTable($('shortcutsSearch'),K.SEARCH_KEYS,showKeys);
+ fillTable($('shortcutsBoard'),[...K.SHORTCUTS,{keys:[K.multiSelectKey(platform()).name],label:'Hold to select several traces'}],showKeys);fillTable($('shortcutsSearch'),K.SEARCH_KEYS,showKeys);fillTable($('shortcutsTest'),K.TEST_KEYS,showKeys);
  fillTable($('touchControls'),K.TOUCH_CONTROLS,(cell,row)=>{cell.textContent=row.gesture;});
  // A help panel: its dialog, its close button and the Settings menu item that opens it.
  const helpPanel=(dialogId,closeId,menuItemId)=>{
