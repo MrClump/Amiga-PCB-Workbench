@@ -142,6 +142,66 @@ async function indexedDbChecks(browser, url, storagePath) {
   }
 }
 
+// Issue #280: an import writes all its records or none, and deleting everything really does, and lasts.
+async function allOrNothingChecks(browser, url, storagePath) {
+  const { context, page } = await runPage(browser, url, storagePath);
+  try {
+    const result = await page.evaluate(async () => {
+      const assert = (condition, message) => { if (!condition) throw new Error(message); };
+      const storage = window.PCBStorage, ids = async () => (await storage.getAll('projects')).map(record => record.id + '=' + record.name).join(' ');
+      const failure = async work => { try { await work(); } catch (error) { return error; } return null; };
+      const record = (id, name) => ({ id, boardId: 'a600-rev2a', name });
+      await storage.put('projects', record('a', 'A'));
+      let seen = await storage.getAll('projects');
+      await storage.putAllIfUnchanged('projects', [record('a', 'A new'), record('b', 'B')], seen);
+      assert(await ids() === 'a=A new b=B', 'Several records were not written together: ' + await ids());
+      assert((await storage.get('projects', 'b')).schemaVersion === 1, 'An imported record has no schema version');
+
+      let error = await failure(() => storage.putAllIfUnchanged('projects', [record('c', 'C')], seen));
+      assert(error && error.name === 'StoreChangedError' && await ids() === 'a=A new b=B', 'A changed store was written to: ' + error);
+      seen = await storage.getAll('projects');
+      error = await failure(() => storage.putAllIfUnchanged('projects', [record('a', 'Lost'), { ...record('c', 'C'), bad: () => {} }], seen));
+      assert(error && await ids() === 'a=A new b=B', 'A record that cannot be stored left others behind: ' + await ids());
+      error = await failure(() => storage.putAllIfUnchanged('projects', [record('a', 'Lost'), { name: 'No ID' }], seen));
+      assert(error && await ids() === 'a=A new b=B', 'A record without an ID left others behind: ' + await ids());
+      // As when the browser runs out of space part way.
+      const put = IDBObjectStore.prototype.put; let puts = 0;
+      IDBObjectStore.prototype.put = function (...args) { const request = put.apply(this, args); if (++puts === 2) this.transaction.abort(); return request; };
+      error = await failure(() => storage.putAllIfUnchanged('projects', [record('a', 'Lost'), record('c', 'C')], seen));
+      IDBObjectStore.prototype.put = put;
+      assert(error && puts === 2 && await ids() === 'a=A new b=B', 'A stopped write left records behind: ' + await ids());
+
+      await storage.setPreference('theme', 'green'); await storage.setBoardView('a600-rev2a', { side: 'TOP' });
+      await storage.put('verifiedTraces', { id: 'v' }); await storage.put('attachments', { id: 't' }); await storage.add('projectEvents', { id: 'e' });
+      localStorage.setItem('amiga-pcb-prowler:v1:preferences:old', '{}'); sessionStorage.setItem('amiga-pcb-prowler:v1:boardViews:old', '{}');
+      localStorage.setItem('another-app', 'kept'); sessionStorage.setItem('another-app', 'kept');
+      const stores = ['preferences', 'boardViews', 'projects', 'projectEvents', 'verifiedTraces', 'attachments'];
+      const count = async () => { let n = 0; for (const name of stores) n += (await storage.getAll(name)).length; return n; };
+      const before = await count(), clear = IDBObjectStore.prototype.clear; let clears = 0;
+      IDBObjectStore.prototype.clear = function () { if (++clears === 4) this.transaction.abort(); return clear.apply(this); };
+      error = await failure(() => storage.clearAll());
+      IDBObjectStore.prototype.clear = clear;
+      assert(error && await count() === before && localStorage.length === 2, 'A failed deletion removed something: ' + await count() + ' of ' + before);
+      await storage.setPreference('after-failure', 1);
+      assert(await storage.getPreference('after-failure') === 1, 'Nothing could be saved after a failed deletion');
+
+      await storage.clearAll();
+      assert(await count() === 0, 'Something was left after deleting everything');
+      assert(Object.keys(localStorage).join() === 'another-app' && Object.keys(sessionStorage).join() === 'another-app', 'Deleting should remove the app\'s own keys and no others');
+      await storage.setPreference('late', 1); await storage.setBoardView('late', {}); await storage.put('projects', record('late', 'L')); await storage.add('projectEvents', { id: 'late' });
+      assert(await failure(() => storage.putAllIfUnchanged('projects', [record('late', 'L')], [])) && await count() === 0, 'A late save put something back');
+      return { importAllOrNothing: 'PASS', changedStoreRefused: 'PASS', deleteAll: 'PASS' };
+    });
+    await page.reload();
+    await page.addScriptTag({ path: storagePath });
+    const again = await page.evaluate(async () => { await window.PCBStorage.setPreference('new', 1); return window.PCBStorage.getPreferences(); });
+    assert(JSON.stringify(again) === '{"new":1}', 'After a reload the empty storage should work again: ' + JSON.stringify(again));
+    return result;
+  } finally {
+    await context.close();
+  }
+}
+
 async function fallbackChecks(browser, url, storagePath, mode, initScript) {
   const { context, page } = await runPage(browser, url, storagePath, initScript);
   try {
@@ -161,6 +221,7 @@ async function fallbackChecks(browser, url, storagePath, mode, initScript) {
 
       const mustReject = [
         () => window.PCBStorage.put('projects', { id: 'p1' }),
+        () => window.PCBStorage.putAllIfUnchanged('projects', [{ id: 'p1' }], []),
         () => window.PCBStorage.add('projectEvents', { id: 'e1' }),
         () => window.PCBStorage.getByIndex('projects', 'boardId', 'a600-rev2a')
       ];
@@ -169,6 +230,9 @@ async function fallbackChecks(browser, url, storagePath, mode, initScript) {
         try { await operation(); } catch { rejected = true; }
         assert(rejected, 'Structured storage operation unexpectedly succeeded in fallback mode');
       }
+      await window.PCBStorage.clearAll();
+      await window.PCBStorage.setPreference('late', 1);
+      assert((await window.PCBStorage.getAll('preferences')).length + (await window.PCBStorage.getAll('boardViews')).length === 0, 'Deleting everything left something in fallback mode');
       return { mode: expectedMode, preference: 'PASS', boardView: 'PASS', structuredWritesRejected: true };
     }, mode);
   } finally {
@@ -233,6 +297,7 @@ async function main() {
         results.push({
           browser: name,
           indexeddb: await indexedDbChecks(browser, url, storagePath),
+          allOrNothing: await allOrNothingChecks(browser, url, storagePath),
           localStorageFallback: await fallbackChecks(browser, url, storagePath, 'localStorage',
             () => Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined })),
           sessionStorageFallback: await fallbackChecks(browser, url, storagePath, 'sessionStorage',

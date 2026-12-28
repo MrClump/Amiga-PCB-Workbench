@@ -14,6 +14,7 @@
     'attachments'
   ];
   const LOCAL_PREFIX = 'amiga-pcb-prowler:v1:';
+  const BENCHMARK_KEY = 'pcb-benchmark'; // Kept in sessionStorage by js/benchmark.js.
   const SIMPLE_STORES = new Set(['preferences', 'boardViews']);
   const memory = {
     preferences: new Map(),
@@ -23,6 +24,7 @@
   let db = null;
   let mode = 'uninitialised';
   let initPromise = null;
+  let cleared = false; // Set by clearAll(): nothing more is written until the page is loaded again.
 
   // Stored records are untrusted: developer tools, an extension or another page in the same origin can write anything.
   // Only plain, non-array objects are treated as records (issue #130).
@@ -228,6 +230,71 @@
     });
   }
 
+  // Writes several records in one transaction, or none of them (issue #280). `seen` is what getAll(store) gave when
+  // the user was shown what would happen. If the store has changed since, nothing is written, and the error's
+  // name is 'StoreChangedError'.
+  async function putAllIfUnchanged(store, records, seen){
+    await init();
+    validateStore(store);
+    if(!db) throw new Error('Structured project data requires IndexedDB in this browser context.');
+    if(cleared) throw new Error('The saved data has been deleted. Load the page again.');
+    if(!records.every(isPlainRecord)) throw new TypeError('Record objects are required.');
+    const expected = JSON.stringify(seen);
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(store, 'readwrite');
+      let failure = null;
+      const stop = error => { failure = failure || error; try { transaction.abort(); } catch {} };
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(failure || transaction.error || new Error('IndexedDB transaction aborted.'));
+      const objectStore = transaction.objectStore(store);
+      const reading = objectStore.getAll();
+      reading.onsuccess = () => {
+        try {
+          if(JSON.stringify(reading.result.filter(isPlainRecord)) !== expected){
+            const changed = new Error('The saved data has changed since it was read.');
+            changed.name = 'StoreChangedError';
+            stop(changed);
+            return;
+          }
+          for(const record of records) objectStore.put(Object.assign({ schemaVersion: 1 }, record));
+        } catch(error) { stop(error); }
+      };
+    });
+  }
+
+  // The app's own keys in localStorage or sessionStorage, and no others.
+  function clearFallback(storage){
+    const keys = [];
+    for(let i=0; i<storage.length; i++) keys.push(storage.key(i));
+    for(const key of keys) if(key && (key.startsWith(LOCAL_PREFIX) || key === BENCHMARK_KEY)) storage.removeItem(key);
+  }
+
+  // Deletes everything the app has stored in this browser (issue #280). The stores are emptied in one transaction,
+  // so if it fails nothing has gone. The database itself stays: deleting it would wait for every other open tab.
+  // From then on this page writes nothing, so a save that was waiting cannot put its old state back; load the
+  // page again afterwards.
+  async function clearAll(){
+    await init();
+    cleared = true;
+    try {
+      if(db) await new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAMES, 'readwrite');
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error || new Error('IndexedDB transaction aborted.'));
+        for(const name of STORE_NAMES) transaction.objectStore(name).clear();
+      });
+      // Settings can be left here from a time when IndexedDB could not be used.
+      for(const kind of ['localStorage', 'sessionStorage']){
+        try { clearFallback(global[kind]); }
+        catch(error) { if(mode === kind) throw error; }
+      }
+      for(const records of Object.values(memory)) records.clear();
+    } catch(error) {
+      cleared = false;
+      throw error;
+    }
+  }
+
   async function get(store, key){
     await init();
     validateStore(store);
@@ -253,6 +320,7 @@
     await init();
     validateStore(store);
     if(!record || typeof record !== 'object') throw new TypeError('A record object is required.');
+    if(cleared) return undefined;
     const value = Object.assign({ schemaVersion: 1 }, record);
     if(db) return runRequest(store, 'readwrite', objectStore => objectStore.put(value));
     const key = store === 'preferences' ? value.key : store === 'boardViews' ? value.boardId : null;
@@ -267,6 +335,7 @@
     await init();
     validateStore(store);
     if(!db) throw new Error('Append-only project history requires IndexedDB in this browser context.');
+    if(cleared) return undefined;
     const value = Object.assign({ schemaVersion: 1 }, record || {});
     return runRequest(store, 'readwrite', objectStore => objectStore.add(value));
   }
@@ -309,7 +378,7 @@
   }
 
   global.PCBStorage = Object.freeze({
-    init, describe, get, getAll, getByIndex, put, add, remove,
+    init, describe, get, getAll, getByIndex, put, putAllIfUnchanged, add, remove, clearAll,
     getPreferences, getPreference, setPreference, getBoardView, setBoardView
   });
 })(window);
