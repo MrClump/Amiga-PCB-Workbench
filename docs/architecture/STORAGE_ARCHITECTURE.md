@@ -40,7 +40,7 @@ The project-related stores include indexes for project, board, trace and timesta
 
 ## Repair projects
 
-Repair projects ([#282](https://github.com/MrClump/Amiga-PCB-Workbench/issues/282)) are made with the **Projects** button in the toolbar. `js/projects.js` has the window, the strip under the toolbar and the **Project** tab. So far a project has a name, a history and the saved traces added to it.
+Repair projects ([#282](https://github.com/MrClump/Amiga-PCB-Workbench/issues/282)) are made with the **Projects** button in the toolbar. `js/projects.js` has the window, the strip under the toolbar and the **Project** tab. So far a project has a name, a history and the saved sets of traces added to it. The app calls those **saved circuits**; the code and the stored data call them saved traces.
 
 A project is a record in the `projects` store with `kind: 'repairProject'`, `id`, `boardId`, `name`, `createdAt`, `updatedAt` and:
 
@@ -53,6 +53,12 @@ A project is a record in the `projects` store with `kind: 'repairProject'`, `id`
 
 - **Parts.** Its history is in `projectEvents`, and its tests will be in `verifiedTraces`. Each part has the project's `projectId`, and an ID that is the project's ID, a colon, and an ID of its own. References between parts use the last piece only, so a copy of a project needs none of them changed.
 - **Saving.** `PCBStorage.saveProject(project, { events, tests })` writes the project and its new parts in one transaction. It is given the revision that the page last saw. If the stored one differs, another tab has saved it since: nothing is written, and the error is a `ProjectChangedError`, or a `ProjectGoneError` if the project was deleted. **Every change to a project's parts must go through it**, because an import looks only at the projects to see whether anything has changed.
+- **Saving from the page.** `js/projects.js` keeps each change to the open project as a function until it is stored, and saves it at once, one save at a time. The strip under the toolbar says how that went:
+  - *The browser refused:* the change stays on screen, with **Try again**. The next change saves both.
+  - *Changed in another tab:* nothing is written until the user chooses **Load the newer version and add my change**, which makes the change to the newer version.
+  - *Deleted in another tab:* the project is not brought back.
+  - Leaving the project, changing board or closing the page with a change that is not saved asks first.
+  - With nothing to save, the project is read again when the user comes back to the tab, and after **Save and Import** closes.
 - **Deleting.** `PCBStorage.deleteProject(id)` removes the project, its parts and the note that it was open, in one transaction.
 - **Which one is open** is kept for each board, in the preference `openProject:` followed by the board's ID (`PCBStorage.OPEN_PROJECT`). The preference `panelTab` has the tab that was in view, `project` or `connection`.
 - **Board data that has changed.** If the project's `boardFingerprint` is not the one in `js/board-fingerprints.js`, the **Project** tab says that the app's data for the board has changed and that earlier results may no longer be valid. The project keeps its first fingerprint. Which tests are affected will come from the fingerprint kept with each test ([#283](https://github.com/MrClump/Amiga-PCB-Workbench/issues/283)).

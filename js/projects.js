@@ -7,7 +7,15 @@
 (function(){
  'use strict';
  const PROBLEMS={board:'This version of the app does not have this board. You can still export or delete it.',newer:'Made by a newer version of the app. Update this copy to open it.',damaged:'This project is damaged and cannot be opened.'};
- const CHANGED_ELSEWHERE='This project was changed in another tab, so nothing was saved. It has been read again: please try again.';
+ // What the strip says, and what its button does, if there is one. Every state but the first two has a change that is not saved.
+ const STATES={
+  saved:['Saved'],saving:['Saving\u2026'],
+  failed:['Not saved: the browser refused to store the change. It is still on screen.','Try again'],
+  changed:['This project was changed in another tab. Your last change is not saved yet.','Load the newer version and add my change'],
+  gone:['This project was deleted in another tab, so your last change cannot be saved.'],
+  newer:['This project was changed by a newer version of the app, so your last change cannot be saved. Update this copy to open it.']
+ };
+ const SLOW_MS=400;              // a save that takes longer says that it is still going on
  const random=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 
  // board: the manifest of the board in view. preferences: as they were at the start. switchBoard(id): opens another
@@ -15,14 +23,16 @@
  function attach({board,preferences,beforeOpen,switchBoard,layoutChanged,say}){
   const F=window.PCBBackupFormat,W=window.PCBWindow,storage=window.PCBStorage,boards=window.PCB_BOARD_REGISTRY;
   const at=id=>document.getElementById(id),dialog=at('projectsDialog'),opener=at('projects'),strip=at('projectStrip');
-  const nothing={showConnection(){}};
+  const nothing={showConnection(){},mayLeave:async()=>true,drop(){}};
   if(!opener)return nothing;
   if(!F||!W||!dialog||!strip||typeof dialog.showModal!=='function'){opener.hidden=true;return nothing;}
   const {make,iconButton,button,count,day,info,statusLine,notStoring}=W;
-  const {show,whileBusy,openPage,isCurrent,open:openWindow,close}=W.create(dialog,{titleId:'projectsTitle',name:'Projects'});
+  const {show,whileBusy,openPage,isCurrent,open:openWindow,close}=W.create(dialog,{titleId:'projectsTitle',name:'Projects',onClose:()=>answer?.(false)});
   const OPEN_KEY=storage.OPEN_PROJECT+board.id,boardLabel=id=>boards.find(one=>one.id===id)?.label||id||'Unknown board';
-  // The open project, as F.listProjects() gives it, or null. sets is how many saved sets of traces it has.
-  let project=null,reading=0;
+  // The open project, or null: as it is in the store (record, and kept as F.listProjects() gives it), and as it is on
+  // screen, with the changes that are not in the store yet. A change is {apply(project), entry}: what it makes of a
+  // name and savedTraceIds, and its line in the history. So it can also be made to a newer version of the project.
+  let project=null,kept=null,record=null,unsaved=[],state='saved',reading=0,saving=null,answer=null,dropped=false;
 
   async function read(){
    const [records,events]=await Promise.all([storage.getAll('projects'),storage.getAll('projectEvents')]);
@@ -40,49 +50,125 @@
    for(const [el,on] of [[connectionTab,!onProject],[projectTab,onProject]]){el.setAttribute('aria-selected',String(on));el.tabIndex=on?0:-1;}
    if(changed&&keep)storage.setPreference('panelTab',name).catch(error=>console.warn('Unable to save the tab in view.',error));
   }
+  // The parts of the strip stay the same ones, so that a screen reader reads each new state and the focus is not lost.
+  const stripName=make('b'),stripState=make('span','project-state'),stripAction=button('',()=>state==='changed'?addToNewer():save()),stripExit=iconButton('x','Exit project',()=>exit());
+  stripState.setAttribute('role','status');strip.replaceChildren(make('span','project-name',W.drawing('folder'),make('span','','Project: ',stripName)),stripState,stripAction,stripExit);
+  const alerts=()=>state!=='saved'&&state!=='saving';
+  function drawState(){
+   const [words,action]=STATES[state],focused=document.activeElement===stripAction,height=strip.offsetHeight;
+   if(stripState.textContent!==words)stripState.textContent=words;
+   strip.classList.toggle('is-alert',alerts());stripAction.hidden=!action;if(action)stripAction.textContent=action;else if(focused)stripExit.focus();
+   if(!strip.hidden&&height&&strip.offsetHeight!==height)layoutChanged();
+  }
   function draw(){
    const on=Boolean(project),was=!strip.hidden;
    opener.classList.toggle('is-on',on);
-   strip.hidden=!on;heading.hidden=on;tabs.hidden=!on;
+   strip.hidden=!on;heading.hidden=on;tabs.hidden=!on;drawState();
    for(const [body,label] of [[connectionBody,'connectionTab'],[projectBody,'projectTab']]){
     if(on){body.setAttribute('role','tabpanel');body.setAttribute('aria-labelledby',label);}else{body.removeAttribute('role');body.removeAttribute('aria-labelledby');}
    }
    if(on){
-    const name=make('b','',project.name),state=make('span','project-state','Saved');state.setAttribute('role','status');
-    strip.replaceChildren(make('span','project-name',W.drawing('folder'),make('span','','Project: ',name)),state,iconButton('x','Exit project',exit));
+    stripName.textContent=project.name;
     const parts=[make('h2','',project.name),make('p','muted',boardLabel(project.boardId))];
     // Something in the app's data for this board is not as it was. Results of tests say which nets it matters for (#283).
     if(project.item.boardFingerprint&&project.item.boardFingerprint!==window.PCB_BOARD_FINGERPRINTS?.[board.id])
      parts.push(make('div','project-note',make('b','','The board data in the app has changed'),make('p','','The app\u2019s data for this board is not the same as when this project was created, for example because a mistake in it was corrected. Results that you recorded before the change may no longer be valid. Nothing in the project has been altered or deleted.')));
-    const traces=button(`Saved traces (${project.item.savedTraceIds.length})`,()=>openWindow(traces,showTraces));traces.id='projectTraces';traces.setAttribute('aria-haspopup','dialog');
+    const traces=button(`Saved circuits (${project.item.savedTraceIds.length})`,()=>openWindow(traces,showTraces));traces.id='projectTraces';traces.setAttribute('aria-haspopup','dialog');
     parts.push(traces);projectBody.replaceChildren(...parts);
-   }else{strip.replaceChildren();projectBody.replaceChildren();}
+   }else projectBody.replaceChildren();
    showTab(tab,false);
    if(was!==on)layoutChanged();
   }
-  // Reads the project again and shows it as it is now. If it has gone, or cannot be opened, none is open.
+  // Reads the project again and shows it as it is now. If it has gone, or cannot be opened, none is open. A change
+  // that is not saved yet is never dropped by this: saving it will find out what has become of the project.
   async function load(id){
-   const now=++reading,{list}=await read();if(now!==reading)return;
-   project=list.find(one=>one.id===id&&one.boardId===board.id&&!one.problem)||null;draw();
+   const now=++reading,{records,list}=await read();if(now!==reading||unsaved.length)return;
+   kept=list.find(one=>one.id===id&&one.boardId===board.id&&!one.problem)||null;record=kept&&records.find(one=>one.id===id);project=kept;state='saved';draw();
    if(!project)await storage.remove('preferences',OPEN_KEY);
   }
-  const refresh=async()=>{if(project)try{await load(project.id);}catch(error){console.warn('Unable to read the project.',error);}};
+  const refresh=async()=>{if(project&&!unsaved.length)try{await load(project.id);}catch(error){console.warn('Unable to read the project.',error);}};
+  function forget(){reading++;project=kept=record=null;setUnsaved([]);state='saved';tab='connection';draw();}
   async function exit(){
+   const lost=unsaved.length>0;if(!await mayLeave())return;
    try{await storage.remove('preferences',OPEN_KEY);}catch(error){console.warn('Unable to close the project.',error);say('The project could not be closed.');return;}
-   reading++;project=null;tab='connection';draw();opener.focus();say('You have left the project. Everything in it is saved.');
+   forget();opener.focus();say(lost&&dropped?'You have left the project without saving the last change.':'You have left the project. Everything in it is saved.');
   }
   const chooseTab=(name,focus)=>{showTab(name);if(focus)(name==='project'?projectTab:connectionTab).focus();if(name==='project')refresh();};
   connectionTab.addEventListener('click',()=>chooseTab('connection'));projectTab.addEventListener('click',()=>chooseTab('project'));
   tabs.addEventListener('keydown',event=>{if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;event.preventDefault();chooseTab(tab==='project'?'connection':'project',true);});
 
   // --- Saving ---
-  // Writes one change to a project, as the record is in the store, with a line in its history. Returns the problem, or ''.
+  // Every change to the open project is saved at once. One that cannot be saved stays on screen, and the strip says so.
+  const warn=event=>{event.preventDefault();event.returnValue='';};
+  function setUnsaved(changes){
+   unsaved=changes;
+   if(changes.length)window.addEventListener('beforeunload',warn);else window.removeEventListener('beforeunload',warn);
+  }
+  const applied=(to,changes)=>changes.reduce((now,change)=>({...now,...change.apply(now)}),to);
+  const withChanges=(one,changes)=>{const {name,savedTraceIds}=applied({name:one.name,savedTraceIds:one.item.savedTraceIds},changes);return {...one,name,item:{...one.item,name,savedTraceIds}};};
+  // Makes a change and saves it. Returns '' or, if it is not saved, what the strip says.
+  async function edit(apply,entry){
+   if(!project)return 'This project has been deleted in another tab.';
+   reading++;    // what is being read now would be older than this change
+   setUnsaved([...unsaved,{apply,entry:entry&&{id:random(),createdAt:new Date().toISOString(),...entry}}]);
+   project=withChanges(kept,unsaved);draw();
+   if(state==='saved'||state==='saving'||state==='failed')await save();
+   return unsaved.length?STATES[state][0]:'';
+  }
+  // One save at a time. A change made while one is going on is saved after it.
+  function save(){
+   if(!unsaved.length)return Promise.resolve();
+   return saving||(saving=saveAll().finally(()=>{saving=null;}));
+  }
+  async function saveAll(){
+   const slow=setTimeout(()=>{state='saving';drawState();},SLOW_MS);
+   try{
+    while(unsaved.length){
+     const changes=unsaved,next={...applied(record,changes),updatedAt:new Date().toISOString()};
+     record=await storage.saveProject(next,{events:F.storedEntries(next,changes.map(change=>change.entry).filter(Boolean))});
+     kept=withChanges(kept,changes);setUnsaved(unsaved.slice(changes.length));
+    }
+    state='saved';
+   }catch(error){
+    console.warn('Unable to save the project.',error);
+    state={ProjectChangedError:'changed',ProjectGoneError:'gone'}[error?.name]||'failed';
+   }
+   clearTimeout(slow);drawState();
+  }
+  // Another tab has saved the project since it was read here. Takes that version, and makes the changes to it.
+  async function addToNewer(){
+   try{
+    const {records,list}=await read(),newest=list.find(one=>one.id===project?.id);
+    if(!project||state!=='changed')return;
+    if(!newest||newest.problem){state=newest?'newer':'gone';drawState();return;}
+    kept=newest;record=records.find(one=>one.id===newest.id);project=withChanges(kept,unsaved);state='saving';draw();
+   }catch(error){console.warn('Unable to read the newer version.',error);return;}
+   await save();
+  }
+  // Whether the open project can be left. If a change cannot be saved, the user chooses.
+  async function mayLeave(){
+   if(unsaved.length&&state!=='changed'&&state!=='gone'&&state!=='newer')await save();
+   if(!unsaved.length){dropped=false;return true;}
+   answer?.(false);
+   const leave=await new Promise(done=>{
+    answer=done;
+    const page=()=>show('Leave without saving?','',[make('p','','The last change to ',make('b','',project.name),' is not saved. If you leave the project now, that change is lost.')],[button('Cancel',close),button('Leave without saving',()=>{answer=null;done(true);},'is-danger')]);
+    if(dialog.open)openPage(page);else openWindow(opener,page);
+   });
+   answer=null;dropped=leave;if(leave){setUnsaved([]);close();}
+   return leave;
+  }
+  // Another tab may have changed the project while this one was out of sight, and an import may replace it.
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();});
+  window.addEventListener('focus',refresh);at('backupDialog')?.addEventListener('close',refresh);
+
+  // Writes one change to a project that is not open. Returns the problem, or ''.
   async function change(record,changes,entry){
    const now=new Date().toISOString(),next={...record,...changes,updatedAt:now};
-   try{await storage.saveProject(next,{events:entry?F.storedEntries(next,[{id:random(),createdAt:now,...entry}]):[]});return '';}
+   try{await storage.saveProject(next,{events:F.storedEntries(next,[{id:random(),createdAt:now,...entry}])});return '';}
    catch(error){
     console.warn('Unable to save the project.',error);
-    return error?.name==='ProjectChangedError'?CHANGED_ELSEWHERE:error?.name==='ProjectGoneError'?'This project has been deleted in another tab.':'The change could not be saved. The browser may be out of space.';
+    return error?.name==='ProjectChangedError'?'This project was changed in another tab, so nothing was saved. It has been read again: please try again.':error?.name==='ProjectGoneError'?'This project has been deleted in another tab.':'The change could not be saved. The browser may be out of space.';
    }
   }
   const failed=(status,text)=>{status.classList.add('is-bad');status.textContent=text;};
@@ -103,25 +189,30 @@
    await load(id);close();
   }
 
+  async function openFrom(id,boardId,problem){
+   if(!await mayLeave())return;
+   await whileBusy(async()=>{try{await openProject(id,boardId);}catch(error){console.warn('Unable to open the project.',error);const page=now=>showList(now,false,problem);if(dialog.open)openPage(page);else openWindow(opener,page);}});
+  }
+
   async function showList(now,first=false,problem=''){
-   if(!storage.describe().projectStorageAvailable){show('Projects','',[notStoring('projects and saved traces')],[button('Close',close)],{first,closesOutside:true});return;}
+   if(!storage.describe().projectStorageAvailable){show('Projects','',[notStoring('projects and saved circuits')],[button('Close',close)],{first,closesOutside:true});return;}
    const {list}=await read();if(!isCurrent(now))return;
-   const status=statusLine(),content=[];if(problem)failed(status,problem);
-   for(const [n,one] of list.entries()){
+   const status=statusLine(),content=[],add=iconButton('folderplus','New project',()=>openPage(showNew));add.classList.add('is-primary');
+   if(problem)failed(status,problem);
+   for(const [n,stored] of list.entries()){
+    const one=stored.id===project?.id?{...stored,name:project.name}:stored;    // with a change that is not saved yet
     if(one.boardId!==list[n-1]?.boardId)content.push(make('h3','project-board',boardLabel(one.boardId)));
     const isOpen=one.id===project?.id,when=day(one.updatedAt,true),words=make('div','project-words',make('b','',one.name));
     if(isOpen)words.append(' ',make('span','backup-chip is-good','Open'));
     if(when)words.append(make('small','','Changed '+when));
     if(one.problem)words.append(make('small','is-warning',PROBLEMS[one.problem]));
-    const enter=isOpen?make('span','backup-icon'):iconButton('enter','Open',()=>whileBusy(async()=>{
-     try{await openProject(one.id,one.boardId);}catch(error){console.warn('Unable to open the project.',error);failed(status,'The project could not be opened.');}
-    })),rename=iconButton('pencil','Rename',()=>openPage(now=>showRename(now,one.id)));
+    const enter=isOpen?make('span','backup-icon'):iconButton('enter','Open',()=>openFrom(one.id,one.boardId,'The project could not be opened.')),rename=iconButton('pencil','Rename',()=>openPage(now=>showRename(now,one.id)));
     if(!isOpen){enter.classList.add('is-primary');enter.disabled=Boolean(one.problem);enter.setAttribute('aria-label','Open '+one.name);}
     rename.disabled=!one.item;rename.setAttribute('aria-label','Rename '+one.name);
     content.push(make('div','project-row',words,make('div','project-icons',enter,rename)));
    }
-   if(!list.length)content.push(make('div','backup-box',make('b','','No projects yet'),make('p','backup-muted','Create one to record continuity tests, faults and repairs. You can still look at boards and save traces without one.')));
-   show('Projects','One project for each Amiga you work on. Saved in this browser only.',content,[button('New project',()=>openPage(showNew),'is-primary')],{first,closesOutside:true,status});
+   if(!list.length)content.push(make('div','backup-box',make('b','','No projects yet'),make('p','backup-muted','Create one to record continuity tests, faults and repairs. You can still look at boards and save circuits without one.')));
+   show('Projects','A project groups the work for one repair. A board can have multiple repairs. Projects are saved only in this browser.',content,[add],{first,closesOutside:true,status});
   }
 
   function showNew(){
@@ -129,8 +220,9 @@
     const now=new Date().toISOString(),boardId=select.value,id=`${F.REPAIR_PROJECT}:${boardId}:${random()}`;
     const problem=await change({id,kind:F.REPAIR_PROJECT,schemaVersion:F.PROJECT_VERSION,boardId,name:F.cleanName(name.value),createdAt:now,revision:0,boardFingerprint:window.PCB_BOARD_FINGERPRINTS?.[boardId]||null,savedTraceIds:[]},{},{type:'created'});
     if(problem){failed(status,problem);return;}
-    try{await openProject(id,boardId);}catch(error){console.warn('Unable to open the new project.',error);openPage(now=>showList(now,false,'The project was created, but it could not be opened.'));}
-   }),'is-primary'),name=nameBox('',create);
+    made={id,boardId};
+   }).then(()=>made&&openFrom(made.id,made.boardId,'The project was created, but it could not be opened.')),'is-primary'),name=nameBox('',create);
+   let made=null;
    for(const one of boards){const option=make('option','',one.label);option.value=one.id;select.append(option);}
    select.value=board.id;
    show('New project','',[field('Name',name),field('Board',select),make('p','backup-note','A project belongs to one board, and that cannot be changed later.')],[cancel(),create],{status,focus:name});
@@ -139,43 +231,41 @@
   async function showRename(now,id){
    const {records,list}=await read();if(!isCurrent(now))return;
    const record=records.find(one=>one.id===id),one=list.find(one=>one.id===id);if(!one?.item){await showList(now);return;}
+   const before=id===project?.id?project.name:one.name;
    const status=statusLine(),save=button('Rename',()=>whileBusy(async()=>{
-    const wanted=F.cleanName(name.value),problem=wanted===one.name?'':await change(record,{name:wanted},{type:'renamed',details:{name:wanted}});
-    if(id===project?.id)await refresh();
+    const wanted=F.cleanName(name.value),entry={type:'renamed',details:{name:wanted}};
+    const problem=wanted===before?'':id===project?.id?await edit(()=>({name:wanted}),entry):await change(record,{name:wanted},entry);
     openPage(now=>showList(now,false,problem));
-   }),'is-primary'),name=nameBox(one.name,save);
+   }),'is-primary'),name=nameBox(before,save);
    show('Rename project','',[field('Name',name)],[cancel(),save],{status,focus:name});name.select();
   }
 
   // Each tick is saved at once.
-  async function showTraces(now,first=false,problem=''){
-   const {records,list,sets}=await read();if(!isCurrent(now))return;
-   const one=list.find(one=>one.id===project?.id),status=statusLine(),done=button('Done',close,'is-primary');
-   if(!one?.item){await refresh();close();return;}
-   if(problem)failed(status,problem);
-   let record=records.find(other=>other.id===one.id),chosen=new Set(one.item.savedTraceIds);
+  async function showTraces(now,first=false){
+   await refresh();const {sets}=await read();if(!isCurrent(now))return;
+   if(!project){close();return;}
+   const status=statusLine(),done=button('Done',close,'is-primary'),chosen=new Set(project.item.savedTraceIds);
    const rows=sets.map(set=>{
     const box=make('input');box.type='checkbox';box.checked=chosen.has(set.id);
-    box.addEventListener('change',()=>whileBusy(async()=>{
-     const next=new Set(chosen);if(box.checked)next.add(set.id);else next.delete(set.id);
-     const text=await change(record,{savedTraceIds:[...next].sort()});await refresh();
-     if(text){openPage(now=>showTraces(now,false,text));return;}
-     chosen=next;record=await storage.get('projects',one.id);status.classList.remove('is-bad');status.textContent='';
-    }));
-    return make('label','backup-pick',box,make('span','',make('b','',set.name),make('small','',count(set.traces.items.length,'trace'))));
+    box.addEventListener('change',async()=>{
+     const on=box.checked,problem=await edit(({savedTraceIds})=>({savedTraceIds:[...savedTraceIds.filter(id=>id!==set.id),...(on?[set.id]:[])].sort()}));
+     if(problem)failed(status,problem+' Close this window to choose what to do.');else{status.classList.remove('is-bad');status.textContent='';}
+    });
+    return make('label','backup-pick',box,make('span','',make('b','',set.name),make('small','',count(set.traces.items.length,'circuit'))));
    });
-   if(!rows.length)rows.push(make('div','backup-box',make('b','','No saved traces on this board yet'),make('p','backup-muted','Select two or more traces, then save them with the bookmark at the top of the connection panel.')));
-   show('Saved traces in this project','Tick the sets that belong to it. They stay available without the project too.',rows,[done],{first,closesOutside:true,status});
+   if(!rows.length)rows.push(make('div','backup-box',make('b','','No saved circuits on this board yet'),make('p','backup-muted','Select two or more circuits, then save them with the bookmark at the top of the connection panel.')));
+   show('Saved circuits in this project','Tick the sets that belong to it. They stay available without the project too.',rows,[done],{first,closesOutside:true,status});
   }
 
   opener.addEventListener('click',()=>{if(dialog.open)return;beforeOpen();openWindow(opener,showList);});
-  const kept=preferences[OPEN_KEY];
-  if(typeof kept==='string'&&kept&&storage.describe().projectStorageAvailable){
+  const wanted=preferences[OPEN_KEY];
+  if(typeof wanted==='string'&&wanted&&storage.describe().projectStorageAvailable){
    if(preferences.panelTab==='project')tab='project';
-   load(kept).catch(error=>console.warn('Unable to open the project.',error));
+   load(wanted).catch(error=>console.warn('Unable to open the project.',error));
   }
   // For when the user picks a trace: its details take the place of the project's.
-  return {showConnection(){if(project&&tab==='project')showTab('connection');}};
+  // mayLeave(): before the board changes. drop(): the projects have been deleted here, so there is nothing left to save.
+  return {showConnection(){if(project&&tab==='project')showTab('connection');},mayLeave,drop(){setUnsaved([]);}};
  }
  window.PCBProjects=Object.freeze({attach});
 })();

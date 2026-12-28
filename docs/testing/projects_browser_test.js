@@ -6,7 +6,8 @@
 // - a trace that is picked shows Connection details, and Exit project puts the app back as it was;
 // - saved traces are added to a project and taken out again, and are kept without it;
 // - a project whose board data has changed says so, and says that its results may no longer be valid;
-// - a change that another tab got in before, or that the browser refuses, saves nothing and says so;
+// - a change that the browser refuses stays on screen, can be tried again, and is not lost without asking;
+// - a change made in another tab is never written over: the newer version is read and the change added to it;
 // - names are never read as HTML;
 // - it works with the keyboard, on a phone, with the panel undocked, and when the browser stores no data.
 const path=require('node:path');const {pathToFileURL}=require('node:url');
@@ -91,24 +92,17 @@ async function checkChanges(browser){
  const at=await open(browser),{page}=at;
  await openList(page);await create(page,'Sound');await press(page,'Create and open');await closed(page);
  const text=()=>page.locator('#projectsDialog').innerText(),traces=()=>page.locator('#projectTraces').innerText(),box=name=>page.locator('.backup-pick',{hasText:name}).locator('input');
- await page.locator('#projectTraces').click();await title(page,'Saved traces in this project');assert(/No saved traces on this board yet/.test(await text()),'with nothing to tick it should say so',await text());await press(page,'Done');await closed(page);
+ await page.locator('#projectTraces').click();await title(page,'Saved circuits in this project');assert(/No saved circuits on this board yet/.test(await text()),'with nothing to tick it should say so',await text());await press(page,'Done');await closed(page);
  await page.evaluate(async([here,other])=>{const items=[{rawLine:'LINE1',colour:0,saved:true,used:1},{rawLine:'LINE2',colour:1,saved:true,used:2}];
   for(const [id,name,boardId] of [['s1','Audio left',here],['s2','Audio right',here],['s3','Elsewhere',other]])await PCBStorage.put('projects',{id,kind:'savedTraces',boardId,name,createdAt:'2026-12-20T10:00:00.000Z',updatedAt:'2026-12-20T10:00:00.000Z',traces:{multiSelect:true,active:0,items:items.map(item=>({...item,dot:null,origin:null,home:null}))}});},[A600,A500]);
- await page.locator('#projectTraces').click();await title(page,'Saved traces in this project');
+ await page.locator('#projectTraces').click();await title(page,'Saved circuits in this project');
  assert(await page.locator('.backup-pick').count()===2&&!/Elsewhere/.test(await text()),'only the sets of this board should be listed',await text());
  const linked=()=>page.evaluate(async()=>(await PCBStorage.getAll('projects')).find(r=>r.kind==='repairProject').savedTraceIds.join(' '));
  const ticked=n=>page.locator('#projectTraces',{hasText:`(${n})`}).waitFor();
  await box('Audio left').check();await ticked(1);await box('Audio right').check();await ticked(2);assert(await linked()==='s1 s2','both should be saved at once',await linked());
  await box('Audio left').uncheck();await ticked(1);assert(await linked()==='s2'&&(await stored(page)).length===4,'a set that is taken out should be kept',await linked());
 
- // The browser refuses to write, then another tab gets in first. Neither saves anything, and the window says why.
- await page.evaluate(()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(){IDBObjectStore.prototype.put=put;this.transaction.abort();return put.apply(this,arguments);};});
- await box('Audio left').click();await page.locator('.backup-status.is-bad:not(:empty)').waitFor();
- assert(/could not be saved/.test(await text())&&!await box('Audio left').isChecked()&&await linked()==='s2','a failed save should say so and change nothing',await text());
- await page.evaluate(async()=>{const r=(await PCBStorage.getAll('projects')).find(r=>r.kind==='repairProject');await PCBStorage.saveProject({...r,name:'Sound, other tab'});});
- await box('Audio left').click();await page.locator('.backup-status.is-bad',{hasText:'another tab'}).waitFor();await opened(page,'Sound, other tab');
- assert(await linked()==='s2'&&!await box('Audio left').isChecked(),'a change made elsewhere should not be written over',await linked());
- await box('Audio left').check();await ticked(2);await press(page,'Done');await closed(page);
+ await press(page,'Done');await closed(page);
 
  // The app's data for the board is not what it was when the project was made.
  await page.evaluate(async()=>{const r=(await PCBStorage.getAll('projects')).find(r=>r.kind==='repairProject');await PCBStorage.put('projects',{...r,boardFingerprint:'1-0123456789abcdef'});});
@@ -130,10 +124,68 @@ async function checkChanges(browser){
  await done(at);
 }
 
+// The next n writes of a project fail, as when the disk is full.
+const refuse=(page,n=1)=>page.evaluate(n=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(value){if(this.name!=='projects'||!n)return put.apply(this,arguments);n--;const request=put.apply(this,arguments);this.transaction.abort();return request;};},n);
+const strip=page=>page.evaluate(()=>{const el=document.getElementById('projectStrip'),action=[...el.querySelectorAll('button:not([hidden]):not(.backup-icon)')].map(b=>b.textContent).join();return el.querySelector('.project-state').textContent+(action?' ['+action+']':'')+(el.classList.contains('is-alert')?' !':'');});
+const says=(page,text)=>page.locator('.project-state',{hasText:text}).waitFor();
+const FAILED='Not saved: the browser refused to store the change. It is still on screen. [Try again] !',CHANGED='This project was changed in another tab. Your last change is not saved yet. [Load the newer version and add my change] !';
+const history=async page=>(await stored(page,'projectEvents')).filter(e=>e.type==='renamed').map(e=>e.details.name).sort();
+const project=async page=>(await stored(page)).find(r=>r.kind==='repairProject');
+async function rename(page,from,to){await openList(page);await press(page,'Rename '+from);await title(page,'Rename project');await page.locator('#projectsDialog input').fill(to);await page.keyboard.press('Enter');await title(page,'Projects');}
+const shut=async page=>{await page.keyboard.press('Escape');await closed(page);};
+const warns=page=>page.evaluate(()=>{const event=new Event('beforeunload',{cancelable:true});window.dispatchEvent(event);return event.defaultPrevented;});
+
+async function checkFailedSave(browser){
+ const at=await open(browser),{page}=at;
+ await openList(page);await create(page,'One');await press(page,'Create and open');await closed(page);assert(await strip(page)==='Saved'&&!await warns(page),'a new project is saved',await strip(page));
+ await refuse(page);await rename(page,'One','Two');
+ assert(/Not saved/.test(await page.locator('#projectsDialog .backup-status').innerText())&&(await list(page))[1].startsWith('Two (open)'),'the window should say that the new name is not saved, and show it',await list(page));
+ await shut(page);assert(await strip(page)===FAILED&&(await state(page)).strip==='Project: Two'&&(await project(page)).name==='One'&&!(await history(page)).length,'the change should stay on screen, and only there',await strip(page));
+ assert(await warns(page),'closing the page should ask first');
+ const saveAgain=page.locator('#projectStrip').getByRole('button',{name:'Try again'});await saveAgain.focus();await saveAgain.click();await says(page,/^Saved$/);
+ assert((await project(page)).name==='Two'&&same(await history(page),['Two'])&&!await warns(page)&&await page.evaluate(()=>document.activeElement.title)==='Exit project','Try again should save it once, and keep the focus in the strip',await history(page));
+
+ // A later change saves the one before it too, each with its line in the history.
+ await refuse(page);await rename(page,'Two','Three');await shut(page);await says(page,'Not saved');await rename(page,'Three','Four');await shut(page);await says(page,/^Saved$/);
+ assert((await project(page)).name==='Four'&&same(await history(page),['Four','Three','Two']),'both changes should be saved',await history(page));
+
+ // Leaving asks, for the × and for another board. Cancel keeps everything.
+ await refuse(page,99);await rename(page,'Four','Five');await shut(page);await says(page,'Not saved');
+ await page.locator('#boardSelect').selectOption(A500);await title(page,'Leave without saving?');await press(page,'Cancel');await closed(page);
+ await page.waitForFunction(()=>BOARD.manifest.id===document.getElementById('boardSelect').value&&!document.getElementById('boardSelect').disabled);
+ assert((await state(page)).strip==='Project: Five','Cancel should stay on the board, with the change',await state(page));
+ await page.locator('#projectStrip').getByRole('button',{name:'Exit project'}).click();await title(page,'Leave without saving?');await press(page,'Leave without saving');await page.locator('#projectStrip').waitFor({state:'hidden'});
+ assert(/without saving the last change/.test(await page.locator('#boardMessage').innerText())&&!await warns(page)&&(await project(page)).name==='Four','leaving should drop only that change');
+ await done(at);
+}
+
+async function checkTwoTabs(browser){
+ const at=await open(browser),{page,context}=at;
+ await openList(page);await create(page,'Shared');await press(page,'Create and open');await closed(page);
+ // Another tab of the same browser. It needs only the storage service.
+ const other=await context.newPage();await other.goto(address,{waitUntil:'load'});await waitForApp(other,90000);await opened(other,'Shared');
+ await page.evaluate(async id=>{for(const n of [1,2])await PCBStorage.put('projects',{id:'s'+n,kind:'savedTraces',boardId:id,name:'Set '+n,traces:{multiSelect:true,active:0,items:[{rawLine:'LINE1',dot:null,origin:null,home:null,colour:0,saved:true,used:1}]}});},A600);
+ const elsewhere=changes=>other.evaluate(async changes=>{const r=(await PCBStorage.getAll('projects')).find(r=>r.kind==='repairProject');await PCBStorage.saveProject({...r,...changes});},changes);
+ // This tab ticks a set in a window that was open before the other tab saved.
+ await page.locator('#projectTraces').click();await title(page,'Saved circuits in this project');await elsewhere({name:'Named elsewhere',savedTraceIds:['s2']});
+ await page.locator('.backup-pick',{hasText:'Set 1'}).locator('input').check();await page.locator('.backup-status.is-bad',{hasText:'another tab'}).waitFor();await press(page,'Done');await closed(page);
+ assert(await strip(page)===CHANGED&&same((await project(page)).savedTraceIds,['s2'])&&(await project(page)).name==='Named elsewhere','the newer version should not be written over',[await strip(page),await project(page)]);
+ await page.locator('#projectStrip').getByRole('button',{name:'Load the newer version'}).click();await says(page,/^Saved$/);
+ assert(same((await project(page)).savedTraceIds,['s1','s2'])&&(await state(page)).strip==='Project: Named elsewhere','both changes should be there',await project(page));
+ // With nothing to save, coming back to the tab shows what the other one did, without a word.
+ await elsewhere({name:'Later'});await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await opened(page,'Later');assert(await strip(page)==='Saved','nothing is wrong here',await strip(page));
+ // The other tab deletes the project while this one has a window open on it.
+ await page.locator('#projectTraces').click();await title(page,'Saved circuits in this project');await other.evaluate(async()=>PCBStorage.deleteProject((await PCBStorage.getAll('projects')).find(r=>r.kind==='repairProject').id));
+ await page.locator('.backup-pick',{hasText:'Set 1'}).locator('input').uncheck();await page.locator('.backup-status.is-bad',{hasText:'deleted in another tab'}).waitFor();await press(page,'Done');await closed(page);
+ assert(/^This project was deleted in another tab, .* !$/.test(await strip(page))&&!await project(page),'a deleted project should not come back',await strip(page));
+ await page.locator('#projectStrip').getByRole('button',{name:'Exit project'}).click();await title(page,'Leave without saving?');await press(page,'Leave without saving');await page.locator('#projectStrip').waitFor({state:'hidden'});
+ await done(at);
+}
+
 async function checkNoStorage(browser){
  const at=await open(browser,{},()=>Object.defineProperty(window,'indexedDB',{configurable:true,value:undefined})),{page}=at;
  await openList(page);const text=await page.locator('#projectsDialog').innerText();
- assert(/not storing data for the app/.test(text)&&/projects and saved traces cannot be kept/.test(text)&&!/New project/.test(text),'without a database it should say so and offer nothing',text);
+ assert(/not storing data for the app/.test(text)&&/projects and saved circuits cannot be kept/.test(text)&&!await page.locator('#projectsDialog [title="New project"]').count(),'without a database it should say so and offer nothing',text);
  await press(page,'Close');await closed(page);assert(same(await state(page),NONE),'nothing should be open');
  await done(at);
 }
@@ -145,7 +197,8 @@ async function checkSizes(browser,engine){
  const name='A project with quite a long name, for a narrow telephone';
  await page.locator('#projects').tap();await title(page,'Projects');await create(page,name);assert(await inside('#projectsDialog,#projectsDialog input,#projectsDialog select'),'the window should fit a phone');
  await press(page,'Create and open');await closed(page);
- assert(await inside('#projectStrip button,#panelTabs button,#savedTraces,#panelUndock,#projectTraces'),'the strip and tabs should fit a phone');
+ assert(await inside('#projectStrip button:not([hidden]),#panelTabs button,#savedTraces,#panelUndock,#projectTraces'),'the strip and tabs should fit a phone');
+ await refuse(page);await rename(page,name,'Short');await shut(page);await says(page,'Not saved');assert(await inside('#projectStrip,.project-state,#projectStrip button:not([hidden])'),'a failed save should fit a phone');
  await done(at);
  at=await open(browser);({page}=at);
  await openList(page);await create(page,'Floating');await press(page,'Create and open');await closed(page);await page.locator('#panelUndock').click();
@@ -161,10 +214,11 @@ async function checkSizes(browser,engine){
 }
 
 (async()=>{
- const results=[];
+ // --part=<names> runs only those checks, for work on one of them.
+ const results=[],part=option('part','');
  for(const name of option('browsers','chromium,firefox').split(',')){
   assert(engines[name],'Unknown browser: '+name);
-  for(const [label,check] of [['projects',checkProjects],['changes',checkChanges],['no storage',checkNoStorage],['sizes',b=>checkSizes(b,name)]]){
+  for(const [label,check] of [['projects',checkProjects],['changes',checkChanges],['failed save',checkFailedSave],['two tabs',checkTwoTabs],['no storage',checkNoStorage],['sizes',b=>checkSizes(b,name)]].filter(([label])=>!part||part.split(',').includes(label))){
    const browser=await engines[name].launch({headless:true}),start=Date.now();
    try{await check(browser);}catch(error){error.message=name+', '+label+': '+error.message;throw error;}finally{await browser.close();}
    if(process.env.STEPS)console.error(name+' '+label+' '+(Date.now()-start)+' ms');

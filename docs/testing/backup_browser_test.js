@@ -152,7 +152,7 @@ async function checkImport(browser){
  assert(same(await boardRows(page),['Amiga 600 — Rev 2A: 1 new','Amiga 1200 — Rev 2B: 1 new · 1 conflict · 1 already on this board (open)','Cannot be used: 2 items'])&&/^3 of 3 selected/m.test(await words(page)),'a board with something to decide should be open, the others closed',await boardRows(page));
  await openBoard(page,'Cannot be used');
  let text=await words(page);
- assert(/backup\.pcbproj · made 26 Dec 2026/.test(text)&&/File version: 5 traces · 21 Dec 2026\nBoard version: 3 traces · 21 Dec 2026/.test(text)&&/Keep the board version and rename the file version to “No green \(2\)”\./.test(text)&&/The board’s 3 traces will be removed\./.test(text)&&/This board already has “RED AND BLUE”\. Choose a different name\./.test(text)&&/Its board is not in this version/.test(text),'the review should explain each item',text);
+ assert(/backup\.pcbproj · made 26 Dec 2026/.test(text)&&/File version: 5 circuits · 21 Dec 2026\nBoard version: 3 circuits · 21 Dec 2026/.test(text)&&/Keep the board version and rename the file version to “No green \(2\)”\./.test(text)&&/The board’s 3 circuits will be removed\./.test(text)&&/This board already has “RED AND BLUE”\. Choose a different name\./.test(text)&&/Its board is not in this version/.test(text),'the review should explain each item',text);
  assert(await page.locator('#backupDialog i').count()===0,'a name should never be read as HTML');
  await press(page,'Cancel');await closed(page);assert(await stored(page)===before,'cancelling should change nothing',await stored(page));
 
@@ -236,7 +236,7 @@ async function checkDelete(browser){
  await page.locator('#zoomIn').click();await viewSaved(page);
  await openWindow(page);await press(page,'Delete saved data');await title(page,'Delete saved data?');
  const text=await words(page);
- assert(/Saved traces\s+2 sets on 2 boards\s+Repair projects\s+No projects\s/.test(text)&&/Settings/.test(text)&&/Board views/.test(text)&&/cannot be undone/.test(text)&&/may share the same storage/.test(text)&&/Close the app in any other tab/.test(text),'it should say what will go',text);
+ assert(/Saved circuits\s+2 sets on 2 boards\s+Repair projects\s+No projects\s/.test(text)&&/Settings/.test(text)&&/Board views/.test(text)&&/cannot be undone/.test(text)&&/may share the same storage/.test(text)&&/Close the app in any other tab/.test(text),'it should say what will go',text);
  const {data}=await exportFile(page,'Export first');assert(data.items.length===2,'Export first should save everything',data);
  await press(page,'Cancel');await closed(page);assert(await stored(page)==='a=Mine:2 | b=Other:2','Cancel should delete nothing');
 
@@ -266,7 +266,7 @@ async function checkDeleteTypes(browser){
  const only=async(names,board)=>{
   await openWindow(page);await press(page,'Delete saved data');await title(page,'Delete saved data?');
   assert(await page.locator('.backup-types input:checked').count()===4&&await remove.innerText()==='Delete everything','everything should be ticked to begin with');
-  for(const name of ['Saved traces','Repair projects','Settings','Board views'])await tick(name,false);
+  for(const name of ['Saved circuits','Repair projects','Settings','Board views'])await tick(name,false);
   assert(await remove.isDisabled(),'with nothing ticked there is nothing to delete');
   for(const name of names)await tick(name,true);
   await Promise.all([page.waitForEvent('load'),press(page,'Delete selected')]);await page.waitForFunction(id=>window.PCB_BOARD?.manifest?.id===id,board);await waitForApp(page,90000);return now();
@@ -276,7 +276,7 @@ async function checkDeleteTypes(browser){
  await page.evaluate(project=>PCBStorage.saveProject(project,{events:[{id:'p:e1',projectId:'p',boardId:'a600-rev2a',type:'created',createdAt:'2026-12-20T10:00:00.000Z'}]}),project);
  let s=await only(['Repair projects'],'a600-rev2a');assert(s.projects===2&&!await parts()&&s.colour==='black'&&s.view===view,'only the projects should go',{s,view});
  await page.evaluate(project=>PCBStorage.saveProject(project,{events:[{id:'p:e1',projectId:'p',boardId:'a600-rev2a',type:'created',createdAt:'2026-12-20T10:00:00.000Z'}]}),project);
- s=await only(['Saved traces'],'a600-rev2a');assert(s.projects===1&&await parts()===1&&s.colour==='black'&&s.view===view,'only the saved traces should go, and not a project that has them',{s,view});
+ s=await only(['Saved circuits'],'a600-rev2a');assert(s.projects===1&&await parts()===1&&s.colour==='black'&&s.view===view,'only the saved traces should go, and not a project that has them',{s,view});
  s=await only(['Repair projects'],'a600-rev2a');assert(!s.projects&&!await parts()&&s.colour==='black'&&s.view===view,'only the saved traces should go',{s,view});
  await put(page,[record('a','Mine')]);
  s=await only(['Board views'],'a600-rev2a');assert(s.projects===1&&s.colour==='black'&&s.view===undefined,'only the board views should go',s);
@@ -293,7 +293,7 @@ async function checkNoStorage(browser){
  await openWindow(page);let text=await words(page);
  assert(/not storing data for the app/.test(text)&&!await page.locator('#backupDialog button',{hasText:/Export|Import/}).count(),'without a database it should say why there is no export or import',text);
  await press(page,'Delete saved data');await title(page,'Delete saved data?');text=await words(page);
- assert(/Settings/.test(text)&&/Board views/.test(text)&&!/Saved traces/.test(text)&&!/Export first/.test(text),'only settings are there to delete',text);
+ assert(/Settings/.test(text)&&/Board views/.test(text)&&!/Saved circuits/.test(text)&&!/Export first/.test(text),'only settings are there to delete',text);
  await Promise.all([page.waitForEvent('load'),press(page,'Delete everything')]);await waitForApp(page,90000);
  assert(await page.evaluate(()=>PCB_APP_SETTINGS.storage.mode)==='localStorage'&&same(await page.evaluate(()=>PCB_APP_SETTINGS.preferences),NO_SETTINGS),'the settings should be gone');
  await done(at);
@@ -312,7 +312,7 @@ async function checkPhone(browser,name){
  await page.locator('.backup-delete .is-danger').scrollIntoViewIfNeeded();f=await fits();assert(f.x,'the × should stay in view while it scrolls',f);
  await page.locator('#backupDialog').getByRole('button',{name:'Import a file'}).tap();await title(page,'Import a file');
  assert(await page.locator('#backupDialog input[type=file]').getAttribute('accept')===null,'a touch device should not filter the files');
- await page.locator('.backup-icon').first().tap();await closed(page);
+ await page.locator('#backupDialog .backup-icon').first().tap();await closed(page);
  await done(at);
 }
 

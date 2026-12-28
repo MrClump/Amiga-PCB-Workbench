@@ -708,6 +708,8 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .project-name{display:flex;align-items:center;gap:8px;min-width:0}.project-name>span{min-width:0;overflow-wrap:anywhere}
 .project-name svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .project-state{color:var(--muted)}
+.project-strip.is-alert{background:#4a3410;border-color:#a77a2a}.is-alert .project-state{color:#ffd28a}
+.project-strip>button:not(.backup-icon){min-height:34px;padding:5px 10px;border-radius:6px}.project-strip>button:not(.backup-icon):hover{border-color:#8ba0b3;background:#293746}.project-strip>button[hidden]{display:none}
 .project-strip .backup-icon{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;margin-left:auto;padding:0;border-radius:6px}
 .project-strip .backup-icon:hover{border-color:#8ba0b3;background:#293746}
 /* The tabs take the place of the panel's heading while a project is open. */
@@ -725,4 +727,4 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .project-words{overflow-wrap:anywhere}.backup-dialog .project-words small.is-warning{color:#ffd28a}
 .project-icons{display:flex;gap:6px}
 .backup-name select{width:100%;min-height:38px;padding:7px 10px;background:#0d141c;border-color:#506172;border-radius:6px}
-@media(pointer:coarse){.project-strip .backup-icon{width:44px;height:44px}.panel-tabs button{min-height:46px}.project-body>button{min-height:44px}.backup-name select{min-height:44px;font-size:16px}}
+@media(pointer:coarse){.project-strip .backup-icon{width:44px;height:44px}.project-strip>button:not(.backup-icon){min-height:44px}.panel-tabs button{min-height:46px}.project-body>button{min-height:44px}.backup-name select{min-height:44px;font-size:16px}}

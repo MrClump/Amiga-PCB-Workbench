@@ -11,8 +11,8 @@
 
  const {make,drawing,setIcon,iconButton,button,count,quoted,day,info,statusLine,notStoring,create}=window.PCBWindow;
  const isProject=item=>item.kind===window.PCBBackupFormat.REPAIR_PROJECT;
- const about=item=>[isProject(item)?'':count(item.traces.items.length,'trace'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
- const describe=item=>[isProject(item)?'Project':'Saved traces',about(item)].filter(Boolean).join(' \u00b7 ');
+ const about=item=>[isProject(item)?'':count(item.traces.items.length,'circuit'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
+ const describe=item=>[isProject(item)?'Project':'Saved circuits',about(item)].filter(Boolean).join(' \u00b7 ');
 
  // Firefox gives a page no Save window, but Save Link As in its right-click menu has one.
  const FIREFOX=typeof window.showSaveFilePicker!=='function'&&/ Firefox\//.test(navigator.userAgent);
@@ -123,7 +123,7 @@
   async function showMain(at,first){
    if(!storage.describe().projectStorageAvailable){
     const kept=storage.describe().mode!=='memory';
-    show('Save and Import','',[notStoring('projects and saved traces'),...(kept?[deleteRow()]:[])],[button('Close',()=>dialog.close())],{first,closesOutside:true});
+    show('Save and Import','',[notStoring('projects and saved circuits'),...(kept?[deleteRow()]:[])],[button('Close',()=>dialog.close())],{first,closesOutside:true});
     return;
    }
    const {items,unreadable}=F.listStored((await readSaved()).records,boards);
@@ -137,7 +137,7 @@
     for(const group of groups)group.about=()=>[`${group.entries.filter(isOn).length} of ${group.entries.length} selected`];
     list=boardList(groups,{canTick:()=>true,isOn,set:(some,on)=>{for(const item of some)if(on)off.delete(item.id);else off.add(item.id);refresh();},draw:item=>({name:item.name,about:describe(item)})});
     content.push(...list.content,make('p','backup-note','The file is not encrypted: anyone who has it can read it. Your settings are not included.'));
-   }else content.push(make('div','backup-box',make('b','','Nothing saved yet'),make('p','backup-muted','Saved traces will be listed here. You can import a file now.')));
+   }else content.push(make('div','backup-box',make('b','','Nothing saved yet'),make('p','backup-muted','Projects and saved circuits will be listed here. You can import a file now.')));
    if(unreadable)content.push(make('p','backup-note',`${count(unreadable,'other saved item')} cannot be used by this version of the app, so ${unreadable===1?'it is':'they are'} not listed.`));
    show('Save and Import','Save your work to a file, or bring it in from another browser or computer.',content,[button('Import a file',()=>openPage(showChoose)),save],{first,closesOutside:true,status,under:link?.el});
    dialog.firstChild.append(deleteRow());
@@ -180,7 +180,7 @@
     const more=make('div','backup-more');
     if(row.state==='clash'){
      const group=make('div','backup-choices');group.setAttribute('role','radiogroup');group.setAttribute('aria-label','What to do with '+row.name);
-     for(const [value,title,words] of [['both','Keep both',()=>{const name=names.get(row);return name?`Keep the board version and rename the file version to ${quoted(name.name)}.`:'Keep the board version and add the file version.';}],['replace','Replace board version',()=>`Replace the board version with the file version. ${isProject(row.mine)?'Everything in the board\u2019s project':`The board\u2019s ${count(row.mine.traces.items.length,'trace')}`} will be removed.`]]){
+     for(const [value,title,words] of [['both','Keep both',()=>{const name=names.get(row);return name?`Keep the board version and rename the file version to ${quoted(name.name)}.`:'Keep the board version and add the file version.';}],['replace','Replace board version',()=>`Replace the board version with the file version. ${isProject(row.mine)?'Everything in the board\u2019s project':`The board\u2019s ${count(row.mine.traces.items.length,'circuit')}`} will be removed.`]]){
       const radio=make('input'),small=make('small');radio.type='radio';radio.name='backup-choice-'+index;radio.value=value;radio.checked=row.choice===value;
       radio.addEventListener('change',()=>{row.choice=value;refresh();});
       refreshers.push(()=>{if(value!=='both'||row.choice==='both')small.textContent=words();});
@@ -282,11 +282,11 @@
    const words=(found,usable,one)=>(usable.length?count(usable.length,one)+' on '+count(new Set(usable.map(item=>item.boardId)).size,'board'):`No ${one}s`)+(found.length>usable.length?', and '+count(found.length-usable.length,'saved item')+' that this version of the app cannot use':'');
    if(full){
     const isSet=record=>record.kind===F.SAVED_TRACES;
-    row('traces','Saved traces',words(records.filter(isSet),items.filter(isSet),'set'));
+    row('traces','Saved circuits',words(records.filter(isSet),items.filter(isSet),'set'));
     row('projects','Repair projects',words(records.filter(record=>!isSet(record)),F.listProjects(records,boards).filter(({problem})=>!problem||problem==='board'),'project'));
    }
    row('settings','Settings','PCB colour, accelerated rendering, panel layout and the last board used');
-   row('views','Board views','The zoom, side and selected traces remembered for each board');
+   row('views','Board views','The zoom, side and selected circuits remembered for each board');
    refresh();
    const shared=window.location.protocol==='file:'?'Other copies of the app opened from this computer in this browser may share the same storage, and would lose the same data. ':'';
    show('Delete saved data?','',[make('p','','Choose what to delete. It cannot be undone.'),list,info(shared+'Close the app in any other tab first.','is-warning')],[
