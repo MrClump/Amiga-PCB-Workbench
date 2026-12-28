@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock-up: grouped search results (#302)</title>
+<style>
+/* The look of mock-ups C and D on issue #302: C's headings around D's rows and side buttons. */
+:root{color-scheme:dark;--card:#1f1f1f;--head:#2a2a2a;--line:#383838;--edge:#484848;--text:#ececec;--muted:#9c9c9c}
+*{box-sizing:border-box}
+body{margin:0;background:#181818;color:var(--text);font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif}
+.wrap{max-width:520px;margin:0 auto;padding:22px 16px}
+h1{font-size:19px;margin:0 0 12px}
+button,input,select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--edge);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:#8a8a8a}button.active{background:var(--text);border-color:var(--text);color:#111}
+#search{width:100%;border-radius:10px;padding:9px 14px;margin-bottom:8px}
+
+#searchResults{display:none;max-height:max(320px,calc(100vh - 190px));overflow-x:hidden;overflow-y:auto;background:var(--card);border:1px solid var(--edge);border-radius:12px;scrollbar-width:thin;scrollbar-color:#555 transparent}
+#searchResults.is-open{display:block}
+#searchResults>:last-child,#searchResults>:last-child:is(.group){border-bottom:0}
+.hint{color:var(--muted);margin:0;padding:14px 16px}
+
+/* A group heading, as in C. */
+.group{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;text-align:left;background:var(--head);color:var(--muted);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 16px}
+.group:hover{color:var(--text)}
+.chevron{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.group[aria-expanded="true"] .chevron{transform:rotate(90deg)}
+.group .count{margin-left:auto}
+
+/* One row per pin, as in D: side buttons at the right-hand end. */
+.row{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding-right:16px}
+.row.one:hover{background:#262626}
+.row .main{line-height:1.45;flex:1;min-width:0;background:transparent;border:0;border-radius:0;text-align:left;padding:11px 8px 11px 15px;font-size:14.5px;overflow-wrap:anywhere}
+.row .main small{display:block;color:var(--muted);font-size:12.5px}
+.sidebtn{flex:none;background:transparent;border-radius:999px;padding:3px 12px;font-size:14px}
+
+/* Keyboard highlight. */
+.group.is-active{background:#3a3a3a;color:#fff;outline:2px solid #8a8a8a;outline-offset:-2px}
+.row.is-active{background:#303030}
+.row .sidebtn.is-active{background:var(--text);border-color:var(--text);color:#111}
+
+/* Today's list, for comparison. */
+.result{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 15px}
+.result:hover,.result.is-active{background:#303030}.result small{display:block;color:var(--muted);font-size:12px}
+
+.picked{margin:10px 2px;color:var(--muted);min-height:20px}
+.picked strong{color:var(--text)}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:10px;color:var(--muted);font-size:13px}
+summary{cursor:pointer}
+details .try{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
+details label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px}
+details table{width:100%;border-collapse:collapse;margin-top:14px}
+details td{padding:4px 0;border-bottom:1px solid var(--line);vertical-align:top}
+details td:first-child{width:45%;padding-right:8px}
+@media(pointer:coarse){.sidebtn{min-height:40px;padding:6px 14px}.group{min-height:46px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1>C and D together</h1>
+ <input id="search" type="search" placeholder="Search components, pins or nets…" autocomplete="off" aria-label="Search" role="combobox" aria-expanded="false" aria-controls="searchResults">
+ <div id="searchResults"></div>
+ <p class="picked" id="picked">Nothing picked yet. Real Amiga 600 data.</p>
+ <details>
+  <summary>Other searches, open questions and keys</summary>
+  <div class="try">
+   <span>Search</span>
+   <button type="button" data-try="csync">csync</button>
+   <button type="button" data-try="hsync">hsync</button>
+   <button type="button" data-try="CN9">CN9</button>
+   <button type="button" data-try="ground">ground</button>
+  </div>
+  <label>List shown <select id="optList"><option value="new">New (C + D)</option><option value="old">Today's, to compare</option></select></label>
+  <label>A via's Top and Bottom <select id="optVia"><option value="merge" selected>one row</option><option value="split">two rows</option></select></label>
+  <label>Opened groups while typing <select id="optKeep"><option value="keep" selected>stay open</option><option value="reset">close again</option></select></label>
+  <table>
+   <tr><td>↑ ↓</td><td>Move between headings and rows</td></tr>
+   <tr><td>Enter on a heading</td><td>Open or close the group</td></tr>
+   <tr><td>→ ← on a heading</td><td>Open, close</td></tr>
+   <tr><td>→ ← on a row</td><td>Choose Bottom or Top</td></tr>
+   <tr><td>Enter on a row</td><td>Pick its only side, or the side you chose</td></tr>
+   <tr><td>← → with nothing lit</td><td>Move the text cursor, as now</td></tr>
+   <tr><td>Esc</td><td>Close the results</td></tr>
+  </table>
+ </details>
+</div>
+
+<script>
+// [id, name, value, pinInfo, layer, netName, netId, signal, signalLabel, traceId]
+const RECORDS=/*DATA*/[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pinParts=info=>{const m=String(info||'').match(/^\s*(.*?)\s*\((.*?)\)\s*$/);return m?{number:m[1].trim(),function:m[2].trim()}:{number:String(info||'').trim(),function:''};};
+const natural=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:'base'});
+const PADS=RECORDS.map(([id,name,value,pinInfo,layer,net,netId,signal,label,traceId])=>({id,name,value,pinInfo,layer,net,netId,
+ pin:pinParts(pinInfo),via:/^via$/i.test(name),text:[name,value,pinInfo,signal,label,traceId].join(' ').toLowerCase()}));
+
+// One row per pin (and per via): records that share a key and differ by side.
+function buildRows(mergeVias){
+ const rows=new Map();
+ for(const p of PADS){
+  let key=p.via?`v|${p.value}|${p.netId}`+(mergeVias?'':`|${p.layer}`):`p|${p.name}|${p.pin.number}|${p.netId}`;
+  while(rows.get(key)?.sides[p.layer])key+='+';   // never two pads of one side in a row
+  if(!rows.has(key))rows.set(key,{key,pad:p,sides:{},matched:false});
+  rows.get(key).sides[p.layer]=p;
+ }
+ return [...rows.values()];
+}
+const ROWS={merge:buildRows(true),split:buildRows(false)};
+
+let active=-1,activeSide='',openState=new Map(),items=[];
+const opt=id=>$(id).value;
+const box=$('searchResults'),input=$('search');
+
+const rowOrder=(a,b)=>natural(a.pad.name,b.pad.name)||natural(a.pad.pin.number,b.pad.pin.number)||natural(a.pad.value,b.pad.value)||natural(b.pad.layer,a.pad.layer);
+const netHeading=p=>p.net==='Unlabelled net'?`Unlabelled net ${p.netId}`:p.net;
+// The side of a row that has just one; '' when it has both and one must be chosen.
+const onlySide=row=>Object.keys(row.sides).length===1?Object.keys(row.sides)[0]:'';
+
+// A part's type: what its description says first, then its designator (on several boards an "E"
+// part is a capacitor, a resistor or a ferrite bead, so the letter alone is not enough).
+const TYPES=['ICs','Connectors','Capacitors','Resistors','Diodes','Transistors','Other parts'];
+const BY_VALUE=[[/^IC\b/i,'ICs'],[/^connector\b/i,'Connectors'],[/^((variable )?capacitor|electrolytic|varicap|vcap|cap\b)|^[\d.]+ ?[pnuµ]F\b/i,'Capacitors'],
+ [/^resistor\b/i,'Resistors'],[/^(diode|zener)\b/i,'Diodes'],[/^(npn|pnp|jfet|mosfet|transistor)\b/i,'Transistors']];
+const BY_LETTERS={U:'ICs',XU:'ICs',CN:'Connectors',P:'Connectors',C:'Capacitors',EC:'Capacitors',CE:'Capacitors',CX:'Capacitors',XC:'Capacitors',VC:'Capacitors',TC:'Capacitors',
+ R:'Resistors',ER:'Resistors',RP:'Resistors',RN:'Resistors',XR:'Resistors',RX:'Resistors',D:'Diodes',XD:'Diodes',Q:'Transistors'};
+const partType=p=>BY_VALUE.find(([re])=>re.test(p.value))?.[1]||BY_LETTERS[(p.name.match(/^[A-Za-z]+/)||[''])[0]]||'Other parts';
+
+// The list as data. Every list has headings, however short: parts under open headings, one per
+// type, then one closed group for all the vias.
+function model(query){
+ const q=query.trim().toLowerCase();
+ const found=ROWS[opt('optVia')].filter(r=>Object.values(r.sides).some(p=>p.text.includes(q))).sort(rowOrder);
+ const vias=found.filter(r=>r.pad.via),parts=found.filter(r=>!r.pad.via);
+ const groups=[];
+ for(const type of TYPES){
+  const rows=parts.filter(r=>partType(r.pad)===type);
+  if(rows.length)groups.push({key:`type:${type}`,title:type,rows,startsOpen:true});
+ }
+ // Vias on the same net sit next to each other.
+ if(vias.length)groups.push({key:'vias',title:'Vias',rows:vias.sort((a,b)=>natural(netHeading(a.pad),netHeading(b.pad))||rowOrder(a,b)),startsOpen:false});
+ for(const g of groups)g.open=openState.get(g.key)??g.startsOpen;
+ return {found,groups};
+}
+
+function rowHtml(row){
+ const p=row.pad;
+ const title=p.via?`<strong>Via</strong> ${esc(p.value)}`:`<strong>${esc(p.name)}</strong> · pin ${esc(p.pin.number||'—')}`;
+ const detail=p.via?netHeading(p):[...new Set([p.value,p.pin.function,p.net].filter(Boolean))].join(' · ');
+ const button=(layer,cls,label)=>row.sides[layer]?`<button type="button" class="sidebtn ${cls}" data-id="${esc(row.sides[layer].id)}" data-side="${layer}" aria-label="${esc(p.name)} ${esc(p.pin.number||p.value)}, ${label}">${label}</button>`:'';
+ const side=onlySide(row),inner=`${title}${detail?`<small>${esc(detail)}</small>`:''}`;
+ const main=side?`<button type="button" class="main" data-id="${esc(row.sides[side].id)}">${inner}</button>`:`<div class="main">${inner}</div>`;
+ return `<div class="row${side?' one':''}" data-row="${esc(row.key)}" id="item-${items.push({type:'row',row})-1}">
+  ${main}
+  ${button('TOP','top','Top')}${button('BOT','bot','Bottom')}</div>`;
+}
+
+function renderOld(query){
+ const q=query.trim().toLowerCase();
+ const found=PADS.filter(p=>p.text.includes(q)).sort((a,b)=>a.layer.localeCompare(b.layer)||natural(a.name,b.name)||natural(a.pinInfo,b.pinInfo));
+ if(!found.length)return '';
+ return found.map(p=>`<button class="result" type="button" data-id="${esc(p.id)}" id="item-${items.push({type:'old',id:p.id})-1}"><strong>${esc(p.name)}</strong> · ${esc(p.layer)} · pin ${esc(p.pin.number||'—')}<small>${esc(p.value)}${p.pin.function?` · ${esc(p.pin.function)}`:''} · ${esc(p.net)}</small></button>`).join('');
+}
+
+function render(){
+ items=[];
+ if(!input.value.trim()){box.innerHTML='';close();return;}
+ let html='';
+ if(opt('optList')==='old')html=renderOld(input.value);
+ else{
+  const m=model(input.value);
+   // Rows of a closed group are not built at all, so a long list (ground) stays quick.
+   for(const g of m.groups){
+    const index=items.push({type:'group',group:g})-1;
+    html+=`<button type="button" class="group" id="item-${index}" data-group="${esc(g.key)}" aria-expanded="${g.open}"><svg class="chevron" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 3l4 4-4 4"/></svg><span>${esc(g.title)}</span><span class="count">${g.rows.length}</span></button>`;
+    if(g.open)html+=g.rows.map(rowHtml).join('');
+   }
+ }
+ box.innerHTML=html||'<p class="hint">No matching pad, component or signal.</p>';
+ open();light();
+}
+function open(){if(!box.childElementCount)return;box.classList.add('is-open');input.setAttribute('aria-expanded','true');}
+function close(){box.classList.remove('is-open');input.setAttribute('aria-expanded','false');active=-1;light();}
+
+function light(scroll){
+ box.querySelectorAll('.is-active').forEach(e=>e.classList.remove('is-active'));
+ input.removeAttribute('aria-activedescendant');
+ const item=items[active],el=item&&$(`item-${active}`);if(!el)return;
+ el.classList.add('is-active');input.setAttribute('aria-activedescendant',el.id);
+ if(item.type==='row'){
+  el.querySelector(`[data-side="${onlySide(item.row)||activeSide}"]`)?.classList.add('is-active');
+ }
+ if(scroll)el.scrollIntoView({block:'nearest'});
+}
+
+function toggle(key,want){
+ const g=model(input.value).groups?.find(x=>x.key===key);if(!g)return;
+ openState.set(key,want??!g.open);
+ render();
+ const at=items.findIndex(i=>i.type==='group'&&i.group.key===key);
+ if(active>=0){active=at;light(true);}
+}
+
+function pick(id){
+ const p=PADS.find(x=>x.id===id);if(!p)return;
+ $('picked').innerHTML=`Picked <strong>${esc(p.via?`Via ${p.value}`:`${p.name} · pin ${p.pin.number||'—'}`)}</strong>, ${p.layer==='TOP'?'Top':'Bottom'} side, ${esc(p.net)}`;
+ close();input.blur();
+}
+
+
+input.addEventListener('input',()=>{active=-1;activeSide='';if(!input.value.trim()||opt('optKeep')==='reset')openState.clear();render();box.scrollTop=0;});
+input.addEventListener('focus',()=>{if(input.value.trim())render();});
+input.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.preventDefault();close();return;}
+ if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+ const isOpen=box.classList.contains('is-open'),item=isOpen?items[active]:null;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  if(!items.length)return;e.preventDefault();open();
+  if(active<0)active=e.key==='ArrowDown'?0:items.length-1;
+  else active=Math.max(0,Math.min(items.length-1,active+(e.key==='ArrowDown'?1:-1)));
+  activeSide='';light(true);
+ }else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&item&&item.type!=='old'){
+  e.preventDefault();
+  if(item.type==='group')toggle(item.group.key,e.key==='ArrowRight');
+  else{const side=e.key==='ArrowRight'?'BOT':'TOP';if(item.row.sides[side]){activeSide=side;light();}}
+ }else if(e.key==='Enter'&&isOpen){
+  // With nothing lit, Enter picks the only result, as now, even one in a closed group.
+  let target=item;
+  if(!target&&opt('optList')==='old'&&items.length===1)target=items[0];
+  if(!target&&opt('optList')!=='old'){const found=model(input.value).found;if(found.length===1)target={type:'row',row:found[0]};}
+  if(!target)return;e.preventDefault();
+  if(target.type==='group')toggle(target.group.key);
+  else if(target.type==='old')pick(target.id);
+  else{const side=onlySide(target.row)||(item?activeSide:'');if(target.row.sides[side])pick(target.row.sides[side].id);}
+ }
+});
+// Keeps the cursor in the search box while the list is used with a mouse.
+box.addEventListener('mousedown',e=>e.preventDefault());
+box.addEventListener('click',e=>{
+ const group=e.target.closest('[data-group]');
+ if(group){toggle(group.dataset.group);return;}
+ const hit=e.target.closest('[data-id]')||e.target.closest('.row')?.querySelector('.main[data-id]');
+ if(hit)pick(hit.dataset.id);
+});
+for(const b of document.querySelectorAll('[data-try]'))b.addEventListener('click',()=>{openState.clear();active=-1;input.value=b.dataset.try;input.focus();render();box.scrollTop=0;});
+for(const s of document.querySelectorAll('details select'))s.addEventListener('change',()=>{openState.clear();active=-1;render();});
+// Opens on the search from the issue, with the keyboard ready.
+input.value='csync';render();input.focus();
+</script>
+</body>
+</html>
