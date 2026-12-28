@@ -42,7 +42,7 @@ const stored=page=>page.evaluate(async()=>(await PCBStorage.getAll('projects')).
 const title=(page,text)=>page.locator('#backupTitle',{hasText:text}).waitFor();
 const press=(page,name)=>page.locator('#backupDialog').getByRole('button',{name,exact:typeof name==='string'}).click();
 async function openWindow(page){await page.locator('#settingsToggle').click();await page.locator('#openBackup').click();await title(page,'Save and Import');}
-async function choose(page,file){await press(page,'Import a file');await title(page,'Import a file');await pick(page,file);}
+async function choose(page,file){await press(page,'Import a file');await title(page,'Import a file');assert(await page.locator('#backupDialog input[type=file]').getAttribute('accept')==='.pcbproj','a computer should list .pcbproj files first');await pick(page,file);}
 async function pick(page,file){const chooser=page.waitForEvent('filechooser');await press(page,'Choose a file');await (await chooser).setFiles(file);}
 // Each board's row, as "name: what it says (open)", and each item, as "mark: name", with [x] or [ ] if it can be selected.
 const boardRows=page=>page.evaluate(()=>[...document.querySelectorAll('.backup-open')].map(b=>`${b.querySelector('b').textContent}: ${b.querySelector('small').textContent}${b.getAttribute('aria-expanded')==='true'?' (open)':''}`));
@@ -305,6 +305,8 @@ async function checkPhone(browser,name){
  const fits=()=>page.evaluate(()=>{const d=document.getElementById('backupDialog'),r=d.getBoundingClientRect(),x=d.querySelector('.backup-icon').getBoundingClientRect();return {inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,sideways:d.scrollWidth>d.clientWidth,scrolls:d.scrollHeight>d.clientHeight,x:x.top>=r.top&&x.bottom<=r.bottom,buttons:(b=>b.top>=r.top&&b.bottom<=r.bottom)(d.querySelector('.backup-actions .is-primary').getBoundingClientRect())};});
  let f=await fits();assert(f.inside&&!f.sideways&&f.scrolls&&f.x&&f.buttons,'it should fit a phone, and scroll with the buttons in view',f);
  await page.locator('.backup-delete .is-danger').scrollIntoViewIfNeeded();f=await fits();assert(f.x,'the × should stay in view while it scrolls',f);
+ await page.locator('#backupDialog').getByRole('button',{name:'Import a file'}).tap();await title(page,'Import a file');
+ assert(await page.locator('#backupDialog input[type=file]').getAttribute('accept')===null,'a touch device should not filter the files');
  await page.locator('.backup-icon').first().tap();await closed(page);
  await done(at);
 }
