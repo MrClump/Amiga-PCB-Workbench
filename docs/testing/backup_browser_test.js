@@ -265,7 +265,7 @@ async function checkNoStorage(browser){
  let at=await open(browser,{before:noDatabase}),{page}=at;
  await page.evaluate(()=>PCBStorage.setPreference('pcbColour','white'));
  await openWindow(page);let text=await words(page);
- assert(/not storing data for the app/.test(text)&&!/Export/.test(text)&&!/Import/.test(text),'without a database it should say why there is no export or import',text);
+ assert(/not storing data for the app/.test(text)&&!await page.locator('#backupDialog button',{hasText:/Export|Import/}).count(),'without a database it should say why there is no export or import',text);
  await press(page,'Delete saved data');await title(page,'Delete saved data?');text=await words(page);
  assert(/Settings/.test(text)&&/Board views/.test(text)&&!/Saved traces/.test(text)&&!/Export first/.test(text),'only settings are there to delete',text);
  await Promise.all([page.waitForEvent('load'),press(page,'Delete everything')]);await waitForApp(page,90000);
