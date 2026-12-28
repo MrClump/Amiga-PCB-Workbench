@@ -24,6 +24,11 @@
  const describe=item=>['Saved traces',count(item.traces.items.length,'trace'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
  const about=item=>[count(item.traces.items.length,'trace'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
 
+ // Firefox gives a page no Save window, but Save Link As in its right-click menu has one.
+ const FIREFOX=typeof window.showSaveFilePicker!=='function'&&/ Firefox\//.test(navigator.userAgent);
+ // Asked each time, because a laptop can become a tablet. A touch screen beside a mouse still has a right click.
+ const mainlyTouch=()=>/Android/.test(navigator.userAgent)||window.matchMedia?.('(pointer: coarse)').matches===true;
+
  // opener: what gets the focus back. beforeOpen(): closes the menus. afterDelete(types): loads the app again.
  function attach({opener,beforeOpen,afterDelete}){
   const F=window.PCBBackupFormat,storage=window.PCBStorage,boards=window.PCB_BOARD_REGISTRY;
@@ -33,11 +38,11 @@
 
   // --- The window ---
   // The title and the foot, with the buttons and what became of them, stay in view while a long list scrolls.
-  function show(title,subtitle,content,actions,{first=false,closesOutside=false,status}={}){
+  function show(title,subtitle,content,actions,{first=false,closesOutside=false,status,under}={}){
    const heading=make('h2','',title),words=make('div','',heading),close=iconButton('x','Close window',()=>dialog.close());
    heading.id='backupTitle';heading.tabIndex=-1;if(subtitle)words.append(make('p','backup-muted',subtitle));
    backdropCloses=closesOutside;
-   dialog.replaceChildren(make('div','backup-body',make('div','backup-head',words,close),...content,make('div','backup-foot',...(status?[status]:[]),make('div','backup-actions',...actions))));
+   dialog.replaceChildren(make('div','backup-body',make('div','backup-head',words,close),...content,make('div','backup-foot',...(status?[status]:[]),make('div','backup-actions',...actions),...(under?[under]:[]))));
    dialog.scrollTop=0;
    // A new page in the window starts at its heading, so that a screen reader reads it.
    (first?close:heading).focus();
@@ -87,12 +92,19 @@
   }
 
   // --- Export ---
+  const type='application/octet-stream';
+  // {name, blob}, or null if these are too many for one file.
+  function makeFile(items){
+   const now=new Date(),text=F.write(items,{appVersion:String(window.APP_VERSION?.label||'').replace(/^v/,''),exportedAt:now.toISOString()});
+   return text===null?null:{name:`amiga-backup-${now.getDate()}-${now.toLocaleString('en-GB',{month:'short'}).toLowerCase()}${F.EXTENSION}`,blob:new Blob([text],{type})};
+  }
+  // A download that has started still needs the address of its file for a while.
+  const release=url=>setTimeout(()=>URL.revokeObjectURL(url),60000);
   // Returns what to tell the user, or '' if they cancelled.
   async function saveFile(items){
-   const now=new Date(),text=F.write(items,{appVersion:String(window.APP_VERSION?.label||'').replace(/^v/,''),exportedAt:now.toISOString()});
-   if(text===null)return 'These are too many for one file. Deselect some, and export them in another file.';
-   const name=`amiga-backup-${now.getDate()}-${now.toLocaleString('en-GB',{month:'short'}).toLowerCase()}${F.EXTENSION}`;
-   const type='application/octet-stream',blob=new Blob([text],{type});
+   const made=makeFile(items);
+   if(!made)return 'These are too many for one file. Deselect some, and export them in another file.';
+   const {name,blob}=made;
    if(typeof window.showSaveFilePicker==='function'){
     let handle=null;
     try{handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Amiga PCB Workbench backup',accept:{[type]:[F.EXTENSION]}}]});}
@@ -105,7 +117,7 @@
    }
    const link=make('a'),url=URL.createObjectURL(blob);
    link.href=url;link.download=name;link.hidden=true;document.body.append(link);link.click();link.remove();
-   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   release(url);
    return `Sent to this browser\u2019s downloads as ${name}.`;
   }
   const exportTo=(items,status)=>whileBusy(async()=>{
@@ -113,6 +125,22 @@
    try{status.textContent=await saveFile(items);}
    catch(error){console.warn('Unable to save the backup file.',error);status.classList.add('is-bad');status.textContent='The file could not be saved.';}
   });
+
+  // The link under Export in Firefox. It always holds the file that Export would make, so that Save Link As saves
+  // that. A plain click does what Export does.
+  let held='';
+  const letGo=()=>{if(held)release(held);held='';};
+  function firefoxLink(exportNow){
+   if(!FIREFOX||mainlyTouch())return null;
+   const link=make('a','','Right click save as...');
+   link.addEventListener('click',event=>{event.preventDefault();if(link.hasAttribute('href'))exportNow();});
+   const hold=items=>{
+    const made=items.length?makeFile(items):null;letGo();
+    if(made){held=URL.createObjectURL(made.blob);link.href=held;link.download=made.name;}
+    else{link.removeAttribute('href');link.removeAttribute('download');}
+   };
+   return {el:make('p','backup-firefox','Firefox only: ',link),hold};
+  }
 
   function deleteRow(){
    return make('div','backup-delete',make('span','backup-muted','Remove what the app has stored locally in this browser.'),button('Delete saved data',()=>openPage(showDelete),'is-danger'));
@@ -125,10 +153,10 @@
    }
    const {items,unreadable}=F.listStored(await storage.getAll('projects'),boards);
    if(at!==turn)return;
-   const off=new Set(),status=statusLine(),content=[];let list=null;
+   const off=new Set(),status=statusLine(),content=[],exportNow=()=>exportTo(ticked(),status),link=items.length?firefoxLink(exportNow):null;let list=null;
    const isOn=item=>!off.has(item.id),ticked=()=>items.filter(isOn);
-   const save=button('Export',()=>exportTo(ticked(),status),'is-primary');
-   const refresh=()=>{const n=ticked().length;save.disabled=!n;save.textContent=n?'Export '+count(n,'item'):'Export';status.textContent='';list?.refresh();};
+   const save=button('Export',exportNow,'is-primary');
+   const refresh=()=>{const n=ticked().length;save.disabled=!n;save.textContent=n?'Export '+count(n,'item'):'Export';status.textContent='';link?.hold(ticked());list?.refresh();};
    if(items.length){
     const groups=boards.map(board=>({title:board.label,entries:items.filter(item=>item.boardId===board.id)})).filter(group=>group.entries.length);
     for(const group of groups)group.about=()=>[`${group.entries.filter(isOn).length} of ${group.entries.length} selected`];
@@ -136,7 +164,7 @@
     content.push(...list.content,make('p','backup-note','The file is not encrypted: anyone who has it can read it. Your settings are not included.'));
    }else content.push(make('div','backup-box',make('b','','Nothing saved yet'),make('p','backup-muted','Saved traces will be listed here. You can import a file now.')));
    if(unreadable)content.push(make('p','backup-note',`${count(unreadable,'other saved item')} cannot be used by this version of the app, so ${unreadable===1?'it is':'they are'} not listed.`));
-   show('Save and Import','Save your work to a file, or bring it in from another browser or computer.',content,[button('Import a file',()=>openPage(showChoose)),save],{first,closesOutside:true,status});
+   show('Save and Import','Save your work to a file, or bring it in from another browser or computer.',content,[button('Import a file',()=>openPage(showChoose)),save],{first,closesOutside:true,status,under:link?.el});
    dialog.firstChild.append(deleteRow());
    refresh();
   }
@@ -296,7 +324,7 @@
    beforeOpen();dialog.replaceChildren();dialog.showModal();openPage(showMain,true);
   });
   dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
-  dialog.addEventListener('close',()=>{turn++;dialog.replaceChildren();opener.focus();});
+  dialog.addEventListener('close',()=>{turn++;letGo();dialog.replaceChildren();opener.focus();});
   // The content fills the window, so a click on the dialog itself is a click outside it.
   dialog.addEventListener('click',event=>{if(event.target===dialog&&backdropCloses&&!busy)dialog.close();});
  }

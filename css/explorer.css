@@ -687,6 +687,7 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .backup-foot{position:sticky;bottom:0;z-index:1;margin:6px -16px 0;padding:10px 16px;background:#17212b}.backup-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 /* A low screen, such as a phone on its side, needs the room for the list. */
 @media(max-height:480px){.backup-foot{position:static}}
+.backup-dialog .backup-firefox{margin:8px 0 0;color:var(--muted);font-size:13px;text-align:right}.backup-firefox a[href]{color:#8dc5ff}
 .backup-delete{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:12px 0 10px;border-top:1px solid var(--line)}.backup-delete>span{flex:1 1 220px}
 .backup-summary{list-style:none;margin:0;padding:0}.backup-summary li{padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .backup-summary .is-good{color:#5fe08a}.backup-summary .is-warning{color:#ffd28a}
