@@ -46,6 +46,8 @@ async function pick(page,file){const chooser=page.waitForEvent('filechooser');aw
 // Each board's row, as "name: what it says (open)", and each item, as "mark: name", with [x] or [ ] if it can be selected.
 const boardRows=page=>page.evaluate(()=>[...document.querySelectorAll('.backup-open')].map(b=>`${b.querySelector('b').textContent}: ${b.querySelector('small').textContent}${b.getAttribute('aria-expanded')==='true'?' (open)':''}`));
 const items=page=>page.evaluate(()=>[...document.querySelectorAll('.backup-items .backup-pick')].filter(line=>!line.closest('.backup-choices')).map(line=>{const box=line.querySelector('input'),chip=line.querySelector('.backup-chip');return (box?box.checked?'[x] ':'[ ] ':'')+(chip?chip.textContent+': ':'')+line.querySelector('b').textContent;}));
+// The picture on each board's icon: all, some or none of its items selected.
+const boardIcons=page=>page.evaluate(()=>[...document.querySelectorAll('.backup-board .backup-icon path')].map(p=>/l2\.5 2\.5/.test(p.getAttribute('d'))?'all':/h7$/.test(p.getAttribute('d'))?'some':'none').join(' '));
 const openBoard=(page,name)=>page.locator('.backup-open',{hasText:name}).click();
 const summary=page=>page.evaluate(()=>[...document.querySelectorAll('.backup-summary li')].map(line=>line.textContent));
 const words=page=>page.evaluate(()=>document.getElementById('backupDialog').innerText);
@@ -78,12 +80,14 @@ async function checkExport(browser){
  assert(same(l.boards,['Amiga 500 — Rev 8A','Amiga 1200 — Rev 2B'])&&l.names.length===3&&l.names.includes('<b>Bold</b><img src=x onerror=alert(1)>')&&l.markup===0&&l.ticks==='111'&&l.button==='Export 3 items','the list should have every set, by board, all selected, as plain text',l);
  assert(same(await boardRows(page),['Amiga 500 — Rev 8A: 1 of 1 selected','Amiga 1200 — Rev 2B: 2 of 2 selected'])&&!await page.locator('.backup-pick').first().isVisible(),'with several boards each should be one closed row',await boardRows(page));
  assert(/not encrypted/.test(await words(page))&&/1 other saved item cannot be used/.test(await words(page)),'it should say what the file is, and what is not listed',await words(page));
- await press(page,'Deselect all');l=await list();assert(l.ticks==='000'&&l.button==='Export'&&await page.locator('.backup-actions .is-primary').isDisabled(),'Deselect all',l);
+ assert(await boardIcons(page)==='all all','with everything selected each board should show a tick',await boardIcons(page));
+ await press(page,'Deselect all');assert(await boardIcons(page)==='none none','with nothing selected each board should show an empty box',await boardIcons(page));l=await list();assert(l.ticks==='000'&&l.button==='Export'&&await page.locator('.backup-actions .is-primary').isDisabled(),'Deselect all',l);
  await press(page,'Select all for Amiga 1200 — Rev 2B');l=await list();assert(l.ticks==='011'&&l.button==='Export 2 items','the tick icon beside a board',l);
  await press(page,'Deselect all for Amiga 1200 — Rev 2B');await press(page,'Select all');l=await list();assert(l.ticks==='111','Select all',l);
  // Opened with the keyboard, which leaves the focus on the row.
  await page.locator('.backup-open',{hasText:'Rev 2B'}).focus();await page.keyboard.press('Enter');
  await page.locator('.backup-pick',{hasText:'Red and blue'}).click();l=await list();assert(l.button==='Export 2 items'&&same(await boardRows(page),['Amiga 500 — Rev 8A: 1 of 1 selected','Amiga 1200 — Rev 2B: 1 of 2 selected (open)']),'one unticked',[l,await boardRows(page)]);
+ assert(await boardIcons(page)==='all some','a board with some selected should show a dash',await boardIcons(page));
  await openBoard(page,'Rev 2B');assert(!await page.locator('.backup-pick',{hasText:'Red and blue'}).isVisible(),'a board should close again');
  const {data}=await exportFile(page);
  assert(same(data.items.map(i=>i.id).sort(),['b','c'])&&same(Object.keys(data).sort(),['appVersion','exportedAt','format','formatVersion','items'])&&/^\d+\.\d+\.\d+(\+dev)?$/.test(data.appVersion),'the file should hold the selected items only',data);
@@ -153,7 +157,8 @@ async function checkImport(browser){
    const box=page.locator('.backup-pick',{hasText:'No green'}).locator('input[type=checkbox]');
    await box.uncheck();assert(!await page.locator('.backup-choices').isVisible()&&await go.innerText()==='Import 1 item','an unticked item should offer no choice',await words(page));
    await press(page,'Deselect all');assert(await go.isDisabled()&&/^0 of 2 selected/m.test(await words(page))&&same(await boardRows(page),['Amiga 1200 — Rev 2B: 1 new · 1 conflict · 0 of 2 selected (open)']),'Deselect all on an import',await words(page));
-   await press(page,'Select all for Amiga 1200 — Rev 2B');assert(await go.innerText()==='Import 2 items'&&await page.locator('.backup-choices').isVisible(),'the tick icon beside a board on an import',await words(page));
+   assert(await boardIcons(page)==='none','the same on an import',await boardIcons(page));
+   await press(page,'Select all for Amiga 1200 — Rev 2B');assert(await boardIcons(page)==='all'&&await go.innerText()==='Import 2 items'&&await page.locator('.backup-choices').isVisible(),'the tick icon beside a board on an import',await words(page));
    await box.uncheck();
   }else await page.locator('#backupDialog').getByRole('radio',{name:choice}).check();
   assert(!await page.locator('.backup-name').first().isVisible(),choice+' needs no new name');

@@ -6,7 +6,7 @@
 // Classic script: defines window.PCBBackup.
 (function(){
  'use strict';
- const ICONS={x:'M6 6l12 12M18 6L6 18',tickall:'M8 4h12v12M4 8h12v12H4zM7 14l2.5 2.5 4-5',untickall:'M8 4h12v12M4 8h12v12H4z',tick:'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5.5',untick:'M5 5h14v14H5z',closed:'M9 6l6 6-6 6',open:'M6 9l6 6 6-6'};
+ const ICONS={x:'M6 6l12 12M18 6L6 18',tickall:'M8 4h12v12M4 8h12v12H4zM7 14l2.5 2.5 4-5',untickall:'M8 4h12v12M4 8h12v12H4z',tick:'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5.5',untick:'M5 5h14v14H5z',some:'M5 5h14v14H5zM8.5 12h7',closed:'M9 6l6 6-6 6',open:'M6 9l6 6 6-6'};
  const STATES={new:['New','is-good'],same:['Already on this board',''],clash:['Conflict','is-warning'],bad:['Cannot be used','is-bad']};
  const REASONS={board:'Its board is not in this version of the app',kind:'This version of the app cannot use this kind of item',damaged:'It is damaged',twice:'It is in the file more than once',taken:'Something else saved in this browser has the same ID'};
 
@@ -72,7 +72,8 @@
     const row=make('div','backup-board',make('h3','',toggle));
     if(ticks.length){
      const icon=iconButton('untick','',()=>set(ticks,!ticks.every(isOn)));row.append(icon);
-     refreshers.push(()=>{const every=ticks.every(isOn);setIcon(icon,every?'untick':'tick',(every?'Deselect all for ':'Select all for ')+title);});
+     // Like a tick box, the picture is how things are now. The label says what a click does.
+     refreshers.push(()=>{const every=ticks.every(isOn);setIcon(icon,every?'tick':ticks.some(isOn)?'some':'untick',(every?'Deselect all for ':'Select all for ')+title);});
     }
     for(const entry of entries){
      const {name,about:words,chip,more}=draw(entry),box=make('input'),can=canTick(entry);
