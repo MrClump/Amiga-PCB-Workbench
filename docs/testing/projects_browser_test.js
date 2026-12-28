@@ -176,6 +176,9 @@ async function checkTwoTabs(browser){
  assert(same((await project(page)).savedTraceIds,['s1','s2'])&&(await state(page)).strip==='Project: Named elsewhere','both changes should be there',await project(page));
  // With nothing to save, coming back to the tab shows what the other one did, without a word.
  await elsewhere({name:'Later'});await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await opened(page,'Later');assert(await strip(page)==='Saved','nothing is wrong here',await strip(page));
+ // A click that brings the user back to the window reads the project again. The button must still get that click.
+ await elsewhere({name:'Latest'});await page.locator('#projectTraces').hover();await page.mouse.down();await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await opened(page,'Latest');await page.mouse.up();
+ await title(page,'Saved circuits in this project');await press(page,'Done');await closed(page);assert(await page.evaluate(()=>document.activeElement.id)==='projectTraces','the focus should go back to the button');
  // The other tab deletes the project while this one has a window open on it.
  await page.locator('#projectTraces').click();await title(page,'Saved circuits in this project');await other.evaluate(async()=>PCBStorage.deleteProject((await PCBStorage.getAll('projects')).find(r=>r.kind==='repairProject').id));
  await page.locator('.backup-pick',{hasText:'Set 1'}).locator('input').uncheck();await page.locator('.backup-status.is-bad',{hasText:'deleted in another tab'}).waitFor();await press(page,'Done');await closed(page);

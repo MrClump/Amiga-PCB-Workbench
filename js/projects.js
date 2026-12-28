@@ -53,6 +53,11 @@
   // The parts of the strip stay the same ones, so that a screen reader reads each new state and the focus is not lost.
   const stripName=make('b'),stripState=make('span','project-state'),stripAction=button('',()=>state==='changed'?addToNewer():save()),stripExit=iconButton('x','Exit project',()=>exit());
   stripState.setAttribute('role','status');strip.replaceChildren(make('span','project-name',W.drawing('folder'),make('span','','Project: ',stripName)),stripState,stripAction,stripExit);
+  // So do those of the tab: the click that brings the user back to the window also has the project read again, and a
+  // button that was replaced between the press and the release would never get that click.
+  const bodyName=make('h2'),bodyBoard=make('p','muted'),traces=button('',()=>openWindow(traces,showTraces));
+  const note=make('div','project-note',make('b','','The board data in the app has changed'),make('p','','The app\u2019s data for this board is not the same as when this project was created, for example because a mistake in it was corrected. Results that you recorded before the change may no longer be valid. Nothing in the project has been altered or deleted.'));
+  traces.id='projectTraces';traces.setAttribute('aria-haspopup','dialog');projectBody.replaceChildren(bodyName,bodyBoard,traces);
   const alerts=()=>state!=='saved'&&state!=='saving';
   function drawState(){
    const [words,action]=STATES[state],focused=document.activeElement===stripAction,height=strip.offsetHeight;
@@ -69,13 +74,12 @@
    }
    if(on){
     stripName.textContent=project.name;
-    const parts=[make('h2','',project.name),make('p','muted',boardLabel(project.boardId))];
+    bodyName.textContent=project.name;bodyBoard.textContent=boardLabel(project.boardId);
     // Something in the app's data for this board is not as it was. Results of tests say which nets it matters for (#283).
-    if(project.item.boardFingerprint&&project.item.boardFingerprint!==window.PCB_BOARD_FINGERPRINTS?.[board.id])
-     parts.push(make('div','project-note',make('b','','The board data in the app has changed'),make('p','','The app\u2019s data for this board is not the same as when this project was created, for example because a mistake in it was corrected. Results that you recorded before the change may no longer be valid. Nothing in the project has been altered or deleted.')));
-    const traces=button(`Saved circuits (${project.item.savedTraceIds.length})`,()=>openWindow(traces,showTraces));traces.id='projectTraces';traces.setAttribute('aria-haspopup','dialog');
-    parts.push(traces);projectBody.replaceChildren(...parts);
-   }else projectBody.replaceChildren();
+    if(!project.item.boardFingerprint||project.item.boardFingerprint===window.PCB_BOARD_FINGERPRINTS?.[board.id])note.remove();
+    else if(!note.isConnected)traces.before(note);
+    traces.textContent=`Saved circuits (${project.item.savedTraceIds.length})`;
+   }
    showTab(tab,false);
    if(was!==on)layoutChanged();
   }
