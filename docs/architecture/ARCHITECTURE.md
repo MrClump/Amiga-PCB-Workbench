@@ -168,6 +168,7 @@ Working out a net takes a few milliseconds, but the ground net of a large board 
 
 - Its marks are in `#testMarks`, an SVG over the board that is drawn in screen pixels. It is the same with **Accelerated rendering** on or off. Clicks go through it to the board, except on the tick and the cross.
 - During a test, `js/loupe.js` offers each click to it first. A click on a pad of the net makes that pad the next one, and a click elsewhere on the net does nothing. A click on another net selects that net as usual. Pointing at a net does not highlight it.
+- When the next pad is on the other side, the board turns over by itself. It does so once for each next pad, so the user can turn it back. A pin that goes through the board is marked on the side in view, and does not turn it.
 - Each result goes in the project's `unsavedTests` at once. **Save test** turns them into tests in the same save that removes them, so a save that fails loses nothing.
 - Results are only for pads tested back to the first one. When the user chooses another first pad that was itself good, the other good pads are kept. Any other result would say something that was not tested, so the app asks whether to save or clear it.
 

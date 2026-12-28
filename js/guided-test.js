@@ -24,7 +24,7 @@
   const panel=at('testPanel'),list=at('connectedPads'),layer=at('testMarks'),body=at('connectionBody');
   const F=window.PCBBackupFormat,rules=window.PCBContinuity.create(view.board),rows=new Map(view.board.pads.map(pad=>[pad.id,pad]));
   // open: the test is showing. chosen: a first pad that has no results yet. jump: the pin that the user asked for.
-  let open=false,chosen=null,jump=null,tapped=-Infinity,lit=null,padRows=new Map(),reviewed={tests:null,rows:[]},followed='',slide=0;
+  let open=false,chosen=null,jump=null,tapped=-Infinity,lit=null,padRows=new Map(),reviewed={tests:null,rows:[]},turned='',followed='',slide=0;
 
   // --- The connection in view ---
   const netOfLine=new Map();
@@ -233,6 +233,15 @@
    }
    layer.replaceChildren(...parts);
   }
+  // Turns the board over when the next pad is on the other side. Once for each next pad, so the user can turn it back.
+  // It says whether it did, as the change of side has then drawn everything again.
+  function turnToNext(test){
+   const pin=test&&isOpen()?nextOf(test):null,key=pin===null?'':[test.net.id,test.start,pin].join('\n');
+   if(key===turned)return false;
+   turned=key;if(pin===null)return false;
+   const goal=sideOf(padOn(test.net,pin));if(goal===view.side())return false;
+   view.turnTo(goal);return true;
+  }
   // Moves the view only if the next pad or the first is out of it, is too small to make out, or they are too close.
   function follow(test){
    const pin=test&&isOpen()?nextOf(test):null,key=pin===null?'':[test.net.id,test.start,pin,view.side()].join('\n');
@@ -254,7 +263,7 @@
   }
 
   function refresh(){
-   const test=current();
+   const test=current();if(turnToNext(test))return;
    panel.classList.toggle('is-behind',view.previewing());
    drawPanel(test);drawList(test);drawMarks(test);view.showOrigin(!(test&&isOpen()));follow(test);
   }

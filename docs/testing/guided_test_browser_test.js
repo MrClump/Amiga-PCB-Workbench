@@ -6,6 +6,7 @@
 // - what is saved is right: the good pads are one pass, or the whole net, and each failed pad is a fail of its own;
 // - moving the fixed probe never makes a result count for a pad that was not tested, and asks before it clears any;
 // - marking the rest asks first; a refused save stays on screen; closing, other connections and the Project tab hide the marks;
+// - the board turns over by itself for a pad on the other side, and stays as the user turns it after that;
 // - the marks are over their pads on both sides of the board, after the view moves, and with the board turned over;
 // - notes are never read as HTML, and it works with the keyboard and on a phone.
 const path=require('node:path');const {pathToFileURL}=require('node:url');
@@ -155,6 +156,17 @@ async function checkBoard(browser){
  const other=await page.evaluate(()=>side);assert(other!==start,'the board was turned over');
  await clickPad(page,ids[0][sides[0].indexOf(other)]);
  if(sides[1][0]!==other){await page.locator('#connectedPads tr[data-dot="'+r+'"] .test-link').press('Enter');equal([await next(page),await page.evaluate(()=>side)],[await nameOf(page,r),sides[1][0]],'a name in the list shows its pad and tests it next, with the keyboard too');}
+ // The board turns over by itself for the next pad, once, and there is a button if the user has turned it back.
+ const turn=page.getByRole('button',{name:'Turn the board over'}),inView=()=>page.evaluate(()=>side),away=sides[1][0],back=sides[2][0];assert(away!==back,'R715G and U5 are on different sides',sides);
+ await showSide(page,back);await clickPad(page,ids[3][0]);equal(await inView(),back,'a pad on the side in view does not turn the board');
+ for(let n=0;n<3&&await next(page)!==await nameOf(page,r);n++)await press(page,'Skip');
+ equal([await next(page),await inView(),await turn.isVisible()],[await nameOf(page,r),away,false],'the board turns over for a pad on the other side');
+ assert(await markOffset(page,'next',r)<1.5,'and its mark is over it');
+ await showSide(page,back);equal([await inView(),await turn.isVisible()],[back,true],'the user can turn it back');await turn.click();equal(await inView(),away,'and over again with the button');
+ await page.locator('#connectedPads tr[data-dot="'+ids[3][0]+'"] .test-link').click();await settle(page);equal(await inView(),sides[3][0],'and it is on the side of the pad again');
+ // Only the whole panel scrolls during a test, docked or not.
+ const scrolls=()=>page.evaluate(()=>['.selected-wrap','#selectedInfo','#connectedPads','#connectedPads .tablewrap'].filter(s=>getComputedStyle(document.querySelector(s)).overflowY!=='visible'));
+ equal(await scrolls(),[],'no part of the panel should scroll by itself');await page.locator('#panelUndock').click();equal(await scrolls(),[],'nor when it is undocked');await page.locator('#panelUndock').click();
  // Pointing at a row of the list rings its pad on the board, with its name.
  await page.locator('#connectedPads tr[data-dot="'+u5+'"]').hover();assert((await page.locator('#testMarks .test-lit text').textContent()).startsWith(await nameOf(page,u5)),'the pad of the row should be ringed');
  assert(await page.evaluate(()=>hoverLine===null),'and nothing else is highlighted');await page.mouse.move(5,5);await page.waitForFunction(()=>!document.querySelector('#testMarks .test-lit'));
