@@ -213,7 +213,7 @@
     content.push(make('div','project-row',words,make('div','project-icons',enter,rename,remove)));
    }
    if(!list.length)content.push(make('div','backup-box',make('b','','No projects yet'),make('p','backup-muted','Create one to record continuity tests, faults and repairs. You can still look at boards and save circuits without one.')));
-   show('Projects','Each project groups work for one Amiga. You can create multiple projects and assign each one a board type. Projects stay saved in this browser until you delete them. You can also export them and load them again later.',content,[add],{first,closesOutside:true,status});
+   show('Projects','Each project groups work for one Amiga. You can create multiple projects, each linked to a board type. Projects stay saved in this browser until you delete them. You can export projects and load them again later.',content,[add],{first,closesOutside:true,status});
   }
 
   function showNew(){
