@@ -47,7 +47,10 @@
  // One line of a project's history. Its ID is its own within the project only, so that a copy of a project can keep it.
  // Each type has the details that belong to it. Null if anything does not fit.
  const isEntryId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(value);
- const ENTRY_DETAILS={created:()=>({}),renamed:details=>{const name=cleanName(details?.name);return name?{details:{name}}:null;}};
+ const isFingerprint=value=>typeof value==='string'&&/^\d{1,4}-[0-9a-f]{16}$/.test(value);
+ const ENTRY_DETAILS={created:()=>({}),renamed:details=>{const name=cleanName(details?.name);return name?{details:{name}}:null;},
+  // The user has read that the app's data for the board has changed. The fingerprint is that of the data at that time.
+  boardDataNoted:details=>isFingerprint(details?.boardFingerprint)?{details:{boardFingerprint:details.boardFingerprint}}:null};
  function cleanEntry(entry){
   if(!isObject(entry)||!isEntryId(entry.id)||!Object.prototype.hasOwnProperty.call(ENTRY_DETAILS,entry.type))return null;
   const createdAt=cleanDate(entry.createdAt),more=ENTRY_DETAILS[entry.type](entry.details);
@@ -67,7 +70,7 @@
    if(value.schemaVersion>PROJECT_VERSION)return {reason:'newer'};
    const ids=value.savedTraceIds,history=cleanHistory(value.history),boardFingerprint=value.boardFingerprint??null;
    if(!Array.isArray(ids)||ids.length>LIMITS.items||!ids.every(isId)||!history)return {reason:'damaged'};
-   if(boardFingerprint!==null&&!(typeof boardFingerprint==='string'&&/^\d{1,4}-[0-9a-f]{16}$/.test(boardFingerprint)))return {reason:'damaged'};
+   if(boardFingerprint!==null&&!isFingerprint(boardFingerprint))return {reason:'damaged'};
    return {schemaVersion:value.schemaVersion,boardFingerprint,savedTraceIds:[...new Set(ids)].sort(),history};
   }
  };

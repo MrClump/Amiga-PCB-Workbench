@@ -105,7 +105,7 @@ A project groups the work for one Amiga, and belongs to one board type. You can 
 - While a project is open, a strip under the toolbar shows its name, and the panel has a **Project** tab beside **Connection details**. It is still open when you come back to that board, until you click the × in the strip.
 - In the **Project** tab, **Saved circuits** lists what you have saved on that board. Tick the ones that belong to the project. They stay available without it.
 - Everything is saved as you go. If the browser cannot save a change, the strip says so and offers **Try again**. If you have the project open in two tabs, neither writes over the other's changes.
-- If the app's data for the board has changed since you made the project, the **Project** tab says so.
+- If the app's data for the board has changed since you made the project, the **Project** tab says so. **Dismiss** closes that note until you next open the app, or, with the box ticked, until the data changes again.
 - Projects stay in this browser until you delete them. **Export first**, in the window that asks before deleting, keeps a copy in a file.
 
 ### Backing up and moving to another computer

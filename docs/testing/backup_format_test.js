@@ -136,10 +136,11 @@ const split=items=>{
 };
 {
  const renamed=entry('e2','renamed',{createdAt:'2026-12-21T09:00:00.000Z',details:{name:'No green'}});
- const kept=[project('p','No green',{savedTraceIds:['s'],history:[renamed,entry('e1')]}),record('s','Video')],{records,events,all}=split(kept);
+ const noted=entry('e3','boardDataNoted',{createdAt:'2026-12-21T09:30:00.000Z',details:{boardFingerprint:PRINT}});
+ const kept=[project('p','No green',{savedTraceIds:['s'],history:[noted,renamed,entry('e1')]}),record('s','Video')],{records,events,all}=split(kept);
  const list=F.listStored(all,BOARDS);alike([list.items.length,list.unreadable],[2,0]);
  const text=F.write(list.items,about),items=F.read(text).items;
- alike(items.find(item=>item.id==='p').history.map(e=>e.id),['e1','e2'],'the history is in order of date');
+ alike(items.find(item=>item.id==='p').history.map(e=>e.id),['e1','e2','e3'],'the history is in order of date');
  assert.ok(!('revision' in items.find(item=>item.id==='p')),'the revision is for this browser only');
  alike(states(F.review(items,all,BOARDS)),['same','same']);
  const fresh=F.review(items,[],BOARDS);alike(states(fresh),['new','new']);
@@ -152,7 +153,7 @@ const split=items=>{
  alike(states(clash).sort(),['clash','same']);
  let result=storeAll(clash,all);const copy=result.records[0];
  assert.match(copy.id,/^copy-/);alike([result.records.length,copy.name,copy.revision,copy.savedTraceIds],[1,'No green at all',1,['s']]);
- alike(result.parts.projectEvents.map(e=>[e.id,e.projectId]),[[copy.id+':e1',copy.id],[copy.id+':e2',copy.id]]);
+ alike(result.parts.projectEvents.map(e=>[e.id,e.projectId]),[[copy.id+':e1',copy.id],[copy.id+':e2',copy.id],[copy.id+':e3',copy.id]]);
  clash.find(row=>row.state==='clash').choice='replace';result=storeAll(clash,all);
  alike([result.records[0].id,result.records[0].revision],['p',5],'a replaced project has a higher revision than it had, for any tab that has it open');
 
@@ -174,7 +175,7 @@ const split=items=>{
 const badProjects={
  'no version':{schemaVersion:undefined},'a version as text':{schemaVersion:'1'},'no history':{history:undefined},'a history that is not a list':{history:{}},'a list of sets that is not one':{savedTraceIds:'s'},'a set ID that is a number':{savedTraceIds:[5]},
  'a fingerprint of another form':{boardFingerprint:'<b>'},'a long history':{history:Array.from({length:F.LIMITS.history+1},(_,i)=>entry('e'+i))},'one entry twice':{history:[entry('e1'),entry('e1')]},'an unknown entry':{history:[entry('e1','exploded')]},
- 'an entry named like a built-in property':{history:[entry('e1','constructor')]},'an entry with no date':{history:[entry('e1','created',{createdAt:'soon'})]},'a colon in the ID of an entry':{history:[entry('x:e1')]},'an empty new name':{history:[entry('e1','renamed',{details:{name:' '}})]},'no details':{history:[entry('e1','renamed')]},'no name':{name:'\u202e'}
+ 'an entry named like a built-in property':{history:[entry('e1','constructor')]},'an entry with no date':{history:[entry('e1','created',{createdAt:'soon'})]},'a colon in the ID of an entry':{history:[entry('x:e1')]},'a note of no board data':{history:[entry('e1','boardDataNoted',{details:{boardFingerprint:'<b>'}})]},'an empty new name':{history:[entry('e1','renamed',{details:{name:' '}})]},'no details':{history:[entry('e1','renamed')]},'no name':{name:'\u202e'}
 };
 for(const [what,change] of Object.entries(badProjects))alike(states(review([project('p','P',change)])),['bad damaged'],what);
 alike(states(review([project('p','P',{schemaVersion:2,tests:[]}),project('q','Q',{boardId:'a3000'})])),['bad newer','bad board']);

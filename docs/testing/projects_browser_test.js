@@ -91,7 +91,7 @@ async function checkProjects(browser){
 }
 
 async function checkChanges(browser){
- const at=await open(browser),{page}=at;
+ const at=await open(browser);let {page}=at;
  await openList(page);await create(page,'Sound');await press(page,'Create and open');await closed(page);
  const text=()=>page.locator('#projectsDialog').innerText(),traces=()=>page.locator('#projectTraces').innerText(),box=name=>page.locator('.backup-pick',{hasText:name}).locator('input');
  await page.locator('#projectTraces').click();await title(page,'Saved circuits in this project');assert(/No saved circuits on this board yet/.test(await text()),'with nothing to tick it should say so',await text());await press(page,'Done');await closed(page);
@@ -110,6 +110,21 @@ async function checkChanges(browser){
  await page.evaluate(async()=>{const r=(await PCBStorage.getAll('projects')).find(r=>r.kind==='repairProject');await PCBStorage.put('projects',{...r,boardFingerprint:'1-0123456789abcdef'});});
  await page.locator('#projectTab').click();const note=await page.locator('.project-note').innerText();
  assert(/board data in the app has changed/.test(note)&&/may no longer be valid/.test(note)&&/Nothing in the project has been altered or deleted/.test(note),'it should say what has changed and what it means',note);
+ // Dismiss closes the note until the app is closed: a reload does not bring it back, and nothing is stored.
+ const noteThere=()=>page.locator('.project-note').count(),noted=async()=>(await stored(page,'projectEvents')).filter(e=>e.type==='boardDataNoted').map(e=>e.details.boardFingerprint),dismiss=()=>page.locator('.project-note').getByRole('button',{name:'Dismiss'}).click();
+ // As when the app is closed and opened again: a new page has no session of its own.
+ const again=async()=>{const context=page.context();await page.close();page=await context.newPage();page.setDefaultTimeout(30000);page.on('pageerror',e=>at.errors.push(e.message));await page.goto(address,{waitUntil:'load'});await waitForApp(page,90000);await opened(page,'Sound');};
+ assert(!await page.locator('.project-note input').isChecked(),'the box should start empty');await dismiss();
+ assert(!await noteThere()&&await page.evaluate(()=>document.activeElement.id)==='projectTraces','Dismiss should close the note and move the focus on');
+ await reload(page);await opened(page,'Sound');assert(!await noteThere()&&!(await noted()).length,'the note should stay closed after a reload, with nothing in the project');
+ await again();assert(await noteThere()===1,'the note should come back when the app is opened again');
+ // With the box ticked it is in the project, so it stays closed until the data changes again.
+ await page.locator('.project-note input').check();await dismiss();await page.locator('.project-state',{hasText:/^Saved$/}).waitFor();
+ const now=await page.evaluate(id=>PCB_BOARD_FINGERPRINTS[id],A600);assert(!await noteThere()&&same(await noted(),[now]),'the choice should be in the history, with the data it is about',await noted());
+ await again();assert(!await noteThere(),'the note should stay closed');
+ await page.evaluate(async()=>{const e=(await PCBStorage.getAll('projectEvents')).find(e=>e.type==='boardDataNoted');await PCBStorage.put('projectEvents',{...e,details:{boardFingerprint:'1-fedcba9876543210'}});});
+ await again();assert(await noteThere()===1&&!await page.locator('.project-note input').isChecked(),'another change of the data should show it again');
+ await dismiss();assert(await page.evaluate(()=>sessionStorage.getItem('pcb-project-notes')!==null),'the session should know the note is closed');
 
  // Projects that cannot be opened are listed with the reason. One that is gone is not open any more.
  await page.evaluate(async id=>{
@@ -123,6 +138,7 @@ async function checkChanges(browser){
  await reload(page);const forgotten=await page.evaluate(async id=>{for(const end=Date.now()+15000;Date.now()<end;await new Promise(go=>setTimeout(go,50)))if(!(PCBStorage.OPEN_PROJECT+id in await PCBStorage.getPreferences()))return true;return false;},A600);
  assert(forgotten,'a project that is gone should be forgotten');
  assert(same(await state(page),NONE),'a project that is gone should not be open',await state(page));
+ await page.evaluate(()=>PCBStorage.deleteData(['projects']));assert(await page.evaluate(()=>sessionStorage.getItem('pcb-project-notes'))===null,'deleting the projects should leave nothing of them in the session');
  await done(at);
 }
 

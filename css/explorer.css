@@ -722,9 +722,11 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .project-body p{margin:5px 0}.project-body>button{width:100%;min-height:34px;margin-top:4px;padding:6px 9px;border-radius:5px}
 .project-body>button:hover{border-color:#8ba0b3;background:#293746}
 .project-note{margin:8px 0;padding:7px 9px;border:1px solid #a77a2a;border-radius:6px;background:#4a3410}.project-note b{color:#ffd28a}
+.project-note label{display:flex;align-items:center;gap:8px;margin:8px 0;cursor:pointer}.project-note input{appearance:auto;flex:none;width:16px;height:16px;margin:0;padding:0;accent-color:#368de0;cursor:pointer}
+.project-note button{min-height:34px;padding:5px 14px;border-radius:6px}.project-note button:hover{border-color:#8ba0b3;background:#293746}
 .backup-dialog .project-board{margin:14px 0 4px}
 .project-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .project-words{overflow-wrap:anywhere}.backup-dialog .project-words small.is-warning{color:#ffd28a}
 .project-icons{display:flex;gap:6px}
 .backup-name select{width:100%;min-height:38px;padding:7px 10px;background:#0d141c;border-color:#506172;border-radius:6px}
-@media(pointer:coarse){.project-strip .backup-icon{width:44px;height:44px}.project-strip>button:not(.backup-icon){min-height:44px}.panel-tabs button{min-height:46px}.project-body>button{min-height:44px}.backup-name select{min-height:44px;font-size:16px}}
+@media(pointer:coarse){.project-strip .backup-icon{width:44px;height:44px}.project-strip>button:not(.backup-icon){min-height:44px}.panel-tabs button{min-height:46px}.project-body>button,.project-note button{min-height:44px}.project-note label{min-height:44px;margin:2px 0}.project-note input{width:22px;height:22px}.backup-name select{min-height:44px;font-size:16px}}
