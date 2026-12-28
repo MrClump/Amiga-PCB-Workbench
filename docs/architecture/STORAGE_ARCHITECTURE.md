@@ -53,6 +53,8 @@ A file is JSON in UTF-8, for one item or the whole library:
 
 Settings and board views are never in a file, nor is anything about the user or the device.
 
+**Layout.** The file is indented JSON with one line for each trace, so that it can be followed in a text editor. The layout means nothing to the app: any valid JSON with the same contents is read the same way.
+
 **Checking.** A file can come from anyone. Its size (5 MB at most) is checked before it is read. Each item is then built again from a fixed list of fields, with the type and length of each checked; the object in the file is never copied or merged. Control and text-direction characters are removed from names. An item with anything that does not fit, or of a kind or board that this version does not know, is left out and reported. Stored records pass the same checks before they are listed or exported. An older version therefore skips a kind added later, so a new kind needs a higher `formatVersion` only if old versions must refuse the whole file.
 
 **Importing** only adds to what is there, or replaces what the user chose to replace:

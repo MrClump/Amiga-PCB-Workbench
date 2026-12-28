@@ -62,10 +62,20 @@
   return {items,unreadable};
  }
 
+ // JSON laid out for someone who opens the file in a text editor: indented, with anything that holds only plain
+ // values, such as a trace, on one line.
+ function layOut(value,indent=''){
+  if(value===null||typeof value!=='object')return JSON.stringify(value);
+  const list=Array.isArray(value),[open,close]=list?'[]':'{}',parts=Object.entries(value).map(([key,part])=>(list?'':JSON.stringify(key)+': ')+layOut(part,indent+'  '));
+  if(!parts.length)return open+close;
+  if(!Object.values(value).some(part=>part!==null&&typeof part==='object'))return `${open} ${parts.join(', ')} ${close}`;
+  return `${open}\n${parts.map(part=>indent+'  '+part).join(',\n')}\n${indent}${close}`;
+ }
+
  // The text of a file, or null if it would be over the limits, so that every file the app writes can be read back.
  function write(items,{appVersion,exportedAt}){
   if(!items.length||items.length>LIMITS.items)return null;
-  const text=JSON.stringify({format:FORMAT,formatVersion:FORMAT_VERSION,exportedAt,appVersion,items});
+  const text=layOut({format:FORMAT,formatVersion:FORMAT_VERSION,exportedAt,appVersion,items})+'\n';
   return new TextEncoder().encode(text).length<=LIMITS.bytes?text:null;
  }
  // {problem:'refused'|'newer'}, or {exportedAt,items} with the items still unchecked.

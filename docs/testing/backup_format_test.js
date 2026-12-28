@@ -37,6 +37,13 @@ const byId=list=>[...list].sort((a,b)=>a.id<b.id?-1:1);
 assert.deepEqual(byId(store(rows,[])),byId(saved).map(({schemaVersion,...rest})=>rest),'export then import gives the same data');
 assert.deepEqual(states(F.review(back.items,saved,BOARDS)),['same','same','same']);
 assert.equal(F.write([],about),null);
+{ // The file is laid out to be read: each trace has a line of its own, and nothing in a name can change what is written.
+ const items=[record('odd','{ "a": [1, 2] }, \\ "x"\u2028'),record('plain','Plain')],laid=F.write(items,about),lines=laid.split('\n');
+ assert.equal(laid,F.write(JSON.parse(laid).items,about),'writing what was read should give the same text');
+ assert.deepEqual(JSON.parse(laid).items,JSON.parse(JSON.stringify(items)));
+ assert.equal(lines.filter(line=>/^ +\{ "rawLine": .* \},?$/.test(line)).length,items.reduce((n,item)=>n+item.traces.items.length,0),'one line for each trace');
+ assert.ok(lines.includes('  "formatVersion": 1,')&&lines.includes('      "name": "Plain",')&&laid.endsWith('}\n'),laid.slice(0,400));
+}
 
 // --- Each case of the import table ---
 const here=[record('a','Video')];
