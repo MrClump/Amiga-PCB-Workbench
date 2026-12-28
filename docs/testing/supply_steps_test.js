@@ -59,7 +59,7 @@ const tests = {
   },
   'a held pad that fails proves nothing, and another one is offered'() {
     const test = play(open(V5, 's1'), 'x'); assert.deepEqual([at(test), test.failed, groups(test)], [['c5', null, false], true, ['lf:!c5']]);
-    assert.equal(id(V5, S.suggest(test)[0]), 'c6'); assert.deepEqual(at(S.hold(test, pin(V5, 'c6'))), ['c6', 'lf', false], 'which is proved first too');
+    assert.deepEqual(S.suggest(test).map(own => id(V5, own)), ['c5', 'c6'], 'the failed one stays in the list of pads to hold'); assert.deepEqual(at(S.hold(test, pin(V5, 'c6'))), ['c6', 'lf', false], 'which is proved first too');
   },
   'the probe goes to the closest verified pad for each new part, and stays there for that part'() {
     let test = play(open(GND, 'c1'), 'p', 'u1b'); assert.deepEqual(at(test), ['c1', 'u1b', true], 'C1 has passed, and is closer than MT1');

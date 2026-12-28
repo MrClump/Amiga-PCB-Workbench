@@ -67,13 +67,17 @@
     return {pin,away:sides.size&&!ids.some(id=>sides.has(look.sideOf(id)))?1:0,far:far(middle,box),size:box?box.width*box.height:0};
    }).sort((a,b)=>a.away-b.away||a.far-b.far);
   }
-  // Pads that are not verified, but are worth holding: close to the part, and large.
+  // Pads that are not verified, but are worth holding: close to the part, and large. One that failed is among them, so that
+  // the list of pads to hold shows it.
   function suggest(test){
-   const {net,part,home,newest}=test,free=[...net.pins.keys()].filter(pin=>pin!==home&&easy(net,pin)===true&&newest.get(pin)?.result!=='fail');
+   const {net,part,home}=test,free=[...net.pins.keys()].filter(pin=>pin!==home&&easy(net,pin)===true);
    return closest(net,part,free).slice(0,SUGGESTED).sort((a,b)=>a.away-b.away||b.size-a.size).map(one=>one.pin);
   }
   const verifiedFor=test=>closest(test.net,test.part,[...test.sure].filter(pin=>canRest(test,pin))).map(one=>one.pin);
-  const pick=test=>test.verified[0]??suggest(test)[0]??[...test.net.pins.keys()].find(pin=>pin!==test.home&&test.newest.get(pin)?.result!=='fail')??[...test.net.pins.keys()][0];
+  function pick(test){
+   const usable=pin=>pin!==test.home&&test.newest.get(pin)?.result!=='fail',pins=[...test.net.pins.keys()];
+   return test.verified[0]??suggest(test).find(usable)??pins.find(pin=>easy(test.net,pin)===true&&usable(pin))??pins.find(usable)??pins[0];
+  }
 
   // --- The test ---
   // entry, probe: what the project has of it, or null. rows: what review() makes of the saved tests. start: the pad that
