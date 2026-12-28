@@ -149,8 +149,8 @@ assert.equal(unreleasedHtml(unreleased(log('## v1.2'), log('## v1.2'))), '<h2>Me
 const headersFile = path.join(root, 'online-only/_headers');
 if (fs.existsSync(headersFile)) {
   const rules = fs.readFileSync(headersFile, 'utf8').split(/\r?\n/).filter(line => line && !line.startsWith('#'));
-  assert.deepEqual(rules, ['https://:project.pages.dev/*', '  X-Robots-Tag: noindex', 'https://:version.:project.pages.dev/*', '  X-Robots-Tag: noindex'],
-    'only pages.dev addresses may be kept out of search results; a rule for the public address would remove the site');
+  assert.deepEqual(rules, ['/*', "  Content-Security-Policy: frame-ancestors 'none'", 'https://:project.pages.dev/*', '  X-Robots-Tag: noindex', 'https://:version.:project.pages.dev/*', '  X-Robots-Tag: noindex'],
+    'no other website may show the site in its own page (#280), and only pages.dev addresses may be kept out of search results; noindex for the public address would remove the site');
 }
 const workflow = name => fs.readFileSync(path.join(root, '.github/workflows', name), 'utf8');
 assert.match(workflow('deploy-development-site.yml'), /build_online\.js --noindex --commit="\$COMMIT" --development-source="\$SOURCE" --main=HEAD /, 'the development site must stay out of search results');

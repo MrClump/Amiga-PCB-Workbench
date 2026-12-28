@@ -137,7 +137,7 @@ It stores nothing and requests nothing. The owner chose to leave it out of the R
 The online build tells search engines about the public site ([#182](https://github.com/MrClump/Amiga-PCB-Workbench/issues/182)). Nothing here makes the application contact anything, and the offline ZIP has none of it.
 
 - `online-only/search.json` holds `publicAddress` and `description`. The build puts both in the home page, as the description and the canonical address (the main address of the page), and makes a `sitemap.xml` that lists the home page. Each board's page has [its own](#the-landing-page-and-board-addresses), and is in the sitemap too. With `publicAddress` set to `null` there is no canonical address or sitemap. The build fails if either value is unsuitable.
-- `online-only/_headers` goes to the top level of the output. Cloudflare Pages reads it and adds `X-Robots-Tag: noindex` at the project's `pages.dev` addresses only, so that search engines leave that copy out. Never add a rule there for the public address. Other hosts ignore the file.
+- `online-only/_headers` goes to the top level of the output. Cloudflare Pages reads it and adds `X-Robots-Tag: noindex` at the project's `pages.dev` addresses only, so that search engines leave that copy out. Never add `X-Robots-Tag` there for the public address: it would take the site out of search results. The file's other rule, for every address, is part of the [security policy](#security-policy). Other hosts ignore the file.
 - The development site is built with `--noindex`. Every page then asks to be left out, and there is no canonical address or sitemap, because GitHub Pages cannot send such a header.
 
 There is no `robots.txt`. Cloudflare serves its own at the public address. Do not block the development site or `pages.dev` in one: a search engine that may not read a page never sees its request to be left out.
@@ -303,9 +303,11 @@ The online build makes two additions in its own copies of the pages, for Cloudfl
 | `script-src 'self' https://static.cloudflareinsights.com` | Cloudflare's script |
 | `connect-src 'self' https://cloudflareinsights.com` | Where the script may send its counts. Cloudflare uses its own address or the site's, depending on how it adds the script |
 
-Both websites get the same policy, so the development site's allows the script too, but nothing adds it there.
+The public site also sends `Content-Security-Policy: frame-ancestors 'none'` with every page, from `online-only/_headers` ([#280](https://github.com/MrClump/Amiga-PCB-Workbench/issues/280)). It stops any other website from showing the site inside its own page, where it could trick a visitor into pressing the buttons that import or delete saved data. Browsers ignore `frame-ancestors` in a `<meta>` policy, so it has to be a header, and they apply both policies together. The development site does not have it, because GitHub Pages cannot send one, and neither does a copy on a host that ignores the file. After a release that changes the file, check the header on the live site.
 
-The owner approved both texts, and any change to either needs the owner's approval. A change must be made in all six pages, in `online-only/404.html`, in `scripts/build_a1200_rev1d1.py`, which generates the A1200 page, in `scripts/online_build.js`, and in `docs/testing/distributions_test.js`, which checks them.
+Both websites get the same policy in their pages, so the development site's allows the script too, but nothing adds it there.
+
+The owner approved these texts, and any change to one needs the owner's approval. A change to the policy in the pages must be made in all six pages, in `online-only/404.html`, in `scripts/build_a1200_rev1d1.py`, which generates the A1200 page, in `scripts/online_build.js`, and in `docs/testing/distributions_test.js`, which checks them.
 
 ## Dependencies
 
