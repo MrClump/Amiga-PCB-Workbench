@@ -8,9 +8,11 @@
 // - a project whose board data has changed says so, and says that its results may no longer be valid;
 // - a change that the browser refuses stays on screen, can be tried again, and is not lost without asking;
 // - a change made in another tab is never written over: the newer version is read and the change added to it;
+// - deleting asks first, offers to export, takes only that project, and a failed one deletes nothing;
+// - an exported project comes back whole, with its history and its saved circuits;
 // - names are never read as HTML;
 // - it works with the keyboard, on a phone, with the panel undocked, and when the browser stores no data.
-const path=require('node:path');const {pathToFileURL}=require('node:url');
+const fs=require('node:fs');const path=require('node:path');const {pathToFileURL}=require('node:url');
 const {boardContext,waitForApp,preferencesSaved,resizeWindow,drawing}=require('./ui_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
@@ -69,7 +71,7 @@ async function checkProjects(browser){
 
  // Rename: Enter saves it, the strip follows, and the history says so.
  await openList(page);await press(page,'Rename '+name);await title(page,'Rename project');await page.locator('#projectsDialog input').fill('Black screen');await page.keyboard.press('Enter');await title(page,'Projects');
- assert(same(await list(page),['Amiga 600 — Rev 2A','Black screen (open) Rename'])&&(await state(page)).strip==='Project: Black screen','a new name',await list(page));
+ assert(same(await list(page),['Amiga 600 — Rev 2A','Black screen (open) Rename Delete'])&&(await state(page)).strip==='Project: Black screen','a new name',await list(page));
  const events=await stored(page,'projectEvents');assert(events.length===2&&events.some(e=>e.type==='renamed'&&e.details.name==='Black screen')&&(await stored(page))[0].revision===2,'the history should have the new name',events);
 
  // Another board: the app changes to it, and each board keeps its own open project.
@@ -77,7 +79,7 @@ async function checkProjects(browser){
  await Promise.all([page.waitForEvent('load'),press(page,'Create and open')]);await page.waitForFunction(id=>window.PCB_BOARD?.manifest?.id===id,A500);await waitForApp(page,90000);await opened(page,'Keyboard');
  assert(same(await state(page),shown('Keyboard')),'the other board should show its project',await state(page));
  assert(!/Keyboard|repairProject|project/i.test(page.url().split('index.html')[1]),'nothing about a project may be in the address',page.url());
- await openList(page);assert(same(await list(page),['Amiga 500 — Rev 8A','Keyboard (open) Rename','Amiga 600 — Rev 2A','Black screen Open Rename']),'the list of both boards',await list(page));
+ await openList(page);assert(same(await list(page),['Amiga 500 — Rev 8A','Keyboard (open) Rename Delete','Amiga 600 — Rev 2A','Black screen Open Rename Delete']),'the list of both boards',await list(page));
  await Promise.all([page.waitForEvent('load'),press(page,'Open Black screen')]);await page.waitForFunction(id=>window.PCB_BOARD?.manifest?.id===id,A600);await waitForApp(page,90000);await opened(page,'Black screen');
 
  await page.locator('#projectStrip').getByRole('button',{name:'Exit project'}).click();await page.locator('#projectStrip').waitFor({state:'hidden'});
@@ -116,7 +118,7 @@ async function checkChanges(browser){
   await PCBStorage.setPreference(PCBStorage.OPEN_PROJECT+id,'gone');
  },A600);
  await openList(page);const rows=await list(page);
- assert(rows[0]==='Amiga 600 — Rev 2A'&&rows.at(-2)==='a3000'&&/^Far Rename: This version of the app does not have this board/.test(rows.at(-1))&&rows.some(r=>/^Next: Made by a newer version/.test(r))&&rows.some(r=>/^Bad: .*damaged/.test(r)),'projects that cannot be opened',rows);
+ assert(rows[0]==='Amiga 600 — Rev 2A'&&rows.at(-2)==='a3000'&&/^Far Rename Delete: This version of the app does not have this board/.test(rows.at(-1))&&rows.some(r=>/^Next Delete: Made by a newer version/.test(r))&&rows.some(r=>/^Bad Delete: .*damaged/.test(r)),'projects that cannot be opened',rows);
  await page.keyboard.press('Escape');await closed(page);
  await reload(page);const forgotten=await page.evaluate(async id=>{for(const end=Date.now()+15000;Date.now()<end;await new Promise(go=>setTimeout(go,50)))if(!(PCBStorage.OPEN_PROJECT+id in await PCBStorage.getPreferences()))return true;return false;},A600);
  assert(forgotten,'a project that is gone should be forgotten');
@@ -182,6 +184,53 @@ async function checkTwoTabs(browser){
  await done(at);
 }
 
+async function checkDelete(browser){
+ // No Save window, so that a file is an ordinary download.
+ const at=await open(browser,{},()=>{delete window.showSaveFilePicker;}),{page}=at;
+ const text=()=>page.locator('#projectsDialog').innerText(),backup=(name,exact=true)=>page.locator('#backupDialog').getByRole('button',{name,exact}).click();
+ const exported=async()=>{const waiting=page.waitForEvent('download');await press(page,'Export first');const file=await (await waiting).path();await page.locator('#projectsDialog .backup-status:not(:empty)').waitFor();return JSON.parse(fs.readFileSync(file,'utf8'));};
+ const ids=async name=>(await stored(page,name)).map(r=>r.name||r.projectId).sort();
+ await openList(page);await create(page,'Two');await press(page,'Create and open');await closed(page);await openList(page);await create(page,'One');await press(page,'Create and open');await closed(page);await opened(page,'One');
+ await page.evaluate(async id=>{
+  const set={kind:'savedTraces',traces:{multiSelect:true,active:0,items:[{rawLine:'LINE1',dot:null,origin:null,home:null,colour:0,saved:true,used:1}]}},two=(await PCBStorage.getAll('projects')).find(r=>r.name==='Two');
+  for(const r of [{...set,id:'s1',boardId:id,name:'Audio'},{...set,id:'s2',boardId:id,name:'Not in it'},{...set,id:'s3',boardId:'a3000',name:'Far audio'},{...two,id:'far',boardId:'a3000',name:'Far',savedTraceIds:['s3']},{...two,id:'next',schemaVersion:99,name:'Next'}])await PCBStorage.put('projects',r);
+ },A600);
+ await page.locator('#projectTraces').click();await title(page,'Saved circuits in this project');await page.locator('.backup-pick',{hasText:'Audio'}).locator('input').check();await page.locator('#projectTraces',{hasText:'(1)'}).waitFor();await press(page,'Done');await closed(page);
+ const before=await ids('projects');
+
+ await openList(page);await press(page,'Delete One');await title(page,'Delete this project?');
+ assert(/^One, with everything recorded in it/m.test(await text())&&/cannot be undone/.test(await text())&&/Saved circuits added to it are kept/.test(await text())&&await page.evaluate(()=>document.activeElement.id)==='projectsTitle','it should say what will go, with the focus on no button',await text());
+ const file=await exported();assert(same(file.items.map(i=>i.name).sort(),['Audio','One'])&&file.items.find(i=>i.name==='One').history.length===1,'the file should have the project, with its history and its circuits',file);
+ await press(page,'Cancel');await title(page,'Projects');assert(same(await ids('projects'),before),'Cancel should delete nothing');
+ // The browser refuses.
+ await press(page,'Delete One');await title(page,'Delete this project?');
+ await page.evaluate(()=>{const remove=IDBObjectStore.prototype.delete;IDBObjectStore.prototype.delete=function(){IDBObjectStore.prototype.delete=remove;const request=remove.apply(this,arguments);this.transaction.abort();return request;};});
+ await press(page,'Delete project');await page.locator('#projectsDialog .backup-status.is-bad',{hasText:'could not be deleted'}).waitFor();
+ assert(same(await ids('projects'),before)&&(await ids('projectEvents')).length===2&&(await state(page)).strip==='Project: One','a failed deletion should delete nothing',await ids('projects'));
+ await press(page,'Delete project');await title(page,'Projects');
+ assert(/“One” was deleted\./.test(await text())&&!(await list(page)).some(row=>row.startsWith('One')),'the list should say so',await text());
+ assert(same(await ids('projects'),before.filter(name=>name!=='One'))&&(await ids('projectEvents')).length===1&&!await page.evaluate(async id=>PCBStorage.OPEN_PROJECT+id in await PCBStorage.getPreferences(),A600),'only that project should go, with its history',[await ids('projects'),await ids('projectEvents')]);
+ assert(same(await state(page),NONE),'no project should be open now',await state(page));
+
+ // Projects that cannot be opened: one can still be exported, and the other can only be deleted.
+ await press(page,'Delete Far');await title(page,'Delete this project?');assert(same((await exported()).items.map(i=>i.name).sort(),['Far','Far audio']),'a project of a board that is not here');await press(page,'Cancel');await title(page,'Projects');
+ await press(page,'Delete Next');await title(page,'Delete this project?');assert(/cannot export it/.test(await text())&&!await page.locator('#projectsDialog').getByRole('button',{name:'Export first'}).count(),'it should not offer what it cannot do',await text());
+ await press(page,'Delete project');await title(page,'Projects');assert(!(await ids('projects')).includes('Next'),'it should be deleted');await shut(page);
+
+ // The file brings the project back, and importing it again over a changed one shows at once.
+ const load=async button=>{
+  await page.locator('#settingsToggle').click();await page.locator('#openBackup').click();await backup('Import a file');const chooser=page.waitForEvent('filechooser');await backup('Choose a file');
+  await (await chooser).setFiles({name:'one.pcbproj',mimeType:'application/octet-stream',buffer:Buffer.from(JSON.stringify(file))});await page.locator('#backupTitle',{hasText:'Check the import'}).waitFor();
+  if(button)await page.locator('#backupDialog .backup-choices label',{hasText:button}).click();
+  await backup(/^Import \d/,false);await page.locator('#backupTitle',{hasText:'Import finished'}).waitFor();await backup('Done');await page.locator('#backupDialog').waitFor({state:'hidden'});
+ };
+ await load();await openList(page);await press(page,'Open One');await closed(page);await opened(page,'One');await page.locator('#projectTraces',{hasText:'(1)'}).waitFor();
+ assert((await ids('projectEvents')).length===2,'its history should be back',await ids('projectEvents'));
+ await rename(page,'One','Changed');await shut(page);await opened(page,'Changed');await load('Replace board version');await opened(page,'One');
+ assert(await strip(page)==='Saved'&&!await history(page).then(names=>names.length),'the open project should show what was imported',await strip(page));
+ await done(at);
+}
+
 async function checkNoStorage(browser){
  const at=await open(browser,{},()=>Object.defineProperty(window,'indexedDB',{configurable:true,value:undefined})),{page}=at;
  await openList(page);const text=await page.locator('#projectsDialog').innerText();
@@ -198,7 +247,7 @@ async function checkSizes(browser,engine){
  await page.locator('#projects').tap();await title(page,'Projects');await create(page,name);assert(await inside('#projectsDialog,#projectsDialog input,#projectsDialog select'),'the window should fit a phone');
  await press(page,'Create and open');await closed(page);
  assert(await inside('#projectStrip button:not([hidden]),#panelTabs button,#savedTraces,#panelUndock,#projectTraces'),'the strip and tabs should fit a phone');
- await refuse(page);await rename(page,name,'Short');await shut(page);await says(page,'Not saved');assert(await inside('#projectStrip,.project-state,#projectStrip button:not([hidden])'),'a failed save should fit a phone');
+ await refuse(page);await rename(page,name,'Short');assert(await inside('.project-row,.project-icons button'),'the list and its icons should fit a phone');await shut(page);await says(page,'Not saved');assert(await inside('#projectStrip,.project-state,#projectStrip button:not([hidden])'),'a failed save should fit a phone');
  await done(at);
  at=await open(browser);({page}=at);
  await openList(page);await create(page,'Floating');await press(page,'Create and open');await closed(page);await page.locator('#panelUndock').click();
@@ -218,7 +267,7 @@ async function checkSizes(browser,engine){
  const results=[],part=option('part','');
  for(const name of option('browsers','chromium,firefox').split(',')){
   assert(engines[name],'Unknown browser: '+name);
-  for(const [label,check] of [['projects',checkProjects],['changes',checkChanges],['failed save',checkFailedSave],['two tabs',checkTwoTabs],['no storage',checkNoStorage],['sizes',b=>checkSizes(b,name)]].filter(([label])=>!part||part.split(',').includes(label))){
+  for(const [label,check] of [['projects',checkProjects],['changes',checkChanges],['failed save',checkFailedSave],['two tabs',checkTwoTabs],['delete',checkDelete],['no storage',checkNoStorage],['sizes',b=>checkSizes(b,name)]].filter(([label])=>!part||part.split(',').includes(label))){
    const browser=await engines[name].launch({headless:true}),start=Date.now();
    try{await check(browser);}catch(error){error.message=name+', '+label+': '+error.message;throw error;}finally{await browser.close();}
    if(process.env.STEPS)console.error(name+' '+label+' '+(Date.now()-start)+' ms');

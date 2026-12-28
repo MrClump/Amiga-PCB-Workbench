@@ -120,11 +120,14 @@
   return list.sort((a,b)=>at(a)-at(b)||(a.boardId<b.boardId?-1:a.boardId>b.boardId?1:0)||(b.updatedAt||'').localeCompare(a.updatedAt||'')||names.compare(a.name,b.name));
  }
 
- // What is in the store: the items this version can use, in order of board and name, and how many it cannot.
+ // What is in the store: the items this version can use, in order of board and name, and how many it cannot. A project
+ // for a board that this version does not have can still be exported, and so can the sets of traces added to it.
  function listStored(records,boards){
   const items=[];let unreadable=0;
-  for(const record of records){const {item}=clean(record,boards);if(item)items.push(item);else unreadable++;}
-  const at=item=>boards.findIndex(board=>board.id===item.boardId);
+  const far=new Set();
+  for(const record of records)if(record.kind===REPAIR_PROJECT){const {item}=cleanItem(record);if(item&&clean(record,boards).reason==='board')for(const id of [item.id,...item.savedTraceIds])far.add(id);}
+  for(const record of records){const {item}=far.has(record.id)?cleanItem(record):clean(record,boards);if(item)items.push(item);else unreadable++;}
+  const at=item=>{const n=boards.findIndex(board=>board.id===item.boardId);return n<0?boards.length:n;};
   items.sort((a,b)=>at(a)-at(b)||names.compare(a.name,b.name));
   return {items,unreadable};
  }

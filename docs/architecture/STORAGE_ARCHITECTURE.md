@@ -59,7 +59,7 @@ A project is a record in the `projects` store with `kind: 'repairProject'`, `id`
   - *Deleted in another tab:* the project is not brought back.
   - Leaving the project, changing board or closing the page with a change that is not saved asks first.
   - With nothing to save, the project is read again when the user comes back to the tab, and after **Save and Import** closes.
-- **Deleting.** `PCBStorage.deleteProject(id)` removes the project, its parts and the note that it was open, in one transaction.
+- **Deleting.** `PCBStorage.deleteProject(id)` removes the project, its parts and the note that it was open, in one transaction. Saved sets of traces added to it are kept. The bin icon in the **Projects** window does this, after asking and offering **Export first**. It works for every project in the list, also one that cannot be opened.
 - **Which one is open** is kept for each board, in the preference `openProject:` followed by the board's ID (`PCBStorage.OPEN_PROJECT`). The preference `panelTab` has the tab that was in view, `project` or `connection`.
 - **Board data that has changed.** If the project's `boardFingerprint` is not the one in `js/board-fingerprints.js`, the **Project** tab says that the app's data for the board has changed and that earlier results may no longer be valid. The project keeps its first fingerprint. Which tests are affected will come from the fingerprint kept with each test ([#283](https://github.com/MrClump/Amiga-PCB-Workbench/issues/283)).
 - **Reading.** `withParts()` in `js/backup-format.js` puts each project's history into it, and `listProjects()` lists every project, with the reason if one cannot be opened.
@@ -76,6 +76,8 @@ A file is JSON in UTF-8, for one item or the whole library:
 | `formatVersion` | `1`. Separate from the database version. A file with a higher number is refused whole, with advice to update the app |
 | `exportedAt`, `appVersion` | When, and by which version, the file was made. For people to read; nothing depends on them |
 | `items` | 1 to 1,000 items. Each has `kind`, `id`, `boardId`, `name`, `createdAt`, `updatedAt` and, for `savedTraces`, `traces` in the form that `selectionsToSave()` writes. A `repairProject` has `schemaVersion`, `boardFingerprint`, `savedTraceIds` and `history`, but not its `revision`, which is for one browser only |
+
+**What goes together.** A project takes the saved sets of traces added to it with it: in **Save and Import** they stay ticked while the project is, and **Export first** adds them. A project for a board that this version does not have can be exported too, with its sets, but not imported here. One from a newer version of the app, or that is damaged, cannot be exported.
 
 Settings and board views are never in a file, nor is anything about the user or the device.
 

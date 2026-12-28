@@ -93,6 +93,17 @@ async function checkExport(browser){
  const {data}=await exportFile(page);
  assert(same(data.items.map(i=>i.id).sort(),['b','c'])&&same(Object.keys(data).sort(),['appVersion','exportedAt','format','formatVersion','items'])&&/^\d+\.\d+\.\d+(\+dev)?$/.test(data.appVersion),'the file should hold the selected items only',data);
  await page.mouse.click(5,400);await closed(page);
+
+ // A project takes its circuits with it, also one of a board that this version does not have.
+ const project=(id,boardId,savedTraceIds)=>({id,kind:'repairProject',schemaVersion:1,revision:1,boardId,name:'Project '+id,createdAt:'2026-12-20T10:00:00.000Z',updatedAt:'2026-12-20T10:00:00.000Z',savedTraceIds});
+ await put(page,[project('q','a1200-rev2b',['a']),project('far','a3000',['d']),record('d','Far set','a3000'),record('e','Far and alone','a3000')]);
+ await openWindow(page);await openBoard(page,'Rev 2B');const box=page.locator('.backup-pick',{hasText:'Red and blue'}).locator('input');
+ assert((await boardRows(page)).at(-1)==='Boards not in this version of the app: 2 of 2 selected'&&/2 other saved items cannot be used/.test(await words(page)),'a project of a missing board should be listed',await boardRows(page));
+ assert(await box.isDisabled()&&/goes with its project/.test(await words(page)),'the circuits of a project should stay ticked with it',await words(page));
+ await press(page,'Deselect all');assert(!await box.isDisabled()&&!await box.isChecked()&&!/goes with its project/.test(await words(page)),'without the project they are free');
+ await page.locator('.backup-pick',{hasText:'Project q'}).click();assert(await box.isDisabled()&&await box.isChecked(),'ticking the project should tick them');
+ const {data:whole}=await exportFile(page);assert(same(whole.items.map(i=>i.id).sort(),['a','q']),'both should be in the file',whole.items);
+ await page.keyboard.press('Escape');await closed(page);
  await done(at);
 }
 

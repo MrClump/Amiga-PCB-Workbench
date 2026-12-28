@@ -19,6 +19,42 @@
  // Asked each time, because a laptop can become a tablet. A touch screen beside a mouse still has a right click.
  const mainlyTouch=()=>/Android/.test(navigator.userAgent)||window.matchMedia?.('(pointer: coarse)').matches===true;
 
+ // --- Export ---
+ const type='application/octet-stream';
+ // {name, blob}, or null if these are too many for one file.
+ function makeFile(items){
+  const now=new Date(),text=window.PCBBackupFormat.write(items,{appVersion:String(window.APP_VERSION?.label||'').replace(/^v/,''),exportedAt:now.toISOString()});
+  return text===null?null:{name:`amiga-backup-${now.getDate()}-${now.toLocaleString('en-GB',{month:'short'}).toLowerCase()}${window.PCBBackupFormat.EXTENSION}`,blob:new Blob([text],{type})};
+ }
+ // A download that has started still needs the address of its file for a while.
+ const release=url=>setTimeout(()=>URL.revokeObjectURL(url),60000);
+ // Returns what to tell the user, or '' if they cancelled.
+ async function saveFile(items){
+  const made=makeFile(items);
+  if(!made)return 'These are too many for one file. Deselect some, and export them in another file.';
+  const {name,blob}=made;
+  if(typeof window.showSaveFilePicker==='function'){
+   let handle=null;
+   try{handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Amiga PCB Workbench backup',accept:{[type]:[window.PCBBackupFormat.EXTENSION]}}]});}
+   catch(error){if(error?.name==='AbortError')return '';console.warn('Save As is not available; downloading instead.',error);}
+   if(handle){
+    const file=await handle.createWritable();
+    try{await file.write(blob);await file.close();}catch(error){try{await file.abort();}catch{}throw error;}
+    return `Saved as ${handle.name}.`;
+   }
+  }
+  const link=make('a'),url=URL.createObjectURL(blob);
+  link.href=url;link.download=name;link.hidden=true;document.body.append(link);link.click();link.remove();
+  release(url);
+  return `Sent to this browser\u2019s downloads as ${name}.`;
+ }
+ // Saves the items to a file, and says in status what became of it.
+ async function exportItems(items,status){
+  status.classList.remove('is-bad');status.textContent='';
+  try{status.textContent=await saveFile(items);}
+  catch(error){console.warn('Unable to save the backup file.',error);status.classList.add('is-bad');status.textContent='The file could not be saved.';}
+ }
+
  // opener: what gets the focus back. beforeOpen(): closes the menus. afterDelete(types): loads the app again.
  function attach({opener,beforeOpen,afterDelete}){
   const F=window.PCBBackupFormat,storage=window.PCBStorage,boards=window.PCB_BOARD_REGISTRY;
@@ -37,9 +73,9 @@
 
   // --- The list of items, the same in both windows: a row for each board, which opens to show its items ---
   // groups: [{title, entries, about(), open}]. An entry is a row of the list; canTick, isOn and set(entries, on) say
-  // what its tick means, and draw(entry) gives {el, box, update}. Returns {content, refresh}, for show() and any change.
+  // what its tick means, stays(entry) says why it cannot be unticked now, if so, and draw(entry) gives {el, box, update}. Returns {content, refresh}, for show() and any change.
   let lists=0;
-  function boardList(groups,{canTick,isOn,set,draw,none}){
+  function boardList(groups,{canTick,isOn,set,draw,none,stays=()=>''}){
    const refreshers=[],all=groups.flatMap(group=>group.entries).filter(canTick),total=make('b');total.setAttribute('aria-live','polite');
    refreshers.push(()=>{total.textContent=all.length?`${all.filter(isOn).length} of ${all.length} selected`:none;});
    const content=[make('div','backup-tickrow',total,...(all.length?[iconButton('tickall','Select all',()=>set(all,true)),iconButton('untickall','Deselect all',()=>set(all,false))]:[]))];
@@ -56,9 +92,9 @@
      refreshers.push(()=>{const every=ticks.every(isOn);setIcon(icon,every?'tick':ticks.some(isOn)?'some':'untick',(every?'Deselect all for ':'Select all for ')+title);});
     }
     for(const entry of entries){
-     const {name,about:words,chip,more}=draw(entry),box=make('input'),can=canTick(entry);
-     const line=make(can?'label':'div','backup-pick',can?box:make('span','backup-nobox'),make('span','',make('b','',name),make('small','',words)),...(chip?[chip]:[]));
-     if(can){box.type='checkbox';box.addEventListener('change',()=>set([entry],box.checked));refreshers.push(()=>{box.checked=isOn(entry);});}
+     const {name,about:words,chip,more}=draw(entry),box=make('input'),why=make('span'),can=canTick(entry);
+     const line=make(can?'label':'div','backup-pick',can?box:make('span','backup-nobox'),make('span','',make('b','',name),make('small','',words,why)),...(chip?[chip]:[]));
+     if(can){box.type='checkbox';box.addEventListener('change',()=>set([entry],box.checked));refreshers.push(()=>{const text=stays(entry);box.checked=isOn(entry);box.disabled=Boolean(text);why.textContent=text?' \u00b7 '+text:'';});}
      items.append(more?make('div','',line,more):line);
     }
     content.push(row,items);
@@ -67,39 +103,7 @@
   }
 
   // --- Export ---
-  const type='application/octet-stream';
-  // {name, blob}, or null if these are too many for one file.
-  function makeFile(items){
-   const now=new Date(),text=F.write(items,{appVersion:String(window.APP_VERSION?.label||'').replace(/^v/,''),exportedAt:now.toISOString()});
-   return text===null?null:{name:`amiga-backup-${now.getDate()}-${now.toLocaleString('en-GB',{month:'short'}).toLowerCase()}${F.EXTENSION}`,blob:new Blob([text],{type})};
-  }
-  // A download that has started still needs the address of its file for a while.
-  const release=url=>setTimeout(()=>URL.revokeObjectURL(url),60000);
-  // Returns what to tell the user, or '' if they cancelled.
-  async function saveFile(items){
-   const made=makeFile(items);
-   if(!made)return 'These are too many for one file. Deselect some, and export them in another file.';
-   const {name,blob}=made;
-   if(typeof window.showSaveFilePicker==='function'){
-    let handle=null;
-    try{handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Amiga PCB Workbench backup',accept:{[type]:[F.EXTENSION]}}]});}
-    catch(error){if(error?.name==='AbortError')return '';console.warn('Save As is not available; downloading instead.',error);}
-    if(handle){
-     const file=await handle.createWritable();
-     try{await file.write(blob);await file.close();}catch(error){try{await file.abort();}catch{}throw error;}
-     return `Saved as ${handle.name}.`;
-    }
-   }
-   const link=make('a'),url=URL.createObjectURL(blob);
-   link.href=url;link.download=name;link.hidden=true;document.body.append(link);link.click();link.remove();
-   release(url);
-   return `Sent to this browser\u2019s downloads as ${name}.`;
-  }
-  const exportTo=(items,status)=>whileBusy(async()=>{
-   status.classList.remove('is-bad');status.textContent='';
-   try{status.textContent=await saveFile(items);}
-   catch(error){console.warn('Unable to save the backup file.',error);status.classList.add('is-bad');status.textContent='The file could not be saved.';}
-  });
+  const exportTo=(items,status)=>whileBusy(()=>exportItems(items,status));
 
   // The link under Export in Firefox. It always holds the file that Export would make, so that Save Link As saves
   // that. A plain click does what Export does.
@@ -129,13 +133,17 @@
    const {items,unreadable}=F.listStored((await readSaved()).records,boards);
    if(!isCurrent(at))return;
    const off=new Set(),status=statusLine(),content=[],exportNow=()=>exportTo(ticked(),status),link=items.length?firefoxLink(exportNow):null;let list=null;
-   const isOn=item=>!off.has(item.id),ticked=()=>items.filter(isOn);
+   // A project takes the saved circuits added to it with it, so they stay ticked while it is.
+   const withProject=item=>!isProject(item)&&items.some(one=>isProject(one)&&!off.has(one.id)&&one.savedTraceIds.includes(item.id));
+   const isOn=item=>!off.has(item.id)||withProject(item),ticked=()=>items.filter(isOn);
    const save=button('Export',exportNow,'is-primary');
    const refresh=()=>{const n=ticked().length;save.disabled=!n;save.textContent=n?'Export '+count(n,'item'):'Export';status.textContent='';link?.hold(ticked());list?.refresh();};
    if(items.length){
     const groups=boards.map(board=>({title:board.label,entries:items.filter(item=>item.boardId===board.id)})).filter(group=>group.entries.length);
+    const far=items.filter(item=>!boards.some(board=>board.id===item.boardId));
+    if(far.length)groups.push({title:'Boards not in this version of the app',entries:far});
     for(const group of groups)group.about=()=>[`${group.entries.filter(isOn).length} of ${group.entries.length} selected`];
-    list=boardList(groups,{canTick:()=>true,isOn,set:(some,on)=>{for(const item of some)if(on)off.delete(item.id);else off.add(item.id);refresh();},draw:item=>({name:item.name,about:describe(item)})});
+    list=boardList(groups,{canTick:()=>true,isOn,set:(some,on)=>{for(const item of some)if(on)off.delete(item.id);else off.add(item.id);refresh();},stays:item=>withProject(item)?'goes with its project':'',draw:item=>({name:item.name,about:describe(item)})});
     content.push(...list.content,make('p','backup-note','The file is not encrypted: anyone who has it can read it. Your settings are not included.'));
    }else content.push(make('div','backup-box',make('b','','Nothing saved yet'),make('p','backup-muted','Projects and saved circuits will be listed here. You can import a file now.')));
    if(unreadable)content.push(make('p','backup-note',`${count(unreadable,'other saved item')} cannot be used by this version of the app, so ${unreadable===1?'it is':'they are'} not listed.`));
@@ -296,5 +304,5 @@
   menuItem.addEventListener('click',()=>{if(dialog.open)return;beforeOpen();open(opener,showMain);});
  }
 
- window.PCBBackup=Object.freeze({attach});
+ window.PCBBackup=Object.freeze({attach,exportItems});
 })();

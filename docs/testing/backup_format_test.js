@@ -119,6 +119,9 @@ assert.equal(F.write(many.map(r=>({...r,traces:{...r.traces,items:huge}})),about
 // --- Damaged records in the store ---
 list=F.listStored([record('a','Good'),{id:'x'},record('p','A project',{kind:'project'}),record('b','Other',{boardId:'a3000'})],BOARDS);
 assert.deepEqual([list.items.length,list.unreadable],[1,3]);
+// A project of a board that is not here can be exported, with its own sets of traces and no others.
+list=F.listStored([{...record('q','Far'),kind:'repairProject',schemaVersion:1,boardId:'a3000',savedTraceIds:['b'],history:[]},record('b','Its set',{boardId:'a3000'}),record('c','Alone',{boardId:'a3000'}),record('a','Good')],BOARDS);
+assert.equal(JSON.stringify([list.items.map(item=>item.id),list.unreadable]),'[["a","q","b"],1]');
 assert.equal(namesOf(review([record('n','A project')]),[record('p','A project',{kind:'project'})])[0].name,'A project','a record of another kind is in another list, so it can have the same name');
 assert.equal(namesOf(review([record('n','Broken')]),[record('p','Broken',{traces:null})])[0].name,'Broken (2)','a damaged set keeps its name');
 

@@ -26,7 +26,7 @@
   const nothing={showConnection(){},mayLeave:async()=>true,drop(){}};
   if(!opener)return nothing;
   if(!F||!W||!dialog||!strip||typeof dialog.showModal!=='function'){opener.hidden=true;return nothing;}
-  const {make,iconButton,button,count,day,info,statusLine,notStoring}=W;
+  const {make,iconButton,button,count,quoted,day,info,statusLine,notStoring}=W;
   const {show,whileBusy,openPage,isCurrent,open:openWindow,close}=W.create(dialog,{titleId:'projectsTitle',name:'Projects',onClose:()=>answer?.(false)});
   const OPEN_KEY=storage.OPEN_PROJECT+board.id,boardLabel=id=>boards.find(one=>one.id===id)?.label||id||'Unknown board';
   // The open project, or null: as it is in the store (record, and kept as F.listProjects() gives it), and as it is on
@@ -36,8 +36,8 @@
 
   async function read(){
    const [records,events]=await Promise.all([storage.getAll('projects'),storage.getAll('projectEvents')]);
-   const whole=F.withParts(records,events);
-   return {records,list:F.listProjects(whole,boards),sets:F.listStored(whole,boards).items.filter(item=>item.kind===F.SAVED_TRACES&&item.boardId===board.id)};
+   const whole=F.withParts(records,events),{items}=F.listStored(whole,boards);
+   return {records,items,list:F.listProjects(whole,boards),sets:items.filter(item=>item.kind===F.SAVED_TRACES&&item.boardId===board.id)};
   }
 
   // --- The strip and the tab ---
@@ -194,11 +194,12 @@
    await whileBusy(async()=>{try{await openProject(id,boardId);}catch(error){console.warn('Unable to open the project.',error);const page=now=>showList(now,false,problem);if(dialog.open)openPage(page);else openWindow(opener,page);}});
   }
 
-  async function showList(now,first=false,problem=''){
+  // problem and done: what became of what the user did last, if there is something to say.
+  async function showList(now,first=false,problem='',done=''){
    if(!storage.describe().projectStorageAvailable){show('Projects','',[notStoring('projects and saved circuits')],[button('Close',close)],{first,closesOutside:true});return;}
    const {list}=await read();if(!isCurrent(now))return;
    const status=statusLine(),content=[],add=iconButton('folderplus','New project',()=>openPage(showNew));add.classList.add('is-primary');
-   if(problem)failed(status,problem);
+   if(problem)failed(status,problem);else status.textContent=done;
    for(const [n,stored] of list.entries()){
     const one=stored.id===project?.id?{...stored,name:project.name}:stored;    // with a change that is not saved yet
     if(one.boardId!==list[n-1]?.boardId)content.push(make('h3','project-board',boardLabel(one.boardId)));
@@ -206,13 +207,13 @@
     if(isOpen)words.append(' ',make('span','backup-chip is-good','Open'));
     if(when)words.append(make('small','','Changed '+when));
     if(one.problem)words.append(make('small','is-warning',PROBLEMS[one.problem]));
-    const enter=isOpen?make('span','backup-icon'):iconButton('enter','Open',()=>openFrom(one.id,one.boardId,'The project could not be opened.')),rename=iconButton('pencil','Rename',()=>openPage(now=>showRename(now,one.id)));
+    const enter=isOpen?make('span','backup-icon'):iconButton('enter','Open',()=>openFrom(one.id,one.boardId,'The project could not be opened.')),rename=iconButton('pencil','Rename',()=>openPage(now=>showRename(now,one.id))),remove=iconButton('bin','Delete',()=>openPage(now=>showDelete(now,one.id)));
     if(!isOpen){enter.classList.add('is-primary');enter.disabled=Boolean(one.problem);enter.setAttribute('aria-label','Open '+one.name);}
-    rename.disabled=!one.item;rename.setAttribute('aria-label','Rename '+one.name);
-    content.push(make('div','project-row',words,make('div','project-icons',enter,rename)));
+    rename.disabled=!one.item;rename.setAttribute('aria-label','Rename '+one.name);remove.setAttribute('aria-label','Delete '+one.name);
+    content.push(make('div','project-row',words,make('div','project-icons',enter,rename,remove)));
    }
    if(!list.length)content.push(make('div','backup-box',make('b','','No projects yet'),make('p','backup-muted','Create one to record continuity tests, faults and repairs. You can still look at boards and save circuits without one.')));
-   show('Projects','A project groups the work for one repair. A board can have multiple repairs. Projects are saved only in this browser.',content,[add],{first,closesOutside:true,status});
+   show('Projects','Each project groups work for one Amiga. You can create multiple projects and assign each one a board type. Projects stay saved in this browser until you delete them. You can also export them and load them again later.',content,[add],{first,closesOutside:true,status});
   }
 
   function showNew(){
@@ -238,6 +239,25 @@
     openPage(now=>showList(now,false,problem));
    }),'is-primary'),name=nameBox(before,save);
    show('Rename project','',[field('Name',name)],[cancel(),save],{status,focus:name});name.select();
+  }
+
+  // Any project in the list can be deleted, also one that cannot be opened. The sets of traces added to it are kept.
+  async function showDelete(now,id){
+   const {list,items}=await read();if(!isCurrent(now))return;
+   const one=list.find(one=>one.id===id);if(!one){await showList(now);return;}
+   const isOpen=id===project?.id,name=isOpen?project.name:one.name,status=statusLine();
+   // As it is on screen, with a change that is not saved yet. A project that this version cannot read cannot be exported.
+   const stored=items.find(item=>item.id===id&&item.kind===F.REPAIR_PROJECT),item=stored&&isOpen?{...stored,name,savedTraceIds:project.item.savedTraceIds}:stored;
+   const toExport=item?[item,...items.filter(set=>set.kind===F.SAVED_TRACES&&item.savedTraceIds.includes(set.id))]:[];
+   const remove=button('Delete project',()=>whileBusy(async()=>{
+    status.classList.remove('is-bad');status.textContent='';
+    try{await saving;await storage.deleteProject(id);}
+    catch(error){console.warn('Unable to delete the project.',error);failed(status,'The project could not be deleted.');return;}
+    if(id===project?.id)forget();
+    openPage(now=>showList(now,false,'',quoted(name)+' was deleted.'));
+   }),'is-danger');
+   show('Delete this project?','',[make('p','',make('b','',name),', with everything recorded in it and its history. This cannot be undone.'),make('p','','Saved circuits added to it are kept.'),...(item?[]:[make('p','backup-note','This version of the app cannot read all of this project, so it cannot export it.')])],[
+    ...(item&&window.PCBBackup?[button('Export first',()=>whileBusy(()=>window.PCBBackup.exportItems(toExport,status)))]:[]),cancel(),remove],{status});
   }
 
   // Each tick is saved at once.
