@@ -171,8 +171,10 @@
 
   // --- Import ---
   function showChoose(){
-   // No filter on the kind of file: some tablets would then not let the user pick one.
    const input=make('input');input.type='file';input.hidden=true;input.setAttribute('aria-label','File to import');
+   // A computer lists .pcbproj files first, and can still show the rest. A tablet may not know the kind and not let
+   // the user pick one, so there is no filter there.
+   if(!mainlyTouch())input.accept=F.EXTENSION;
    input.addEventListener('change',()=>{const file=input.files[0];if(file)openPage(at=>checkFile(at,file));});
    show('Import a file','Choose a .pcbproj file to import. Nothing will change until you confirm.',[input],[cancel(),button('Choose a file',()=>{input.value='';input.click();},'is-primary')]);
   }
