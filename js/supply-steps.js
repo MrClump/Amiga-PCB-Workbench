@@ -58,6 +58,9 @@
   const easy=(net,pin)=>board.easyToHold?.(rowOf(net,pin))??false;
   // A verified point can always be held. Of the others, a via or a bead only once it has passed.
   const canRest=({net,roots,sure,home},pin)=>pin!==home&&(roots.has(pin)||easy(net,pin)===true||Boolean(easy(net,pin))&&sure.has(pin));
+  // Whether the app only ever says to hold one of the board's own points, as it does on ground. Pads that pass are not added
+  // to them, so that the probe stays where it is. The user can still pick another pad.
+  const keepsToPoints=({net,input})=>Boolean(net.points?.verified)&&input===null;
   // Some pins in order: those that can be reached from the side that the part is on, then the closest. Never one of its own.
   function closest(net,part,pins){
    const own=part===null?[]:partsOf(net).parts.get(part)?.pins||[],boxes=own.map(pin=>look.box(padsAt(net,pin)[0])).filter(Boolean),sides=new Set(own.flatMap(pin=>padsAt(net,pin).map(look.sideOf)));
@@ -70,10 +73,11 @@
   // Pads that are not verified, but are worth holding: close to the part, and large. One that failed is among them, so that
   // the list of pads to hold shows it.
   function suggest(test){
+   if(keepsToPoints(test))return [];
    const {net,part,home}=test,free=[...net.pins.keys()].filter(pin=>pin!==home&&easy(net,pin)===true);
    return closest(net,part,free).slice(0,SUGGESTED).sort((a,b)=>a.away-b.away||b.size-a.size).map(one=>one.pin);
   }
-  const verifiedFor=test=>closest(test.net,test.part,[...test.sure].filter(pin=>canRest(test,pin))).map(one=>one.pin);
+  const verifiedFor=test=>closest(test.net,test.part,[...test.sure].filter(pin=>keepsToPoints(test)?test.roots.has(pin):canRest(test,pin))).map(one=>one.pin);
   function pick(test){
    const usable=pin=>pin!==test.home&&test.newest.get(pin)?.result!=='fail',pins=[...test.net.pins.keys()];
    return test.verified[0]??suggest(test).find(usable)??pins.find(pin=>easy(test.net,pin)===true&&usable(pin))??pins.find(usable)??pins[0];
@@ -141,8 +145,8 @@
    return now.proved?now:judge({...now,held:null});
   }
   const skip=(test,pin)=>judge({...test,skipped:[...without(test.skipped,pin),pin],next:null});
-  // Whether a click on a pad moves the probe to it, instead of testing it.
-  const canHold=(test,pin)=>pin!==test.held&&pin!==nextPin(test)&&test.verified.includes(pin);
+  // Whether a click on a pad moves the probe to it, instead of testing it. Not on ground, where the closest point is held.
+  const canHold=(test,pin)=>!keepsToPoints(test)&&pin!==test.held&&pin!==nextPin(test)&&test.verified.includes(pin);
   // The pad to touch stays the same one: a pad closer to the new place does not take its turn.
   const hold=(test,pin,fixed=false)=>judge({...test,held:pin,fixed,next:test.proved?test.next??nextPin(test):test.next});
   // Asks for the held pad to be tested again, as the probe on it may have slipped.
@@ -184,7 +188,7 @@
   }
   // What is left of a place when its test is over, or null.
   const atRest=place=>place&&(place.input||place.doubt)?{...place,held:null,next:null,part:null,fixed:false}:null;
-  return Object.freeze({read,isDone,partsOf,partOf,partName,ownName,easy,canRest,suggest,pinsOf,queue,nextPin,seen,give,takeBack,last,skip,choose,canHold,hold,checkHeld,setInput,testAgain,begin,betterHold:()=>null,groups,waiting,toKeep,atRest});
+  return Object.freeze({read,isDone,partsOf,partOf,partName,ownName,easy,canRest,keepsToPoints,suggest,pinsOf,queue,nextPin,seen,give,takeBack,last,skip,choose,canHold,hold,checkHeld,setInput,testAgain,begin,betterHold:()=>null,groups,waiting,toKeep,atRest});
  }
  window.PCBSupplySteps=Object.freeze({create});
 })();

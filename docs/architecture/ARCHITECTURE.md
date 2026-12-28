@@ -199,9 +199,10 @@ One probe is held on a pad that is joined to the first one, and the app says whi
 - **Ground and the main supplies** (`net.large` in `js/continuity.js`) are tested one part at a time. A via is a part by itself, and so is each of several mounting holes with the same name. The held pad has to be known to be good:
   - On ground, the points in the board's `probePoints` are verified from the start. On a supply, the point where it comes in is, and the held pad is tested against that first.
   - A result counts only while passes lead from it back to one of those points. The test cannot be saved while its results wait for the held pad to be tested again.
-  - For each new part, the app suggests the closest verified pad to hold. The user can hold another one. `easyToHold()` in the board's adapter says what a probe can rest on. A via or a bead can be held once it has passed.
+  - On ground, the app only ever suggests the closest of the board's `probePoints`, so that pads that pass do not make the probe move about. On a supply, it suggests the closest pad that has passed. The user can pick another pad. `easyToHold()` in the board's adapter says what a probe can rest on. A via or a bead can be held once it has passed.
   - A verified point that fails is not used any more in that project, until it passes again.
   - Each part is saved as a test of its own, so that a later fail on one part says nothing about the others.
+  - On the map of a ground net, copper is green where the two closest parts have both passed. It shows how far the testing has come, not a route: most ground copper is a filled area, and some boards join it through planes that the data does not have.
 
 ## Persistent storage boundary
 

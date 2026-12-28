@@ -12,7 +12,7 @@
  function create({view,rules,steps:L,project,saved,pinName,sideName,show,hold,preference,changed}){
   const {make,day}=window.PCBWindow,{board}=view,kindOf=net=>window.PCBSupplyPanel.kindOf(board,net);
   const shown=make('input'),groups=make('div'),label=make('label','power-points-show',shown,' Show on the board');shown.type='checkbox';shown.id='powerPointsShown';shown.checked=preference.read(SHOWN)===true;
-  const el=make('section','power-points',make('h3','','Verified power points'),make('p','muted','Pads that a continuity test can hold a probe on. It takes the closest one. On ground some count from the start, and the others have passed a test. This does not show that a voltage is right.'),label,groups);
+  const el=make('section','power-points',make('h3','','Verified power points'),make('p','muted','Pads that a continuity test can hold a probe on. It takes the closest one. On ground they are points of the board that count from the start. On a supply they have passed a test. This does not show that a voltage is right.'),label,groups);
   shown.addEventListener('change',()=>{preference.keep(SHOWN,shown.checked);changed();});
 
   let known=null,made={tests:null,probes:null,list:[]},drawn=null;
@@ -32,8 +32,8 @@
    const list=nets().map(net=>{
     const probe=item.probes.find(one=>rules.netOf(one.net)?.id===net.id),own=id=>id?net.pinOf.get(id)??null:null,input=own(probe?.input),{marks,roots,sure}=rules.standing(net,saved(),[],{input,doubt:own(probe?.doubt)});
     const home=input??(net.points&&!net.points.verified?net.points.pins[0]:null),kind=kindOf(net),row=board.pads.find(pad=>pad.id===net.pins.values().next().value[0]);
-    const main=net.points&&!net.points.verified,name=kind?kind.replace(/^./,one=>one.toUpperCase()):main?'+5 V':row.signalLabel||row.signal||net.id,tag={ground:'GND','audio ground':'AGND'}[kind]||(main?'+5V':name),found={good:[],bad:[],again:[]},listed=new Set([home]);
-    const put=(to,pin,at=null,by=null)=>{if(listed.has(pin)||net.outside.has(pin)||!(L.easy(net,pin)||net.points?.pins.includes(pin)))return;listed.add(pin);found[to].push({pin,at,by:by===home?null:by});};
+    const main=net.points&&!net.points.verified,name=kind?kind.replace(/^./,one=>one.toUpperCase()):main?'+5 V':row.signalLabel||row.signal||net.id,tag={ground:'GND','audio ground':'AGND'}[kind]||(main?'+5V':name),found={good:[],bad:[],again:[]},listed=new Set([home]),fixed=L.keepsToPoints({net,input});
+    const put=(to,pin,at=null,by=null)=>{if(listed.has(pin)||net.outside.has(pin)||fixed&&!net.points.pins.includes(pin)||!(L.easy(net,pin)||net.points?.pins.includes(pin)))return;listed.add(pin);found[to].push({pin,at,by:by===home?null:by});};
     for(const [pin,{result,counts,at,from}] of marks)put(result==='fail'?'bad':counts?'good':'again',pin,at,from);
     for(const pin of roots)put('good',pin);if(net.points?.verified&&input===null)for(const pin of net.points.pins)if(!sure.has(pin))put('again',pin);
     for(const {netId,state,pins,from,test} of saved())if(netId===net.id&&state==='retest')for(const pin of pins)if(pin!==from)put('again',pin,test.testedAt);

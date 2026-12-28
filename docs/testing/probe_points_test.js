@@ -46,7 +46,7 @@ for (const [id, want] of Object.entries(EXPECTED)) {
   assert(!supply.verified, id); assert.equal(board.isGroundLine(supply.net), false, id);
   assert.match(board.signalName(rows.get(supply.pads[0])), /^(VCC|\+5V)$/, id);
   for (const pad of supply.pads) assert.equal(board.canonicalTraceId(rows.get(pad).traceId), supply.net, id);
-  assert.equal(supply.from, want.supply.startsWith('LF1') ? 'CN8' : null, id);
+  assert.equal(supply.from, /^(LF1|SW1)/.test(want.supply) ? 'CN8' : null, id);
   if (supply.from) assert(board.pads.some(p => p.name === supply.from), id);
   // CD32 audio ground: the same points, and beads that do have one end on each ground.
   assert.equal(!!audio, !!want.audio, id);

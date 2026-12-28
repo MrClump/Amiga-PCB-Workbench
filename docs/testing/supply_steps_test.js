@@ -39,6 +39,7 @@ const at = test => [id(test.net, test.held), id(test.net, S.nextPin(test)), test
 const marks = test => Object.fromEntries([...test.marks].map(([own, mark]) => [id(test.net, own), mark]).sort());
 const past = test => Object.fromEntries([...test.past].map(([own, mark]) => [id(test.net, own), mark]).sort());
 const groups = test => S.groups(test).map(({ start, good, bad }) => `${id(test.net, start)}:${good.map(own => id(test.net, own)).join(',')}${bad.length ? '!' + bad.map(own => id(test.net, own)) : ''}`).sort();
+const points = test => test.verified.map(own => id(test.net, own)).sort();
 const holds = test => test.verified.filter(own => S.canHold(test, own)).map(own => id(test.net, own)).sort();
 
 const tests = {
@@ -61,20 +62,24 @@ const tests = {
     const test = play(open(V5, 's1'), 'x'); assert.deepEqual([at(test), test.failed, groups(test)], [['c5', null, false], true, ['lf:!c5']]);
     assert.deepEqual(S.suggest(test).map(own => id(V5, own)), ['c5', 'c6'], 'the failed one stays in the list of pads to hold'); assert.deepEqual(at(S.hold(test, pin(V5, 'c6'))), ['c6', 'lf', false], 'which is proved first too');
   },
-  'the probe goes to the closest verified pad for each new part, and stays there for that part'() {
-    let test = play(open(GND, 'c1'), 'p', 'u1b'); assert.deepEqual(at(test), ['c1', 'u1b', true], 'C1 has passed, and is closer than MT1');
-    test = play(test, 'p', 'p', 'p'); assert.deepEqual([id(GND, test.held), S.nextPin(test)], ['c1', null]);
-    assert.deepEqual(at(play(test, 'r2')), ['mt2', 'r2', true]); assert.deepEqual(groups(test), ['c1:u1b,u1c,u1a', 'mt1:c1']);
+  'on ground only the points of the board are ever suggested, whatever has passed'() {
+    let test = play(open(GND, 'c1'), 'p', 'u1b'); assert.deepEqual(at(test), ['mt1', 'u1b', true], 'C1 has passed and is closer, but the probe stays on MT1');
+    test = play(test, 'p', 'p', 'p', 'fb1', 'p', 'via', 'p'); assert.deepEqual([id(GND, test.held), points(test), S.suggest(test), holds(test)], ['mt1', ['mt1', 'mt2'], [], []]);
+    assert.deepEqual(at(play(test, 'r2')), ['mt2', 'r2', true], 'the closest point to the next part'); assert.deepEqual(groups(test), ['mt1:c1', 'mt1:fb1', 'mt1:u1b,u1a,u1c', 'mt1:via']);
+    assert.deepEqual(at(S.hold(test, pin(GND, 'c1'))).slice(0, 1), ['c1'], 'the user can still pick another pad'); assert.equal(id(GND, play(S.hold(test, pin(GND, 'c1')), 'u1a').held), 'mt1', 'for that part only');
+  },
+  'on a supply the probe goes to the closest verified pad for each new part'() {
+    const test = play(open(V5, 's1'), 'p', 'c6', 'p'); assert.equal(id(V5, test.held), 'c5', 'it stays there for that part'); assert.equal(id(V5, play(test, '5V49').held), 'c6');
+    assert.deepEqual(holds(play(test, 's2')), ['c6']);
   },
   'a chip is never offered to hold, and a via or a bead only once it has passed'() {
-    assert.deepEqual(holds(open(GND, 'u1a')), ['mt2']);
-    const test = play(open(GND, 'fb1'), 'p', 'via', 'p', 'u1a', 'p', 'c1', 'p', 'r2'); assert.deepEqual([holds(test).filter(own => own !== 'mt1' && own !== id(GND, test.held)), S.canRest(test, pin(GND, 'u1a'))], [['c1', 'fb1', 'via'], false]);
+    const test = play(open(GND, 'fb1'), 'p', 'via', 'p', 'u1a', 'p', 'c1', 'p', 'r2'); assert.deepEqual(['c1', 'fb1', 'via', 'u1a', 'via2'].map(own => S.canRest(test, pin(GND, own))), [true, true, true, false, false]);
     assert.equal(S.canRest(open(GND, 'u1a'), pin(GND, 'via')), false); assert.equal(S.canRest(play(open(GND, 'via'), 'x'), pin(GND, 'via')), false);
     assert(!S.suggest(open(V5, 's1')).some(own => own === V5.pinOf.get('lf')), 'nor is the power input');
   },
   'a verified point that fails is not used any more, and nor is what was tested from it'() {
     let test = play(open(GND, 'u1a'), 'p', 'mt1'); assert.equal(id(GND, test.held), 'mt2'); test = play(test, 'x');
-    assert.deepEqual([marks(test), holds(test), groups(test)], [{ mt1: 'fail', u1a: 'loose' }, [], ['mt2:!mt1']]);
+    assert.deepEqual([marks(test), points(test), groups(test)], [{ mt1: 'fail', u1a: 'loose' }, ['mt2'], ['mt2:!mt1']]);
     assert.deepEqual(at(open(GND, 'u1a', saved(['mt2', 'mt1', 'fail']))), ['mt2', 'u1c', true], 'also when that is saved');
     assert.deepEqual(at(open(GND, 'u1a', saved(['mt2', 'mt1', 'fail'], ['mt2', 'mt1']))), ['mt1', 'u1a', true], 'until it passes again');
   },
@@ -95,8 +100,8 @@ const tests = {
   },
   'undo takes back one result, with the probe where it was for it'() {
     let test = play(open(GND, 'c1'), 'p', 'u1a', 'p', 'r2', 'p'); assert.equal(id(GND, S.last(test)), 'r2'); test = S.takeBack(test, S.last(test)); assert.deepEqual(at(test), ['mt2', 'r2', true]);
-    test = S.takeBack(test, S.last(test)); assert.deepEqual([at(test), test.given.size], [['c1', 'u1a', true], 1]);
-    test = S.takeBack(play(test, 'p'), pin(GND, 'c1')); assert.deepEqual([at(test), marks(test)], [['c1', 'mt1', false], { u1a: 'loose' }], 'and the held pad is proved again');
+    test = S.takeBack(test, S.last(test)); assert.deepEqual([at(test), test.given.size], [['mt1', 'u1a', true], 1]);
+    test = S.takeBack(play(S.hold(test, pin(GND, 'c1')), 'p'), pin(GND, 'c1')); assert.deepEqual([at(test), marks(test)], [['c1', 'mt1', false], { u1a: 'loose' }], 'and the held pad is proved again');
     assert.deepEqual([at(S.takeBack(play(open(V5, 's1'), 'p', 'p'), pin(V5, 'c5'))), marks(S.takeBack(play(open(V5, 's1'), 'p', 'p'), pin(V5, 'c5')))], [['c5', 'lf', false], { s2: 'loose' }], 'also of the held pad');
   },
   'saved results are shown, not asked for again unless the user wants to'() {
@@ -112,7 +117,7 @@ const tests = {
   },
   'audio ground is tested from the points of the main ground'() {
     const test = open(AUDIO, 'a1'); assert.deepEqual([at(test), groups(play(test, 'p', 'x'))], [['mt2', 'a2', true], ['mt2:!a1', 'mt2:a2']]);
-    assert.deepEqual(holds(play(test, 'a3', 'p', 'a1')).sort(), ['mt1', 'mt2']); assert.equal(id(AUDIO, play(test, 'a3', 'p', 'a1').held), 'a3', 'a pad of its own can be held once it has passed');
+    const passed = play(test, 'a3', 'p', 'a1'); assert.deepEqual([points(passed), id(AUDIO, passed.held)], [['mt1', 'mt2'], 'mt2'], 'and only from those'); assert.equal(S.hold(passed, pin(AUDIO, 'a3')).proved, true, 'unless the user picks a pad of its own that has passed');
   },
   'a pad that the user chose to hold stays for the next part only'() {
     const chosen = S.read(GND, { probe: { net: 'mt1', held: 'mt2', next: null, part: null, input: null, doubt: null, fixed: true }, saved: [] }); assert.deepEqual([id(GND, chosen.held), chosen.part], ['mt2', null]);

@@ -32,8 +32,8 @@ POINTS = {
     "a2000-rev6a": {"ground": ["#0994", "#0169", "#0120"], "supply": ["CN400", 2]},
     "a4000d-rev2": {"ground": numbered("MT", *range(1, 10)), "supply": ["CN160", 6]},
     "a4000t-rev4": {"ground": numbered("MT", *range(1, 17)), "supply": ["CN160", 2]},
-    "cd32-rev3": {"ground": [*numbered("MT", 2, 3), "#5183"], "supply": ["SW1", 4]},
-    "cd32-rev4-1": {"ground": numbered("MT", 1, 2, 3), "supply": ["SW1", 4]},
+    "cd32-rev3": {"ground": [*numbered("MT", 2, 3), "#5183"], "supply": ["SW1", 4, "CN8"]},
+    "cd32-rev4-1": {"ground": numbered("MT", 1, 2, 3), "supply": ["SW1", 4, "CN8"]},
     "reamiga-4000cr": {"ground": ["Mounting hole"], "supply": ["CN160", 6]},        # every hole has this name
 }
 # A second ground, tested from the same points: its net, and the beads that join it to the main ground.

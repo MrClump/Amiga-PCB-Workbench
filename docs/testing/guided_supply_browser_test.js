@@ -50,12 +50,17 @@ async function checkSupply(browser){
  await page.evaluate(()=>{fitBoard();});equal(await page.locator('#testMarks .is-point').count(),8,'six ground points, one that passed and one that failed');equal(await page.locator('#testMarks .is-point.is-bad').textContent(),'\u00d7 +5V','the one that failed has a cross');
  await group.getByRole('button',{name:'C814 pin 1 (+)',exact:true}).click();assert(await page.locator('#testMarks .test-lit').isVisible()&&await page.locator('.power-points').isVisible(),'a click on its name shows it, and the tab stays');
  await group.getByRole('button',{name:'Check it: C814 pin 1 (+)'}).click();await settle(page);equal([await held(page),await next(page)],['C814 pin 1 (+) \u00d7','LF1 pin 7 (OUT1)'],'it can be checked again');
- await key(page,'p');await says(page,'#testHeld','\u2713 Verified back','and used once it passes');
+ await key(page,'p');await says(page,'#testHeld','\u2713 Verified back','and used once it passes');equal(await page.locator('.map-between').count(),0,'on a supply only the pads are green');
  // Two fails in a row can be the held probe: until that pad passes again they do not count, and cannot be saved.
  await clickPad(page,u6);await press(page,'Test it again');await key(page,'x');const other=(await padsOf(page,'U6',SUPPLY)).find(id=>id!==u6);await row(page,other).locator('.test-link').first().click();await settle(page);
  if(await page.locator('#testRedo').isVisible())await press(page,/Test it again/);await key(page,'x');await says(page,'#testSuspect','Check the pad you are holding','the held probe is doubted');
  await press(page,'Check it again');equal([await next(page),await page.locator('#testSave').isDisabled()],['LF1 pin 7 (OUT1)',true],'nothing is saved while it is in doubt');await says(page,'.is-adrift','2 results do not count yet','and the results are marked');
  await key(page,'p');equal([await page.locator('.is-adrift').isVisible(),await page.locator('#testSave').isDisabled()],[false,false],'they count again once it passes');
+ // A row for the other side chooses the pad and turns the board over before the view moves, so both probes are in its middle.
+ const [was,far]=await page.evaluate(()=>[side,BOARD.pads.find(p=>/^U/.test(p.name)&&p.name!=='U6'&&p.traceId&&canonicalLineId(p.traceId)===BOARD.probePoints[1].net&&artworkElement(p.id)&&getElementSide(artworkElement(p.id))!==side).id]);
+ await page.evaluate(()=>{vb.w/=6;vb.h/=6;setViewBox();});await row(page,far).locator('.test-link').first().click();await settle(page);
+ const middle=await page.evaluate(()=>{const at=kind=>{const r=document.querySelector('#testMarks .test-mark.is-'+kind+'>[stroke-width]:not(.test-halo)').getBoundingClientRect();return r.x+r.width/2;},area=document.querySelector('.boardarea').getBoundingClientRect();return {side,off:Math.abs((at('held')+at('next'))/2-area.x-area.width/2)};});
+ assert(middle.side!==was&&middle.off<3,'the board turns over and the view is centred on both probes',middle);
  await page.locator('#testDiscard').click();await dialog.getByRole('button',{name:'Discard test'}).click();await message(page,'Test discarded');equal([(await stored(page)).length,await kept(page)],[4,{unsavedTests:[],probes:[]}],'the saved tests stay');
  await done(at);
 }
@@ -67,14 +72,20 @@ async function checkGround(browser){
  await project(page);await select(page,u6);equal(await text(page,'#testBegin'),'Test U6\u2019s ground pins','the button names the part');await begin(page);
  equal(await held(page),'MT4 pin 1 (PIN) \u2713','the closest verified point is held');assert((await next(page)).startsWith('U6 pin'),'and the part is tested at once');await says(page,'#testHeld','\u2713 Verified ground point.','with nothing to check first');
  assert(await page.locator('#testRest').isHidden(),'the rest cannot be marked as checked');await key(page,'p');
- // The probe moves with a Hold button on the board, or to a pad that is picked, but not to one that is hard to hold.
- const pin=await next(page);await page.evaluate(()=>fitBoard());await page.locator('.test-switch').first().click();await settle(page);assert(!(await held(page)).startsWith('MT4'),'the probe is held on the other point');equal([await next(page),(await progress(page)).startsWith('U6: 1 of 3')],[pin,true],'and the same pad is next');
- const list=page.locator('#testFirstPad');await list.selectOption('');await says(page,'#testHeld','Click the ground pad to hold the probe on','a pad can be picked');
+ // Only the board's own points are offered, and none but the closest on the board. The list has the others.
+ const pin=await next(page),list=page.locator('#testFirstPad'),offered=async()=>(await list.locator('option').allTextContents()).map(one=>one.split(' ')[0]).sort();await page.evaluate(()=>fitBoard());
+ equal([await page.locator('.test-switch').count(),await offered()],[0,['MT1','MT2','MT4','MT5','MT6','MT7','Pick']],'only the verified points can be chosen');await list.selectOption({label:'MT5 pin 1 (PIN) \u2713'});await settle(page);
+ equal([await held(page),await next(page),(await progress(page)).startsWith('U6: 1 of 3')],['MT5 pin 1 (PIN) \u2713',pin,true],'the probe is held on the other point, and the same pad is next');
+ await list.selectOption('');await says(page,'#testHeld','Click the ground pad to hold the probe on','a pad can be picked');
  await clickPad(page,u6);await message(page,'is not easy to hold a probe on');await clickPad(page,via);await message(page,'can be held once it has passed a test');await page.keyboard.press('Escape');assert(!(await text(page,'#testHeld')).includes('Click the'),'Esc stops that');
  await list.selectOption('');await clickPad(page,c19);equal([(await held(page)).startsWith('C19'),await text(page,'.test-next-name .test-chip')],[true,'Verified ground point'],'an unverified pad is checked against a verified point');await key(page,'p');await says(page,'#testHeld','\u2713 Verified back to a verified ground point.','and then used');
- // A via is a part by itself, named after what it is close to, and can be held once it has passed.
+ // A via is a part by itself, named after what it is close to. What has passed is not suggested, but can be picked.
  await clickPad(page,via);assert(/^Via #\d+ by \S+/.test(await next(page)),'a via has a name that helps to find it',await next(page));await key(page,'p');
- await clickPad(page,u6);const choices=await page.locator('#testFirstPad option').allTextContents();assert(choices.some(one=>/^Via .* \u2713$/.test(one)),'a via that has passed can be held',choices);
+ await clickPad(page,u6);equal([(await held(page)).split(' ')[0],await offered()],['MT4',['MT1','MT2','MT4','MT5','MT6','MT7','Pick']],'the probe goes back to the closest point');await list.selectOption('');await clickPad(page,via);assert((await held(page)).startsWith('Via #'),'a via that has passed can be picked');await list.selectOption({label:'MT4 pin 1 (PIN) \u2713'});await settle(page);
+ // On the map, copper is green between two neighbouring parts once both have passed. U6 and E103 are side by side.
+ const green=()=>page.evaluate(()=>[...(document.querySelector('#testMapBetween path')?.getAttribute('d')||'').matchAll(/h(\d+)v/g)].reduce((n,[,w])=>n+Number(w),0)),[e103]=await padsOf(page,'E103',GROUND);
+ while(await next(page))await key(page,'p');const before=await green();await clickPad(page,e103);await key(page,'x');equal(await green(),before,'a part that fails turns nothing green');
+ await key(page,'u');await key(page,'p');assert(await green()>before,'one that passes does, up to its neighbour',[before,await green()]);await says(page,'.test-map-note','neighbouring parts that have both passed','and the map says what green means');await clickPad(page,u6);
  // A verified point that fails is used no more. The list tests it; a click on the board would hold it.
  await row(page,mount.MT5).locator('.test-link').first().click();await settle(page);equal(await next(page),'MT5 pin 1 (PIN)','the list tests a verified point');await key(page,'x');
  assert(!(await page.locator('#testFirstPad option').allTextContents()).some(one=>one.startsWith('MT5')&&one.endsWith('\u2713')),'one that failed is not offered');await key(page,'Enter');await message(page,'Saved: 1 failed');

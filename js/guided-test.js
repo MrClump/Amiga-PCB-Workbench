@@ -29,7 +29,8 @@
   // whose saved results are put aside. picking: the next pad that is clicked is the one to hold, or if it is 'input' the
   // one where the supply comes in. pointed: the pad that the user went to from the Project tab. notice: the held probe has to be moved, {pin, lost}.
   // asked: the held pin, if its label is to offer Undo. lit: the pad of the row that the pointer is over.
-  let open=false,chosen=null,place=null,notice=null,asked=null,lit=null,again=new Set(),picking=false,pointed=null,tapped=-Infinity,reviewed={tests:null,rows:[]};
+  // quiet: more is about to change, so nothing is drawn yet.
+  let quiet=false,open=false,chosen=null,place=null,notice=null,asked=null,lit=null,again=new Set(),picking=false,pointed=null,tapped=-Infinity,reviewed={tests:null,rows:[]};
   let turned='',followed='',slide=0;                     // what the board was last turned over and moved for
   let noteOpen=false,noteFor=null,filledFor=null,shownOpen=false,padRows=new Map();
 
@@ -93,7 +94,7 @@
   function undoPad(test,pin){
    const steps=stepsOf(test.net),back=steps.takeBack(test,pin),better=steps.betterHold(back,view,pin),now=better===null?back:steps.hold(back,better);
    picking=false;
-   asked=null;notice=now.held===test.held?null:{pin:now.held,lost:test.net.large||now.marks.get(test.held)==='pass'?null:pin};put(now);
+   asked=null;notice=now.held===test.held?null:{pin:now.held,lost:now.marks.get(test.held)==='pass'?null:pin};put(now);
   }
   // On a large net: the test after an action that can have moved the held probe to a closer point.
   function go(test,now){asked=null;picking=false;notice=now.held===test.held?null:{pin:now.held,lost:null};put(now);}
@@ -159,7 +160,7 @@
   const turn=button('Turn the board over',()=>{const test=openTest(),pin=test&&nextOf(test);if(test&&pin!==null)view.turnTo(view.sideOf(padOn(test.net,pin)));},'test-wide');
   const apart=make('div','test-info is-apart'),moved=make('div','test-info is-move'),adrift=make('div','test-info is-adrift');
   const next=make('div','test-next',make('div','muted',touchWord,touchText),nextLine,make('div','test-row test-give',pass,fail,skipButton),apart,turn);
-  const map=window.PCBTestMap.create({view,rules}),mapNote=make('p','muted test-map-note','Part of the route is not certain, so it stays red until every pad has passed.');
+  const map=window.PCBTestMap.create({view,rules}),mapNote=make('p','muted test-map-note');
   const fill=make('i'),bar=make('div','test-bar',fill),progress=make('p','muted test-progress'),saveButton=button('',()=>save(),'test-grow'),rest=button('Mark the rest as checked',askForRest,'test-link'),dropButton=iconButton('bin','Discard test',askToDiscard);
   const note=make('input'),noteLabel=make('label','test-grow','Note (optional)'),shutNote=iconButton('x','Close note',()=>closeNote()),noteField=make('div','test-field',make('div','test-row test-note-head',noteLabel,shutNote),note);
   const addNote=button('',()=>{noteOpen=true;refresh();note.focus({preventScroll:true});noteField.scrollIntoView({block:'nearest'});},'test-note-add');
@@ -175,7 +176,7 @@
   testHead.append(make('b','test-grow','Continuity test'),dropButton,testButton,iconButton('x','Close test',()=>{
    const test=openTest(),given=test?.given.size;open=picking=false;asked=notice=null;
    // With no result on a large net, the next test begins where the user begins it.
-   if(test?.net.large&&!given){place=null;again=new Set();if(project().probes.some(one=>ownOf(test.net)(one)&&one.fixed))edit(({probes})=>({probes:without(test.net)({unsavedTests:[],probes}).probes}));}
+   again=new Set();if(test?.net.large&&!given){place=null;if(project().probes.some(one=>ownOf(test.net)(one)&&one.fixed))edit(({probes})=>({probes:without(test.net)({unsavedTests:[],probes}).probes}));}
    refresh();begin.focus({preventScroll:true});if(given)say('Test closed. Your results are kept, so you can carry on later.');
   }));
   const box=make('div','test-box',testHead,make('label','test-field',make('span','',make('b','test-word is-first','HOLD'),'Keep one probe on'),first),
@@ -243,12 +244,17 @@
    testWindow.showButton();mapWindow.showButton();windows.put();
   }
   // On a large net, with the results of saved tests too.
-  const marksOf=({net,held,given,past,marks})=>net.large?new Map([...past,...marks,...(given.get(held)?.result==='fail'?[[held,'fail']]:[])]):marks;
+  const marksOf=({net,past,marks})=>net.large?new Map([...past,...marks]):marks;
+  // The map of a large net has every result that counts, the power input's and the held pad's among them.
+  const knownOf=({newest,marks})=>new Map([...[...newest].filter(([,one])=>one.counts||one.result==='fail').map(([pin,{result}])=>[pin,result]),...marks]);
+  // On ground, the pins that the copper between can be green for: those that passed, and the points that need no test.
+  const betweenOf=test=>L.keepsToPoints(test)?{partOf:pin=>L.partOf(test.net,pin),good:pin=>test.roots.has(pin)||test.newest.get(pin)?.result==='pass'&&test.newest.get(pin).counts}:null;
   function drawMap(test){
-   const {net,home,held}=test,sparse=net.large,marks=sparse?marksOf(test):new Map(test.marks),groups=sparse?[]:S.groups(test).filter(one=>one.good.length).map(({start,good})=>({pins:[start,...good],joined:start===home}));
+   const {net,home,held}=test,sparse=net.large,marks=sparse?knownOf(test):new Map(test.marks),groups=sparse?[]:S.groups(test).filter(one=>one.good.length).map(({start,good})=>({pins:[start,...good],joined:start===home}));
    if(groups.some(one=>one.joined))for(const pin of [home,held])marks.set(pin,'pass');
    const out=mapWindow.on,width=Math.round(out?mapWindow.el.clientWidth:mapHome.clientWidth-2)||270,height=out?Math.max(80,Math.min(width*.8,boardArea.clientHeight-100)):150;
-   mapNote.hidden=!map.show({net,held,next:nextOf(test),marks,groups,room:{width,height:Math.round(height),clear:out?0:32},sparse});
+   const between=sparse?betweenOf(test):null;mapNote.textContent=between?'Green: between neighbouring parts that have both passed. It does not show which copper joins them.':'Part of the route is not certain, so it stays red until every pad has passed.';
+   mapNote.hidden=!map.show({net,held,next:nextOf(test),marks,groups,room:{width,height:Math.round(height),clear:out?0:32},sparse,between});
   }
   const words=all=>all.length<2?all.join(''):all.slice(0,-1).join(', ')+' and '+all.at(-1);
   function drawPanel(test){
@@ -417,6 +423,7 @@
   }
 
   function refresh(){
+   if(quiet)return;
    reopen();
    const test=current(),active=isOpen()?test:null;
    if(active&&!active.net.large){
@@ -492,11 +499,14 @@
    },
    listClicked(id){
     const test=openTest(),pin=test?.net.pinOf.get(id);if(pin===undefined)return false;
-    // The pad is chosen before the board turns over, so that the view moves once, for that pad.
     if(picking){pick(test,pin);return true;}
-    if(pin!==test.held){if(test.net.large)go(test,L.choose(test,pin));else{asked=null;put(S.choose(test,pin));}}
-    if(view.sideOf(id)!==view.side())view.turnTo(view.sideOf(id));else if(pin===test.held)refresh();
-    return true;
+    // Nothing is drawn until the pad is chosen and the board has turned over, so that the view moves once, for that pad.
+    quiet=true;
+    try{
+     if(pin!==test.held){if(test.net.large)go(test,L.choose(test,pin));else{asked=null;put(S.choose(test,pin));}}
+     if(view.sideOf(id)!==view.side())view.turnTo(view.sideOf(id));
+    }finally{quiet=false;}
+    refresh();return true;
    }
   });
  }

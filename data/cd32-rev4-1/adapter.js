@@ -37,7 +37,7 @@ const PAD_LINE_INTEGRITY = {"aliases":{},"nullCopperLines":["LINE0"]};
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,signalName,traceWarnings:id=>[...innerLayerNote(id),...traceWarnings(id)]};
  // Probe points for continuity tests, written by scripts/probe_points.py: change them there.
  {
-  const PROBE_POINTS={"ground":["MT1","MT2","MT3"],"supply":["SW1",4],"joined":{"net":"PLANE:AUDIO","through":["FB301","FB301A","FB301B"]}};
+  const PROBE_POINTS={"ground":["MT1","MT2","MT3"],"supply":["SW1",4,"CN8"],"joined":{"net":"PLANE:AUDIO","through":["FB301","FB301A","FB301B"]}};
   const board=window.PCB_BOARD,outer=board.pads.filter(p=>p.layer==='TOP'||p.layer==='BOT'),net=list=>list.length?board.canonicalTraceId(list[0].traceId):null;
   const ground=outer.filter(p=>PROBE_POINTS.ground.includes(p.name==='Via'?p.value:p.name)),[part,pin,from]=PROBE_POINTS.supply;
   const supply=outer.filter(p=>p.name===part&&Number(String(p.pinInfo).match(/^\s*(?:pin\s*)?(\d+)(?!\d)/i)?.[1])===pin),joined=PROBE_POINTS.joined;

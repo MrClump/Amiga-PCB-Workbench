@@ -814,7 +814,7 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 /* Ground and the main supplies: how the held pad is proved, and the points to hold in the Project tab. */
 .test-held{margin:-3px 0 8px;font-size:11px;color:var(--muted)}.test-held.is-picking{color:#8dc5ff}.test-held.is-proved{color:#5fe08a}
 .test-held .test-link{font-size:inherit}.test-sum{display:block;margin-top:2px}.test-panel .test-next.is-failed{border-color:#ffb020}
-.test-map.is-sparse .map-line{stroke:#33485a}.test-map.is-sparse .map-area{fill:#5b7488;fill-opacity:.22}.test-map.is-sparse .map-pad:not(.is-pass,.is-fail,.is-loose){fill:#8ba0b3}
+.test-map.is-sparse .map-line{stroke:#33485a}.test-map.is-sparse .map-area{fill:#5b7488;fill-opacity:.22}.test-map.is-sparse .map-between .map-line{stroke:#1f9d50;stroke-width:1.4}.test-map.is-sparse .map-between .map-area{fill:#1f9d50;fill-opacity:.85}.test-map.is-sparse .map-pad:not(.is-pass,.is-fail,.is-loose){fill:#8ba0b3}
 .test-switch{pointer-events:auto;cursor:pointer}.test-switch rect{fill:#15181c;stroke:#fff;stroke-width:1.5}.test-switch:hover rect{fill:#34404c}.test-marks .test-switch text{font-size:12px;font-weight:700;fill:#fff;stroke:none}
 .power-points{margin-top:14px;padding-top:10px;border-top:1px solid #3a4552}.power-points h3{margin:0 0 4px;font-size:14px}.power-points h4{margin:12px 0 2px;font-size:13px}.power-points h5{margin:8px 0 0;font-size:12px}.power-points h5.is-bad{color:#ff8791}
 .power-points .muted{color:#a9b6c3}.power-points-show{display:inline-flex;align-items:center;gap:6px;margin:4px 0}
