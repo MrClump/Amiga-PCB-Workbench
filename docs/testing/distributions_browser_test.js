@@ -230,7 +230,7 @@ async function landingPage(browser,folder){
   await page.goto(`${site}${base}board/${second}/#x`);await viewer(page,second);
   if(await page.locator('#openBackup').count()){
    await page.locator('#settingsToggle').click();await page.locator('#openBackup').click();
-   await page.getByRole('button',{name:'Delete all saved data'}).click();
+   await page.getByRole('button',{name:'Delete saved data'}).click();
    assert.doesNotMatch(await page.locator('#backupDialog').innerText(),/Other copies of the app/,label+': only copies opened from disk share their storage');
    await page.getByRole('button',{name:'Delete everything'}).click();await home(page);
    assert.equal(at(page),base,label+': after deleting everything');await lastBoardRead(page);assert.equal(await goOn(page).isVisible(),false,label+': nothing to continue after deleting everything');

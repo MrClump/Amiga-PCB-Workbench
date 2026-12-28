@@ -179,13 +179,24 @@ async function allOrNothingChecks(browser, url, storagePath) {
       const count = async () => { let n = 0; for (const name of stores) n += (await storage.getAll(name)).length; return n; };
       const before = await count(), clear = IDBObjectStore.prototype.clear; let clears = 0;
       IDBObjectStore.prototype.clear = function () { if (++clears === 4) this.transaction.abort(); return clear.apply(this); };
-      error = await failure(() => storage.clearAll());
+      error = await failure(() => storage.deleteData());
       IDBObjectStore.prototype.clear = clear;
       assert(error && await count() === before && localStorage.length === 2, 'A failed deletion removed something: ' + await count() + ' of ' + before);
       await storage.setPreference('after-failure', 1);
       assert(await storage.getPreference('after-failure') === 1, 'Nothing could be saved after a failed deletion');
 
-      await storage.clearAll();
+      // One type at a time: the others stay, and can still be written to.
+      assert(await failure(() => storage.deleteData([])) && await failure(() => storage.deleteData(['toString'])) && await count() === before + 1, 'An unknown type should be refused');
+      await storage.deleteData(['views']);
+      await storage.setBoardView('late', {}); await storage.setPreference('still', 1);
+      assert((await storage.getAll('boardViews')).length === 0 && await storage.getPreference('still') === 1 && (await storage.getAll('projects')).length === 2, 'Deleting board views should delete those only');
+      assert(localStorage.length === 2 && Object.keys(sessionStorage).join() === 'another-app', 'Only the old keys of board views should go');
+      error = await failure(() => { IDBObjectStore.prototype.clear = function () { this.transaction.abort(); }; return storage.deleteData(['traces']); });
+      IDBObjectStore.prototype.clear = clear;
+      await storage.setBoardView('late', {});
+      assert(error && (await storage.getAll('projects')).length === 2 && (await storage.getAll('boardViews')).length === 0, 'A failed deletion should leave the earlier one as it was');
+
+      await storage.deleteData();
       assert(await count() === 0, 'Something was left after deleting everything');
       assert(Object.keys(localStorage).join() === 'another-app' && Object.keys(sessionStorage).join() === 'another-app', 'Deleting should remove the app\'s own keys and no others');
       await storage.setPreference('late', 1); await storage.setBoardView('late', {}); await storage.put('projects', record('late', 'L')); await storage.add('projectEvents', { id: 'late' });
@@ -219,6 +230,7 @@ async function fallbackChecks(browser, url, storagePath, mode, initScript) {
       await window.PCBStorage.remove('preferences', 'fallback-test');
       assert(await window.PCBStorage.getPreference('fallback-test') === undefined, 'Fallback preference deletion failed');
 
+      await window.PCBStorage.setPreference('kept', 1);
       const mustReject = [
         () => window.PCBStorage.put('projects', { id: 'p1' }),
         () => window.PCBStorage.putAllIfUnchanged('projects', [{ id: 'p1' }], []),
@@ -230,7 +242,9 @@ async function fallbackChecks(browser, url, storagePath, mode, initScript) {
         try { await operation(); } catch { rejected = true; }
         assert(rejected, 'Structured storage operation unexpectedly succeeded in fallback mode');
       }
-      await window.PCBStorage.clearAll();
+      await window.PCBStorage.deleteData(['views']);
+      assert((await window.PCBStorage.getAll('boardViews')).length === 0 && await window.PCBStorage.getPreference('kept') === 1, 'Deleting board views should delete those only in fallback mode');
+      await window.PCBStorage.deleteData();
       await window.PCBStorage.setPreference('late', 1);
       assert((await window.PCBStorage.getAll('preferences')).length + (await window.PCBStorage.getAll('boardViews')).length === 0, 'Deleting everything left something in fallback mode');
       return { mode: expectedMode, preference: 'PASS', boardView: 'PASS', structuredWritesRejected: true };

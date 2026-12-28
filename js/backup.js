@@ -1,5 +1,5 @@
 // The Back up and transfer window (issue #280), opened from the Settings menu: export saved work to a .pcbproj
-// file, import one, and delete everything the app has stored. The rules for files are in js/backup-format.js, and
+// file, import one, and delete what the app has stored, by type. The rules for files are in js/backup-format.js, and
 // the all-or-nothing writes in js/storage.js. Nothing is uploaded.
 //
 // Text from a file or from the store is untrusted: it is only ever set as text, never as HTML.
@@ -24,7 +24,7 @@
  const describe=item=>['Saved traces',count(item.traces.items.length,'trace'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
  const about=item=>[count(item.traces.items.length,'trace'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
 
- // opener: what gets the focus back. beforeOpen(): closes the menus. afterDelete(): loads the app again.
+ // opener: what gets the focus back. beforeOpen(): closes the menus. afterDelete(types): loads the app again.
  function attach({opener,beforeOpen,afterDelete}){
   const F=window.PCBBackupFormat,storage=window.PCBStorage,boards=window.PCB_BOARD_REGISTRY;
   const dialog=document.getElementById('backupDialog'),menuItem=document.getElementById('openBackup');
@@ -115,7 +115,7 @@
   });
 
   function deleteRow(){
-   return make('div','backup-delete',make('span','backup-muted','Remove everything the app has stored locally in this browser.'),button('Delete all saved data',()=>openPage(showDelete),'is-danger'));
+   return make('div','backup-delete',make('span','backup-muted','Remove what the app has stored locally in this browser.'),button('Delete saved data',()=>openPage(showDelete),'is-danger'));
   }
   async function showMain(at,first){
    if(!storage.describe().projectStorageAvailable){
@@ -256,22 +256,30 @@
    show('Import finished','',[list],[closeButton('Done')]);
   }
 
-  // --- Delete all saved data ---
+  // --- Delete saved data ---
+  // A tick box for each type of data, all ticked to begin with. The types are those of js/storage.js.
   async function showDelete(at){
    const full=storage.describe().projectStorageAvailable,{items,unreadable}=full?F.listStored(await storage.getAll('projects'),boards):{items:[],unreadable:0};
    if(at!==turn)return;
-   const status=statusLine(),gone=make('p','','This deletes ');
-   if(full)gone.append(make('b','',count(items.length,'set')+' of saved traces'),', ');
-   if(unreadable)gone.append(make('b','',count(unreadable,'saved item')),' that this version of the app cannot use, ');
-   gone.append('your settings, and the view remembered for each board. It cannot be undone.');
-   const shared=window.location.protocol==='file:'?'Other copies of the app opened from this computer in this browser may share the same storage, and would lose their data too. ':'';
-   show('Delete all saved data?','',[gone,info(shared+'Close the app in any other tab first.','is-warning')],[
-    ...(items.length?[button('Export first',()=>exportTo(items,status))]:[]),cancel(),
-    button('Delete everything',()=>whileBusy(async()=>{
-     try{await storage.clearAll();}
-     catch(error){console.warn('Unable to delete the saved data.',error);status.classList.add('is-bad');status.textContent='The saved data could not be deleted.';return;}
-     afterDelete();
-    }),'is-danger')],{status});
+   const status=statusLine(),boxes=new Map(),list=make('div','backup-types'),chosen=()=>[...boxes].filter(([,box])=>box.checked).map(([type])=>type);
+   const row=(type,name,about)=>{
+    const box=make('input');box.type='checkbox';box.checked=true;box.addEventListener('change',refresh);boxes.set(type,box);
+    list.append(make('label','backup-pick',box,make('span','',make('b','',name),make('small','',about))));
+   };
+   const remove=button('',()=>whileBusy(async()=>{
+    const types=chosen();
+    try{await storage.deleteData(types);}
+    catch(error){console.warn('Unable to delete the saved data.',error);status.classList.add('is-bad');status.textContent='The saved data could not be deleted.';return;}
+    afterDelete(types);
+   }),'is-danger');
+   function refresh(){const n=chosen().length;remove.disabled=!n;remove.textContent=n===boxes.size?'Delete everything':'Delete selected';}
+   if(full)row('traces','Saved traces',(items.length?count(items.length,'set')+' on '+count(new Set(items.map(item=>item.boardId)).size,'board'):'No sets')+(unreadable?', and '+count(unreadable,'saved item')+' that this version of the app cannot use':''));
+   row('settings','Settings','PCB colour, accelerated rendering, panel layout and the last board used');
+   row('views','Board views','The zoom, side and selected traces remembered for each board');
+   refresh();
+   const shared=window.location.protocol==='file:'?'Other copies of the app opened from this computer in this browser may share the same storage, and would lose the same data. ':'';
+   show('Delete saved data?','',[make('p','','Choose what to delete. It cannot be undone.'),list,info(shared+'Close the app in any other tab first.','is-warning')],[
+    ...(items.length?[button('Export first',()=>exportTo(items,status))]:[]),cancel(),remove],{status});
   }
 
   // Each page of the window has a turn, so that a slow answer for one that has gone is dropped.

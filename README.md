@@ -105,7 +105,7 @@ On a device with a touch screen, **Settings → Touch controls** lists these, un
 - **Export** saves the sets you tick to one `.pcbproj` file. Some browsers ask where to save it; the others put it in your downloads. To be asked in Firefox on a computer, tick **Always ask you where to save files** in its settings, under **General → Files and Applications → Downloads**. The file is not encrypted, and your settings are not in it.
 - **Import a file** checks the file first and shows what is new, already on the board, in conflict with what you have, or not usable. Nothing changes until you confirm. Untick anything you do not want. For a conflict, where the set in the file differs from yours, choose **Keep both** or **Replace board version**, or untick it to leave yours as it is. A set whose name is already used on its board gets a new one, which you can change.
 - A file from a newer version of the app cannot be imported until you update.
-- **Delete all saved data** removes your saved traces, your settings and the view remembered for each board. It cannot be undone, so export first. Offline copies of the app opened in the same browser can share their storage, and would lose theirs too.
+- **Delete saved data** lets you choose what to remove: your saved traces, your settings, the view remembered for each board, or all three. It cannot be undone, so export first. Offline copies of the app opened in the same browser can share their storage, and would lose the same data.
 
 ### Settings
 

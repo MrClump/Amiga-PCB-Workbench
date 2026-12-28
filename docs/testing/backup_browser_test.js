@@ -6,7 +6,8 @@
 // - an import changes nothing until it is agreed to, lets items be left out, offers each choice for an item that differs, and says what it did;
 // - a file that is damaged, too large, from a newer version or hostile changes nothing, and names are never read as HTML;
 // - a write that fails, or a store that changed after the review, changes nothing;
-// - Delete all saved data empties the app's storage, and the page does not write its old state back;
+// - Delete saved data deletes the types that are ticked, and leaves the others and the board as they were;
+// - with everything ticked it empties the app's storage, and the page does not write its old state back;
 // - the window can be used with the keyboard, on a phone, and when the browser stores no data;
 // - a file exported in each browser imports in the other.
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');const {pathToFileURL}=require('node:url');
@@ -212,13 +213,13 @@ async function checkDelete(browser){
  await put(page,[record('a','Mine'),record('b','Other','a500-rev8a')]);
  await page.evaluate(async()=>{await PCBStorage.setPreference('pcbColour','black');localStorage.setItem('amiga-pcb-prowler:v1:preferences:old','{}');localStorage.setItem('another-app','kept');});
  await page.locator('#zoomIn').click();await viewSaved(page);
- await openWindow(page);await press(page,'Delete all saved data');await title(page,'Delete all saved data?');
+ await openWindow(page);await press(page,'Delete saved data');await title(page,'Delete saved data?');
  const text=await words(page);
- assert(/2 sets of saved traces/.test(text)&&/cannot be undone/.test(text)&&/may share the same storage/.test(text)&&/Close the app in any other tab/.test(text),'it should say what will go',text);
+ assert(/Saved traces\s+2 sets on 2 boards/.test(text)&&/Settings/.test(text)&&/Board views/.test(text)&&/cannot be undone/.test(text)&&/may share the same storage/.test(text)&&/Close the app in any other tab/.test(text),'it should say what will go',text);
  const {data}=await exportFile(page,'Export first');assert(data.items.length===2,'Export first should save everything',data);
  await press(page,'Cancel');await closed(page);assert(await stored(page)==='a=Mine:2 | b=Other:2','Cancel should delete nothing');
 
- await openWindow(page);await press(page,'Delete all saved data');await title(page,'Delete all saved data?');
+ await openWindow(page);await press(page,'Delete saved data');await title(page,'Delete saved data?');
  await page.evaluate(()=>{const clear=IDBObjectStore.prototype.clear;IDBObjectStore.prototype.clear=function(){IDBObjectStore.prototype.clear=clear;this.transaction.abort();return clear.call(this);};});
  await press(page,'Delete everything');await page.locator('.backup-status.is-bad:not(:empty)').waitFor();
  assert(/could not be deleted/.test(await words(page))&&await stored(page)==='a=Mine:2 | b=Other:2','a failed deletion should delete nothing and say so');
@@ -233,14 +234,40 @@ async function checkDelete(browser){
  await done(at);
 }
 
+// One type at a time. Only deleting the settings, which hold the last board, starts the app as new.
+async function checkDeleteTypes(browser){
+ const at=await open(browser,{url:address+'?board=a600-rev2a'}),{page}=at;
+ await put(page,[record('a','Mine'),record('b','Other','a500-rev8a')]);
+ await page.evaluate(async()=>{await PCBStorage.setPreference('pcbColour','black');await PCBStorage.setPreference('lastBoardId','a600-rev2a');});
+ await page.locator('#zoomIn').click();await viewSaved(page);
+ const tick=(name,on)=>page.locator('.backup-types .backup-pick',{hasText:name}).locator('input').setChecked(on),remove=page.locator('.backup-actions .is-danger');
+ const now=()=>page.evaluate(async()=>({board:PCB_BOARD.manifest.id,colour:PCB_APP_SETTINGS.preferences.pcbColour,view:JSON.stringify(PCB_APP_SETTINGS.boardView?.viewBox),projects:(await PCBStorage.getAll('projects')).length}));
+ const only=async(names,board)=>{
+  await openWindow(page);await press(page,'Delete saved data');await title(page,'Delete saved data?');
+  assert(await page.locator('.backup-types input:checked').count()===3&&await remove.innerText()==='Delete everything','everything should be ticked to begin with');
+  for(const name of ['Saved traces','Settings','Board views'])await tick(name,false);
+  assert(await remove.isDisabled(),'with nothing ticked there is nothing to delete');
+  for(const name of names)await tick(name,true);
+  await Promise.all([page.waitForEvent('load'),press(page,'Delete selected')]);await page.waitForFunction(id=>window.PCB_BOARD?.manifest?.id===id,board);await waitForApp(page,90000);return now();
+ };
+ const view=JSON.stringify(await page.evaluate(async()=>(await PCBStorage.getBoardView('a600-rev2a')).viewBox));
+ let s=await only(['Saved traces'],'a600-rev2a');assert(!s.projects&&s.colour==='black'&&s.view===view,'only the saved traces should go',{s,view});
+ await put(page,[record('a','Mine')]);
+ s=await only(['Board views'],'a600-rev2a');assert(s.projects===1&&s.colour==='black'&&s.view===undefined,'only the board views should go',s);
+ await page.locator('#zoomIn').click();await viewSaved(page);
+ s=await only(['Settings'],'a500-rev8a');const kept=await page.evaluate(async()=>!!(await PCBStorage.getBoardView('a600-rev2a')));
+ assert(s.projects===1&&s.colour===undefined&&kept,'only the settings should go, and the app start on its default board',{s,kept});
+ await done(at);
+}
+
 async function checkNoStorage(browser){
  const noDatabase=()=>Object.defineProperty(window,'indexedDB',{configurable:true,value:undefined});
  let at=await open(browser,{before:noDatabase}),{page}=at;
  await page.evaluate(()=>PCBStorage.setPreference('pcbColour','white'));
  await openWindow(page);let text=await words(page);
  assert(/not storing data for the app/.test(text)&&!/Export/.test(text)&&!/Import/.test(text),'without a database it should say why there is no export or import',text);
- await press(page,'Delete all saved data');await title(page,'Delete all saved data?');text=await words(page);
- assert(/This deletes your settings, and the view/.test(text)&&!/Export first/.test(text),'only settings are there to delete',text);
+ await press(page,'Delete saved data');await title(page,'Delete saved data?');text=await words(page);
+ assert(/Settings/.test(text)&&/Board views/.test(text)&&!/Saved traces/.test(text)&&!/Export first/.test(text),'only settings are there to delete',text);
  await Promise.all([page.waitForEvent('load'),press(page,'Delete everything')]);await waitForApp(page,90000);
  assert(await page.evaluate(()=>PCB_APP_SETTINGS.storage.mode)==='localStorage'&&same(await page.evaluate(()=>PCB_APP_SETTINGS.preferences),NO_SETTINGS),'the settings should be gone');
  await done(at);
@@ -290,7 +317,7 @@ async function checkTransfer(from,to,label){
   const results=await Promise.allSettled(names.map(async name=>{
    const browser=await engines[name].launch();
    try{
-    for(const check of [checkExport,checkSaveAs,checkImport,checkFailures,checkDelete,checkNoStorage])await check(browser);
+    for(const check of [checkExport,checkSaveAs,checkImport,checkFailures,checkDelete,checkDeleteTypes,checkNoStorage])await check(browser);
     await checkPhone(browser,name);
     // With one browser asked for, the file goes to a second, separate storage area of that browser.
     const other=names.find(n=>n!==name)||name,second=await engines[other].launch();
