@@ -163,6 +163,7 @@
   // --- The list of connected pads. js/loupe.js writes it again whenever another connection is shown ---
   function readList(){padRows=new Map([...list.querySelectorAll('tr[data-dot]')].map(row=>[row.dataset.dot,row]));}
   function drawList(test){
+   if(!padRows.values().next().value?.isConnected)readList();    // it has just been written again
    if(!test||!isOpen()){
     for(const row of padRows.values()){row.classList.remove('is-tested');row.querySelector('.test-state')?.remove();const name=row.querySelector('button.test-link');if(name)name.replaceWith(make('strong','',name.textContent));}
     return;

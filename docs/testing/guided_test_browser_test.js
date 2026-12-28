@@ -170,6 +170,9 @@ async function checkBoard(browser){
  // Pointing at a row of the list rings its pad on the board, with its name.
  await page.locator('#connectedPads tr[data-dot="'+u5+'"]').hover();assert((await page.locator('#testMarks .test-lit text').textContent()).startsWith(await nameOf(page,u5)),'the pad of the row should be ringed');
  assert(await page.evaluate(()=>hoverLine===null),'and nothing else is highlighted');await page.mouse.move(5,5);await page.waitForFunction(()=>!document.querySelector('#testMarks .test-lit'));
+ // The list is written again and the test drawn in the same moment: no row of the old list may come into the new one.
+ const listed=await page.evaluate(id=>{const rows=()=>[...document.querySelectorAll('#connectedPads tr[data-dot]')].map(row=>row.dataset.dot),before=rows().length,dot=selectedDot;clearTrace();selectDot(dot,false);return {before,after:rows(),first:id};},u5);
+ equal([listed.after.length,new Set(listed.after).size,listed.after[0]],[listed.before,listed.before,u5],'each pad should be in the list once, the first pad at the top');
  // The marks follow the view, and zooming works over the tick.
  await page.evaluate(()=>{vb={x:vb.x+30,y:vb.y-20,w:vb.w*1.3,h:vb.h*1.3};setViewBox();});assert(await markOffset(page,'first',u5)<1.5,'the marks move with the view');
  const spot=await page.locator('.test-choice.is-good .test-face').boundingBox(),wide=await page.evaluate(()=>vb.w);await page.mouse.move(spot.x+spot.width/2,spot.y+spot.height/2);await page.mouse.wheel(0,-120);await page.waitForFunction(was=>vb.w<was,wide);
