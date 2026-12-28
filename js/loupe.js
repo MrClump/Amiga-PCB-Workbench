@@ -890,15 +890,26 @@ function showTracePin(item,at){
  const own=item.dot&&artworkBounds(artworkElement(item.dot)),from=own?middle(own):{x:at.x-rect.left,y:at.y-rect.top,r:6};
  pin.classList.remove('is-leaving');pin.hidden=false;
  const size=pin.offsetWidth,gap=Math.min(from.r,40)*.75+4;
- // Of the four corners round the pad, the one that covers the fewest other pads, starting above and to the right.
  // The pads are measured once, because measuring them is slow with live SVG.
  if(!padPositions)padPositions=[...DOT_MAP.keys()].map(artworkElement).filter(Boolean).map(el=>[getElementSide(el),artworkBounds(el)]).filter(([,box])=>box);
  const near=[];
  for(const [owner,box] of padPositions){if(owner&&owner!==side)continue;const p=middle(box);if(Math.abs(p.x-from.x)<90&&Math.abs(p.y-from.y)<90)near.push(p);}
+ // Of the four corners round the pad, the one that covers the fewest other pads. A mouse click leaves the pad's
+ // tooltip showing, which is drawn over the pin (issue #314). So the corner opposite the tooltip is tried first, on
+ // whichever side of the pointer the tooltip is, and the tooltip's own corner is used only if no other place fits.
+ const tip=$('padTooltip'),over=at&&tip&&!tip.hidden?tip.getBoundingClientRect():null;
+ const across=over&&over.left<at.x?1:over?-1:1,down=over&&over.top<at.y?1:-1;
+ const corner=(h,v)=>({x:h>0?from.x+gap:from.x-gap-size,y:v>0?from.y+gap:from.y-gap-size});
+ const places=over?[corner(across,down),corner(-across,down),corner(across,-down),{...corner(-across,-down),tooltips:true}]
+  :[corner(1,-1),corner(-1,-1),corner(1,1),corner(-1,1)];
+ // By an edge of the view, where only the tooltip's corner may fit, the other three are also tried moved inside it.
+ const inside=(value,length)=>Math.max(4,Math.min(value,length-size-4));
+ if(over)places.push(...places.slice(0,3).map(p=>({x:inside(p.x,rect.width),y:inside(p.y,rect.height)})));
+ const underTooltip=({x,y})=>!!over&&x+rect.left<over.right&&x+rect.left+size>over.left&&y+rect.top<over.bottom&&y+rect.top+size>over.top;
  let best=null;
- for(const [x,y] of [[from.x+gap,from.y-gap-size],[from.x-gap-size,from.y-gap-size],[from.x+gap,from.y+gap],[from.x-gap-size,from.y+gap]]){
-  const outside=x<4||y<4||x+size>rect.width-4||y+size>rect.height-4;
-  const covers=near.filter(p=>p.x>x-3&&p.x<x+size+3&&p.y>y-3&&p.y<y+size+3).length+(outside?1000:0);
+ for(const place of places){
+  const {x,y}=place,outside=x<4||y<4||x+size>rect.width-4||y+size>rect.height-4;
+  const covers=near.filter(p=>p.x>x-3&&p.x<x+size+3&&p.y>y-3&&p.y<y+size+3).length+(place.tooltips||underTooltip(place)?100:0)+(outside?1000:0);
   if(!best||covers<best.covers)best={x,y,covers};
  }
  pin.style.left=Math.round(best.x)+'px';pin.style.top=Math.round(best.y)+'px';startTracePinTimer();

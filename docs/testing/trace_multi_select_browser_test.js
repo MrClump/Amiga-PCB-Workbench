@@ -88,11 +88,28 @@ async function pinUnderClear(page,where){
  assert(s.pin.x===s.clear.x&&s.pin.y>=s.clear.bottom&&s.pin.w===s.clear.w&&s.pin.h===s.clear.h&&s.seen&&s.pin.bottom<=s.divider,'the pin should be under Clear selection '+where,s);
  assert(s.info.w===s.without.info.w&&s.clear.x===s.without.clear.x&&s.clear.y===s.without.clear.y,'the pin should take no width and not move Clear selection '+where,s);
 }
+// Issue #314: the pad's tooltip is drawn over the pin, so the pin keeps off the tooltip's side of the pad, whichever
+// side that is. The real tooltip is checked after a click, then one is placed on each of the four sides in turn.
+async function pinClearOfTooltip(page,id){
+ const s=await page.evaluate(id=>{
+  const tip=document.getElementById('padTooltip'),pin=document.getElementById('tracePin'),c=testArt.centre(id);
+  const measure=()=>{const p=pin.getBoundingClientRect(),o=tip.getBoundingClientRect(),h=Math.sign(o.x+o.width/2-c.x),v=Math.sign(o.y+o.height/2-c.y);
+   return {shown:!pin.hidden&&!tip.hidden,overlap:p.left<o.right&&p.right>o.left&&p.top<o.bottom&&p.bottom>o.top,sameCorner:Math.sign(p.x+p.width/2-c.x)===h&&Math.sign(p.y+p.height/2-c.y)===v,h,v};};
+  const clicked=measure(),placed=[];
+  for(const h of [1,-1])for(const v of [1,-1]){
+   const o=tip.getBoundingClientRect();tip.style.left=c.x+(h>0?14:-14-o.width)+'px';tip.style.top=c.y+(v>0?14:-14-o.height)+'px';
+   showTracePin(activeSelection,c);placed.push(measure());
+  }
+  tip.hidden=true;
+  return {clicked,placed};
+ },id);
+ assert([s.clicked,...s.placed].every(r=>r.shown&&!r.overlap&&!r.sameCorner),'the pin should keep off the side of the pad tooltip',s);
+}
 async function checkSingle({page,t}){
  let s=await t.click(0);
  assert(s.lines.length===1&&!s.saved.length&&!s.cards.length&&s.pin&&s.keep&&!s.on,'an ordinary click should select one trace, with a pin and no card',s);
  assert(await t.colour(NETS[0][0])==='rgb(255, 240, 0)','a single trace should keep the highlight colour of the palette');
- await t.picture('pin');await pinUnderClear(page,'on a desktop');
+ await t.picture('pin');await pinClearOfTooltip(page,await t.pad(0));await pinUnderClear(page,'on a desktop');
  // The pin is beside the pad, inside the viewer.
  const gap=await page.evaluate(id=>{showTracePin(activeSelection);const p=document.getElementById('tracePin').getBoundingClientRect(),c=testArt.centre(id),v=viewerRect();return {far:Math.hypot(p.x+p.width/2-c.x,p.y+p.height/2-c.y),inside:p.left>=v.left&&p.top>=v.top&&p.right<=v.right&&p.bottom<=v.bottom};},await t.pad(0));
  assert(gap.far<70&&gap.inside,'the pin should be beside the pad',gap);
