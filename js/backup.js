@@ -24,8 +24,10 @@
  const describe=item=>['Saved traces',count(item.traces.items.length,'trace'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
  const about=item=>[count(item.traces.items.length,'trace'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
 
- // Firefox gives a page no Save window, but Save Link As in its right-click menu has one. Android has no right click.
- const FIREFOX=typeof window.showSaveFilePicker!=='function'&&/ Firefox\//.test(navigator.userAgent)&&!/Android/.test(navigator.userAgent);
+ // Firefox gives a page no Save window, but Save Link As in its right-click menu has one.
+ const FIREFOX=typeof window.showSaveFilePicker!=='function'&&/ Firefox\//.test(navigator.userAgent);
+ // Asked each time, because a laptop can become a tablet. A touch screen beside a mouse still has a right click.
+ const mainlyTouch=()=>/Android/.test(navigator.userAgent)||window.matchMedia?.('(pointer: coarse)').matches===true;
 
  // opener: what gets the focus back. beforeOpen(): closes the menus. afterDelete(types): loads the app again.
  function attach({opener,beforeOpen,afterDelete}){
@@ -129,7 +131,7 @@
   let held='';
   const letGo=()=>{if(held)release(held);held='';};
   function firefoxLink(exportNow){
-   if(!FIREFOX)return null;
+   if(!FIREFOX||mainlyTouch())return null;
    const link=make('a','','Right click save as...');
    link.addEventListener('click',event=>{event.preventDefault();if(link.hasAttribute('href'))exportNow();});
    const hold=items=>{

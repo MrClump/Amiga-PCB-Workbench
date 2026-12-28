@@ -110,6 +110,10 @@ async function checkFirefoxLink(browser,name){
  await press(page,/^Deselect all for Amiga 500/);h=await held();assert(h.ids==='a','the link should follow the selection',h);
  const waiting=page.waitForEvent('download');await link.click();await waiting;await page.locator('.backup-status:not(:empty)').waitFor();
  await press(page,'Deselect all');assert(await held()===null,'with nothing selected there is nothing to save');
+ // Not where touch is the main way of using the device, which has no right click.
+ await page.keyboard.press('Escape');await closed(page);
+ await page.evaluate(()=>{const ask=window.matchMedia;window.matchMedia=query=>/pointer: *coarse/.test(query)?{matches:true}:ask.call(window,query);});
+ await openWindow(page);assert(await line.count()===0&&await page.locator('#backupDialog button',{hasText:/^Export 2 items/}).count()===1,'a touch device should not have the link');
  await done(at);
 }
 
