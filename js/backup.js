@@ -6,21 +6,22 @@
 // Classic script: defines window.PCBBackup.
 (function(){
  'use strict';
- const ICONS={x:'M6 6l12 12M18 6L6 18',tickall:'M8 4h12v12M4 8h12v12H4zM7 14l2.5 2.5 4-5',untickall:'M8 4h12v12M4 8h12v12H4z',tick:'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5.5',untick:'M5 5h14v14H5z'};
+ const ICONS={x:'M6 6l12 12M18 6L6 18',tickall:'M8 4h12v12M4 8h12v12H4zM7 14l2.5 2.5 4-5',untickall:'M8 4h12v12M4 8h12v12H4z',tick:'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5.5',untick:'M5 5h14v14H5z',closed:'M9 6l6 6-6 6',open:'M6 9l6 6 6-6'};
  const STATES={new:['New','is-good'],same:['Already here',''],clash:['Different here','is-warning'],bad:['Cannot be used','is-bad']};
  const REASONS={board:'Its board is not in this version of the app',kind:'This version of the app cannot use this kind of item',damaged:'It is damaged',twice:'It is in the file more than once',taken:'Something else saved here has the same ID'};
 
  const make=(tag,name='',...content)=>{const el=document.createElement(tag);if(name)el.className=name;if(tag==='button')el.type='button';el.append(...content);return el;};
- function setIcon(button,icon,label){
+ function drawing(icon){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');
-  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',ICONS[icon]);svg.append(path);
-  button.replaceChildren(svg);button.title=label;button.setAttribute('aria-label',label);
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',ICONS[icon]);svg.append(path);return svg;
  }
+ function setIcon(button,icon,label){button.replaceChildren(drawing(icon));button.title=label;button.setAttribute('aria-label',label);}
  const iconButton=(icon,label,action)=>{const button=make('button','backup-icon');setIcon(button,icon,label);button.addEventListener('click',action);return button;};
  const button=(text,action,name='')=>{const el=make('button',name,text);el.addEventListener('click',action);return el;};
  const count=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
  const quoted=name=>'\u201c'+name+'\u201d';
  const day=(date,time)=>{const at=new Date(date||NaN);return Number.isNaN(at.getTime())?'':at.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',...(time?{hour:'2-digit',minute:'2-digit'}:{})});};
+ const describe=item=>['Saved traces',count(item.traces.items.length,'trace'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
  const about=item=>[count(item.traces.items.length,'trace'),day(item.updatedAt)].filter(Boolean).join(', ');
 
  // opener: what gets the focus back. beforeOpen(): closes the menus. afterDelete(): loads the app again.
@@ -28,15 +29,15 @@
   const F=window.PCBBackupFormat,storage=window.PCBStorage,boards=window.PCB_BOARD_REGISTRY;
   const dialog=document.getElementById('backupDialog'),menuItem=document.getElementById('openBackup');
   if(!F||!dialog||!menuItem||typeof dialog.showModal!=='function'){if(menuItem)menuItem.hidden=true;return;}
-  const boardName=id=>boards.find(board=>board.id===id)?.label||id;
   let turn=0,busy=false,backdropCloses=false;
 
   // --- The window ---
-  function show(title,subtitle,content,actions,{first=false,closesOutside=false}={}){
+  // The title and the foot, with the buttons and what became of them, stay in view while a long list scrolls.
+  function show(title,subtitle,content,actions,{first=false,closesOutside=false,status}={}){
    const heading=make('h2','',title),words=make('div','',heading),close=iconButton('x','Close window',()=>dialog.close());
    heading.id='backupTitle';heading.tabIndex=-1;if(subtitle)words.append(make('p','backup-muted',subtitle));
    backdropCloses=closesOutside;
-   dialog.replaceChildren(make('div','backup-body',make('div','backup-head',words,close),...content,make('div','backup-actions',...actions)));
+   dialog.replaceChildren(make('div','backup-body',make('div','backup-head',words,close),...content,make('div','backup-foot',...(status?[status]:[]),make('div','backup-actions',...actions))));
    dialog.scrollTop=0;
    // A new page in the window starts at its heading, so that a screen reader reads it.
    (first?close:heading).focus();
@@ -53,6 +54,36 @@
   const statusLine=()=>{const line=make('p','backup-status');line.setAttribute('role','status');return line;};
   const cancel=()=>button('Cancel',()=>dialog.close());
   const closeButton=(text='Close')=>button(text,()=>dialog.close(),'is-primary');
+
+  // --- The list of items, the same in both windows: a row for each board, which opens to show its items ---
+  // groups: [{title, entries, about(), open}]. An entry is a row of the list; canTick, isOn and set(entries, on) say
+  // what its tick means, and draw(entry) gives {el, box, update}. Returns {content, refresh}, for show() and any change.
+  let lists=0;
+  function boardList(groups,{canTick,isOn,set,draw,none}){
+   const refreshers=[],all=groups.flatMap(group=>group.entries).filter(canTick),total=make('b');total.setAttribute('aria-live','polite');
+   refreshers.push(()=>{total.textContent=all.length?`${all.filter(isOn).length} of ${all.length} ticked`:none;});
+   const content=[make('div','backup-tickrow',total,...(all.length?[iconButton('tickall','Tick all',()=>set(all,true)),iconButton('untickall','Untick all',()=>set(all,false))]:[]))];
+   for(const {title,entries,about,open} of groups){
+    const items=make('div','backup-items'),arrow=make('span','backup-arrow'),words=make('small'),toggle=make('button','backup-open',arrow,make('span','',make('b','',title),words)),ticks=entries.filter(canTick);
+    items.id='backupItems'+(++lists);toggle.setAttribute('aria-controls',items.id);
+    const showItems=on=>{items.hidden=!on;toggle.setAttribute('aria-expanded',String(on));arrow.replaceChildren(drawing(on?'open':'closed'));};
+    toggle.addEventListener('click',()=>showItems(items.hidden));showItems(open||groups.length===1);
+    refreshers.push(()=>{words.replaceChildren(...about());});
+    const row=make('div','backup-board',make('h3','',toggle));
+    if(ticks.length){
+     const icon=iconButton('untick','',()=>set(ticks,!ticks.every(isOn)));row.append(icon);
+     refreshers.push(()=>{const every=ticks.every(isOn);setIcon(icon,every?'untick':'tick',(every?'Untick all for ':'Tick all for ')+title);});
+    }
+    for(const entry of entries){
+     const {name,about:words,chip,more}=draw(entry),box=make('input'),can=canTick(entry);
+     const line=make(can?'label':'div','backup-pick',can?box:make('span','backup-nobox'),make('span','',make('b','',name),make('small','',words)),...(chip?[chip]:[]));
+     if(can){box.type='checkbox';box.addEventListener('change',()=>set([entry],box.checked));refreshers.push(()=>{box.checked=isOn(entry);});}
+     items.append(more?make('div','',line,more):line);
+    }
+    content.push(row,items);
+   }
+   return {content,refresh:()=>{for(const update of refreshers)update();}};
+  }
 
   // --- Export ---
   // Returns what to tell the user, or '' if they cancelled.
@@ -93,31 +124,18 @@
    }
    const {items,unreadable}=F.listStored(await storage.getAll('projects'),boards);
    if(at!==turn)return;
-   const off=new Set(),status=statusLine(),content=[],refreshers=[];
-   const ticked=()=>items.filter(item=>!off.has(item.id));
+   const off=new Set(),status=statusLine(),content=[];let list=null;
+   const isOn=item=>!off.has(item.id),ticked=()=>items.filter(isOn);
    const save=button('Export',()=>exportTo(ticked(),status),'is-primary');
-   const refresh=()=>{
-    const n=ticked().length;save.disabled=!n;save.textContent=n?'Export '+count(n,'item'):'Export';status.textContent='';
-    for(const update of refreshers)update(n);
-   };
-   const set=(list,on)=>{for(const item of list)if(on)off.delete(item.id);else off.add(item.id);refresh();};
+   const refresh=()=>{const n=ticked().length;save.disabled=!n;save.textContent=n?'Export '+count(n,'item'):'Export';status.textContent='';list?.refresh();};
    if(items.length){
-    const total=make('b');total.setAttribute('aria-live','polite');refreshers.push(n=>{total.textContent=`${n} of ${items.length} ticked`;});
-    content.push(make('div','backup-tickrow',total,iconButton('tickall','Tick all',()=>set(items,true)),iconButton('untickall','Untick all',()=>set(items,false))));
-    for(const board of boards){
-     const list=items.filter(item=>item.boardId===board.id);if(!list.length)continue;
-     const all=iconButton('untick','',()=>set(list,list.some(item=>off.has(item.id))));
-     refreshers.push(()=>{const some=list.some(item=>off.has(item.id));setIcon(all,some?'tick':'untick',(some?'Tick all for ':'Untick all for ')+board.label);});
-     content.push(make('div','backup-tickrow',make('h3','',board.label),all));
-     for(const item of list){
-      const box=make('input');box.type='checkbox';box.addEventListener('change',()=>set([item],box.checked));refreshers.push(()=>{box.checked=!off.has(item.id);});
-      content.push(make('label','backup-pick',box,make('span','',make('b','',item.name),make('small','',['Saved traces',count(item.traces.items.length,'trace'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ')))));
-     }
-    }
-    content.push(make('p','backup-note','The file is not encrypted: anyone who has it can read it. Your settings are not included.'));
+    const groups=boards.map(board=>({title:board.label,entries:items.filter(item=>item.boardId===board.id)})).filter(group=>group.entries.length);
+    for(const group of groups)group.about=()=>[`${group.entries.filter(isOn).length} of ${group.entries.length} ticked`];
+    list=boardList(groups,{canTick:()=>true,isOn,set:(some,on)=>{for(const item of some)if(on)off.delete(item.id);else off.add(item.id);refresh();},draw:item=>({name:item.name,about:describe(item)})});
+    content.push(...list.content,make('p','backup-note','The file is not encrypted: anyone who has it can read it. Your settings are not included.'));
    }else content.push(make('div','backup-box',make('b','','Nothing saved yet'),make('p','backup-muted','Saved traces will be listed here. You can import a file now.')));
    if(unreadable)content.push(make('p','backup-note',`${count(unreadable,'other saved item')} cannot be used by this version of the app, so ${unreadable===1?'it is':'they are'} not listed.`));
-   show('Back up and transfer','Save your work to a file, or bring it in from another browser or computer.',[...content,status],[button('Import a file',()=>openPage(showChoose)),save],{first,closesOutside:true});
+   show('Back up and transfer','Save your work to a file, or bring it in from another browser or computer.',content,[button('Import a file',()=>openPage(showChoose)),save],{first,closesOutside:true,status});
    dialog.firstChild.append(deleteRow());
    refresh();
   }
@@ -144,49 +162,70 @@
    else if(content.problem)showRefused(INCOMPATIBLE,'Try exporting again from the other computer.');
    else await showReview(at,{name:F.cleanName(file.name),...content});
   }
+  const OPEN_ITEMS=12;
   async function showReview(at,file,problem){
    const seen=await storage.getAll('projects');
    if(at!==turn)return;
    const rows=F.review(file.items,seen,boards),refreshers=[],status=statusLine();
    let names;
    const save=button('Import',()=>runImport(file,rows,names,seen,status),'is-primary');
-   const refresh=()=>{
-    names=F.finalNames(rows,seen,boards);
-    const n=names.size;save.textContent=n?'Import '+count(n,'item'):'Import';save.disabled=!n||[...names.values()].some(name=>name.problem);
-    for(const update of refreshers)update();
-   };
-   const items=rows.map((row,index)=>{
-    const [label,look]=STATES[row.state],box=make('div','backup-item',make('div','backup-item-head',make('span','',row.name),make('span','backup-chip '+look,label)));
-    box.dataset.state=row.state;
-    box.append(make('small','',row.item?'Saved traces \u00b7 '+boardName(row.item.boardId):REASONS[row.reason]));
+   // What an item that differs or needs a new name shows under it, while it is ticked. Null for any other item.
+   const choices=(row,index)=>{
+    const more=make('div','backup-more');
     if(row.state==='clash'){
-     box.append(make('small','',`In the file: ${about(row.item)}. Here: ${row.mine.name===row.item.name?'':quoted(row.mine.name)+', '}${about(row.mine)}.`));
      const group=make('div','backup-choices');group.setAttribute('role','radiogroup');group.setAttribute('aria-label','What to do with '+row.name);
-     for(const [value,title,words] of [['both','Keep both',()=>{const name=names.get(row);return name?`The one in the file becomes ${quoted(name.name)}`:'The one in the file is added too';}],['replace','Replace mine',()=>`Mine is lost, with its ${count(row.mine.traces.items.length,'trace')}`],['skip','Skip',()=>'Keep mine only']]){
+     for(const [value,title,words] of [['both','Keep both',()=>{const name=names.get(row);return name?`The one in the file becomes ${quoted(name.name)}`:'The one in the file is added too';}],['replace','Replace mine',()=>`Mine is lost, with its ${count(row.mine.traces.items.length,'trace')}`]]){
       const radio=make('input'),small=make('small');radio.type='radio';radio.name='backup-choice-'+index;radio.value=value;radio.checked=row.choice===value;
       radio.addEventListener('change',()=>{row.choice=value;refresh();});
       refreshers.push(()=>{if(value!=='both'||row.choice==='both')small.textContent=words();});
       group.append(make('label','backup-pick',radio,make('span','',title,small)));
      }
-     box.append(group);
+     more.append(group);
     }
     // Shown when the name in the file is already used on the board, with a free one filled in.
-    if(row.item&&row.state!=='same'){
-     const input=make('input'),note=make('small','backup-name-note'),field=make('label','backup-name',make('span','','New name, because this board already has '+quoted(row.item.name)),input,note);
-     input.type='text';input.maxLength=F.LIMITS.name;input.autocomplete='off';note.id='backupName'+index;note.setAttribute('role','status');input.setAttribute('aria-describedby',note.id);
-     input.addEventListener('input',()=>{row.typed=input.value;refresh();});
-     refreshers.push(()=>{
-      const name=names.get(row);field.hidden=!name?.renamed;if(field.hidden)return;
-      if(row.typed===undefined)input.value=name.name;
-      input.setAttribute('aria-invalid',String(Boolean(name.problem)));
-      note.textContent=name.problem==='empty'?'Type a name.':name.problem==='taken'?'This board already has that name.':'';
-     });
-     box.append(field);
-    }
-    return box;
-   });
-   const made=day(file.exportedAt,true);
-   show('Check the import',file.name+(made?' \u00b7 made '+made:''),[...(problem?[info(problem,'is-warning')]:[]),...items,make('p','backup-note','Items already here and those that cannot be used are left out.'),status],[cancel(),save]);
+    const input=make('input'),note=make('small','backup-name-note'),field=make('label','backup-name',make('span','','New name, because this board already has '+quoted(row.item.name)),input,note);
+    input.type='text';input.maxLength=F.LIMITS.name;input.autocomplete='off';note.id='backupName'+index;note.setAttribute('role','status');input.setAttribute('aria-describedby',note.id);
+    input.addEventListener('input',()=>{row.typed=input.value;refresh();});
+    refreshers.push(()=>{
+     const name=names.get(row);field.hidden=!name?.renamed;more.hidden=!name||(row.state==='new'&&field.hidden);if(field.hidden)return;
+     if(row.typed===undefined)input.value=name.name;
+     input.setAttribute('aria-invalid',String(Boolean(name.problem)));
+     note.textContent=name.problem==='empty'?'Type a name.':name.problem==='taken'?'This board already has that name.':'';
+    });
+    more.append(field);return more;
+   };
+   names=F.finalNames(rows,seen,boards);
+   const inState=(group,state)=>group.entries.filter(row=>row.state===state).length;
+   const groups=boards.map(board=>({title:board.label,entries:rows.filter(row=>row.item?.boardId===board.id)})).filter(group=>group.entries.length);
+   const toDecide=row=>row.state==='clash'||Boolean(names.get(row)?.renamed),ORDER=['clash','new','same'];
+   for(const group of groups){
+    // What differs comes first, as that is what the user has to look at.
+    group.entries.sort((a,b)=>ORDER.indexOf(a.state)-ORDER.indexOf(b.state)||F.compareNames(a.name,b.name));
+    // A closed row still says what is in it, and if a name typed there stops the import.
+    group.about=()=>{
+     const parts=['new','clash','same'].filter(state=>inState(group,state)).map(state=>make('span',state==='clash'?'is-warning':'',inState(group,state)+' '+STATES[state][0].toLowerCase()));
+     const can=group.entries.filter(F.canTick),on=can.filter(row=>row.ticked).length;if(on<can.length)parts.push(make('span','',`${on} of ${can.length} ticked`));
+     if(group.entries.some(row=>names.get(row)?.problem))parts.push(make('span','is-warning','a name needs changing'));
+     return parts.flatMap((part,n)=>n?[' \u00b7 ',part]:[part]);
+    };
+   }
+   // Boards where the user has something to decide are open to begin with, unless that would make a long list.
+   const deciding=groups.filter(group=>group.entries.some(toDecide));
+   if(deciding.reduce((n,group)=>n+group.entries.length,0)<=OPEN_ITEMS)for(const group of deciding)group.open=true;
+   const unusable=rows.filter(row=>row.state==='bad');
+   if(unusable.length)groups.push({title:'Cannot be used',entries:unusable,about:()=>[count(unusable.length,'item')]});
+   const list=boardList(groups,{canTick:F.canTick,isOn:row=>row.ticked,set:(some,on)=>{for(const row of some)row.ticked=on;refresh();},none:'Nothing to import',draw:row=>{
+    const [label,look]=STATES[row.state];
+    return {name:row.name,chip:row.item?make('span','backup-chip '+look,label):null,more:F.canTick(row)?choices(row,rows.indexOf(row)):null,
+     about:row.state==='bad'?REASONS[row.reason]:row.state==='clash'?`In the file: ${about(row.item)}. Here: ${row.mine.name===row.item.name?'':quoted(row.mine.name)+', '}${about(row.mine)}.`:describe(row.item)};
+   }});
+   const refresh=()=>{
+    names=F.finalNames(rows,seen,boards);status.textContent='';
+    const n=names.size;save.textContent=n?'Import '+count(n,'item'):'Import';save.disabled=!n||[...names.values()].some(name=>name.problem);
+    list.refresh();for(const update of refreshers)update();
+   };
+   const made=day(file.exportedAt,true),leftOut=rows.some(row=>!F.canTick(row));
+   show('Check the import',file.name+(made?' \u00b7 made '+made:''),[...(problem?[info(problem,'is-warning')]:[]),...list.content,...(leftOut?[make('p','backup-note','Items already here and those that cannot be used are left out.')]:[])],[cancel(),save],{status});
    refresh();
   }
   const newId=item=>`${item.kind}:${item.boardId}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2,10)}`;
@@ -202,14 +241,15 @@
     openPage(()=>showSummary(rows,names));
    });
   }
+  const NAMED=10;
   function showSummary(rows,names){
    const list=make('ul','backup-summary');
-   const line=(look,label,which,nameOf=row=>row.name)=>{const found=rows.filter(which);if(found.length)list.append(make('li','',make('span',look,label+': '),found.map(nameOf).join(', ')));};
+   const line=(look,label,which,nameOf=row=>row.name)=>{const found=rows.filter(which);if(found.length)list.append(make('li','',make('span',look,label+': '),found.slice(0,NAMED).map(nameOf).join(', ')+(found.length>NAMED?` and ${found.length-NAMED} more`:'')));};
    const finalName=row=>names.get(row).name,written=row=>names.has(row),replaced=row=>row.choice==='replace';
    line('is-good','\u2713 Imported',row=>written(row)&&!replaced(row)&&!names.get(row).renamed,finalName);
    line('is-good','\u2713 Imported with a new name',row=>written(row)&&!replaced(row)&&names.get(row).renamed,finalName);
    line('is-good','\u2713 Replaced',row=>written(row)&&replaced(row),row=>finalName(row)===row.mine.name?finalName(row):`${row.mine.name}, now ${quoted(finalName(row))}`);
-   line('','Skipped, as you chose',row=>row.choice==='skip');
+   line('','Skipped, as you chose',row=>F.canTick(row)&&!row.ticked);
    line('','Skipped, already here',row=>row.state==='same');
    for(const [reason,words] of Object.entries(REASONS))line('is-warning','Skipped. '+words,row=>row.reason===reason);
    show('Import finished','',[list],[closeButton('Done')]);
@@ -224,13 +264,13 @@
    if(unreadable)gone.append(make('b','',count(unreadable,'saved item')),' that this version of the app cannot use, ');
    gone.append('your settings, and the view remembered for each board. It cannot be undone.');
    const shared=window.location.protocol==='file:'?'Other copies of the app opened from this computer in this browser may share the same storage, and would lose their data too. ':'';
-   show('Delete all saved data?','',[gone,info(shared+'Close the app in any other tab first.','is-warning'),status],[
+   show('Delete all saved data?','',[gone,info(shared+'Close the app in any other tab first.','is-warning')],[
     ...(items.length?[button('Export first',()=>exportTo(items,status))]:[]),cancel(),
     button('Delete everything',()=>whileBusy(async()=>{
      try{await storage.clearAll();}
      catch(error){console.warn('Unable to delete the saved data.',error);status.classList.add('is-bad');status.textContent='The saved data could not be deleted.';return;}
      afterDelete();
-    }),'is-danger')]);
+    }),'is-danger')],{status});
   }
 
   // Each page of the window has a turn, so that a slow answer for one that has gone is dropped.

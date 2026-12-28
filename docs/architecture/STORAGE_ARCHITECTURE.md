@@ -59,9 +59,9 @@ Settings and board views are never in a file, nor is anything about the user or 
 
 | Case | Result |
 |---|---|
-| New ID | Imported with its ID |
+| New ID | Imported with its ID, unless the user unticks it |
 | Same ID, board, name and traces | Skipped and reported. Dates do not count |
-| Same ID, different contents | The user chooses: keep both, with a new ID (chosen to begin with), replace or skip |
+| Same ID, different contents | The user chooses: keep both, with a new ID (chosen to begin with), replace, or untick it to leave it out |
 | Name already used on that board | Imported under a free name, such as "Name (2)", which the user can change. Names are compared as the saved traces menu does, ignoring capitals |
 | ID of a record of another kind or board, or of one that cannot be read | Left out; that record is never replaced |
 

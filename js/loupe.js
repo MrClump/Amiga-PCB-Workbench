@@ -974,7 +974,9 @@ function showSavedTraces(saved){
  const missing=saved.items.length-selections.length;
  if(missing)showBoardMessage(`${missing} of the ${countTraces(saved.items.length)} in \u201c${saved.name}\u201d could not be found on this board.`);
  if(!selections.length)return;
- const sides=[activeSelection,...selections].map(item=>item&&getElementSide(artworkElement(item.home))).filter(Boolean);
+ // A few pads are in the board's records but not in its artwork. Their record says which side they are on.
+ const homeSide=item=>{const el=artworkElement(item.home);return el?getElementSide(el):BOARD.manifest.layerToSide[DOT_MAP.get(item.home)?.layer];};
+ const sides=[activeSelection,...selections].map(item=>item&&homeSide(item)).filter(Boolean);
  if(sides.length&&!sides.includes(side))setSide(sides[0]);
  zoomToSelection(selections.flatMap(item=>item.els));
 }

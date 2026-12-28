@@ -132,12 +132,17 @@ async function checkLists(browser){
   const put=(id,more)=>PCBStorage.put('projects',{...good,id,...more});
   await put('html',{name:'<img src=x onerror=window.hacked=1>'});
   await put('part',{name:'Part gone',updatedAt:'never',traces:{...good.traces,items:[good.traces.items[0],{...good.traces.items[1],rawLine:'NOT A LINE',dot:'gone',origin:'gone',home:'gone'}]}});
+  
+  // Neither a pad nor a track to go to, as for the few pads that are not in a board's artwork.
+  await put('no-pad',{name:'No pad',traces:{...good.traces,items:good.traces.items.map(item=>({...item,dot:null,origin:null,home:null}))}});
   await put('other-kind',{kind:'project',name:'A project'});await put('no-name',{name:7});await put('blank',{name:'  '});await put('no-traces',{name:'No traces',traces:null});await put('bad-items',{name:'Bad items',traces:{items:[null,5,{rawLine:3}]}});
  },good);
- m=await openMenu(page);assert(same(m.names,['<img src=x onerror=window.hacked=1>','Part gone']),'only the records that can be shown should be listed',m);
+ m=await openMenu(page);assert(same(m.names,['<img src=x onerror=window.hacked=1>','No pad','Part gone']),'only the records that can be shown should be listed',m);
  assert(await page.evaluate(()=>!document.querySelector('#savedMenu img')&&!window.hacked),'a name should never be read as HTML');
- assert(m.about[1]==='2 traces','a date that cannot be read should be left out',m);
+ assert(m.about[2]==='2 traces','a date that cannot be read should be left out',m);
  const part=await load(page,'Part gone');assert(part.cards===1&&/^1 of the 2 traces in “Part gone” could not be found on this board\.$/.test(await page.locator('#boardMessage').innerText()),'a trace that is gone should be reported',part);
+
+ await openMenu(page);const noPad=await load(page,'No pad');assert(noPad.cards===2,'traces without a pad should still be shown',noPad);
 
  // The panel must not move when the icon on its bar is pressed.
  await page.locator('#panelUndock').click();await frames(page);const bar=()=>page.locator('#panelBar').boundingBox(),before=await bar();

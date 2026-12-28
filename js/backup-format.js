@@ -78,8 +78,9 @@
   return {exportedAt:cleanDate(file.exportedAt),items:file.items};
  }
 
- // Each item of a file against the store. A row is {state, name, item, mine, reason, choice}; its state is
- // 'new', 'same' (already here), 'clash' (here, but different) or 'bad' (not usable, with a reason).
+ // Each item of a file against the store. A row is {state, name, item, mine, reason, choice, ticked}; its state is
+ // 'new', 'same' (already here), 'clash' (here, but different) or 'bad' (not usable, with a reason). Only a new or
+ // different item can be ticked, and an unticked one is left out. choice is 'both' or 'replace'.
  function review(fileItems,records,boards){
   const seen=new Set();
   return fileItems.map(value=>{
@@ -89,15 +90,16 @@
    if(seen.has(item.id))return bad('twice');
    seen.add(item.id);
    const there=records.find(record=>record.id===item.id);
-   if(!there)return {state:'new',name,item};
+   if(!there)return {state:'new',name,item,ticked:true};
    // Something of another kind or board, or that cannot be read, is never replaced.
    const mine=clean(there,boards).item;
    if(!mine||mine.boardId!==item.boardId)return bad('taken');
    if(contents(mine)===contents(item))return {state:'same',name,item,mine};
-   return {state:'clash',name,item,mine,choice:'both'};
+   return {state:'clash',name,item,mine,choice:'both',ticked:true};
   });
  }
- const isWritten=row=>row.state==='new'||(row.state==='clash'&&row.choice!=='skip');
+ const canTick=row=>row.state==='new'||row.state==='clash';
+ const isWritten=row=>canTick(row)&&row.ticked;
 
  // "Name (2)", or the first number that is free, short enough to be a name.
  function numbered(name,isTaken){
@@ -140,5 +142,5 @@
   });
  }
 
- window.PCBBackupFormat=Object.freeze({FORMAT,FORMAT_VERSION,EXTENSION,LIMITS,SAVED_TRACES,cleanName,listStored,write,read,review,isWritten,finalNames,toStore});
+ window.PCBBackupFormat=Object.freeze({FORMAT,FORMAT_VERSION,EXTENSION,LIMITS,SAVED_TRACES,cleanName,compareNames:names.compare,listStored,write,read,review,canTick,isWritten,finalNames,toStore});
 })();
