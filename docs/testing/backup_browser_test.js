@@ -152,8 +152,8 @@ async function checkFailures(browser){
  const at=await open(browser),{page}=at,before='a=Mine:2';
  await put(page,[record('a','Mine')]);await openWindow(page);await press(page,'Import a file');await title(page,'Import a file');
  for(const [what,file,message] of [
-  ['not JSON',fileOf('hello'),/damaged, or was not made by/],['another format',fileOf(backup([record('n','N')],{format:'x'})),/damaged, or was not made by/],['an empty file',fileOf(''),/damaged, or was not made by/],
-  ['a picture',path.join(root,'assets/favicon-32.png'),/damaged, or was not made by/],['too large',fileOf(backup([record('n','N')])+' '.repeat(5*1024*1024)),/larger than any file/]
+  ['not JSON',fileOf('hello'),/Error: incompatible format[\s\S]*Try exporting again/],['another format',fileOf(backup([record('n','N')],{format:'x'})),/Error: incompatible format[\s\S]*Try exporting again/],['an empty file',fileOf(''),/Error: incompatible format[\s\S]*Try exporting again/],
+  ['a picture',path.join(root,'assets/favicon-32.png'),/Error: incompatible format[\s\S]*Try exporting again/],['too large',fileOf(backup([record('n','N')])+' '.repeat(5*1024*1024)),/Error: incompatible format[\s\S]*Check that you chose the right file/]
  ]){
   await pick(page,file);await title(page,'This file cannot be imported');
   const text=await words(page);assert(message.test(text)&&/Nothing has been changed/.test(text),what,text);

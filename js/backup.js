@@ -83,7 +83,7 @@
   });
 
   function deleteRow(){
-   return make('div','backup-delete',make('span','backup-muted','Remove everything the app has stored in this browser.'),button('Delete all saved data',()=>openPage(showDelete),'is-danger'));
+   return make('div','backup-delete',make('span','backup-muted','Remove everything the app has stored locally in this browser.'),button('Delete all saved data',()=>openPage(showDelete),'is-danger'));
   }
   async function showMain(at,first){
    if(!storage.describe().projectStorageAvailable){
@@ -127,20 +127,21 @@
    // No filter on the kind of file: some tablets would then not let the user pick one.
    const input=make('input');input.type='file';input.hidden=true;input.setAttribute('aria-label','File to import');
    input.addEventListener('change',()=>{const file=input.files[0];if(file)openPage(at=>checkFile(at,file));});
-   show('Import a file','Choose a .pcbproj file. It is checked first, and nothing changes until you agree.',[input],[cancel(),button('Choose a file',()=>{input.value='';input.click();},'is-primary')]);
+   show('Import a file','Choose a .pcbproj file to import. Nothing will change until you confirm.',[input],[cancel(),button('Choose a file',()=>{input.value='';input.click();},'is-primary')]);
   }
+  const INCOMPATIBLE='Error: incompatible format';
   function showRefused(text,advice,kind='is-bad'){
    const again=kind==='is-bad'?[button('Choose another file',()=>openPage(showChoose))]:[];
    show('This file cannot be imported','',[info(text,kind),make('p','','Nothing has been changed. '+advice)],[...again,closeButton()]);
   }
   async function checkFile(at,file){
    // The size is checked before anything is read.
-   if(file.size>F.LIMITS.bytes){showRefused('It is larger than any file this app makes, so it was not read.','Check that you chose the right file.');return;}
+   if(file.size>F.LIMITS.bytes){showRefused(INCOMPATIBLE,'Check that you chose the right file.');return;}
    let content;
    try{content=F.read(await file.text());}catch(error){console.warn('Unable to read the file.',error);content={problem:'refused'};}
    if(at!==turn)return;
    if(content.problem==='newer')showRefused('It was made by a newer version of the app than this one.','Update this copy of the app, then import the file again.','is-warning');
-   else if(content.problem)showRefused('It is damaged, or was not made by Amiga PCB Workbench.','Try exporting again from the other computer.');
+   else if(content.problem)showRefused(INCOMPATIBLE,'Try exporting again from the other computer.');
    else await showReview(at,{name:F.cleanName(file.name),...content});
   }
   async function showReview(at,file,problem){
