@@ -36,7 +36,7 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 ![Pad tooltip on the Amiga 500 Rev 8A, with the hovered net previewed](assets/readme/a500-pad-tooltip.png)
 
 - Select a pad or copper track to highlight its complete connected route and list connected pads and vias.
-- Choose a board from the board menu. On a computer with a mouse or trackpad it opens as a grid with a picture of each board in your PCB colour; phones and tablets show a list.
+- Choose a board from the board menu. On computers and tablets it opens as a grid with a picture of each board in your PCB colour; phones and narrow windows show a list.
 - Select up to twelve connections at once, each in its own colour: turn on **Select several traces** in the toolbar, or hold **Ctrl** (**Cmd** on a Mac), and click each one. Click one again to take it off. Turning it off keeps them. Each board remembers its own.
 - Save the selected traces under a name with the bookmark icon in the title bar of **Connection details**, once two or more are selected, for example to keep a signal you have followed through several parts. The same icon lists what you have saved on that board: click a name to bring it back, in place of the traces selected now.
 - Or click a trace as usual and then the pin that appears beside it, or the one under **Clear selection**, to keep it while you look at others.

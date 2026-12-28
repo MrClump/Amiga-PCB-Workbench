@@ -610,13 +610,17 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .saved-ask .is-danger{background:#7a1f28;border-color:#c74a56;color:#fff}
 @media(pointer:coarse){.saved-row input,.saved-row button{height:42px;font-size:16px}.saved-open{padding:10px 6px}.saved-delete{width:42px;height:42px;padding:10px}.saved-ask button{min-height:40px}}
 
-/* Issue #293: the board menu as a grid of pictures, on a computer with a mouse (js/board-menu.js). */
+/* Issue #293: the board menu as a grid of pictures, on computers and tablets (js/board-menu.js). The backdrop
+   is clear, and takes a press outside the grid. */
+.board-menu-backdrop{position:fixed;inset:0;z-index:29;touch-action:none}
+.board-menu-backdrop[hidden]{display:none}
 .board-menu{position:fixed;z-index:30;width:min(760px,calc(100vw - 16px));overflow:auto;overscroll-behavior:contain;padding:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;background:#121820;border:1px solid var(--line);border-radius:8px;box-shadow:0 14px 40px #000d;scrollbar-color:var(--scroll-thumb) var(--scroll-track)}
 .board-menu[hidden]{display:none}
 .board-menu .board-menu-item{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:hidden;margin:0;padding:0;background:#171d25;border:2px solid var(--line);border-radius:6px;color:var(--text);text-align:left;cursor:pointer}
-.board-menu .board-menu-item:hover{border-color:#8ba0b3;background:#202a35}
+@media(hover:hover){.board-menu .board-menu-item:hover{border-color:#8ba0b3;background:#202a35}}
 .board-menu .board-menu-item[aria-selected="true"]{border-color:#7ed7b1}
 .board-menu .board-menu-item:focus-visible{outline:3px solid var(--text);outline-offset:-5px}
+.board-menu.by-touch .board-menu-item:focus-visible{outline:none}
 .board-menu-picture{display:flex;align-items:center;justify-content:center;height:128px;padding:8px;background:#000}
 .board-menu-picture img{display:block;max-width:100%;max-height:112px}
 .board-menu-name{padding:8px 9px 9px;font-size:13px;font-weight:600;line-height:1.3}
