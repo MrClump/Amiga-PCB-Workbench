@@ -33,16 +33,17 @@ const AGENTS={
  phoneDesktopSite:'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
 };
 const PHONES=['iPhone','androidPhone','firefoxPhone'];
-// A pad of the board that is clear of the open grid.
+// A pad of the board that is clear of the open grid. The grid's backdrop is over the pad, so it is out of the way
+// while the pad is looked for. This works with either way of drawing the board.
 const padOutside=page=>page.evaluate(()=>{
- const box=document.getElementById('boardMenu').getBoundingClientRect(),view=document.getElementById('pcbSvg').getBoundingClientRect();
- for(let y=Math.ceil(view.top)+4;y<view.bottom-4;y+=3)for(let x=Math.ceil(view.left)+4;x<view.right-4;x+=3){
-  if(x>box.left-4&&x<box.right+4&&y>box.top-4&&y<box.bottom+4)continue;
-  // The grid's backdrop is on top, so look for the pad under it.
-  if(!document.elementsFromPoint(x,y).includes(document.getElementById('pcbSvg')))continue;
-  const el=renderer.elementAt(x,y);if(el&&DOT_MAP.has(el.id))return {x,y};
- }
- return null;
+ const backdrop=document.querySelector('.board-menu-backdrop'),view=document.getElementById('pcbSvg').getBoundingClientRect();
+ backdrop.hidden=true;
+ try{
+  for(let y=Math.ceil(view.top)+4;y<view.bottom-4;y+=3)for(let x=Math.ceil(view.left)+4;x<view.right-4;x+=3){
+   const el=testArt.hit(x,y);if(el&&DOT_MAP.has(el.id))return {x,y};
+  }
+  return null;
+ }finally{backdrop.hidden=false;}
 });
 const selection=page=>page.locator('#selectedInfo').innerText();
 
