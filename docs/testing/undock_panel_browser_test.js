@@ -162,7 +162,7 @@ async function checkTouch(browser,engine,viewport){
  await page.locator('#panelUndock').tap();await frames(page);
  let s=await state(page);assert(s.floating,'a tap should undock the panel',s);onScreen(s,'the undocked panel should be on the screen');
  // By search: on a small screen a ground pad can be too small to click.
- await page.locator('#search').fill('GND');await page.locator('#searchResults [role=option]').first().click();
+ await page.locator('#search').fill('GND');await page.locator('#searchResults button[data-dot]').first().click();
  await page.locator('#connectedPads tbody tr').nth(3).waitFor({state:'attached'});await frames(page);const shown=await listShown(page);
  // On a phone held sideways there is less room, and the area under the bar scrolls.
  assert(shown.height>=(viewport.height<500?40:80),'the list of a large net should be in view',{shown,s:await state(page)});

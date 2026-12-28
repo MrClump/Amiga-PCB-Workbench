@@ -23,7 +23,9 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 ### Search
 
 - Search components, pin functions and PCB net identifiers.
-- Press **/** to go to the search box. Use **↑** and **↓** to move through the results, and **Enter** to select the highlighted result. When there is only one result, **Enter** selects it straight away.
+- Each pin or via is one result, with a button for each side it has: **Top** and **Bottom**, and the inner layers on boards that have them. Where there is more than one, choose the side.
+- Results are under headings by type of part, such as **ICs**, **Connectors** and **Capacitors**. All the vias are under one **Vias** heading, which starts closed.
+- Press **/** to go to the search box. Use **↑** and **↓** to move through the headings and results, **←** and **→** to open or close a heading or to choose a side, and **Enter** to confirm. When there is only one result with one side, **Enter** selects it straight away.
 
 ![Search results for /cas on the Amiga 500 Rev 8A](assets/readme/a500-search.png)
 

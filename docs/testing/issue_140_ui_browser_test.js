@@ -54,7 +54,7 @@ async function assertClearInView(browserName){
   const icon=await page.evaluate(()=>{const size=id=>{const b=document.getElementById(id),r=b.getBoundingClientRect(),s=b.querySelector('svg').getBoundingClientRect();return [r.width,r.height,s.width,s.height];},b=document.getElementById('clearTrace');return {text:b.textContent.trim(),label:b.getAttribute('aria-label'),size:size('clearTrace'),toolbar:size('zoomIn')};});
   assert.equal(await page.evaluate(()=>document.getElementById('selectedInfo').getBoundingClientRect().right<=document.getElementById('clearTrace').getBoundingClientRect().left),true,'with nothing selected, no text may go under or below Clear');
   assert.equal(icon.text,'');assert.equal(icon.label,'Clear selection');assert.deepEqual(icon.size,icon.toolbar,'Clear must be the size of the toolbar icons');
-  await page.locator('#search').fill('GND');await page.locator('#searchResults [role=option]').first().click();
+  await page.locator('#search').fill('GND');await page.locator('#searchResults button[data-dot]').first().click();
   await page.waitForFunction(()=>document.querySelectorAll('#connectedPads tbody tr').length>500,null,{timeout:10000});
   for(const [width,height] of [[1280,760],[820,1180],[390,844],[844,390]]){
    await resizeWindow(page,{width,height});

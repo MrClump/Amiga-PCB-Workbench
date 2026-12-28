@@ -24,15 +24,17 @@ const viewBox=page=>page.evaluate(()=>testArt.viewText());
 const activeId=page=>page.evaluate(()=>document.activeElement?.id||document.activeElement?.tagName||'');
 const selectedDot=page=>page.evaluate(()=>typeof selectedDot==='undefined'?null:selectedDot);
 const resultsOpen=page=>page.locator('#searchResults').evaluate(e=>e.classList.contains('is-open'));
-// A query that matches exactly `want` pads by the same fields Loupe searches (showSearchResults).
+// A query that matches the wanted number of rows, found as Loupe finds them (issue #302). For 'one' and
+// 'few', every row is a part with one side, so it is shown and Enter can take it.
 async function queryWithCount(page,test){
  return page.evaluate(test=>{
-  const fields=r=>[r.name,r.value,r.pinInfo,r.signal,r.signalLabel,r.traceId].join(' ').toLowerCase();
-  const all=window.PCB_BOARD.pads.map(fields),counts=new Map();
-  for(const r of window.PCB_BOARD.pads){const q=String(r.traceId||'').toLowerCase();if(q.length>=4&&!counts.has(q))counts.set(q,0);}
-  for(const q of counts.keys())counts.set(q,all.filter(f=>f.includes(q)).length);
-  const ok=test==='one'?(n=>n===1):test==='few'?(n=>n>=3&&n<=8):(n=>n>=60);
-  for(const [q,n] of counts)if(ok(n))return {q,n};
+  const rows=searchRows(),queries=new Set(window.PCB_BOARD.pads.flatMap(r=>[r.traceId,r.name,r.signal]).map(v=>String(v||'').toLowerCase()).filter(q=>q.length>=4));
+  for(const q of queries){
+   const found=rows.filter(row=>PCBSearch.matches(row,q)),plain=found.every(row=>!row.via&&row.sides.length===1),shown=found.filter(row=>!row.via).length;
+   if(test==='one'&&found.length===1&&plain)return {q,n:1};
+   if(test==='few'&&found.length>=3&&found.length<=8&&plain)return {q,n:found.length};
+   if(test==='many'&&shown>=60)return {q,n:shown};
+  }
   return null;
  },test);
 }
@@ -64,6 +66,8 @@ async function run(browserName){
  const few=await queryWithCount(page,'few');assert(few,'no query with 3–8 results on this board');
  await page.locator('#search').click();await typeSearch(page,few.q);
  assert.equal(await page.locator('#searchResults button[data-dot]').count(),few.n);
+ // Headings and rows are both stepped through; the first is a heading.
+ const items=few.n+await page.locator('.search-group').count();
  // Several results, none highlighted: Enter does nothing.
  await page.keyboard.press('Enter');
  assert.equal(await resultsOpen(page),true,'Enter with several results and none highlighted must leave the results open');
@@ -73,15 +77,15 @@ async function run(browserName){
  assert.equal(await activeId(page),'search','the cursor must stay in the search box while arrowing');
  assert.equal(await page.locator('#search').getAttribute('aria-activedescendant'),'searchResult-1');
  assert.equal(await page.locator('#searchResult-1').getAttribute('aria-selected'),'true');
- assert.equal(await page.locator('#searchResults .is-active').count(),1);
+ assert.equal(await page.locator('#searchResults .search-row.is-active').count(),1);
  assert.equal(await page.locator('#search').inputValue(),few.q,'arrow keys must not change the search text');
- // ↑ stops at the first result, ↓ at the last.
- for(let i=0;i<few.n+2;i++)await page.keyboard.press('ArrowUp');
+ // ↑ stops at the first heading, ↓ at the last result.
+ for(let i=0;i<items+2;i++)await page.keyboard.press('ArrowUp');
  assert.equal(await page.locator('#search').getAttribute('aria-activedescendant'),'searchResult-0');
- for(let i=0;i<few.n+2;i++)await page.keyboard.press('ArrowDown');
- assert.equal(await page.locator('#search').getAttribute('aria-activedescendant'),`searchResult-${few.n-1}`);
+ for(let i=0;i<items+2;i++)await page.keyboard.press('ArrowDown');
+ assert.equal(await page.locator('#search').getAttribute('aria-activedescendant'),`searchResult-${items-1}`);
  // Enter picks the highlighted result, as a click does.
- const wanted=await page.locator(`#searchResult-${few.n-1}`).getAttribute('data-dot');
+ const wanted=await page.locator(`#searchResult-${items-1} [data-dot]`).getAttribute('data-dot');
  await page.keyboard.press('Enter');
  assert.equal(await selectedDot(page),wanted,'Enter must select the highlighted result');
  assert.equal(await resultsOpen(page),false,'the results must close after a pick');
@@ -100,8 +104,8 @@ async function run(browserName){
  assert.equal(await selectedDot(page),only,'Enter must select the only result');
  // A click picks too, and also leaves the search box.
  await page.locator('#search').click();await typeSearch(page,few.q);
- const clicked=await page.locator('#searchResult-0').getAttribute('data-dot');
- await page.locator('#searchResult-0').click();
+ const clicked=await page.locator('#searchResult-1 [data-dot]').getAttribute('data-dot');
+ await page.locator('#searchResult-1 .search-text').click();
  assert.equal(await selectedDot(page),clicked);
  // "No matching…" is not a result: arrows and Enter do nothing.
  await page.locator('#search').click();await typeSearch(page,'zzqqxx-no-such-thing');
@@ -185,7 +189,7 @@ async function run(browserName){
  assert.equal(boardRows.length,8);
  for(const key of ['Space','F','+','−','Esc','/','?',await page.evaluate(()=>PCBKeyboard.multiSelectKey(navigator.platform).name)])assert(boardRows.some(row=>row.startsWith(key)),`the panel must list ${key}`);
  const searchRows=await page.locator('#shortcutsSearch tr').allInnerTexts();
- assert.equal(searchRows.length,3);assert(searchRows[0].includes('↑')&&searchRows[0].includes('↓'));
+ assert.equal(searchRows.length,4);assert(searchRows[0].includes('↑')&&searchRows[0].includes('↓'));
  // Board keys do nothing while the panel is open.
  const panelBox=await viewBox(page);await page.keyboard.press('f');assert.equal(await viewBox(page),panelBox);
  await page.keyboard.press('Escape');
