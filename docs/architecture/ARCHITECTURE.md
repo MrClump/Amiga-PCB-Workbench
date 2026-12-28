@@ -162,9 +162,18 @@ Working out a net takes a few milliseconds, but the ground net of a large board 
 
 `node scripts/audit_repair_data.js --check` tests every registered board against the second list, as part of the core tests. That IDs stay the same between releases is compared with `--releases`, which needs the release tags.
 
+**The guided test**
+
+`js/guided-test.js` is the part that the user sees. It knows nothing about how a board is drawn: `testView()` in `js/loupe.js` gives it the selected net, the side in view, the place of each pad and a way to move the view.
+
+- Its marks are in `#testMarks`, an SVG over the board that is drawn in screen pixels. It is the same with **Accelerated rendering** on or off. Clicks go through it to the board, except on the tick and the cross.
+- During a test, `js/loupe.js` offers each click to it first. A click on a pad of the net makes that pad the next one, and a click elsewhere on the net does nothing. A click on another net selects that net as usual. Pointing at a net does not highlight it.
+- Each result goes in the project's `unsavedTests` at once. **Save test** turns them into tests in the same save that removes them, so a save that fails loses nothing.
+- Results are only for pads tested back to the first one. When the user chooses another first pad that was itself good, the other good pads are kept. Any other result would say something that was not tested, so the app asks whether to save or clear it.
+
 ## Persistent storage boundary
 
-`js/storage.js` is the only application layer that accesses IndexedDB or its preference fallbacks. The benchmark's results go straight to `sessionStorage`, as they are for one tab only. IndexedDB is the primary backend. The initial database has stores for preferences, board views, projects, project events, verified traces and attachments. Preferences, board views, saved traces, projects and their events are used by the interface; saved traces are in the projects store. The verification and attachment stores establish the future data model but do not yet implement those features.
+`js/storage.js` is the only application layer that accesses IndexedDB or its preference fallbacks. The benchmark's results go straight to `sessionStorage`, as they are for one tab only. IndexedDB is the primary backend. The initial database has stores for preferences, board views, projects, project events, verified traces and attachments. Preferences, board views, saved traces, projects, their events and their tests are used by the interface; saved traces are in the projects store. The attachment store establishes the future data model but does not yet implement that feature.
 
 If IndexedDB is unavailable, the service falls back to localStorage, then sessionStorage, then in-memory preferences. The reduced modes do not claim to persist projects or verification history. Browser support for IndexedDB on `file://` URLs varies, so the service checks capabilities at runtime and exposes its storage mode. See `docs/architecture/STORAGE_ARCHITECTURE.md`.
 

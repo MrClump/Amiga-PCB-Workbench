@@ -56,6 +56,7 @@
 <main>
  <section class="boardarea"><div id="svgHost" aria-label="PCB artwork"></div>
   <svg id="tracePulse" class="pcb-board-svg trace-pulse" aria-hidden="true"></svg>
+  <svg id="testMarks" class="test-marks" aria-hidden="true"></svg>
   <div id="traceCards" class="trace-cards" role="group" aria-label="Selected traces"><button id="clearAllTraces" class="trace-card trace-card-clear" type="button" title="Clear all" aria-label="Clear all" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 19.5L3.6 14.6a1.6 1.6 0 0 1 0-2.3l8.2-8.2a1.6 1.6 0 0 1 2.3 0l5.8 5.8a1.6 1.6 0 0 1 0 2.3l-7.3 7.3zM8 8l7.7 7.7M8.5 19.5H21"/></svg></button></div>
   <button id="tracePin" class="trace-pin" type="button" title="Keep this trace" aria-label="Keep this trace" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4-1-6zM12 13v8"/></svg></button>
   <div id="boardMessage" class="board-message" role="status" hidden></div>
@@ -66,6 +67,7 @@
     <div class="selection-buttons"><button id="clearTrace" class="clear-selection" type="button" aria-label="Clear selection" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 19.5L3.6 14.6a1.6 1.6 0 0 1 0-2.3l8.2-8.2a1.6 1.6 0 0 1 2.3 0l5.8 5.8a1.6 1.6 0 0 1 0 2.3l-7.3 7.3zM8 8l7.7 7.7M8.5 19.5H21"/></svg></button>
     <button id="keepTrace" class="clear-selection" type="button" title="Keep this trace" aria-label="Keep this trace" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4-1-6zM12 13v8"/></svg></button></div>
    </div>
+   <div id="testPanel" class="test-panel" hidden></div>
    <div class="connection-divider" role="separator"></div>
    <div class="connected-heading"><span>Connected pads</span><button id="padsToggle" class="panel-button" type="button" title="Hide connected pads" aria-label="Hide connected pads" aria-expanded="true" aria-controls="connectedPads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button></div>
    <div id="connectedPads"><span class="muted">No connection selected.</span></div>
@@ -115,6 +117,7 @@
 <script src="js/continuity.js"></script>
 <script src="js/app-window.js"></script>
 <script src="js/backup.js"></script>
+<script src="js/guided-test.js"></script>
 <script src="js/projects.js"></script>
 <script src="js/canvas-renderer.js"></script>
 <script src="js/bootstrap.js"></script>

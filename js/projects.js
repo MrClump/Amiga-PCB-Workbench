@@ -19,20 +19,22 @@
  const random=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 
  // board: the manifest of the board in view. preferences: as they were at the start. switchBoard(id): opens another
- // board. layoutChanged(): the board has more or less room. say(text): a short message over the board.
- function attach({board,preferences,beforeOpen,switchBoard,layoutChanged,say}){
+ // board. layoutChanged(): the board has more or less room. say(text): a short message over the board. view: what the
+ // guided test can see and do on the board (js/guided-test.js).
+ function attach({board,preferences,beforeOpen,switchBoard,layoutChanged,say,view}){
   const F=window.PCBBackupFormat,W=window.PCBWindow,storage=window.PCBStorage,boards=window.PCB_BOARD_REGISTRY;
   const at=id=>document.getElementById(id),dialog=at('projectsDialog'),opener=at('projects'),strip=at('projectStrip');
-  const nothing={showConnection(){},mayLeave:async()=>true,drop(){}};
+  const nothing={showConnection(){},mayLeave:async()=>true,drop(){},selectionChanged(){},viewChanged(){},isTesting:()=>false,padClicked:()=>false,lineClicked:()=>false,listClicked:()=>false};
   if(!opener)return nothing;
   if(!F||!W||!dialog||!strip||typeof dialog.showModal!=='function'){opener.hidden=true;return nothing;}
   const {make,iconButton,button,count,quoted,day,info,statusLine,notStoring}=W;
   const {show,whileBusy,openPage,isCurrent,open:openWindow,close}=W.create(dialog,{titleId:'projectsTitle',name:'Projects',onClose:()=>answer?.(false)});
   const OPEN_KEY=storage.OPEN_PROJECT+board.id,boardLabel=id=>boards.find(one=>one.id===id)?.label||id||'Unknown board';
   // The open project, or null: as it is in the store (record, and kept as F.listProjects() gives it), and as it is on
-  // screen, with the changes that are not in the store yet. A change is {apply(project), entry}: what it makes of a
-  // name and savedTraceIds, and its line in the history. So it can also be made to a newer version of the project.
-  let project=null,kept=null,record=null,unsaved=[],state='saved',reading=0,saving=null,answer=null,dropped=false;
+  // screen, with the changes that are not in the store yet. A change is {apply(project), entry, tests}: what it makes of
+  // the name, savedTraceIds and unsavedTests, its line in the history, and tests to add. So it can also be made to a newer
+  // version of the project.
+  let project=null,kept=null,record=null,unsaved=[],state='saved',reading=0,saving=null,answer=null,dropped=false,guide=null;
 
   async function read(){
    const [records,events,tests]=await Promise.all(['projects','projectEvents','verifiedTraces'].map(store=>storage.getAll(store)));
@@ -47,6 +49,7 @@
   function showTab(name,keep=true){
    const changed=tab!==name,onProject=Boolean(project)&&name==='project';tab=name;
    connectionBody.hidden=onProject;projectBody.hidden=!onProject;
+   guide?.refresh();
    for(const [el,on] of [[connectionTab,!onProject],[projectTab,onProject]]){el.setAttribute('aria-selected',String(on));el.tabIndex=on?0:-1;}
    if(changed&&keep)storage.setPreference('panelTab',name).catch(error=>console.warn('Unable to save the tab in view.',error));
   }
@@ -108,7 +111,7 @@
    if(!project)await storage.remove('preferences',OPEN_KEY);
   }
   const refresh=async()=>{if(project&&!unsaved.length)try{await load(project.id);}catch(error){console.warn('Unable to read the project.',error);}};
-  function forget(){reading++;project=kept=record=null;setUnsaved([]);state='saved';tab='connection';draw();}
+  function forget(){reading++;project=kept=record=null;setUnsaved([]);state='saved';tab='connection';draw();guide?.close();}
   async function exit(){
    const lost=unsaved.length>0;if(!await mayLeave())return;
    try{await storage.remove('preferences',OPEN_KEY);}catch(error){console.warn('Unable to close the project.',error);say('The project could not be closed.');return;}
@@ -126,12 +129,13 @@
    if(changes.length)window.addEventListener('beforeunload',warn);else window.removeEventListener('beforeunload',warn);
   }
   const applied=(to,changes)=>changes.reduce((now,change)=>({...now,...change.apply(now)}),to);
-  const withChanges=(one,changes)=>{const {name,savedTraceIds}=applied({name:one.name,savedTraceIds:one.item.savedTraceIds},changes);return {...one,name,item:{...one.item,name,savedTraceIds,history:[...one.item.history,...changes.map(change=>change.entry).filter(Boolean)]}};};
+  const testsOf=changes=>changes.flatMap(change=>change.tests||[]);
+  const withChanges=(one,changes)=>{const {name,savedTraceIds,unsavedTests}=applied({name:one.name,savedTraceIds:one.item.savedTraceIds,unsavedTests:one.item.unsavedTests},changes),added=testsOf(changes);return {...one,name,item:{...one.item,name,savedTraceIds,unsavedTests,tests:added.length?[...one.item.tests,...added]:one.item.tests,history:[...one.item.history,...changes.map(change=>change.entry).filter(Boolean)]}};};
   // Makes a change and saves it. Returns '' or, if it is not saved, what the strip says.
-  async function edit(apply,entry){
+  async function edit(apply,entry,tests){
    if(!project)return 'This project has been deleted in another tab.';
    reading++;    // what is being read now would be older than this change
-   setUnsaved([...unsaved,{apply,entry:entry&&{id:random(),createdAt:new Date().toISOString(),...entry}}]);
+   setUnsaved([...unsaved,{apply,entry:entry&&{id:random(),createdAt:new Date().toISOString(),...entry},tests}]);
    project=withChanges(kept,unsaved);draw();
    if(state==='saved'||state==='saving'||state==='failed')await save();
    return unsaved.length?STATES[state][0]:'';
@@ -145,8 +149,8 @@
    const slow=setTimeout(()=>{state='saving';drawState();},SLOW_MS);
    try{
     while(unsaved.length){
-     const changes=unsaved,next={...applied(record,changes),schemaVersion:F.PROJECT_VERSION,updatedAt:new Date().toISOString()};
-     record=await storage.saveProject(next,{events:F.storedParts(next,changes.map(change=>change.entry).filter(Boolean))});
+     const changes=unsaved,next={...applied({...record,unsavedTests:kept.item.unsavedTests},changes),schemaVersion:F.PROJECT_VERSION,updatedAt:new Date().toISOString()};
+     record=await storage.saveProject(next,{events:F.storedParts(next,changes.map(change=>change.entry).filter(Boolean)),tests:F.storedParts(next,testsOf(changes))});
      kept=withChanges(kept,changes);setUnsaved(unsaved.slice(changes.length));
     }
     state='saved';
@@ -268,7 +272,7 @@
    const one=list.find(one=>one.id===id);if(!one){await showList(now);return;}
    const isOpen=id===project?.id,name=isOpen?project.name:one.name,status=statusLine();
    // As it is on screen, with a change that is not saved yet. A project that this version cannot read cannot be exported.
-   const stored=items.find(item=>item.id===id&&item.kind===F.REPAIR_PROJECT),item=stored&&isOpen?{...stored,name,savedTraceIds:project.item.savedTraceIds}:stored;
+   const stored=items.find(item=>item.id===id&&item.kind===F.REPAIR_PROJECT),item=stored&&isOpen?{...stored,name,savedTraceIds:project.item.savedTraceIds,unsavedTests:project.item.unsavedTests,tests:project.item.tests}:stored;
    const toExport=item?[item,...items.filter(set=>set.kind===F.SAVED_TRACES&&item.savedTraceIds.includes(set.id))]:[];
    const remove=button('Delete project',()=>whileBusy(async()=>{
     status.classList.remove('is-bad');status.textContent='';
@@ -298,6 +302,14 @@
    show('Saved circuits in this project','Tick the sets that belong to it. They stay available without the project too.',rows,[done],{first,closesOutside:true,status});
   }
 
+  // --- The guided test ---
+  function ask(from,title,content,actions){
+   openWindow(from,()=>show(title,'',content,[button('Cancel',close),...actions.map(([text,act,look])=>button(text,()=>{close();act();},look))],{closesOutside:true}));
+  }
+  if(view&&window.PCBGuidedTest&&window.PCBContinuity&&at('testPanel')){
+   guide=window.PCBGuidedTest.create({view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,say,inView:()=>tab==='connection'});
+  }
+
   opener.addEventListener('click',()=>{if(dialog.open)return;beforeOpen();openWindow(opener,showList);});
   const wanted=preferences[OPEN_KEY];
   if(typeof wanted==='string'&&wanted&&storage.describe().projectStorageAvailable){
@@ -306,7 +318,10 @@
   }
   // For when the user picks a trace: its details take the place of the project's.
   // mayLeave(): before the board changes. drop(): the projects have been deleted here, so there is nothing left to save.
-  return {showConnection(){if(project&&tab==='project')showTab('connection');},mayLeave,drop(){setUnsaved([]);}};
+  // The rest are for the guided test: the selected trace or the view has changed, and clicks that it may use.
+  return {showConnection(){if(project&&tab==='project')showTab('connection');},mayLeave,drop(){setUnsaved([]);},
+   selectionChanged(){guide?.refresh();},viewChanged(){guide?.viewChanged();},isTesting:()=>Boolean(guide?.isOpen()),
+   padClicked:id=>Boolean(guide?.padClicked(id)),lineClicked:line=>Boolean(guide?.lineClicked(line)),listClicked:id=>Boolean(guide?.listClicked(id))};
  }
  window.PCBProjects=Object.freeze({attach});
 })();

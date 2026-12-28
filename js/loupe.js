@@ -236,9 +236,9 @@ function applyTheme(name){
  // Explicitly pin both the page and the viewer backdrop to black.
  document.body.style.backgroundColor='#000';document.querySelector('.boardarea').style.backgroundColor='#000';
  if(svg)svg.style.backgroundColor=renderer?'transparent':'#000';
- renderer?.stylesChanged();
+ renderer?.stylesChanged();projectPanel?.viewChanged();
 }
-function writeViewBox(){hideTracePin();syncTracePulse();if(renderer)renderer.viewChanged();else if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
+function writeViewBox(){hideTracePin();syncTracePulse();if(renderer)renderer.viewChanged();else if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);projectPanel?.viewChanged();}
 // Keep immediate updates for discrete actions (selection, fit and toolbar zoom),
 // but collapse bursts of wheel/pointer movement into one SVG update per frame.
 function setViewBox(){
@@ -514,7 +514,7 @@ function applySideMirror(sideKey){
 }
 function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;const changed=side!==next;hideTracePin();stopTracePulse();side=next;applySideMirror(next);for(const [id,on] of Object.entries(config.groups||{})){const e=artworkElement(id);if(e)e.setAttribute('visibility',on?'visible':'hidden');}
  updateSideToggle();showGhostControl();
- refreshOppositeGhosts();refreshOverlay();if(changed)scheduleBoardViewSave();
+ refreshOppositeGhosts();refreshOverlay();if(changed){scheduleBoardViewSave();projectPanel?.selectionChanged();}
 }
 // The single side control shows the side in view. It is updated here, in setSide(), so it stays
 // correct however the side changes (the control, a search result, a connected-pad jump or reset).
@@ -752,6 +752,30 @@ function showMultiSelect(){
  button.classList.toggle('is-on',on);button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label','Select several traces');
  button.title='Select several traces: '+(on?'on':'off'+(key?` (or hold ${key.name})`:''));
 }
+// What the guided test (js/guided-test.js) can see and do. Places are in the coordinates of the view, which is turned and
+// mirrored as the board is, and a box has its middle, width and height.
+function testView(){
+ const measured=new Map();
+ return {
+  board:BOARD,
+  selection:()=>activeSelection&&{line:activeSelection.line,dot:activeSelection.dot},
+  title:()=>activeSelection?cardText(activeSelection).signal:'',
+  pads:line=>PADS_BY_LINE.get(line)||BOARD.relatedTraceIds(line).flatMap(id=>PADS_BY_LINE.get(id)||[]),
+  lineOf:id=>canonicalLineId(DOT_MAP.get(id)?.traceId),
+  side:()=>side,sideOf:layer=>BOARD.manifest.layerToSide[layer]||BOARD.manifest.defaultSide,sideName:key=>BOARD.manifest.sides[key]?.label||key,turnTo:setSide,
+  previewing:()=>hoverLine!==null,
+  box(id){
+   if(!measured.has(id)){const el=artworkElement(id),b=el&&artworkBounds(el);measured.set(id,b?{x:b.x,y:b.y,width:b.width,height:b.height,round:el.tagName.toLowerCase()==='circle'}:null);}
+   const b=measured.get(id);return b&&{...viewBounds(b),round:b.round};
+  },
+  frame(){const rect=viewerRect();return {x:vb.x+vb.w/2,y:vb.y+vb.h/2,scale:viewScale(vb,rect),width:rect.width,height:rect.height};},
+  fullWidth:()=>readBoardViewBox().w,
+  move({x,y,w,h}){vb={x:x-w/2,y:y-h/2,w,h};setViewBox();},
+  wheel:event=>svg.dispatchEvent(new WheelEvent('wheel',event)),
+  theme:()=>document.body.getAttribute('data-pcb-colour'),
+  showOrigin(on){selectedOriginElement?.classList.toggle('origin-pulse',on);}
+ };
+}
 let boardMessageTimer=0;
 function showBoardMessage(text){
  const box=$('boardMessage');if(!box)return;
@@ -826,7 +850,7 @@ function showTraceCards(){
   clear.hidden=saved.length<2;
  }
  const keep=$('keepTrace');if(keep)keep.hidden=!activeSelection||activeSelection.saved;
- keepCardsClear();
+ keepCardsClear();projectPanel?.selectionChanged();
 }
 // An undocked connection panel can lie over the cards (issue #251). If it would hide any of them, or Clear all,
 // they wrap in the wider space beside it instead. With too little room on both sides they stay as they are.
@@ -1286,9 +1310,9 @@ function loadSvg(){
   const target=identifiedTarget(ev);
   if(!target)return;
   const id=target.id,at={x:ev.clientX,y:ev.clientY};
-  if(id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)){ev.stopPropagation();selectDot(id,false,false,false,at);return;}
-  if(ELEMENT_TO_LINE.has(id)){selectSvgTrack(id,at);return;}
-  if(target===svg||id===svg.id||(BOARD.manifest.svg.outlineId&&id===BOARD.manifest.svg.outlineId)){clickEmptyBoard();}
+  if(id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)){ev.stopPropagation();if(!projectPanel?.padClicked(id))selectDot(id,false,false,false,at);return;}
+  if(ELEMENT_TO_LINE.has(id)){if(!projectPanel?.lineClicked(canonicalLineId(ELEMENT_TO_LINE.get(id))))selectSvgTrack(id,at);return;}
+  if(target===svg||id===svg.id||(BOARD.manifest.svg.outlineId&&id===BOARD.manifest.svg.outlineId)){if(!projectPanel?.lineClicked(null))clickEmptyBoard();}
  });
  // A middle click, or a long press on a touch screen, selects like a left click and then zooms to the whole
  // connection. On a connection that is already selected it only zooms: unlike a left click, it never
@@ -1345,6 +1369,7 @@ function loadSvg(){
   else showPadTooltip(row,ev);
   if(hoverPad?.id===hoverTargetId)return;
   if(hoverPad||hoverElements.length)clearHover();
+  if(projectPanel?.isTesting())return;    // the panel has the test, so another net does not take its place
   if(padId&&padId!==selectedDot&&row){
    hoverPad=t;hoverPad.classList.add('pad-hover');traceLine(row.traceId,padId,false,'hover');
   }else if(geometryLineId&&!isLockedNet(geometryLineId)){
@@ -1420,6 +1445,7 @@ function init(){
    const row=ev.target.closest('tr[data-dot]');
    if(!row||!connectedPadsContainer.contains(row))return;
    ev.preventDefault();
+   if(projectPanel?.listClicked(row.dataset.dot)){if(getElementSide(artworkElement(row.dataset.dot))===side)hidePadTooltip();return;}
    selectDot(row.dataset.dot,'preserve-zoom',true);
   });
  }
@@ -1532,7 +1558,7 @@ function init(){
  setupMultiSelect();setupSavedTraces();
  setupKeyboardShortcuts(settingsToggle,closeSettings);
  setupReadingWindow(settingsToggle,closeSettings);
- projectPanel=window.PCBProjects?.attach({board:meta,preferences:prefs,beforeOpen:()=>{closeSettings(false);closeSearchResults();},switchBoard,layoutChanged,say:showBoardMessage})||null;
+ projectPanel=window.PCBProjects?.attach({board:meta,preferences:prefs,beforeOpen:()=>{closeSettings(false);closeSearchResults();},switchBoard,layoutChanged,say:showBoardMessage,view:testView()})||null;
  window.PCBBackup?.attach({opener:settingsToggle,beforeOpen:()=>{closeSettings(false);closeSearchResults();},afterDelete:types=>{if(types.includes('projects'))projectPanel?.drop();if(types.includes('settings'))openAsNew();else window.location.reload();}});
  // The bootstrap loads the selected board's own saved view. Restoring that
  // board's pad is safe on both normal reopen and board switching: a board with
