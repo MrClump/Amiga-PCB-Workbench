@@ -76,8 +76,8 @@
   const {id,scope,result,netFingerprint}=test,padIds=padList(test.padIds,2),testedAt=cleanDate(test.testedAt),withdrawnAt=cleanDate(test.withdrawnAt);
   // A fail is always one pad against another.
   if(!padIds||!testedAt||(result==='fail'&&(scope!=='connection'||padIds.length!==2)))return null;
-  if(!(optional(test.withdrawnAt)||withdrawnAt)||!(optional(test.traceId)||isId(test.traceId))||typeof(test.imported??false)!=='boolean')return null;
-  return {id,traceId:test.traceId??null,name:cleanName(test.name)||null,scope,padIds,result,note:cleanNote(test.note),testedAt,netFingerprint,imported:test.imported===true,withdrawnAt};
+  if(!(optional(test.withdrawnAt)||withdrawnAt)||!(optional(test.traceId)||isId(test.traceId)))return null;
+  return {id,traceId:test.traceId??null,name:cleanName(test.name)||null,scope,padIds,result,note:cleanNote(test.note),testedAt,netFingerprint,withdrawnAt};
  }
  const byTime=(a,b)=>a.testedAt<b.testedAt?-1:a.testedAt>b.testedAt?1:a.id<b.id?-1:1;
  function cleanTests(tests){
@@ -92,11 +92,11 @@
   if(optional(unsaved))return [];
   if(!Array.isArray(unsaved)||unsaved.length>LIMITS.tests)return null;
   const clean=unsaved.map(one=>{
-   if(!isObject(one)||!isId(one.start)||typeof(one.imported??false)!=='boolean')return null;
+   if(!isObject(one)||!isId(one.start))return null;
    const [good,bad,skipped]=[one.good,one.bad,one.skipped].map(ids=>optional(ids)?[]:padList(ids,0));
    if(!good||!bad||!skipped)return null;
    const all=[one.start,...good,...bad,...skipped];
-   return new Set(all).size<all.length?null:{start:one.start,good,bad,skipped,note:cleanNote(one.note),imported:one.imported===true};
+   return new Set(all).size<all.length?null:{start:one.start,good,bad,skipped,note:cleanNote(one.note)};
   });
   return clean.includes(null)||new Set(clean.map(one=>one.start)).size<clean.length?null:clean.sort((a,b)=>a.start<b.start?-1:1);
  }
@@ -127,10 +127,8 @@
   if(isObject(value)&&Object.prototype.hasOwnProperty.call(KINDS,value.kind)&&isId(value.id)&&isId(value.boardId)&&!boards.some(board=>board.id===value.boardId))return {reason:'board'};
   return cleanItem(value);
  }
- // The dates of the item do not count: the same set saved twice is still the same set. Nor does whether a test is marked
- // as imported, or a project sent to another browser and back would differ from itself.
- const ownMark=({imported,...rest})=>rest;
- const contents=item=>JSON.stringify([item.boardId,item.name,item.traces,item.boardFingerprint,item.savedTraceIds,item.history,item.tests?.map(ownMark),item.unsavedTests?.map(ownMark)]);
+ // The dates of the item do not count: the same set saved twice is still the same set.
+ const contents=item=>JSON.stringify([item.boardId,item.name,item.traces,item.boardFingerprint,item.savedTraceIds,item.history,item.tests,item.unsavedTests]);
 
  // A project's history and its tests have stores of their own, where the ID of each record starts with that of its
  // project. This puts each project's into it, as in a file, and leaves out records that cannot be read. Sets of traces
@@ -288,11 +286,7 @@
    // Higher than the one it replaces, so that another tab with that project open sees that it has changed.
    record.revision=row.choice==='replace'?(records.find(({id})=>id===record.id)?.revision||0)+1:1;
    parts.projectEvents.push(...storedParts(record,history));
-   // Tests from a file are marked, so that they do not look like the user's own. One of the user's own that is in the
-   // project here too is not, even if it has been renamed or withdrawn since.
-   const result=({name,withdrawnAt,imported,...rest})=>JSON.stringify(rest),own=new Set((row.mine?.tests||[]).filter(test=>!test.imported).map(result));
-   parts.verifiedTraces.push(...storedParts(record,tests.map(test=>({...test,imported:!own.has(result(test))}))));
-   record.unsavedTests=item.unsavedTests.map(one=>({...one,imported:true}));
+   parts.verifiedTraces.push(...storedParts(record,tests));
    return record;
   });
   return {records:out,parts};

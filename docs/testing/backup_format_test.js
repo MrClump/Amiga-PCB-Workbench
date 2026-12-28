@@ -200,8 +200,8 @@ alike(states(review([project('p','P',{schemaVersion:3,tests:[]}),project('q','Q'
 }
 
 // --- Continuity tests in a project (issue #283) ---
-const tested=(id,more={})=>({id,traceId:'LINE7',name:null,scope:'connection',padIds:['pad-1','pad-2'],result:'pass',note:'',testedAt:'2026-12-22T10:00:00.000Z',netFingerprint:PRINT,imported:false,withdrawnAt:null,...more});
-const unsaved=(start,more={})=>({start,good:[],bad:[],skipped:[],note:'',imported:false,...more});
+const tested=(id,more={})=>({id,traceId:'LINE7',name:null,scope:'connection',padIds:['pad-1','pad-2'],result:'pass',note:'',testedAt:'2026-12-22T10:00:00.000Z',netFingerprint:PRINT,withdrawnAt:null,...more});
+const unsaved=(start,more={})=>({start,good:[],bad:[],skipped:[],note:'',...more});
 {
  const mine=[tested('t1',{note:'No beep.\n\nGreen by the socket.'}),tested('t2',{result:'fail',testedAt:'2026-12-22T11:00:00.000Z',withdrawnAt:'2026-12-23T10:00:00.000Z'}),tested('t3',{name:'Reset',scope:'net',padIds:['pad-1','pad-2','pad-3'],testedAt:'2026-12-22T12:00:00.000Z'})];
  const kept=project('p','P',{schemaVersion:2,unsavedTests:[unsaved('pad-9',{good:['pad-8'],bad:['pad-7'],skipped:['pad-6'],note:'Half done'})]});
@@ -210,24 +210,23 @@ const unsaved=(start,more={})=>({start,good:[],bad:[],skipped:[],note:'',importe
  alike(F.listProjects(here,BOARDS)[0].item.tests,mine,'the tests are in order of time');
  const items=F.read(F.write(F.listStored(here,BOARDS).items,about)).items;alike(items[0].tests,mine);alike(items[0].unsavedTests,kept.unsavedTests);
  alike(states(F.review(items,here,BOARDS)),['same']);
- // Read into an empty browser, they are marked as imported, and are otherwise the same. Sent back, it is still the same project.
+ // Read into an empty browser, nothing about them is different.
  const there=storeAll(F.review(items,[],BOARDS),[]);
- alike(there.parts.verifiedTraces,inStore.map(t=>({...t,imported:true})));alike(there.records[0].unsavedTests,kept.unsavedTests.map(one=>({...one,imported:true})));
- alike(states(F.review(F.listStored(F.withParts(there.records,there.parts.projectEvents,there.parts.verifiedTraces),BOARDS).items,here,BOARDS)),['same'],'the mark does not make it differ');
- // Replaced by a file that has one more: the user's own stay their own, also one that was renamed since, and the new one is marked.
+ alike(there.parts.verifiedTraces,plain(inStore));alike(there.records[0].unsavedTests,kept.unsavedTests);
+ alike(states(F.review(F.listStored(F.withParts(there.records,there.parts.projectEvents,there.parts.verifiedTraces),BOARDS).items,here,BOARDS)),['same'],'sent back, it is still the same project');
+ // A file with two more replaces the project here, or is kept beside it with IDs of its own.
  const more=[{...items[0],tests:[{...mine[0],name:'Old name'},...mine.slice(1),tested('t4',{testedAt:'2026-12-24T10:00:00.000Z'}),tested('t5',{testedAt:'2026-12-25T10:00:00.000Z'})]}];
  for(const choice of ['replace','both']){
   const rows=F.review(more,here,BOARDS);alike(states(rows),['clash']);rows[0].choice=choice;const made=storeAll(rows,here),[record]=made.records;
-  alike(made.parts.verifiedTraces.map(t=>[t.id,t.projectId,t.imported]),['t1','t2','t3','t4','t5'].map((id,n)=>[record.id+':'+id,record.id,n>2]),choice);
+  alike(made.parts.verifiedTraces.map(t=>[t.id,t.projectId]),['t1','t2','t3','t4','t5'].map(id=>[record.id+':'+id,record.id]),choice);
  }
- const changed=[{...items[0],tests:[{...mine[0],result:'fail'}]}],rows=F.review(changed,here,BOARDS);assert.equal(storeAll(rows,here).parts.verifiedTraces[0].imported,true,'one with another result is not the user\u2019s own');
  // A damaged record, or one of another project, does not take the rest with it.
  alike(F.withParts(records,events,[inStore[0],{...inStore[1],id:'q:t2'},{...inStore[2],padIds:null},{id:7},{}])[0].tests.map(t=>t.id),['t1']);
 }
 const badTests={
  'not an object':7,'no ID':tested(undefined),'a colon in the ID':tested('p:t'),'no pads':tested('t',{padIds:undefined}),'one pad':tested('t',{padIds:['pad-1']}),'one pad twice':tested('t',{padIds:['pad-1','pad-1']}),'a pad as a number':tested('t',{padIds:['pad-1',2]}),
  'too many pads':tested('t',{padIds:Array.from({length:F.LIMITS.pads+1},(_,i)=>'p'+i)}),'an unknown result':tested('t',{result:'maybe'}),'an unknown scope':tested('t',{scope:'board'}),'a fail of three pads':tested('t',{result:'fail',padIds:['a','b','c']}),'a fail of a whole net':tested('t',{result:'fail',scope:'net'}),
- 'no date':tested('t',{testedAt:null}),'a withdrawal with no date':tested('t',{withdrawnAt:'yes'}),'no fingerprint':tested('t',{netFingerprint:undefined}),'a fingerprint of another form':tested('t',{netFingerprint:'<b>'}),'a mark as text':tested('t',{imported:'no'}),'an object as net':tested('t',{traceId:{}})
+ 'no date':tested('t',{testedAt:null}),'a withdrawal with no date':tested('t',{withdrawnAt:'yes'}),'no fingerprint':tested('t',{netFingerprint:undefined}),'a fingerprint of another form':tested('t',{netFingerprint:'<b>'}),'an object as net':tested('t',{traceId:{}})
 };
 for(const [what,test] of Object.entries(badTests))alike(states(review([project('p','P',{tests:[test]})])),['bad damaged'],what);
 const badUnsaved={'not a list':{},'not an object':[7],'no first pad':[unsaved(undefined)],'a pad in two lists':[unsaved('a',{good:['b'],bad:['b']})],'the first pad again':[unsaved('a',{good:['a']})],'a first pad twice':[unsaved('a'),unsaved('a')],'pads as text':[unsaved('a',{good:'b'})]};
@@ -235,7 +234,7 @@ for(const [what,unsavedTests] of Object.entries(badUnsaved))alike(states(review(
 for(const tests of [{},'t',[tested('t'),tested('t')],Array.from({length:F.LIMITS.tests+1},(_,i)=>tested('t'+i))])alike(states(review([project('p','P',{tests})])),['bad damaged']);
 {
  const [test]=review([project('p','P',{tests:[{...tested('t',{name:'  \u202eReset\nline ',note:' <b>One</b>\u202e\r\ntwo\t \n'+'x'.repeat(3000)}),html:'<b>',projectId:'q'}]})])[0].item.tests;
- alike(Object.keys(test).sort(),['id','imported','name','netFingerprint','note','padIds','result','scope','testedAt','traceId','withdrawnAt'],'no other field gets through');
+ alike(Object.keys(test).sort(),['id','name','netFingerprint','note','padIds','result','scope','testedAt','traceId','withdrawnAt'],'no other field gets through');
  assert.equal(test.name,'Reset line');assert.ok(test.note.startsWith('<b>One</b>\ntwo\nxxx')&&test.note.length===F.LIMITS.note,test.note.slice(0,40));
 }
 

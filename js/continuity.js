@@ -2,7 +2,7 @@
 // they can turn green. The app measures nothing: a test is a record of what the user tested on a real board.
 //
 // A test is a record that js/backup-format.js has checked: {id, traceId, name, scope, padIds, result, note, testedAt,
-// netFingerprint, imported, withdrawnAt}. It is tied to its pads. The net is worked out from them each time, and
+// netFingerprint, withdrawnAt}. It is tied to its pads. The net is worked out from them each time, and
 // traceId is only a note of what it was. See "What repair records rely on" in docs/architecture/ARCHITECTURE.md.
 //
 // A pin is one place to put a probe. A pad on both sides of the board, joined by its hole, is one pin with two pad IDs.
@@ -52,11 +52,11 @@
   // What a guided test is saved as. Every pad was tested back to `start`. The good ones are one pass, or the whole net if
   // that is every pin of it, and each bad one is a failed test of its own. One without a result is in neither list.
   // Returns records without the fields that belong to the save itself: IDs, times and the note.
-  function results({start,good=[],bad=[],imported=false}){
+  function results({start,good=[],bad=[]}){
    const net=netOf(start);if(!net)return [];
    const from=net.pinOf.get(start),failed=new Map(),passed=new Map();
    for(const [ids,into] of [[bad,failed],[good,passed]])for(const id of ids){const pin=net.pinOf.get(id);if(pin!==undefined&&pin!==from&&!failed.has(pin)&&!into.has(pin))into.set(pin,id);}
-   const one=(scope,result,padIds)=>({traceId:net.id,name:null,scope,padIds,result,netFingerprint:net.fingerprint,imported});
+   const one=(scope,result,padIds)=>({traceId:net.id,name:null,scope,padIds,result,netFingerprint:net.fingerprint});
    return [...(passed.size?[one(passed.size+1===net.pins.size?'net':'connection','pass',[start,...passed.values()])]:[]),...[...failed.values()].map(id=>one('connection','fail',[start,id]))];
   }
 
