@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import port_pins  # noqa: E402  (names of the port pins, issue #300)
 import source_archive  # noqa: E402  (guarded source-archive extraction, issue #128)
 
 ARCHIVE_SHA256 = "6de6a930f92b98f0bb12fcde189116d6356db7070e03593ea3bae183e2b3b898"
@@ -456,7 +457,7 @@ def main():
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,signalName,traceWarnings:(...args)=>[...rgbNote(args[0]),...traceWarnings(...args)]};
 })();
 """
-    (out / "adapter.js").write_text(adapter, encoding="utf-8")
+    (out / "adapter.js").write_text(port_pins.add(adapter, "a500-rev8a"), encoding="utf-8")
     print(json.dumps({"status": "PASS", "board": "a500-rev8a", "counts": qa["counts"]}, indent=2))
 
 

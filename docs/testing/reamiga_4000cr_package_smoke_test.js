@@ -27,7 +27,7 @@ for(const file of FILES)assert(read(`data/${ID}/${file}`).slice(0,300).includes(
 assert(manifest.dataQualityReport.script===`js/data-quality/data-quality-${ID}.js`,'Wrong data-quality report');
 
 // Contents. The connections were also worked out from the Gerber and drill files alone, with the same 1,117 groups.
-const EXPECTED={components:823,holes:4458,unplatedHoles:16,pads:7656,vias:3210,numberedPins:2945,partPads:4435,tracks:6002,pourCutouts:40,copperTexts:6,copperAreas:14,pourAreas:788,silkTexts:1620,hiddenTexts:67,silkShapes:3686,connections:1117,namedConnections:696,singlePadConnections:215,labelConflicts:7,sharedNames:79,copperWithoutPads:800,padRecords:20982,namedPins:2746,namesFromDocuments:538,signalsFromRev2:19,traceRecords:1117};
+const EXPECTED={components:823,holes:4458,unplatedHoles:16,pads:7656,vias:3210,numberedPins:2970,partPads:4435,tracks:6002,pourCutouts:40,copperTexts:6,copperAreas:14,pourAreas:788,silkTexts:1620,hiddenTexts:67,silkShapes:3686,connections:1117,namedConnections:696,singlePadConnections:215,labelConflicts:7,sharedNames:79,copperWithoutPads:800,padRecords:20982,namedPins:2746,namesFromDocuments:538,signalsFromRev2:19,traceRecords:1117};
 assert(same(qa.counts,EXPECTED),'Wrong counts: '+JSON.stringify(qa.counts));
 for(const [layer,count] of Object.entries({TOP:6874,IN1:4442,IN2:4442,BOT:5224}))
  assert(qa.layers[layer].padRecords===count&&board.pads.filter(p=>p.layer===layer).length===count,'Wrong pad records on '+layer);
@@ -90,7 +90,7 @@ assert(right>=1650&&wrong.length<=25,`Pin numbers do not match the A4000D Rev 2:
 for(const [part,count] of Object.entries({CN651:180,CN452:98,CN600:93,U250:96,U211:78,U150:70,U175:40,U176:40,U400:45,CN900:29,CN351:27}))assert(agree[part]===count,`${part}: ${agree[part]} pins agree, not ${count}`);
 // Pin 1 is where the silkscreen marks it: on the power and drive connectors, and on the processor.
 assert(pad('CN160','1').signal==='_FAIL'&&pad('CN900','1').signal==='_RESET'&&pad('U100','1').signal==='GND','Pin 1 is not at its silkscreen mark');
-const unnumbered=['BT176','CN175','CN200','CN300','CN300B','CN302','CN303','CN402','CN403','CN404','J110','J500','J823','J900','J901'];
+const unnumbered=['BT176','CN175','CN200','CN300B','CN302','CN303','CN402','CN403','CN404','J110','J500','J823','J900','J901'];
 assert(same(qa.partsWithoutPinNumbers,unnumbered),'Parts without pin numbers changed: '+qa.partsWithoutPinNumbers.join(' '));
 for(const part of unnumbered)assert(board.pads.some(p=>p.name===part)&&board.pads.every(p=>p.name!==part||p.pinInfo===''),part+' shows a pin number that was not confirmed');
 
@@ -108,8 +108,8 @@ for(const r of rev2)if(CONNECTORS[r._NAME]&&!r._SIGNAL.startsWith('N$')){const [
 for(const [part,count] of Object.entries(CONNECTORS))assert(connectorNames[part].size===count,`${part}: ${connectorNames[part].size} pins have a signal on the Rev 2, not ${count}`);
 const namedPins=new Set(),powerPins=new Set();let documentPins=0;
 for(const p of board.pads){
- // The RGB video port, CN450, takes its names from the standard Amiga pinout: rgb_video_port_test.js checks them.
- if(p.name==='CN450')continue;
+ // The rear ports take their names from the standard Amiga pinouts: rgb_video_port_test.js and port_pins_test.js check them.
+ if(['CN450','CN350','CN300','CN352','CN975','CN976'].includes(p.name))continue;
  const [pin,name]=split(p.pinInfo),expected=NOT_NAMED.includes(p.name)?'':pinName.get((SAME_TYPE[p.name]||p.name)+' '+pin)||'';
  if(fromDocument(p.name,pin))assert(name&&!expected,`${p.name} pin ${pin} should be named from its document only`);
  else assert(name===expected,`${p.name} pin ${pin} is named '${name}', not '${expected}'`);
@@ -170,7 +170,7 @@ for(const {traceId,name,pin} of qa.signalsFromRev2){
  assert(board.pads.every(p=>p.signal!==name||p.traceId===traceId),name+' is used by another connection');
  assert(board.traceWarnings(traceId).join().includes('comes from the same pin on the Amiga 4000D Rev 2'),name+' does not say where its name comes from');
 }
-assert(new Set(board.pads.filter(p=>p.signal).map(p=>p.traceId)).size===728,'Wrong number of named connections'); // 715 from the source and the Rev 2, and 13 at the RGB video port.
+assert(new Set(board.pads.filter(p=>p.signal).map(p=>p.traceId)).size===767,'Wrong number of named connections'); // 715 from the source and the Rev 2, 13 at the RGB video port and 39 at the other ports.
 
 // Text shown for a pad, and connectors: ordinary through-hole pads, so no card-edge fingers are declared.
 const value=name=>board.pads.find(p=>p.name===name).value;

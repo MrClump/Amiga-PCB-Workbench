@@ -68,13 +68,15 @@ The design lists each part's pads in the order its footprint was drawn, which is
 - **Commodore's schematic:** U101, the socket for the 68881 or 68882 maths chip. Counted from the silkscreen's pin 1 mark, anticlockwise, taking the outer and inner rows in turn, all 68 pads carry the signal that the schematic gives that pin number.
 - **The datasheet:** U102, the delay line. The board has overlapping pads for a 14-pin DIP and an 8-pin SO package, which use some of the same numbers for different pins, so the numbers are shown as `DIP-4` and `SO-4`. By the DS1000 datasheet, each tap, the input and the supply join the same copper in both.
 
-These 15 parts with three or more pads could not be confirmed, so the app shows their pins without a number: BT176, CN175, CN200, CN300, CN300B, CN302, CN303, CN402, CN403, CN404, J110, J500, J823, J900 and J901. Parts with two pads have no numbers either.
+- **The same filter parts as on the A4000D Rev 2:** CN300, the serial port, which is a 26-pad header here. Its numbers are those of the 25-pin port that its ribbon cable leads to: 1 to 13 along one row and 14 to 25 along the other, with one pad unused. The 12 signals and the 2 grounds each reach the same part (ER300 to ER307, FB308, FB309, C317, C318) or ground as that pin on the Rev 2. The other 11 pins connect to nothing, so their numbers follow from their position ([#300](https://github.com/MrClump/Amiga-PCB-Workbench/issues/300)).
+
+These 14 parts with three or more pads could not be confirmed, so the app shows their pins without a number: BT176, CN175, CN200, CN300B, CN302, CN303, CN402, CN403, CN404, J110, J500, J823, J900 and J901. Parts with two pads have no numbers either.
 
 ## Names from the Amiga 4000D Rev 2
 
 The design file labels signals but does not name pins, and 421 connections have no label. Names were added from the Amiga 4000D Rev 2 package in `data/a4000d-rev2/` ([#295](https://github.com/MrClump/Amiga-PCB-Workbench/issues/295), 2026-12-27). They are not the designers' own labels.
 
-- **Pin names (2,208 of the 2,945 numbered pins).** A pin takes the name of the same pin of the same part on the Rev 2, such as `24 (RGA6)` on U400.
+- **Pin names (2,208 of the 2,970 numbered pins).** A pin takes the name of the same pin of the same part on the Rev 2, such as `24 (RGA6)` on U400.
   - Five parts are not in the Rev 2 data and take the names of a part of the same type: U121 from U104, U160 from U352, U300 from U350, U854 from U850 and U861 from U710.
   - Not taken: U198, U212, U261 and U460, which are another type of part here, and the jumpers, whose names there only repeat the pin number.
   - On three connectors, the processor slot (CN651), the expansion riser (CN600) and the video riser (CN452), the Rev 2 also only repeats the pin number. They have the same pins on both boards, as the owner pointed out, so 374 pins take the name of their signal on the Rev 2, such as `136 (_OCS)`. `GROUND` is written `GND`, and `AUDIO`, the audio ground on CN452 pins 74 and 76, is written `AGND`, as this board labels it.
@@ -109,7 +111,7 @@ The Rev 2 does not name the pins of the processor, the maths chip and some other
 - **Connector pins without a signal on the Rev 2.** CN651 pins 121 and 129 are `SIZ0` and `SIZ1`: they go to R660 and R661 on both boards, as on the schematic. The other 18 on CN651, and pins 11, 40, 42, 44, 91 and 96 on CN600, have no wire on the schematic and reach no other part here, so they are `NC`.
 - **Equivalent parts.** The designers' parts list has a DS1100Z for U102 and an ATF16V8B for U212 and U-96. Their own datasheets could not be opened, so the DS1000 and GAL16V8 were used. U102's wiring, and the power and ground pins of U212 and U-96, fit them. U212's and U-96's names are the generic ones, because what each pin does is set by its programming.
 - **Not used:** the ADV7120 for U460, whose pin order is different, and amiga-stuff.com's table for the maths chip, which disagrees with the schematic and the board between pins 14 and 20.
-- **Still without names:** pin 1 of the oscillators U104, U121 and U154, whose datasheet could not be opened; diodes; and the other connectors, which have no pin names on the Rev 2 either. The RGB video port, CN450, takes its names from the standard Amiga pinout instead ([RGB_VIDEO_PORT.md](RGB_VIDEO_PORT.md)).
+- **Still without names:** pin 1 of the oscillators U104, U121 and U154, whose datasheet could not be opened; diodes; and the other connectors, which have no pin names on the Rev 2 either. The RGB video port, CN450, takes its names from the standard Amiga pinout instead ([RGB_VIDEO_PORT.md](RGB_VIDEO_PORT.md)), and so do the parallel, serial, external floppy and joystick ports ([PORT_PINS.md](PORT_PINS.md)).
 
 ## Findings
 

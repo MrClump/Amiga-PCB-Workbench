@@ -75,4 +75,28 @@ const CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{"LINE351:click_BOT_36995":
   return out;
  }
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings};
+ // Port pin names, written by scripts/port_pins.py: change them there. Sources: docs/provenance/PORT_PINS.md.
+ {
+  const PORT_PINS={
+   "CN550":["_FORWARD","_FIRE","_BACK","+5V","_LEFT","GND","_RIGHT","POTY","POTX",null,null,null,null,null,null,"SEL","GND","POUT","GND","BUSY","GND","_ACK","GND","D7","GND","D6","GND","D5","GND","D4","GND","D3","GND","D2","_RESET","D1","NC","D0","+5V","_STROBE"],
+   "CN560":["_FORWARD","_FIRE","_BACK","+5V","_LEFT","GND","_RIGHT","POTY","POTX",null,null,null,null,null,"SHIELD","NC","TXD","NC","RXD","NC","RTS","NC","CTS","AUDI","DSR","NC","GND","DTR","CD","NC","+12V","RI","-12V","NC","AUDO","NC","NC","NC","NC",null]
+  };
+  const LABELS_DIFFER=[["CN550",1,"LEFT_0","The pin leads to the forward input, which agrees with the standard pinout."],["CN560",1,"RIGHT_1","The pin leads to the forward input, which agrees with the standard pinout."]];
+  const board=window.PCB_BOARD,{canonicalTraceId:net,isGroundLine:ground,traceWarnings:warnings}=board;
+  // A blank or generated name says nothing about the signal, so the connection takes the name of its port pin.
+  const named=v=>!!v&&!['null','-',',','unknown'].includes(v)&&!/^(N\$|Net-\(|unconnected-\()/.test(v);
+  const namedNets=new Set(board.pads.filter(p=>named(p.signalLabel)||named(p.signal)).map(p=>net(p.traceId))),portNets=new Map(),notes=new Map();
+  for(const p of board.pads){
+   const pin=PORT_PINS[p.name]&&String(p.pinInfo).match(/^((?:pin)?(\d+))(?!\d)/),name=pin&&PORT_PINS[p.name][pin[2]-1];
+   if(!name)continue;
+   p.pinInfo=pin[1]+' ('+name+')';
+   const id=net(p.traceId),differs=LABELS_DIFFER.find(d=>d[0]===p.name&&d[1]===+pin[2]);
+   if(differs)notes.set(id,'<li><strong>The source names this connection '+differs[2]+', but '+p.name+' pin '+pin[2]+' is '+name+' in the standard pinout.</strong> '+differs[3]+'</li>');
+   if(name==='NC'||namedNets.has(id)||ground(id)||board.isUnconnectedTrace?.(id))continue;
+   portNets.set(id,name);
+   notes.set(id,'<li><strong>The source does not name this connection.</strong> The name is that of the port pin it reaches, '+p.name+' pin '+pin[2]+'.</li>');
+  }
+  for(const p of board.pads){const name=portNets.get(net(p.traceId));if(name)p.signal=p.signalLabel=name;}
+  board.traceWarnings=(...args)=>{const note=notes.get(net(args[0]));return note?[note,...warnings(...args)]:warnings(...args);};
+ }
 })();

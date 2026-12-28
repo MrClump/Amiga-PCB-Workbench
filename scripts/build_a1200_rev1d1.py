@@ -12,6 +12,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cd32_plane_nets as matcher  # noqa: E402  (shared Locator2 pad matcher, read-only reuse)
 import connector_contacts  # noqa: E402  (silver edge-connector contacts, issue #217)
+import port_pins  # noqa: E402  (names of the port pins, issue #300)
 import source_archive  # noqa: E402  (guarded source-archive extraction, issue #128)
 
 COMMIT = "99438780fec17db029e924e88ed57f86008120b5"
@@ -453,7 +454,7 @@ const CONNECTIVITY_ALLOWANCES = """+json.dumps(CONNECTIVITY_ALLOWANCES,separator
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings:id=>[...rgbNote(id),...innerLayerNote(id),...traceWarnings(id)]};
 })();
 """
-    (out/"adapter.js").write_text(adapter,encoding="utf-8")
+    (out/"adapter.js").write_text(port_pins.add(adapter, "a1200-rev1d1"),encoding="utf-8")
 
     (root/"js"/"data-quality").mkdir(parents=True,exist_ok=True)
     report_js = """// A1200 Rev 1D.1 source-data quality report.

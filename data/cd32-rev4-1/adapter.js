@@ -35,4 +35,29 @@ const PAD_LINE_INTEGRITY = {"aliases":{},"nullCopperLines":["LINE0"]};
  // Issue #71: the app hides inner-layer artwork, so a net that uses it says so. The builder lists the lines.
  const innerLayerNote=id=>relatedTraceIds(id).some(line=>QA_DATA.innerLayerArtwork.lines[line])?['<li>Part of this connection is on an inner layer, which is not shown.</li>']:[];
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,signalName,traceWarnings:id=>[...innerLayerNote(id),...traceWarnings(id)]};
+ // Port pin names, written by scripts/port_pins.py: change them there. Sources: docs/provenance/PORT_PINS.md.
+ {
+  const PORT_PINS={
+   "CN13":["_KBDATA","_TXD","GND","+5V","KBCLOCK","_RXD"],
+   "CN1":["_FORWARD","_BACK","_LEFT","_RIGHT","POTX","_FIRE","+5V","GND","POTY"],
+   "CN2":["_FORWARD","_BACK","_LEFT","_RIGHT","POTX","_FIRE","+5V","GND","POTY"]
+  };
+  const LABELS_DIFFER=[];
+  const board=window.PCB_BOARD,{canonicalTraceId:net,isGroundLine:ground,traceWarnings:warnings}=board;
+  // A blank or generated name says nothing about the signal, so the connection takes the name of its port pin.
+  const named=v=>!!v&&!['null','-',',','unknown'].includes(v)&&!/^(N\$|Net-\(|unconnected-\()/.test(v);
+  const namedNets=new Set(board.pads.filter(p=>named(p.signalLabel)||named(p.signal)).map(p=>net(p.traceId))),portNets=new Map(),notes=new Map();
+  for(const p of board.pads){
+   const pin=PORT_PINS[p.name]&&String(p.pinInfo).match(/^((?:pin)?(\d+))(?!\d)/),name=pin&&PORT_PINS[p.name][pin[2]-1];
+   if(!name)continue;
+   p.pinInfo=pin[1]+' ('+name+')';
+   const id=net(p.traceId),differs=LABELS_DIFFER.find(d=>d[0]===p.name&&d[1]===+pin[2]);
+   if(differs)notes.set(id,'<li><strong>The source names this connection '+differs[2]+', but '+p.name+' pin '+pin[2]+' is '+name+' in the standard pinout.</strong> '+differs[3]+'</li>');
+   if(name==='NC'||namedNets.has(id)||ground(id)||board.isUnconnectedTrace?.(id))continue;
+   portNets.set(id,name);
+   notes.set(id,'<li><strong>The source does not name this connection.</strong> The name is that of the port pin it reaches, '+p.name+' pin '+pin[2]+'.</li>');
+  }
+  for(const p of board.pads){const name=portNets.get(net(p.traceId));if(name)p.signal=p.signalLabel=name;}
+  board.traceWarnings=(...args)=>{const note=notes.get(net(args[0]));return note?[note,...warnings(...args)]:warnings(...args);};
+ }
 })();

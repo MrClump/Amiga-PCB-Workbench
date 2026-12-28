@@ -33,6 +33,8 @@ from array import array
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import port_pins  # noqa: E402  (names of the port pins, issue #300)
 
 ROOT = Path(__file__).resolve().parents[1]
 BOARD_ID = "reamiga-4000cr"
@@ -62,7 +64,7 @@ SILK_TOLERANCE = 0.002
 
 # What the audited files hold. A difference means they are not the files this builder was written for.
 EXPECTED = {
-    "components": 823, "holes": 4458, "unplatedHoles": 16, "pads": 7656, "vias": 3210, "numberedPins": 2945,
+    "components": 823, "holes": 4458, "unplatedHoles": 16, "pads": 7656, "vias": 3210, "numberedPins": 2970,
     "partPads": 4435, "tracks": 6002, "pourCutouts": 40, "copperTexts": 6, "copperAreas": 14,
     "pourAreas": 788, "silkTexts": 1620, "hiddenTexts": 67, "silkShapes": 3686, "connections": 1117,
     "namedConnections": 696, "singlePadConnections": 215, "labelConflicts": 7, "sharedNames": 79,
@@ -115,6 +117,12 @@ FPU_SOCKET = [50, 54, 49, 55, 61, 62, 64, 63, 65, 30, 5, 66, 4, 67, 29, 32, 28, 
 DELAY_LINE = {"DIP-1": 7, "DIP-4": 5, "DIP-6": 3, "DIP-7": 1, "DIP-8": 2, "DIP-10": 4, "DIP-12": 6, "DIP-14": 8,
               "SO-1": 15, "SO-2": 10, "SO-3": 11, "SO-4": 9, "SO-5": 12, "SO-6": 14, "SO-7": 13, "SO-8": 16}
 
+# CN300 is a 26-pad header for a ribbon cable to the DB25 serial port, so its numbers are the port's: 1 to 13 along
+# one row, 14 to 25 along the other, and one pad unused. The 12 signals and the 2 grounds are confirmed: each reaches
+# the same filter part (ER300 to ER307, FB308, FB309, C317, C318) or ground as that pin of CN300 on the Rev 2. The
+# other 11 pins connect to nothing and are numbered by their position.
+SERIAL_HEADER = [*range(25, 0, -2), *range(26, 3, -2)]
+
 PIN_ORDER = [
     ("listed", "U103 U150 U211 U212 U213 U300 U350 U450 U455 U456 U457 U458 U460 U700 U701 U704 U707 U708 U714 U801 "
                "U850 U852 U853 U854 U890 U891 U892 U893 U894 U901 U902 U903 U904 U-96 U198 "
@@ -135,6 +143,7 @@ PIN_ORDER = [
     ([3, 2, 1, 6, 5, 4], "CN160"),
     ([1, 3, 4, 5, 6, 2, 7, 8, 9], "CN975 CN976"),
     (rows(1), "CN350 CN352"),
+    (SERIAL_HEADER, "CN300"),
     (rows(-1), "CN450"),
     (pairs, "CN351 CN900"),
     (cpu_slot, "CN651"),
@@ -1274,7 +1283,7 @@ def main():
     ):
         text = f"// {notice % title}\nconst {constant} = {json.dumps(value, ensure_ascii=False, separators=(',', ':'))};\n"
         (out / name).write_text(text, encoding="utf-8", newline="\n")
-    (out / "adapter.js").write_text(adapter, encoding="utf-8", newline="\n")
+    (out / "adapter.js").write_text(port_pins.add(adapter, "reamiga-4000cr"), encoding="utf-8", newline="\n")
     print(json.dumps({"status": "PASS", "board": BOARD_ID, "counts": qa["counts"], "layers": qa["layers"],
                       "bytes": {p.name: p.stat().st_size for p in sorted(out.iterdir())}}, indent=1))
 
