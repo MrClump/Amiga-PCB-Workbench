@@ -89,13 +89,13 @@ It uses only whole-number arithmetic that every browser does in the same way, an
 
 - What each board must provide is in [ARCHITECTURE.md](../../architecture/ARCHITECTURE.md#what-repair-records-rely-on).
 - `node scripts/audit_repair_data.js --check` tests every board against it, in the core tests. See [Adding a board](../../development/ADDING_A_BOARD.md#repair-data-checks).
-- #283 brings the route and fingerprint code into the app. Nothing in the app uses it yet.
+- `js/board-fingerprints.js` has the fingerprint of each board, for repair projects to keep ([#282](https://github.com/MrClump/Amiga-PCB-Workbench/issues/282)). #283 brings the route code and the fingerprints of nets into the app.
 
 ## Running it
 
 ```sh
-node scripts/audit_repair_data.js              # writes RESULTS.md; a few seconds
-node scripts/audit_repair_data.js --check      # fails if a board breaks the rules or RESULTS.md is out of date
+node scripts/audit_repair_data.js              # writes RESULTS.md and js/board-fingerprints.js; a few seconds
+node scripts/audit_repair_data.js --check      # fails if a board breaks the rules or either file is out of date
 node scripts/audit_repair_data.js --releases   # compares the IDs and fingerprints with every release tag
 node scripts/check_copper_paths.js a600-rev2a  # the second check, on one board
 ```

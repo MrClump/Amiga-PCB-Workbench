@@ -1,4 +1,5 @@
 // The .pcbproj backup file (issue #280): writing one, checking one, and working out what an import would do.
+// It also has the checks for repair projects in the store (issue #282), because both need the same ones.
 // It has no DOM or storage access, so the rules can be checked in Node (docs/testing/backup_format_test.js).
 // The format is described in docs/architecture/STORAGE_ARCHITECTURE.md.
 //
@@ -10,8 +11,11 @@
  'use strict';
  const FORMAT='amiga-pcb-workbench',FORMAT_VERSION=1,EXTENSION='.pcbproj';
  // traces is MAX_SELECTIONS in js/loupe.js, which is also the number of colours, and name is SAVED_NAME_MAX there.
- const LIMITS=Object.freeze({bytes:5*1024*1024,items:1000,traces:12,name:60,id:200});
- const SAVED_TRACES='savedTraces';
+ const LIMITS=Object.freeze({bytes:5*1024*1024,items:1000,traces:12,name:60,id:200,history:10000});
+ const SAVED_TRACES='savedTraces',REPAIR_PROJECT='repairProject';
+ // Raise it when a project can hold something that an older version of the app would lose by not knowing it (issue #282).
+ // A project with a higher one is listed, but this version does not open, change, export or import it.
+ const PROJECT_VERSION=1;
  // The same rule as the saved traces menu, which finds the set to replace by its name.
  const names=new Intl.Collator('en-GB',{sensitivity:'base',numeric:true});
  const sameName=(a,b)=>names.compare(a,b)===0;
@@ -40,18 +44,81 @@
   }
   return {multiSelect:traces.multiSelect,active:traces.active,items};
  }
- // {item}, a new record with nothing in it that was not checked, or {reason} why there is none.
- function clean(value,boards){
+ // One line of a project's history. Its ID is its own within the project only, so that a copy of a project can keep it.
+ // Each type has the details that belong to it. Null if anything does not fit.
+ const isEntryId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(value);
+ const ENTRY_DETAILS={created:()=>({}),renamed:details=>{const name=cleanName(details?.name);return name?{details:{name}}:null;}};
+ function cleanEntry(entry){
+  if(!isObject(entry)||!isEntryId(entry.id)||!Object.prototype.hasOwnProperty.call(ENTRY_DETAILS,entry.type))return null;
+  const createdAt=cleanDate(entry.createdAt),more=ENTRY_DETAILS[entry.type](entry.details);
+  return createdAt&&more?{id:entry.id,type:entry.type,createdAt,...more}:null;
+ }
+ const inOrder=history=>history.sort((a,b)=>a.createdAt<b.createdAt?-1:a.createdAt>b.createdAt?1:a.id<b.id?-1:1);
+ function cleanHistory(history){
+  if(!Array.isArray(history)||history.length>LIMITS.history)return null;
+  const entries=history.map(cleanEntry);
+  return entries.includes(null)||new Set(entries.map(entry=>entry.id)).size<entries.length?null:inOrder(entries);
+ }
+ // The fields of its own that each kind of item has, or {reason}.
+ const KINDS={
+  [SAVED_TRACES](value){const traces=cleanTraces(value.traces);return traces?{traces}:{reason:'damaged'};},
+  [REPAIR_PROJECT](value){
+   if(!wholeNumber(value.schemaVersion,1,Number.MAX_SAFE_INTEGER))return {reason:'damaged'};
+   if(value.schemaVersion>PROJECT_VERSION)return {reason:'newer'};
+   const ids=value.savedTraceIds,history=cleanHistory(value.history),boardFingerprint=value.boardFingerprint??null;
+   if(!Array.isArray(ids)||ids.length>LIMITS.items||!ids.every(isId)||!history)return {reason:'damaged'};
+   if(boardFingerprint!==null&&!(typeof boardFingerprint==='string'&&/^\d{1,4}-[0-9a-f]{16}$/.test(boardFingerprint)))return {reason:'damaged'};
+   return {schemaVersion:value.schemaVersion,boardFingerprint,savedTraceIds:[...new Set(ids)].sort(),history};
+  }
+ };
+ // {item}, a new record with nothing in it that was not checked, or {reason} why there is none. For any board.
+ function cleanItem(value){
   if(!isObject(value))return {reason:'damaged'};
-  if(value.kind!==SAVED_TRACES)return {reason:typeof value.kind==='string'?'kind':'damaged'};
-  if(!isId(value.id)||!isId(value.boardId))return {reason:'damaged'};
-  if(!boards.some(board=>board.id===value.boardId))return {reason:'board'};
-  const name=cleanName(value.name),traces=cleanTraces(value.traces);
-  if(!name||!traces)return {reason:'damaged'};
-  return {item:{kind:SAVED_TRACES,id:value.id,boardId:value.boardId,name,createdAt:cleanDate(value.createdAt),updatedAt:cleanDate(value.updatedAt),traces}};
+  if(!Object.prototype.hasOwnProperty.call(KINDS,value.kind))return {reason:typeof value.kind==='string'?'kind':'damaged'};
+  const name=cleanName(value.name);
+  if(!isId(value.id)||!isId(value.boardId)||!name)return {reason:'damaged'};
+  const {reason,...own}=KINDS[value.kind](value);
+  return reason?{reason}:{item:{kind:value.kind,id:value.id,boardId:value.boardId,name,createdAt:cleanDate(value.createdAt),updatedAt:cleanDate(value.updatedAt),...own}};
+ }
+ // The same, for a board that this version of the app has.
+ function clean(value,boards){
+  if(isObject(value)&&Object.prototype.hasOwnProperty.call(KINDS,value.kind)&&isId(value.id)&&isId(value.boardId)&&!boards.some(board=>board.id===value.boardId))return {reason:'board'};
+  return cleanItem(value);
  }
  // The dates do not count: the same set saved twice is still the same set.
- const contents=item=>JSON.stringify([item.boardId,item.name,item.traces]);
+ const contents=item=>JSON.stringify([item.boardId,item.name,item.traces,item.boardFingerprint,item.savedTraceIds,item.history]);
+
+ // A project's history has a store of its own, where the ID of an entry starts with that of its project. This puts
+ // each project's into it, as in a file, and leaves out entries that cannot be read. Sets of traces that the project
+ // names but that have been deleted, or are not of its board, are left out too.
+ const storedId=(projectId,id)=>projectId+':'+id;
+ function withParts(records,events){
+  const entries=new Map(),sets=new Map();
+  for(const event of events){
+   if(typeof event.projectId!=='string'||typeof event.id!=='string'||!event.id.startsWith(event.projectId+':'))continue;
+   const entry=cleanEntry({...event,id:event.id.slice(event.projectId.length+1)});
+   if(entry){if(!entries.has(event.projectId))entries.set(event.projectId,[]);entries.get(event.projectId).push(entry);}
+  }
+  for(const record of records)if(record.kind===SAVED_TRACES)sets.set(record.id,record.boardId);
+  return records.map(record=>record.kind!==REPAIR_PROJECT?record:{...record,history:entries.get(record.id)||[],
+   savedTraceIds:Array.isArray(record.savedTraceIds)?record.savedTraceIds.filter(id=>sets.has(id)&&sets.get(id)===record.boardId):record.savedTraceIds});
+ }
+ const storedEntries=(project,history)=>history.map(({id,...entry})=>({...entry,id:storedId(project.id,id),projectId:project.id,boardId:project.boardId}));
+
+ // Every project in the store, newest change first on each board. problem is why it cannot be opened: 'board', 'newer'
+ // or 'damaged'. A project that has one still has what can be read of it, so that it can be listed and deleted.
+ // records is what withParts() gives.
+ function listProjects(records,boards){
+  const list=[];
+  for(const record of records){
+   if(record.kind!==REPAIR_PROJECT||typeof record.id!=='string'||!record.id)continue;
+   const {item,reason}=cleanItem(record),boardId=typeof record.boardId==='string'?record.boardId:'',known=boards.some(board=>board.id===boardId);
+   const revision=wholeNumber(record.revision,1,Number.MAX_SAFE_INTEGER)?record.revision:null;
+   list.push({id:record.id,boardId,name:cleanName(record.name)||'Project without a name',updatedAt:cleanDate(record.updatedAt),revision,item:item||null,problem:reason||(revision===null?'damaged':known?null:'board')});
+  }
+  const at=({boardId})=>{const n=boards.findIndex(board=>board.id===boardId);return n<0?boards.length:n;};
+  return list.sort((a,b)=>at(a)-at(b)||(a.boardId<b.boardId?-1:a.boardId>b.boardId?1:0)||(b.updatedAt||'').localeCompare(a.updatedAt||'')||names.compare(a.name,b.name));
+ }
 
  // What is in the store: the items this version can use, in order of board and name, and how many it cannot.
  function listStored(records,boards){
@@ -90,23 +157,31 @@
 
  // Each item of a file against the store. A row is {state, name, item, mine, reason, choice, ticked}; its state is
  // 'new', 'same' (already here), 'clash' (here, but different) or 'bad' (not usable, with a reason). Only a new or
- // different item can be ticked, and an unticked one is left out. choice is 'both' or 'replace'.
+ // different item can be ticked, and an unticked one is left out. choice is 'both' or 'replace'. records is what
+ // withParts() gives.
  function review(fileItems,records,boards){
-  const seen=new Set();
-  return fileItems.map(value=>{
+  const seen=new Set(),here=new Map(records.map(record=>[record.id,record]));
+  const rows=fileItems.map(value=>{
    const {item,reason}=clean(value,boards),name=item?.name||cleanName(value?.name)||'Item without a name';
    const bad=why=>({state:'bad',name,reason:why});
    if(!item)return bad(reason);
    if(seen.has(item.id))return bad('twice');
    seen.add(item.id);
-   const there=records.find(record=>record.id===item.id);
+   const there=here.get(item.id);
    if(!there)return {state:'new',name,item,ticked:true};
    // Something of another kind or board, or that cannot be read, is never replaced.
    const mine=clean(there,boards).item;
-   if(!mine||mine.boardId!==item.boardId)return bad('taken');
-   if(contents(mine)===contents(item))return {state:'same',name,item,mine};
+   if(!mine||mine.kind!==item.kind||mine.boardId!==item.boardId)return bad('taken');
    return {state:'clash',name,item,mine,choice:'both',ticked:true};
   });
+  // A project keeps only the sets of traces that are in the file or already here, on its own board.
+  const inFile=new Map(rows.filter(row=>row.item?.kind===SAVED_TRACES).map(row=>[row.item.id,row.item.boardId]));
+  const isSet=(id,board)=>inFile.get(id)===board||(here.get(id)?.kind===SAVED_TRACES&&here.get(id).boardId===board);
+  for(const row of rows){
+   if(row.item?.kind===REPAIR_PROJECT)row.item.savedTraceIds=row.item.savedTraceIds.filter(id=>isSet(id,row.item.boardId));
+   if(row.state==='clash'&&contents(row.mine)===contents(row.item)){row.state='same';delete row.choice;delete row.ticked;}
+  }
+  return rows;
  }
  const canTick=row=>row.state==='new'||row.state==='clash';
  const isWritten=row=>canTick(row)&&row.ticked;
@@ -119,38 +194,52 @@
    if(!isTaken(next))return next;
   }
  }
- // The name each item would get. Names stay unique on a board. row.typed is a name the user typed, if any.
+ // The name each item would get. Each kind has its own list of names on each board. Sets of traces must keep different
+ // names there. Two projects can share one, so a name the user typed is always accepted for a project. row.typed is a
+ // name the user typed, if any.
  // Returns a map from each row that would be written to {name, renamed, problem}; problem is 'empty' or 'taken'.
  function finalNames(rows,records,boards){
   const written=rows.filter(isWritten),replaced=new Set(written.filter(row=>row.choice==='replace').map(row=>row.item.id));
   const used=new Map(),inFile=new Map(),result=new Map();
-  const on=(map,board)=>{if(!map.has(board))map.set(board,[]);return map.get(board);};
-  const has=(map,board,name)=>on(map,board).some(other=>sameName(other,name));
+  const on=(map,{kind,boardId})=>{const list=JSON.stringify([kind,boardId]);if(!map.has(list))map.set(list,[]);return map.get(list);};
+  const has=(map,item,name)=>on(map,item).some(other=>sameName(other,name));
   // A record this version cannot use still has its name, if it can be read.
-  for(const record of records)if(!replaced.has(record.id)&&cleanName(record.name))on(used,record.boardId).push(cleanName(record.name));
-  for(const row of written)on(inFile,row.item.boardId).push(row.item.name);
+  for(const record of records)if(!replaced.has(record.id)&&cleanName(record.name))on(used,record).push(cleanName(record.name));
+  for(const row of written)on(inFile,row.item).push(row.item.name);
   // Typed names first, so that a proposed name never takes one of them.
   const typed=written.filter(row=>typeof row.typed==='string'),others=written.filter(row=>typeof row.typed!=='string');
   for(const row of typed){
-   const board=row.item.boardId,name=cleanName(row.typed);
-   result.set(row,{name,renamed:true,problem:!name?'empty':has(used,board,name)?'taken':null});
-   if(name)on(used,board).push(name);
+   const name=cleanName(row.typed);
+   result.set(row,{name,renamed:true,problem:!name?'empty':row.item.kind===SAVED_TRACES&&has(used,row.item,name)?'taken':null});
+   if(name)on(used,row.item).push(name);
   }
   for(const row of others){
-   const board=row.item.boardId,free=!has(used,board,row.item.name);
-   const name=free?row.item.name:numbered(row.item.name,next=>has(used,board,next)||has(inFile,board,next));
+   const free=!has(used,row.item,row.item.name);
+   const name=free?row.item.name:numbered(row.item.name,next=>has(used,row.item,next)||has(inFile,row.item,next));
    result.set(row,{name,renamed:!free,problem:null});
-   on(used,board).push(name);
+   on(used,row.item).push(name);
   }
   return result;
  }
- // The records to store. newId(item) gives an ID for a copy that is kept beside the one already here.
- function toStore(rows,names,{now,newId}){
-  return rows.filter(isWritten).map(row=>{
-   const {item}=row,copy=row.state==='clash'&&row.choice==='both';
-   return {...item,id:copy?newId(item):item.id,name:names.get(row).name,createdAt:item.createdAt||now,updatedAt:item.updatedAt||now};
+ // What to store: {records, parts}, for putAllIfUnchanged() in js/storage.js. newId(item) gives an ID for a copy that
+ // is kept beside the one already here. records is what withParts() gave.
+ function toStore(rows,names,records,{now,newId}){
+  const written=rows.filter(isWritten),ids=new Map(),parts={projectEvents:[]};
+  for(const row of written)ids.set(row.item,row.state==='clash'&&row.choice==='both'?newId(row.item):row.item.id);
+  // A project follows its sets of traces to their new IDs, and drops one that was left out and is not here either.
+  const sets=new Set(records.filter(record=>record.kind===SAVED_TRACES).map(record=>record.id)),moved=new Map();
+  for(const [item,id] of ids)if(item.kind===SAVED_TRACES){moved.set(item.id,id);sets.add(id);}
+  const out=written.map(row=>{
+   const {history,...item}=row.item,record={...item,id:ids.get(row.item),name:names.get(row).name,createdAt:item.createdAt||now,updatedAt:item.updatedAt||now};
+   if(item.kind!==REPAIR_PROJECT)return record;
+   record.savedTraceIds=item.savedTraceIds.map(id=>moved.get(id)||id).filter(id=>sets.has(id));
+   // Higher than the one it replaces, so that another tab with that project open sees that it has changed.
+   record.revision=row.choice==='replace'?(records.find(({id})=>id===record.id)?.revision||0)+1:1;
+   parts.projectEvents.push(...storedEntries(record,history));
+   return record;
   });
+  return {records:out,parts};
  }
 
- window.PCBBackupFormat=Object.freeze({FORMAT,FORMAT_VERSION,EXTENSION,LIMITS,SAVED_TRACES,cleanName,compareNames:names.compare,listStored,write,read,review,canTick,isWritten,finalNames,toStore});
+ window.PCBBackupFormat=Object.freeze({FORMAT,FORMAT_VERSION,EXTENSION,LIMITS,SAVED_TRACES,REPAIR_PROJECT,PROJECT_VERSION,cleanName,compareNames:names.compare,withParts,storedEntries,listStored,listProjects,write,read,review,canTick,isWritten,finalNames,toStore});
 })();

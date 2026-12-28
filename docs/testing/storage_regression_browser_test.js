@@ -191,7 +191,10 @@ async function allOrNothingChecks(browser, url, storagePath) {
       await storage.setBoardView('late', {}); await storage.setPreference('still', 1);
       assert((await storage.getAll('boardViews')).length === 0 && await storage.getPreference('still') === 1 && (await storage.getAll('projects')).length === 2, 'Deleting board views should delete those only');
       assert(localStorage.length === 2 && Object.keys(sessionStorage).join() === 'another-app', 'Only the old keys of board views should go');
-      error = await failure(() => { IDBObjectStore.prototype.clear = function () { this.transaction.abort(); }; return storage.deleteData(['traces']); });
+      // Without a kind these are not saved sets of traces, so only deleting the projects removes them (issue #282).
+      await storage.deleteData(['traces']);
+      assert((await storage.getAll('projects')).length === 2, 'Deleting saved traces removed something else');
+      error = await failure(() => { IDBObjectStore.prototype.clear = function () { this.transaction.abort(); }; return storage.deleteData(['projects']); });
       IDBObjectStore.prototype.clear = clear;
       await storage.setBoardView('late', {});
       assert(error && (await storage.getAll('projects')).length === 2 && (await storage.getAll('boardViews')).length === 0, 'A failed deletion should leave the earlier one as it was');
@@ -207,6 +210,95 @@ async function allOrNothingChecks(browser, url, storagePath) {
     await page.addScriptTag({ path: storagePath });
     const again = await page.evaluate(async () => { await window.PCBStorage.setPreference('new', 1); return window.PCBStorage.getPreferences(); });
     assert(JSON.stringify(again) === '{"new":1}', 'After a reload the empty storage should work again: ' + JSON.stringify(again));
+    return result;
+  } finally {
+    await context.close();
+  }
+}
+
+// Issue #282: repair projects share a store with saved sets of traces, and have parts in three others.
+async function projectChecks(browser, url, storagePath) {
+  const { context, page } = await runPage(browser, url, storagePath);
+  try {
+    const result = await page.evaluate(async () => {
+      const assert = (condition, message) => { if (!condition) throw new Error(message); };
+      const storage = window.PCBStorage, failure = async work => { try { await work(); } catch (error) { return error; } return null; };
+      const project = (id, more) => ({ id, kind: 'repairProject', boardId: 'a600-rev2a', name: id, revision: 0, ...more });
+      const part = (id, projectId) => ({ id: projectId + ':' + id, projectId, boardId: 'a600-rev2a', type: 'created' });
+      const stores = ['projects', 'projectEvents', 'verifiedTraces', 'attachments'];
+      const all = async () => { const ids = []; for (const name of stores) ids.push((await storage.getAll(name)).map(r => r.id + (r.revision ? '@' + r.revision : '')).join(' ')); return ids.join(' | '); };
+      const open = async () => Object.keys(await storage.getPreferences()).filter(key => key.startsWith(storage.OPEN_PROJECT)).join(' ');
+
+      // Saving: the revision goes up, and an old one is refused with nothing written.
+      const first = await storage.saveProject(project('p'), { events: [part('e1', 'p')] });
+      assert(first.revision === 1 && first.schemaVersion === 1, 'A new project should have revision 1');
+      const second = await storage.saveProject({ ...first, name: 'P2' }, { events: [part('e2', 'p')], tests: [part('t1', 'p')] });
+      assert(second.revision === 2 && await all() === 'p@2 | p:e1 p:e2 | p:t1 | ', 'A save should write the project and its parts: ' + await all());
+      let error = await failure(() => storage.saveProject({ ...first, name: 'Older' }, { events: [part('e3', 'p')] }));
+      assert(error?.name === 'ProjectChangedError' && await all() === 'p@2 | p:e1 p:e2 | p:t1 | ' && (await storage.get('projects', 'p')).name === 'P2', 'A save from an older copy should change nothing: ' + error);
+      error = await failure(() => storage.saveProject(project('p')));
+      assert(error?.name === 'ProjectChangedError', 'A new project should not replace one with its ID');
+      error = await failure(() => storage.saveProject({ ...second, name: 'Lost' }, { events: [part('e4', 'p'), part('e1', 'p')] }));
+      assert(error && await all() === 'p@2 | p:e1 p:e2 | p:t1 | ' && (await storage.get('projects', 'p')).name === 'P2', 'History that would be written over should stop the whole save: ' + await all());
+      // Two saves at the same moment, as from two tabs: one wins, and the other is told.
+      const race = await Promise.allSettled([storage.saveProject({ ...second, name: 'A' }), storage.saveProject({ ...second, name: 'B' })]);
+      assert(race.filter(r => r.status === 'fulfilled').length === 1 && race.find(r => r.status === 'rejected').reason.name === 'ProjectChangedError', 'Two saves of one revision should not both win');
+      for (const bad of [{ ...second, kind: 'savedTraces' }, { ...second, id: '' }, { ...second, revision: '3' }, null]) assert(await failure(() => storage.saveProject(bad)), 'A project that is not one was saved');
+      assert(await failure(() => storage.saveProject(project('q'), { events: [part('e', 'p')] })) && !await storage.get('projects', 'q'), 'A part of another project was saved');
+
+      // Deleting one: its parts go with it, and it is no longer open. Another project and a saved set stay.
+      await storage.saveProject(project('q'), { events: [part('e1', 'q')], tests: [part('t1', 'q')] });
+      await storage.put('attachments', part('a1', 'p')); await storage.put('attachments', part('a1', 'q'));
+      await storage.put('projects', { id: 's', kind: 'savedTraces', boardId: 'a600-rev2a', name: 'S' });
+      await storage.setPreference(storage.OPEN_PROJECT + 'a600-rev2a', 'p'); await storage.setPreference(storage.OPEN_PROJECT + 'a500-rev8a', 'q'); await storage.setPreference('pcbColour', 'black');
+      const before = await all(), drop = IDBObjectStore.prototype.delete;
+      IDBObjectStore.prototype.delete = function (...args) { const request = drop.apply(this, args); this.transaction.abort(); return request; };
+      error = await failure(() => storage.deleteProject('p')); IDBObjectStore.prototype.delete = drop;
+      assert(error && await all() === before && (await open()).split(' ').length === 2, 'A failed deletion removed something: ' + await all());
+      assert(await failure(() => storage.deleteProject('s')) && await all() === before, 'A saved set of traces is not a project');
+      await storage.deleteProject('p');
+      assert(await all() === 'q@1 s | q:e1 | q:t1 | q:a1' && await open() === storage.OPEN_PROJECT + 'a500-rev8a', 'Deleting one project: ' + await all() + ', open: ' + await open());
+      error = await failure(() => storage.saveProject(second));
+      assert(error?.name === 'ProjectGoneError' && !await storage.get('projects', 'p'), 'A late save brought a deleted project back');
+
+      // An import replaces a project's parts with those of the file, in the same transaction.
+      let seen = await storage.getAll('projects');
+      const cut = await failure(() => storage.putAllIfUnchanged('projects', [project('q', { revision: 2 })], seen, { projectEvents: [part('new', 'q'), { projectId: 'q' }] }));
+      assert(cut && await all() === 'q@1 s | q:e1 | q:t1 | q:a1', 'A stopped import left a project without its parts: ' + await all());
+      await storage.putAllIfUnchanged('projects', [project('q', { revision: 2 }), project('r', { revision: 1 })], seen, { projectEvents: [part('e1', 'q'), part('e9', 'q'), part('e1', 'r')] });
+      assert(await all() === 'q@2 r@1 s | q:e1 q:e9 r:e1 |  | ', 'An import should replace the parts of a project: ' + await all());
+      assert(await failure(async () => storage.putAllIfUnchanged('projects', [], await storage.getAll('projects'), { preferences: [] })), 'Only the stores of projects can be written with them');
+      seen = await storage.getAll('projects');
+      await storage.saveProject({ ...await storage.get('projects', 'r') }, { events: [part('e2', 'r')] });
+      error = await failure(() => storage.putAllIfUnchanged('projects', [project('r', { revision: 2 })], seen));
+      assert(error?.name === 'StoreChangedError', 'A change to the history of a project should count as a change');
+
+      // By type: saved traces without projects, then projects without saved traces, also of a kind that is not known.
+      await storage.deleteData(['traces']);
+      assert(await all() === 'q@2 r@2 | q:e1 q:e9 r:e1 r:e2 |  | ', 'Deleting saved traces should leave the projects: ' + await all());
+      await storage.put('projects', { id: 'late', kind: 'savedTraces' }); assert(!await storage.get('projects', 'late'), 'A late save put a set back');
+      assert((await storage.saveProject({ ...await storage.get('projects', 'r') })).revision === 3, 'A project should still be saved after the saved traces have gone');
+      return { saves: 'PASS', deleteOne: 'PASS', import: 'PASS' };
+    });
+    await page.reload();
+    await page.addScriptTag({ path: storagePath });
+    await page.evaluate(async () => {
+      const assert = (condition, message) => { if (!condition) throw new Error(message); };
+      const storage = window.PCBStorage, ids = async name => (await storage.getAll(name)).map(r => r.id).join(' ');
+      await storage.put('projects', { id: 's', kind: 'savedTraces' }); await storage.put('projects', { id: 'mystery', kind: 'later' }); await storage.put('verifiedTraces', { id: 'loose' });
+      await storage.setBoardView('a600-rev2a', {});
+      const drop = IDBCursor.prototype.delete; let error = null;
+      IDBCursor.prototype.delete = function () { const request = drop.call(this); this.source.transaction.abort(); return request; };
+      try { await storage.deleteData(['projects']); } catch (failed) { error = failed; } IDBCursor.prototype.delete = drop;
+      assert(error && await ids('projects') === 'mystery q r s' && await ids('verifiedTraces') === 'loose', 'A failed deletion removed something: ' + await ids('projects'));
+      await storage.deleteData(['projects']);
+      const preferences = await storage.getPreferences();
+      assert(await ids('projects') === 's' && !await ids('projectEvents') && !await ids('verifiedTraces') && (await storage.getAll('boardViews')).length === 1, 'Deleting projects should leave the saved traces: ' + await ids('projects'));
+      assert(JSON.stringify(preferences) === '{"pcbColour":"black"}', 'No project should be open, and the other settings kept: ' + JSON.stringify(preferences));
+      await storage.setPreference(storage.OPEN_PROJECT + 'a600-rev2a', 'q'); await storage.setPreference('pcbColour', 'white'); await storage.put('projects', { id: 's2', kind: 'savedTraces' });
+      error = null; try { await storage.saveProject({ id: 'q', kind: 'repairProject', revision: 2 }); } catch (failed) { error = failed; }
+      assert(error && JSON.stringify(await storage.getPreferences()) === '{"pcbColour":"white"}' && await ids('projects') === 's s2', 'After deleting projects, only they should be refused');
+    });
     return result;
   } finally {
     await context.close();
@@ -235,6 +327,8 @@ async function fallbackChecks(browser, url, storagePath, mode, initScript) {
         () => window.PCBStorage.put('projects', { id: 'p1' }),
         () => window.PCBStorage.putAllIfUnchanged('projects', [{ id: 'p1' }], []),
         () => window.PCBStorage.add('projectEvents', { id: 'e1' }),
+        () => window.PCBStorage.saveProject({ id: 'p1', kind: 'repairProject', revision: 0 }),
+        () => window.PCBStorage.deleteProject('p1'),
         () => window.PCBStorage.getByIndex('projects', 'boardId', 'a600-rev2a')
       ];
       for (const operation of mustReject) {
@@ -312,6 +406,7 @@ async function main() {
           browser: name,
           indexeddb: await indexedDbChecks(browser, url, storagePath),
           allOrNothing: await allOrNothingChecks(browser, url, storagePath),
+          projects: await projectChecks(browser, url, storagePath),
           localStorageFallback: await fallbackChecks(browser, url, storagePath, 'localStorage',
             () => Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined })),
           sessionStorageFallback: await fallbackChecks(browser, url, storagePath, 'sessionStorage',

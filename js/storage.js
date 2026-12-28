@@ -5,13 +5,13 @@
   // Legacy database and localStorage keys are intentionally stable: renaming them would hide existing saved preferences and board views.
   const DB_NAME = 'amiga-pcb-prowler';
   const DB_VERSION = 1;
-  // The types of data that the user can delete, and the stores of each. Every store belongs to one of them.
-  const DATA_TYPES = {
-    settings: ['preferences'],
-    views: ['boardViews'],
-    traces: ['projects', 'projectEvents', 'verifiedTraces', 'attachments']
-  };
-  const STORE_NAMES = Object.values(DATA_TYPES).flat();
+  // The types of data that the user can delete. typesOf() says which of them each record belongs to.
+  const DATA_TYPES = ['settings', 'views', 'traces', 'projects'];
+  const STORE_NAMES = ['preferences', 'boardViews', 'projects', 'projectEvents', 'verifiedTraces', 'attachments'];
+  const PROJECT_PARTS = ['projectEvents', 'verifiedTraces', 'attachments']; // Each record has the projectId of its project.
+  const SAVED_TRACES = 'savedTraces'; // Repair projects and saved sets of traces share the projects store, so their kind matters.
+  // The preference that remembers which project is open on a board, followed by the board's ID (issue #282).
+  const OPEN_PROJECT = 'openProject:';
   const LOCAL_PREFIX = 'amiga-pcb-prowler:v1:';
   const BENCHMARK_KEY = 'pcb-benchmark'; // Kept in sessionStorage by js/benchmark.js.
   const SIMPLE_STORES = new Set(['preferences', 'boardViews']);
@@ -23,7 +23,7 @@
   let db = null;
   let mode = 'uninitialised';
   let initPromise = null;
-  let cleared = new Set(); // The stores emptied by deleteData(): nothing more is written to them until the page is loaded again.
+  let cleared = new Set(); // The types deleted by deleteData(): nothing more of them is written until the page is loaded again.
 
   // Stored records are untrusted: developer tools, an extension or another page in the same origin can write anything.
   // Only plain, non-array objects are treated as records (issue #130).
@@ -39,6 +39,15 @@
   function validateStore(name){
     if(!STORE_NAMES.includes(name)) throw new Error('Unknown Workbench storage store: ' + name);
   }
+
+  // A record goes when any of its types is deleted. Anything in the projects store that is not a saved set of traces,
+  // such as a kind that this version does not know, counts as a project, so that nothing is missed.
+  function typesOf(store, record){
+    if(store === 'boardViews') return ['views'];
+    if(store === 'preferences') return String(record.key).startsWith(OPEN_PROJECT) ? ['settings', 'projects'] : ['settings'];
+    return [store === 'projects' && record.kind === SAVED_TRACES ? 'traces' : 'projects'];
+  }
+  const isCleared = (store, record) => typesOf(store, record).some(type => cleared.has(type));
 
   function hasLocalStorage(){
     try {
@@ -229,35 +238,109 @@
     });
   }
 
+  // Runs work(store, stop) in one transaction, where store(name) gives an object store. If a request fails, work throws
+  // or stop(error) is called, nothing in it is written.
+  function allOrNothing(stores, work){
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(stores, 'readwrite');
+      let failure = null, result;
+      const stop = error => { failure = failure || error; try { transaction.abort(); } catch {} };
+      transaction.oncomplete = () => resolve(result);
+      transaction.onabort = () => reject(failure || transaction.error || new Error('IndexedDB transaction aborted.'));
+      // An error thrown inside a request's own handler would otherwise be reported as an error of the page.
+      const then = (request, next) => { request.onsuccess = () => { try { next(request.result); } catch(error) { stop(error); } }; };
+      try { work({ store: name => transaction.objectStore(name), then, stop, done: value => { result = value; } }); }
+      catch(error) { stop(error); }
+    });
+  }
+  function namedError(name, message){ const error = new Error(message); error.name = name; return error; }
+  const withVersion = record => Object.assign({ schemaVersion: 1 }, record);
+  function requireProjects(){
+    if(!db) throw new Error('Structured project data requires IndexedDB in this browser context.');
+  }
+  function requireWritable(store, records){
+    if(!records.every(isPlainRecord)) throw new TypeError('Record objects are required.');
+    if(records.some(record => isCleared(store, record))) throw new Error('The saved data has been deleted. Load the page again.');
+  }
+  // Deletes what a cursor over source finds, where wanted(record) is true.
+  function deleteEach({ then }, source, range, wanted = () => true){
+    then(source.openCursor(range), cursor => {
+      if(!cursor) return;
+      if(wanted(cursor.value)) cursor.delete();
+      cursor.continue();
+    });
+  }
+  const openProjectKeys = () => global.IDBKeyRange.bound(OPEN_PROJECT, OPEN_PROJECT + '\uffff');
+
   // Writes several records in one transaction, or none of them (issue #280). `seen` is what getAll(store) gave when
   // the user was shown what would happen. If the store has changed since, nothing is written, and the error's
-  // name is 'StoreChangedError'.
-  async function putAllIfUnchanged(store, records, seen){
+  // name is 'StoreChangedError'. For the projects store, `parts` can hold records of the stores of PROJECT_PARTS:
+  // whatever those stores had for a project that is written is replaced by them (issue #282). Every change to a
+  // project's parts also changes the project, so comparing the projects is enough.
+  async function putAllIfUnchanged(store, records, seen, parts = {}){
     await init();
     validateStore(store);
-    if(!db) throw new Error('Structured project data requires IndexedDB in this browser context.');
-    if(cleared.has(store)) throw new Error('The saved data has been deleted. Load the page again.');
-    if(!records.every(isPlainRecord)) throw new TypeError('Record objects are required.');
-    const expected = JSON.stringify(seen);
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction(store, 'readwrite');
-      let failure = null;
-      const stop = error => { failure = failure || error; try { transaction.abort(); } catch {} };
-      transaction.oncomplete = () => resolve();
-      transaction.onabort = () => reject(failure || transaction.error || new Error('IndexedDB transaction aborted.'));
-      const objectStore = transaction.objectStore(store);
-      const reading = objectStore.getAll();
-      reading.onsuccess = () => {
-        try {
-          if(JSON.stringify(reading.result.filter(isPlainRecord)) !== expected){
-            const changed = new Error('The saved data has changed since it was read.');
-            changed.name = 'StoreChangedError';
-            stop(changed);
-            return;
-          }
-          for(const record of records) objectStore.put(Object.assign({ schemaVersion: 1 }, record));
-        } catch(error) { stop(error); }
-      };
+    requireProjects();
+    requireWritable(store, records);
+    const names = Object.keys(parts);
+    if(names.some(name => store !== 'projects' || !PROJECT_PARTS.includes(name))) throw new Error('Only projects have parts.');
+    for(const name of names) requireWritable(name, parts[name]);
+    const expected = JSON.stringify(seen), projects = store === 'projects' ? records.filter(record => record.kind !== SAVED_TRACES) : [];
+    await allOrNothing(store === 'projects' ? [store, ...PROJECT_PARTS] : [store], tx => {
+      tx.then(tx.store(store).getAll(), found => {
+        if(JSON.stringify(found.filter(isPlainRecord)) !== expected) throw namedError('StoreChangedError', 'The saved data has changed since it was read.');
+        for(const record of records) tx.store(store).put(withVersion(record));
+        // The new parts are written once the old ones of every project have gone, because they can have the same IDs.
+        const putParts = () => { for(const name of names) for(const record of parts[name]) tx.store(name).put(withVersion(record)); };
+        let left = projects.length * PROJECT_PARTS.length;
+        if(!left) putParts();
+        for(const { id } of projects) for(const name of PROJECT_PARTS){
+          tx.then(tx.store(name).index('projectId').getAllKeys(id), keys => {
+            for(const key of keys) tx.store(name).delete(key);
+            if(!--left) putParts();
+          });
+        }
+      });
+    });
+  }
+
+  // Creates or saves a repair project, with any new history entries and test records, in one transaction (issue #282).
+  // project.revision is that of the project as this page last read or saved it, or 0 for a new one. If the stored one
+  // has another, a different tab has saved it since: nothing is written, and the error's name is 'ProjectChangedError'.
+  // If it is no longer there the name is 'ProjectGoneError'. Returns the project as saved, with its next revision.
+  async function saveProject(project, { events = [], tests = [] } = {}){
+    await init();
+    requireProjects();
+    requireWritable('projects', [project]);
+    const parts = [...events, ...tests];
+    requireWritable('projectEvents', parts);
+    if(project.kind === SAVED_TRACES || typeof project.id !== 'string' || !project.id || !Number.isSafeInteger(project.revision) || project.revision < 0) throw new TypeError('A project with an ID and a revision is required.');
+    if(parts.some(part => part.projectId !== project.id)) throw new TypeError('A record belongs to another project.');
+    const saved = Object.assign(withVersion(project), { revision: project.revision + 1 });
+    return allOrNothing(['projects', 'projectEvents', 'verifiedTraces'], tx => {
+      tx.then(tx.store('projects').get(project.id), there => {
+        if(!there && project.revision) throw namedError('ProjectGoneError', 'The project has been deleted.');
+        if(there && (there.kind !== project.kind || there.revision !== project.revision)) throw namedError('ProjectChangedError', 'The project has changed since it was read.');
+        tx.store('projects').put(saved);
+        for(const event of events) tx.store('projectEvents').add(withVersion(event)); // History is only added to.
+        for(const test of tests) tx.store('verifiedTraces').put(withVersion(test));
+        tx.done(saved);
+      });
+    });
+  }
+
+  // Deletes a project with its history, tests and attachments in one transaction, and forgets that it was open. Sets of
+  // traces that were added to it are kept.
+  async function deleteProject(id){
+    await init();
+    requireProjects();
+    await allOrNothing(['projects', 'preferences', ...PROJECT_PARTS], tx => {
+      tx.then(tx.store('projects').get(id), there => {
+        if(there?.kind === SAVED_TRACES) throw new TypeError('This is not a project.');
+        tx.store('projects').delete(id);
+        for(const name of PROJECT_PARTS) deleteEach(tx, tx.store(name).index('projectId'), id);
+        deleteEach(tx, tx.store('preferences'), openProjectKeys(), record => record.value === id);
+      });
     });
   }
 
@@ -271,28 +354,29 @@
     }
   }
 
-  // Deletes the types of data named, or everything the app has stored in this browser (issue #280). The stores are
-  // emptied in one transaction, so if it fails nothing has gone. The database itself stays: deleting it would wait
-  // for every other open tab. From then on this page writes nothing to those stores, so a save that was waiting
-  // cannot put its old state back; load the page again afterwards.
-  async function deleteData(types = Object.keys(DATA_TYPES)){
+  // Deletes the types of data named, or everything the app has stored in this browser (issue #280), in one transaction,
+  // so if it fails nothing has gone. The database itself stays: deleting it would wait for every other open tab. From
+  // then on this page writes nothing of those types, so a save that was waiting cannot put its old state back; load
+  // the page again afterwards.
+  async function deleteData(types = DATA_TYPES){
     await init();
-    if(!types.length || !types.every(type => Object.prototype.hasOwnProperty.call(DATA_TYPES, type))) throw new Error('Unknown type of data to delete.');
-    const stores = types.flatMap(type => DATA_TYPES[type]), before = cleared;
-    cleared = new Set([...before, ...stores]);
+    if(!types.length || !types.every(type => DATA_TYPES.includes(type))) throw new Error('Unknown type of data to delete.');
+    const has = type => types.includes(type), before = cleared;
+    const whole = [...(has('settings') ? ['preferences'] : []), ...(has('views') ? ['boardViews'] : []),
+      ...(has('traces') && has('projects') ? ['projects'] : []), ...(has('projects') ? PROJECT_PARTS : [])];
+    const partly = ['projects', 'preferences'].filter(name => !whole.includes(name) && (has('projects') || name === 'projects' && has('traces')));
+    cleared = new Set([...before, ...types]);
     try {
-      if(db) await new Promise((resolve, reject) => {
-        const transaction = db.transaction(stores, 'readwrite');
-        transaction.oncomplete = () => resolve();
-        transaction.onabort = () => reject(transaction.error || new Error('IndexedDB transaction aborted.'));
-        for(const name of stores) transaction.objectStore(name).clear();
+      if(db) await allOrNothing([...whole, ...partly], tx => {
+        for(const name of whole) tx.store(name).clear();
+        for(const name of partly) deleteEach(tx, tx.store(name), name === 'preferences' ? openProjectKeys() : null, record => typesOf(name, record).some(has));
       });
       // Settings can be left here from a time when IndexedDB could not be used.
       for(const kind of ['localStorage', 'sessionStorage']){
-        try { clearFallback(global[kind], stores); }
+        try { clearFallback(global[kind], whole); }
         catch(error) { if(mode === kind) throw error; }
       }
-      for(const name of stores) memory[name]?.clear();
+      for(const name of whole) memory[name]?.clear();
     } catch(error) {
       cleared = before;
       throw error;
@@ -324,8 +408,8 @@
     await init();
     validateStore(store);
     if(!record || typeof record !== 'object') throw new TypeError('A record object is required.');
-    if(cleared.has(store)) return undefined;
-    const value = Object.assign({ schemaVersion: 1 }, record);
+    if(isCleared(store, record)) return undefined;
+    const value = withVersion(record);
     if(db) return runRequest(store, 'readwrite', objectStore => objectStore.put(value));
     const key = store === 'preferences' ? value.key : store === 'boardViews' ? value.boardId : null;
     if(key === null || key === undefined) {
@@ -339,8 +423,8 @@
     await init();
     validateStore(store);
     if(!db) throw new Error('Append-only project history requires IndexedDB in this browser context.');
-    if(cleared.has(store)) return undefined;
-    const value = Object.assign({ schemaVersion: 1 }, record || {});
+    if(isCleared(store, record || {})) return undefined;
+    const value = withVersion(record || {});
     return runRequest(store, 'readwrite', objectStore => objectStore.add(value));
   }
 
@@ -382,7 +466,7 @@
   }
 
   global.PCBStorage = Object.freeze({
-    init, describe, get, getAll, getByIndex, put, putAllIfUnchanged, add, remove, deleteData,
+    OPEN_PROJECT, init, describe, get, getAll, getByIndex, put, putAllIfUnchanged, add, remove, saveProject, deleteProject, deleteData,
     getPreferences, getPreference, setPreference, getBoardView, setBoardView
   });
 })(window);

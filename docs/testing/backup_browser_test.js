@@ -236,7 +236,7 @@ async function checkDelete(browser){
  await page.locator('#zoomIn').click();await viewSaved(page);
  await openWindow(page);await press(page,'Delete saved data');await title(page,'Delete saved data?');
  const text=await words(page);
- assert(/Saved traces\s+2 sets on 2 boards/.test(text)&&/Settings/.test(text)&&/Board views/.test(text)&&/cannot be undone/.test(text)&&/may share the same storage/.test(text)&&/Close the app in any other tab/.test(text),'it should say what will go',text);
+ assert(/Saved traces\s+2 sets on 2 boards\s+Repair projects\s+No projects\s/.test(text)&&/Settings/.test(text)&&/Board views/.test(text)&&/cannot be undone/.test(text)&&/may share the same storage/.test(text)&&/Close the app in any other tab/.test(text),'it should say what will go',text);
  const {data}=await exportFile(page,'Export first');assert(data.items.length===2,'Export first should save everything',data);
  await press(page,'Cancel');await closed(page);assert(await stored(page)==='a=Mine:2 | b=Other:2','Cancel should delete nothing');
 
@@ -265,14 +265,19 @@ async function checkDeleteTypes(browser){
  const now=()=>page.evaluate(async()=>({board:PCB_BOARD.manifest.id,colour:PCB_APP_SETTINGS.preferences.pcbColour,view:JSON.stringify(PCB_APP_SETTINGS.boardView?.viewBox),projects:(await PCBStorage.getAll('projects')).length}));
  const only=async(names,board)=>{
   await openWindow(page);await press(page,'Delete saved data');await title(page,'Delete saved data?');
-  assert(await page.locator('.backup-types input:checked').count()===3&&await remove.innerText()==='Delete everything','everything should be ticked to begin with');
-  for(const name of ['Saved traces','Settings','Board views'])await tick(name,false);
+  assert(await page.locator('.backup-types input:checked').count()===4&&await remove.innerText()==='Delete everything','everything should be ticked to begin with');
+  for(const name of ['Saved traces','Repair projects','Settings','Board views'])await tick(name,false);
   assert(await remove.isDisabled(),'with nothing ticked there is nothing to delete');
   for(const name of names)await tick(name,true);
   await Promise.all([page.waitForEvent('load'),press(page,'Delete selected')]);await page.waitForFunction(id=>window.PCB_BOARD?.manifest?.id===id,board);await waitForApp(page,90000);return now();
  };
  const view=JSON.stringify(await page.evaluate(async()=>(await PCBStorage.getBoardView('a600-rev2a')).viewBox));
- let s=await only(['Saved traces'],'a600-rev2a');assert(!s.projects&&s.colour==='black'&&s.view===view,'only the saved traces should go',{s,view});
+ const project={id:'p',kind:'repairProject',boardId:'a600-rev2a',name:'P',revision:0,savedTraceIds:['a']},parts=()=>page.evaluate(async()=>(await PCBStorage.getAll('projectEvents')).length);
+ await page.evaluate(project=>PCBStorage.saveProject(project,{events:[{id:'p:e1',projectId:'p',boardId:'a600-rev2a',type:'created',createdAt:'2026-12-20T10:00:00.000Z'}]}),project);
+ let s=await only(['Repair projects'],'a600-rev2a');assert(s.projects===2&&!await parts()&&s.colour==='black'&&s.view===view,'only the projects should go',{s,view});
+ await page.evaluate(project=>PCBStorage.saveProject(project,{events:[{id:'p:e1',projectId:'p',boardId:'a600-rev2a',type:'created',createdAt:'2026-12-20T10:00:00.000Z'}]}),project);
+ s=await only(['Saved traces'],'a600-rev2a');assert(s.projects===1&&await parts()===1&&s.colour==='black'&&s.view===view,'only the saved traces should go, and not a project that has them',{s,view});
+ s=await only(['Repair projects'],'a600-rev2a');assert(!s.projects&&!await parts()&&s.colour==='black'&&s.view===view,'only the saved traces should go',{s,view});
  await put(page,[record('a','Mine')]);
  s=await only(['Board views'],'a600-rev2a');assert(s.projects===1&&s.colour==='black'&&s.view===undefined,'only the board views should go',s);
  await page.locator('#zoomIn').click();await viewSaved(page);
