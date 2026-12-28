@@ -57,7 +57,7 @@
   // button that was replaced between the press and the release would never get that click.
   const bodyName=make('h2'),bodyBoard=make('p','muted'),traces=button('',()=>openWindow(traces,showTraces));
   const note=make('div','project-note',make('b','','The board data in the app has changed'),make('p','','The app\u2019s data for this board is not the same as when this project was created, for example because a mistake in it was corrected. Results that you recorded before the change may no longer be valid. Nothing in the project has been altered or deleted.'));
-  traces.id='projectTraces';traces.setAttribute('aria-haspopup','dialog');projectBody.replaceChildren(bodyName,bodyBoard,traces);
+  traces.id='projectTraces';traces.setAttribute('aria-haspopup','dialog');
   const alerts=()=>state!=='saved'&&state!=='saving';
   function drawState(){
    const [words,action]=STATES[state],focused=document.activeElement===stripAction,height=strip.offsetHeight;
@@ -72,7 +72,9 @@
    for(const [body,label] of [[connectionBody,'connectionTab'],[projectBody,'projectTab']]){
     if(on){body.setAttribute('role','tabpanel');body.setAttribute('aria-labelledby',label);}else{body.removeAttribute('role');body.removeAttribute('aria-labelledby');}
    }
-   if(on){
+   if(!on)projectBody.replaceChildren();
+   else{
+    if(!traces.isConnected)projectBody.replaceChildren(bodyName,bodyBoard,traces);
     stripName.textContent=project.name;
     bodyName.textContent=project.name;bodyBoard.textContent=boardLabel(project.boardId);
     // Something in the app's data for this board is not as it was. Results of tests say which nets it matters for (#283).
