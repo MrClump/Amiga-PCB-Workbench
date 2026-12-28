@@ -96,6 +96,23 @@ async function checkExport(browser){
  await done(at);
 }
 
+// Firefox only: a link under Export that always holds the file Export would make, for Save Link As in its own menu.
+async function checkFirefoxLink(browser,name){
+ // The app's security policy stops a page fetching a blob, so each file is kept as it is made.
+ const at=await open(browser,{before:()=>{window.made={};const create=URL.createObjectURL;URL.createObjectURL=blob=>{const url=create.call(URL,blob);window.made[url]=blob;return url;};}}),{page}=at,line=page.locator('.backup-firefox'),link=line.locator('a');
+ await openWindow(page);assert(await line.count()===0,'with nothing saved there is no link');await page.keyboard.press('Escape');await closed(page);
+ await put(page,[record('a','Mine'),record('b','Other','a500-rev8a')]);await openWindow(page);
+ if(name!=='firefox'){assert(await line.count()===0,'only Firefox should have the link');await done(at);return;}
+ const held=()=>link.evaluate(async a=>a.hasAttribute('href')?{name:a.download,ids:JSON.parse(await window.made[a.href].text()).items.map(i=>i.id).sort().join()}:null);
+ assert(await line.innerText()==='Firefox only: Right click save as...','the note',await line.innerText());
+ const below=await page.evaluate(()=>document.querySelector('.backup-firefox').getBoundingClientRect().top>=document.querySelector('.backup-actions .is-primary').getBoundingClientRect().bottom);assert(below,'the link should be below Export');
+ let h=await held();assert(/^amiga-backup-\d{1,2}-[a-z]{3,4}\.pcbproj$/.test(h.name)&&h.ids==='a,b','the link should hold everything selected',h);
+ await press(page,/^Deselect all for Amiga 500/);h=await held();assert(h.ids==='a','the link should follow the selection',h);
+ const waiting=page.waitForEvent('download');await link.click();await waiting;await page.locator('.backup-status:not(:empty)').waitFor();
+ await press(page,'Deselect all');assert(await held()===null,'with nothing selected there is nothing to save');
+ await done(at);
+}
+
 async function checkSaveAs(browser){
  const at=await open(browser,{before:()=>{
   window.saveAs='ok';window.savedAs=[];
@@ -317,7 +334,7 @@ async function checkTransfer(from,to,label){
   const results=await Promise.allSettled(names.map(async name=>{
    const browser=await engines[name].launch();
    try{
-    for(const check of [checkExport,checkSaveAs,checkImport,checkFailures,checkDelete,checkDeleteTypes,checkNoStorage])await check(browser);
+    for(const check of [checkExport,checkSaveAs,checkImport,checkFailures,checkDelete,checkDeleteTypes,checkNoStorage,checkFirefoxLink])await check(browser,name);
     await checkPhone(browser,name);
     // With one browser asked for, the file goes to a second, separate storage area of that browser.
     const other=names.find(n=>n!==name)||name,second=await engines[other].launch();
