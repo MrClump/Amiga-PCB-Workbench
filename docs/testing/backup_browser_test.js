@@ -13,6 +13,8 @@ const {boardContext,waitForApp,viewSaved,drawing}=require('./ui_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
+// What is left after deleting everything. With --drawing=svg, ui_helpers.js turns this setting off at every start.
+const NO_SETTINGS=drawing==='svg'?{acceleratedRendering:false}:{};
 const address=pathToFileURL(path.join(root,'index.html')).href;
 const work=fs.mkdtempSync(path.join(os.tmpdir(),'pcb-backup-'));
 function assert(ok,message,detail){if(!ok)throw new Error(message+(detail===undefined?'':': '+JSON.stringify(detail)));}
@@ -198,7 +200,7 @@ async function checkDelete(browser){
  await Promise.all([page.waitForEvent('load'),press(page,'Delete everything')]);
  await page.waitForFunction(()=>window.PCB_BOARD?.manifest?.id==='a500-rev8a');await waitForApp(page,90000);
  const after=await page.evaluate(async()=>({search:location.search,settings:PCB_APP_SETTINGS.preferences,view:PCB_APP_SETTINGS.boardView,projects:(await PCBStorage.getAll('projects')).length,keys:Object.keys(localStorage),colour:document.querySelector('input[name=pcbColour]:checked').value}));
- assert(after.search===''&&same(after.settings,{})&&!after.view&&!after.projects&&same(after.keys,['another-app'])&&after.colour==='green','the app should start as new, on its default board',after);
+ assert(after.search===''&&same(after.settings,NO_SETTINGS)&&!after.view&&!after.projects&&same(after.keys,['another-app'])&&after.colour==='green','the app should start as new, on its default board',after);
  await page.locator('#zoomIn').click();await viewSaved(page);
  await done(at);
 }
@@ -212,7 +214,7 @@ async function checkNoStorage(browser){
  await press(page,'Delete all saved data');await title(page,'Delete all saved data?');text=await words(page);
  assert(/This deletes your settings, and the view/.test(text)&&!/Export first/.test(text),'only settings are there to delete',text);
  await Promise.all([page.waitForEvent('load'),press(page,'Delete everything')]);await waitForApp(page,90000);
- assert(await page.evaluate(()=>PCB_APP_SETTINGS.storage.mode)==='localStorage'&&same(await page.evaluate(()=>PCB_APP_SETTINGS.preferences),{}),'the settings should be gone');
+ assert(await page.evaluate(()=>PCB_APP_SETTINGS.storage.mode)==='localStorage'&&same(await page.evaluate(()=>PCB_APP_SETTINGS.preferences),NO_SETTINGS),'the settings should be gone');
  await done(at);
  at=await open(browser,{before:()=>{for(const name of ['indexedDB','localStorage','sessionStorage'])Object.defineProperty(window,name,{configurable:true,get(){throw new Error('blocked');}});}});({page}=at);
  await openWindow(page);text=await words(page);
