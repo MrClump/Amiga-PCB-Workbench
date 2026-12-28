@@ -50,7 +50,8 @@ A project is a record in the `projects` store with `kind: 'repairProject'`, `id`
 | `revision` | Goes up by one at each save |
 | `boardFingerprint` | That of the board when the project was made, from `js/board-fingerprints.js`, which `scripts/audit_repair_data.js` writes |
 | `savedTraceIds` | The saved sets of traces added to it. One that has since been deleted is ignored |
-| `unsavedTests` | Results of guided tests that the user has not saved yet, one entry for each net: `start`, the pad that the others are tested back to, the lists of pads `good`, `bad` and `skipped`, and `note`. They are in the project itself, so they are still there after the app is closed |
+| `unsavedTests` | Results of guided tests that the user has not saved yet, one entry for each net: `start`, the pad that the others are tested back to, or on ground and the main supplies any pad of the net; `results`, each with its `pad`, the pad it was tested `from` and `pass` or `fail`, in the order they were given; the pads `skipped`; and `note`. They are in the project itself, so they are still there after the app is closed |
+| `probes` | Where the probes are, one entry for each net, so that a test can be carried on later: `net`, any pad of it; the pads `held`, `next`, `part` (one of the part that is being tested), `input` (where the user says that a supply comes in) and `doubt` (one to test again before it is relied on), or `null`; and `fixed`, whether the user chose the held pad |
 
 - **Parts.** Its history is in `projectEvents`, and its tests are in `verifiedTraces`. Each part has the project's `projectId`, and an ID that is the project's ID, a colon, and an ID of its own. References between parts use the last piece only, so a copy of a project needs none of them changed.
 - **Tests.** Each record in `verifiedTraces` is one result. What it may keep, and which results count, is in [What repair records rely on](ARCHITECTURE.md#what-repair-records-rely-on).
@@ -86,7 +87,7 @@ A file is JSON in UTF-8, for one item or the whole library:
 | `format` | Always `amiga-pcb-workbench` |
 | `formatVersion` | `1`. Separate from the database version. A file with a higher number is refused whole, with advice to update the app |
 | `exportedAt`, `appVersion` | When, and by which version, the file was made. For people to read; nothing depends on them |
-| `items` | 1 to 1,000 items. Each has `kind`, `id`, `boardId`, `name`, `createdAt`, `updatedAt` and, for `savedTraces`, `traces` in the form that `selectionsToSave()` writes. A `repairProject` has `schemaVersion`, `boardFingerprint`, `savedTraceIds`, `unsavedTests`, `history` and `tests`, but not its `revision`, which is for one browser only |
+| `items` | 1 to 1,000 items. Each has `kind`, `id`, `boardId`, `name`, `createdAt`, `updatedAt` and, for `savedTraces`, `traces` in the form that `selectionsToSave()` writes. A `repairProject` has `schemaVersion`, `boardFingerprint`, `savedTraceIds`, `unsavedTests`, `probes`, `history` and `tests`, but not its `revision`, which is for one browser only |
 
 **What goes together.** A project takes the saved sets of traces added to it with it: in **Save and Import** they stay ticked while the project is, and **Export first** adds them. A project for a board that this version does not have can be exported too, with its sets, but not imported here. One from a newer version of the app, or that is damaged, cannot be exported.
 

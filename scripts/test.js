@@ -45,7 +45,7 @@ const steps = [
       'docs/testing/rendering_performance_regression_harness.js',
       'docs/testing/a1200_large_net_hover_test.js',
       'docs/testing/a1200_p1_expansion_hover_test.js',
-      'docs/testing/connector_contacts_test.js', 'docs/testing/rgb_video_port_test.js', 'docs/testing/issue_299_manual_sheet_walk.js', 'docs/testing/port_pins_test.js', 'docs/testing/issue_300_manual_sheet_walk.js',
+      'docs/testing/connector_contacts_test.js', 'docs/testing/rgb_video_port_test.js', 'docs/testing/issue_299_manual_sheet_walk.js', 'docs/testing/port_pins_test.js', 'docs/testing/probe_points_test.js', 'docs/testing/issue_300_manual_sheet_walk.js',
       'scripts/app_script.js', 'scripts/copper_paths.js', 'scripts/check_copper_paths.js', 'scripts/net_fingerprint.js', 'scripts/audit_repair_data.js', 'docs/testing/copper_paths_test.js', 'docs/testing/repair_data_test.js',
       'docs/testing/a1200_p1_expansion_hover_browser_test.js', 'docs/testing/a1200_line1345_browser_test.js', 'docs/testing/a1200_plane_nets_browser_test.js',
       'docs/testing/storage_regression_browser_test.js', 'docs/testing/a500_rev8a_browser_test.js',
@@ -64,7 +64,7 @@ const steps = [
     label: 'Python syntax',
     alone: true, // writes the __pycache__ files that the other Python steps read
     command: python,
-    args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'scripts/connector_contacts.py', 'scripts/port_pins.py', 'scripts/build_a1200_rev2b.py', 'scripts/build_a4000d_rev2.py', 'scripts/build_a4000t_rev4.py', 'scripts/build_a500_rev8a.py', 'scripts/build_a600_rev2a.py', 'docs/testing/a600_rev2a_builder_test.py', 'scripts/build_cd32_rev3.py', 'scripts/cd32_plane_nets.py', 'scripts/build_cd32_rev4_1.py', 'scripts/build_a2000_rev6a.py', 'scripts/build_a2000_eatx_r31.py', 'scripts/build_reamiga_4000cr.py', 'scripts/extract_a2000_eatx_silk_text.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py', 'docs/testing/validate_board_packages_test.py', 'docs/testing/check_documentation_test.py', 'scripts/check_connectivity.py', 'docs/testing/check_connectivity_test.py', 'scripts/source_archive.py', 'docs/testing/build_dependencies_test.py']
+    args: ['-m', 'py_compile', 'scripts/build_a1200_rev1d1.py', 'scripts/connector_contacts.py', 'scripts/port_pins.py', 'scripts/probe_points.py', 'scripts/build_a1200_rev2b.py', 'scripts/build_a4000d_rev2.py', 'scripts/build_a4000t_rev4.py', 'scripts/build_a500_rev8a.py', 'scripts/build_a600_rev2a.py', 'docs/testing/a600_rev2a_builder_test.py', 'scripts/build_cd32_rev3.py', 'scripts/cd32_plane_nets.py', 'scripts/build_cd32_rev4_1.py', 'scripts/build_a2000_rev6a.py', 'scripts/build_a2000_eatx_r31.py', 'scripts/build_reamiga_4000cr.py', 'scripts/extract_a2000_eatx_silk_text.py', 'docs/testing/validate_board_packages.py', 'docs/testing/check_documentation.py', 'docs/testing/verify_svg_data_ids.py', 'docs/testing/validate_board_packages_test.py', 'docs/testing/check_documentation_test.py', 'scripts/check_connectivity.py', 'docs/testing/check_connectivity_test.py', 'scripts/source_archive.py', 'docs/testing/build_dependencies_test.py']
   },
   { label: 'Board order (issue #289)', command: process.execPath, args: ['docs/testing/board_order_test.js', '.'] },
   { label: 'App version (issue #116)', command: process.execPath, args: ['docs/testing/app_version_test.js', '.'] },
@@ -105,6 +105,8 @@ const steps = [
   { label: 'RGB video port pin names', command: process.execPath, args: ['docs/testing/rgb_video_port_test.js'] },
   { label: 'Port pin names (issue #300)', command: process.execPath, args: ['docs/testing/port_pins_test.js'] },
   { label: 'Port pin names are up to date in every adapter', command: python, args: ['scripts/port_pins.py', '--check'] },
+  { label: 'Probe points for continuity tests (issue #283)', command: process.execPath, args: ['docs/testing/probe_points_test.js'] },
+  { label: 'Probe points are up to date in every adapter', command: python, args: ['scripts/probe_points.py', '--check'] },
   { label: 'Copper paths between pads (issue #281)', command: process.execPath, args: ['docs/testing/copper_paths_test.js'] },
   { label: 'Repair data rules and net fingerprints (issue #281)', command: process.execPath, args: ['docs/testing/repair_data_test.js'] },
   { label: 'Continuity tests: what is saved, what counts and what turns green (issue #283)', command: process.execPath, args: ['docs/testing/continuity_test.js'] },

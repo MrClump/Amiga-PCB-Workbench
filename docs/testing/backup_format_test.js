@@ -181,7 +181,7 @@ for(const [what,change] of Object.entries(badProjects))alike(states(review([proj
 alike(states(review([project('p','P',{schemaVersion:3,tests:[]}),project('q','Q',{boardId:'a3000'})])),['bad newer','bad board']);
 {
  const [row]=review([JSON.parse(JSON.stringify(project('p','P',{extra:1,revision:99})).replace('{','{"__proto__":{"polluted":1},'))]);
- alike(Object.keys(row.item).sort(),['boardFingerprint','boardId','createdAt','history','id','kind','name','savedTraceIds','schemaVersion','tests','unsavedTests','updatedAt']);
+ alike(Object.keys(row.item).sort(),['boardFingerprint','boardId','createdAt','history','id','kind','name','probes','savedTraceIds','schemaVersion','tests','unsavedTests','updatedAt']);
  alike(plain(review([project('p','P',{history:[entry('e1','renamed',{details:{name:'<b>N</b>',html:'<b>'},projectId:'q'})]})])[0].item.history[0]),entry('e1','renamed',{details:{name:'<b>N</b>'}}));
 }
 { // Every project is listed, also one that cannot be opened, with the reason.
@@ -201,18 +201,19 @@ alike(states(review([project('p','P',{schemaVersion:3,tests:[]}),project('q','Q'
 
 // --- Continuity tests in a project (issue #283) ---
 const tested=(id,more={})=>({id,traceId:'LINE7',name:null,scope:'connection',padIds:['pad-1','pad-2'],result:'pass',note:'',testedAt:'2026-12-22T10:00:00.000Z',netFingerprint:PRINT,withdrawnAt:null,...more});
-const unsaved=(start,more={})=>({start,good:[],bad:[],skipped:[],note:'',...more});
+const given=(pad,from,result='pass')=>({pad,from,result}),unsaved=(start,more={})=>({start,results:[],skipped:[],note:'',...more});
+const probe=(net,more={})=>({net,held:null,next:null,part:null,input:null,doubt:null,fixed:false,...more});
 {
  const mine=[tested('t1',{note:'No beep.\n\nGreen by the socket.'}),tested('t2',{result:'fail',testedAt:'2026-12-22T11:00:00.000Z',withdrawnAt:'2026-12-23T10:00:00.000Z'}),tested('t3',{name:'Reset',scope:'net',padIds:['pad-1','pad-2','pad-3'],testedAt:'2026-12-22T12:00:00.000Z'})];
- const kept=project('p','P',{schemaVersion:2,unsavedTests:[unsaved('pad-9',{good:['pad-8'],bad:['pad-7'],skipped:['pad-6'],note:'Half done'})]});
+ const kept=project('p','P',{schemaVersion:2,unsavedTests:[unsaved('pad-9',{results:[given('pad-8','pad-9'),given('pad-3','pad-8'),given('pad-7','pad-8','fail')],skipped:['pad-6'],note:'Half done'})],probes:[probe('pad-9',{held:'pad-8',next:'pad-6'}),probe('via-1',{held:'c-1',part:'u-1',input:'cn-1',doubt:'c-1',fixed:true})]});
  const inStore=F.storedParts({id:'p',boardId:'a1200-rev2b'},mine);alike(inStore.map(t=>[t.id,t.projectId,t.boardId]),mine.map(t=>['p:'+t.id,'p','a1200-rev2b']));
  const {records,events}=split([kept]),here=F.withParts(records,events,[...inStore].reverse());
  alike(F.listProjects(here,BOARDS)[0].item.tests,mine,'the tests are in order of time');
- const items=F.read(F.write(F.listStored(here,BOARDS).items,about)).items;alike(items[0].tests,mine);alike(items[0].unsavedTests,kept.unsavedTests);
+ const items=F.read(F.write(F.listStored(here,BOARDS).items,about)).items;alike(items[0].tests,mine);alike(items[0].unsavedTests,kept.unsavedTests,'in the order they were given');alike(items[0].probes,kept.probes);
  alike(states(F.review(items,here,BOARDS)),['same']);
  // Read into an empty browser, nothing about them is different.
  const there=storeAll(F.review(items,[],BOARDS),[]);
- alike(there.parts.verifiedTraces,plain(inStore));alike(there.records[0].unsavedTests,kept.unsavedTests);
+ alike(there.parts.verifiedTraces,plain(inStore));alike(there.records[0].unsavedTests,kept.unsavedTests);alike(there.records[0].probes,kept.probes);
  alike(states(F.review(F.listStored(F.withParts(there.records,there.parts.projectEvents,there.parts.verifiedTraces),BOARDS).items,here,BOARDS)),['same'],'sent back, it is still the same project');
  // A file with two more replaces the project here, or is kept beside it with IDs of its own.
  const more=[{...items[0],tests:[{...mine[0],name:'Old name'},...mine.slice(1),tested('t4',{testedAt:'2026-12-24T10:00:00.000Z'}),tested('t5',{testedAt:'2026-12-25T10:00:00.000Z'})]}];
@@ -229,8 +230,15 @@ const badTests={
  'no date':tested('t',{testedAt:null}),'a withdrawal with no date':tested('t',{withdrawnAt:'yes'}),'no fingerprint':tested('t',{netFingerprint:undefined}),'a fingerprint of another form':tested('t',{netFingerprint:'<b>'}),'an object as net':tested('t',{traceId:{}})
 };
 for(const [what,test] of Object.entries(badTests))alike(states(review([project('p','P',{tests:[test]})])),['bad damaged'],what);
-const badUnsaved={'not a list':{},'not an object':[7],'no first pad':[unsaved(undefined)],'a pad in two lists':[unsaved('a',{good:['b'],bad:['b']})],'the first pad again':[unsaved('a',{good:['a']})],'a first pad twice':[unsaved('a'),unsaved('a')],'pads as text':[unsaved('a',{good:'b'})]};
+const badUnsaved={'not a list':{},'not an object':[7],'no first pad':[unsaved(undefined)],'a pad in both lists':[unsaved('a',{results:[given('b','a')],skipped:['b']})],'two results of a pad':[unsaved('a',{results:[given('b','a'),given('b','a','fail')]})],'a pad tested from itself':[unsaved('a',{results:[given('b','b')]})],
+ 'an unknown result':[unsaved('a',{results:[given('b','a','good')]})],'a result from nowhere':[unsaved('a',{results:[given('b')]})],'a first pad twice':[unsaved('a'),unsaved('a')],'results as text':[unsaved('a',{results:'b'})],'pads as text':[unsaved('a',{skipped:'b'})]};
 for(const [what,unsavedTests] of Object.entries(badUnsaved))alike(states(review([project('p','P',{unsavedTests})])),['bad damaged'],what);
+const badProbes={'not a list':{},'not an object':['a'],'no net':[probe(undefined)],'a net twice':[probe('a'),probe('a')],'a pad as a number':[probe('a',{held:5})],'a pad as an object':[probe('a',{input:{}})]};
+for(const [what,probes] of Object.entries(badProbes))alike(states(review([project('p','P',{probes})])),['bad damaged'],what);
+{ // Only the fields that are known get through, and a project from before there were any has none.
+ const [row]=review([project('p','P',{unsavedTests:[{...unsaved('a',{results:[{...given('b','a'),html:'<b>'}]}),good:['z']}],probes:[{net:'a',fixed:'yes',html:'<b>'}]})]);
+ alike(row.item.unsavedTests,[unsaved('a',{results:[given('b','a')]})]);alike(row.item.probes,[probe('a')]);alike(review([project('p','P')])[0].item.probes,[]);
+}
 for(const tests of [{},'t',[tested('t'),tested('t')],Array.from({length:F.LIMITS.tests+1},(_,i)=>tested('t'+i))])alike(states(review([project('p','P',{tests})])),['bad damaged']);
 {
  const [test]=review([project('p','P',{tests:[{...tested('t',{name:'  \u202eReset\nline ',note:' <b>One</b>\u202e\r\ntwo\t \n'+'x'.repeat(3000)}),html:'<b>',projectId:'q'}]})])[0].item.tests;

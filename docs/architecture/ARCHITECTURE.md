@@ -39,6 +39,8 @@ Each `data/<board-id>/adapter.js` converts its source format to a common contrac
 - `canonicalTraceId(id)` and `relatedTraceIds(id)`.
 - `isGroundLine(id)` and `signalName(padRecord)`.
 - `traceWarnings(lineId, relatedIds)`: an array of `<li>` HTML strings, which may use `<strong>`. The engine inserts them as HTML, so the adapter must escape every value it takes from the source data or QA (labels, line IDs, component and pin names, net names) before joining it into a string (issue #129).
+- `probePoints`: where a continuity test starts on each large net, as `{net, pads, verified, from, through}`. Those with `verified` need no test themselves, and any other is a power input. `from` is the connector that it comes from, if that is another part. `through` has the beads that join the net to the one that the pads are on, as on the CD32's audio ground (issue #283).
+- `easyToHold(padRecord)`: `true` if a probe is easy to hold there, `'tested'` for a via or a bead, which is offered only once it has passed a test, and `false` for anything else.
 - Optional `isUnconnectedTrace(id)`: returns `true` for a trace ID that represents an isolated source endpoint rather than a net. The engine then labels the selection as a source pad label, not a PCB net.
 - Optional `unconnectedTraceLabel(id)`: the text shown beside an isolated endpoint. If it is absent, the engine shows `LINE0 · isolated endpoint`, which is the CD32 Rev 4.1 wording. The A2000 Rev 6A adapter supplies `No LINE record · isolated endpoint` for its pads that have no source LINE.
 
@@ -157,6 +159,16 @@ Each guided test is saved as one pass for its good pads, and a failed test of it
 - A later fail on a net stops the whole net from being shown as verified, until the whole net passes again. It also stops an earlier pass that had both the failed pads in it, and no other.
 - A partial test says nothing about pads that it did not include.
 - A test whose net has another fingerprint now, or whose pads do not fit the net, is one to do again. It is never shown as verified, and like a withdrawn test it does not affect any other.
+
+**Ground and the main supplies**
+
+A net with more than 50 pins is tested one part at a time, from any point that can be relied on. `standing()` in `js/continuity.js` works out how its pads stand:
+
+- The newest result of each pad counts, and vias can be tested too. A saved test is shown while one of its pads counts by it.
+- A pass counts only while it leads back, through other passes, to one of the board's `probePoints`. When a pad fails, all that was tested only from it stops counting until that pad passes again.
+- A verified point is relied on until it fails. A power input always is, but a pad must pass from it before anything is tested from that pad.
+- A saved fail counts until that pad passes, whatever became of the pad it was tested from, so that a fault is never hidden.
+- Only the pads turn green, because no route on such a net is certain.
 
 Working out a net takes a few milliseconds, but the ground net of a large board can take over a second the first time. `boardNets()` therefore puts each net together only when it is asked for, and keeps it.
 

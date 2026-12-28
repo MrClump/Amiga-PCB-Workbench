@@ -32,7 +32,7 @@
   const OPEN_KEY=storage.OPEN_PROJECT+board.id,boardLabel=id=>boards.find(one=>one.id===id)?.label||id||'Unknown board';
   // The open project, or null: as it is in the store (record, and kept as F.listProjects() gives it), and as it is on
   // screen, with the changes that are not in the store yet. A change is {apply(project), entry, tests}: what it makes of
-  // the name, savedTraceIds and unsavedTests, its line in the history, and tests to add. So it can also be made to a newer
+  // the name, savedTraceIds, unsavedTests and probes, its line in the history, and tests to add. So it can also be made to a newer
   // version of the project.
   let project=null,kept=null,record=null,unsaved=[],state='saved',reading=0,saving=null,answer=null,dropped=false,guide=null;
 
@@ -130,7 +130,8 @@
   }
   const applied=(to,changes)=>changes.reduce((now,change)=>({...now,...change.apply(now)}),to);
   const testsOf=changes=>changes.flatMap(change=>change.tests||[]);
-  const withChanges=(one,changes)=>{const {name,savedTraceIds,unsavedTests}=applied({name:one.name,savedTraceIds:one.item.savedTraceIds,unsavedTests:one.item.unsavedTests},changes),added=testsOf(changes);return {...one,name,item:{...one.item,name,savedTraceIds,unsavedTests,tests:added.length?[...one.item.tests,...added]:one.item.tests,history:[...one.item.history,...changes.map(change=>change.entry).filter(Boolean)]}};};
+  const parts=({savedTraceIds,unsavedTests,probes})=>({savedTraceIds,unsavedTests,probes});
+  const withChanges=(one,changes)=>{const {name,savedTraceIds,unsavedTests,probes}=applied({...parts(one.item),name:one.name},changes),added=testsOf(changes);return {...one,name,item:{...one.item,name,savedTraceIds,unsavedTests,probes,tests:added.length?[...one.item.tests,...added]:one.item.tests,history:[...one.item.history,...changes.map(change=>change.entry).filter(Boolean)]}};};
   // Makes a change and saves it. Returns '' or, if it is not saved, what the strip says.
   async function edit(apply,entry,tests){
    if(!project)return 'This project has been deleted in another tab.';
@@ -149,7 +150,7 @@
    const slow=setTimeout(()=>{state='saving';drawState();},SLOW_MS);
    try{
     while(unsaved.length){
-     const changes=unsaved,next={...applied({...record,unsavedTests:kept.item.unsavedTests},changes),schemaVersion:F.PROJECT_VERSION,updatedAt:new Date().toISOString()};
+     const changes=unsaved,next={...applied({...record,unsavedTests:kept.item.unsavedTests,probes:kept.item.probes},changes),schemaVersion:F.PROJECT_VERSION,updatedAt:new Date().toISOString()};
      record=await storage.saveProject(next,{events:F.storedParts(next,changes.map(change=>change.entry).filter(Boolean)),tests:F.storedParts(next,testsOf(changes))});
      kept=withChanges(kept,changes);setUnsaved(unsaved.slice(changes.length));
     }
@@ -272,7 +273,7 @@
    const one=list.find(one=>one.id===id);if(!one){await showList(now);return;}
    const isOpen=id===project?.id,name=isOpen?project.name:one.name,status=statusLine();
    // As it is on screen, with a change that is not saved yet. A project that this version cannot read cannot be exported.
-   const stored=items.find(item=>item.id===id&&item.kind===F.REPAIR_PROJECT),item=stored&&isOpen?{...stored,name,savedTraceIds:project.item.savedTraceIds,unsavedTests:project.item.unsavedTests,tests:project.item.tests}:stored;
+   const stored=items.find(item=>item.id===id&&item.kind===F.REPAIR_PROJECT),item=stored&&isOpen?{...stored,name,...parts(project.item),tests:project.item.tests}:stored;
    const toExport=item?[item,...items.filter(set=>set.kind===F.SAVED_TRACES&&item.savedTraceIds.includes(set.id))]:[];
    const remove=button('Delete project',()=>whileBusy(async()=>{
     status.classList.remove('is-bad');status.textContent='';

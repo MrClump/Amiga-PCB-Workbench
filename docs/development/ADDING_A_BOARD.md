@@ -111,7 +111,9 @@ window.PCB_BOARD = {
   relatedTraceIds,
   isGroundLine,
   signalName,
-  traceWarnings
+  traceWarnings,
+  probePoints,   // written by scripts/probe_points.py
+  easyToHold
 };
 ```
 
@@ -227,6 +229,15 @@ The thresholds and the fail/report split are the owner's decisions on #83. A lab
 1. Run `node scripts/connectivity_ab_report.js <board-id>` (add `--browsers=chromium,firefox` for both). It serves the working tree twice: once as committed, and once with `scripts/connectivity_before_view.js` appended to the adapter response, which is the source passed straight through. It selects each probe pad in both, screenshots the board and the panel, compares the highlighted counts with the expected ones, and writes `.build/connectivity-ab/<board-id>/index.html`. The screenshots are not committed.
 2. The owner reviews the page and checks a sample of the probe pads in the live app.
 3. The owner records Pass or Fail per finding in the board issue's manual acceptance table, with browser/device, date and evidence. The screenshot report supports the manual check; it never replaces it.
+
+## Probe points for continuity tests
+
+A guided continuity test on ground or 5 V starts from points that the board's adapter gives. They are in one place for every board, `scripts/probe_points.py`.
+
+1. **Ask the owner for the ground points.** They count as verified without a test, so never choose them yourself. Mounting holes are best, then vias, given by the number that the app's search shows.
+2. **Find where 5 V comes in:** the part and pin that the power connector's 5 V reaches first, and the connector if that is another part. Have the owner confirm it.
+3. Add the board to `POINTS`, call `probe_points.add()` around `port_pins.add()` in its builder, and run `python scripts/probe_points.py --write`.
+4. Add what the owner gave to `docs/testing/probe_points_test.js`, and run it. It fails if a point is on the wrong net, or if a net of more than 50 pins has nowhere to start.
 
 ## Repair data checks
 

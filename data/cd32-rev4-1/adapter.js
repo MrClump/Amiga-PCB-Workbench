@@ -35,6 +35,24 @@ const PAD_LINE_INTEGRITY = {"aliases":{},"nullCopperLines":["LINE0"]};
  // Issue #71: the app hides inner-layer artwork, so a net that uses it says so. The builder lists the lines.
  const innerLayerNote=id=>relatedTraceIds(id).some(line=>QA_DATA.innerLayerArtwork.lines[line])?['<li>Part of this connection is on an inner layer, which is not shown.</li>']:[];
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,signalName,traceWarnings:id=>[...innerLayerNote(id),...traceWarnings(id)]};
+ // Probe points for continuity tests, written by scripts/probe_points.py: change them there.
+ {
+  const PROBE_POINTS={"ground":["MT1","MT2","MT3"],"supply":["SW1",4],"joined":{"net":"PLANE:AUDIO","through":["FB301","FB301A","FB301B"]}};
+  const board=window.PCB_BOARD,outer=board.pads.filter(p=>p.layer==='TOP'||p.layer==='BOT'),net=list=>list.length?board.canonicalTraceId(list[0].traceId):null;
+  const ground=outer.filter(p=>PROBE_POINTS.ground.includes(p.name==='Via'?p.value:p.name)),[part,pin,from]=PROBE_POINTS.supply;
+  const supply=outer.filter(p=>p.name===part&&Number(String(p.pinInfo).match(/^\s*(?:pin\s*)?(\d+)(?!\d)/i)?.[1])===pin),joined=PROBE_POINTS.joined;
+  const ids=list=>list.map(p=>p.id);
+  // Points that are verified from the start have verified:true. Any other is a power input that a held pad is proved back to.
+  board.probePoints=[{net:net(ground),pads:ids(ground),verified:true},{net:net(supply),pads:ids(supply),from:from||null}];
+  if(joined)board.probePoints.push({net:joined.net,pads:ids(ground),verified:true,through:joined.through});
+  // Whether a probe is easy to hold on a pad: true for a mounting hole, or a capacitor or resistor with two ends;
+  // 'tested' for a via or a bead, which is offered only once it has passed a test; and false for anything else.
+  board.easyToHold=({name,value})=>{
+   const type=String(value||''),what=type+' '+name;
+   if(name==='Via'||/^FB/.test(name)||/^FB\b|bead/i.test(type))return 'tested';
+   return !/pack|vari|filter/i.test(what)&&!/^(RP|RN)/.test(name)&&(/capacitor|electrolytic|resistor|mounting ?hole/i.test(what)||/^(C|CE|EC|XC|R)\d/.test(name));
+  };
+ }
  // Port pin names, written by scripts/port_pins.py: change them there. Sources: docs/provenance/PORT_PINS.md.
  {
   const PORT_PINS={

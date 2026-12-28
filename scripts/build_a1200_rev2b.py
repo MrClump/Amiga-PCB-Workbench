@@ -22,6 +22,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cd32_plane_nets as matcher  # noqa: E402  (shared Locator2 matcher and plane resolver)
 import port_pins  # noqa: E402  (names of the port pins, issue #300)
+import probe_points  # noqa: E402  (where to hold a probe, issue #283)
 import source_archive  # noqa: E402  (guarded source-archive extraction, issue #128)
 from build_a1200_rev1d1 import COLS, GEOM, csv, line_sort, parse  # noqa: E402  (same source format)
 
@@ -421,7 +422,7 @@ def main():
     }.items():
         expect("placeholder " + key, adapter.count("__" + key + "__"), 1)
         adapter = adapter.replace("__" + key + "__", value)
-    (out / "adapter.js").write_text(port_pins.add(adapter, "a1200-rev2b"), encoding="utf-8")
+    (out / "adapter.js").write_text(probe_points.add(port_pins.add(adapter, "a1200-rev2b"), "a1200-rev2b"), encoding="utf-8")
     print(json.dumps(counts, indent=1))
     print("Amiga 1200 Rev 2B package generated.")
 

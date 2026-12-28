@@ -357,7 +357,7 @@ function readNets(board) {
     if (!byNet.has(id)) return null;
     const { lines, pads } = byNet.get(id);
     if (new Set(pads.filter(p => !isVia(p)).map(p => p.name + '|' + p.pinInfo)).size < 2) return null;
-    const tracks = [], blobs = [], copper = [], terminals = [], through = [], used = new Set();
+    const tracks = [], blobs = [], copper = [], terminals = [], vias = [], through = [], used = new Set();
     for (const line of lines) for (const [field, layer] of Object.entries(LAYER_OF_FIELD)) for (const ref of board.traces[line][field] || []) {
       const shape = shapes.get(ref); if (!shape || used.has(ref) || shape.cls.includes('pads_click')) continue;
       used.add(ref);
@@ -377,7 +377,8 @@ function readNets(board) {
       let spot = [...spots.near([c[0], c[1], c[0], c[1]], 1)].find(s => Math.hypot(s.c[0] - c[0], s.c[1] - c[1]) < 0.5);
       if (!spot) { spot = { c, blobs: [], drilled: drilled(c) }; spots.add(spot, [c[0], c[1], c[0], c[1]]); places.set(spot, spot); }
       spot.blobs.push(blob);
-      if (!isVia(pad)) terminals.push({ key: spot.drilled ? c.map(v => v.toFixed(1)).join() : pad.id, blob, pad });
+      const at = spot.c.map(v => v.toFixed(1)).join();
+      if (isVia(pad)) vias.push({ at, pad }); else terminals.push({ key: spot.drilled ? c.map(v => v.toFixed(1)).join() : pad.id, at, blob, pad });
     }
     const hidden = tracks.some(t => t.layer === 'HIDDEN');
     for (const spot of places.values()) if (spot.drilled) {
@@ -385,7 +386,7 @@ function readNets(board) {
       if (spot.blobs.length > 1) through.push(spot.blobs);
     }
     if (new Set(terminals.map(t => t.key)).size < 2) return null;
-    return { id, padIds: pads.map(p => p.id), copper, tracks, blobs, terminals, through, ground: board.isGroundLine(id) === true, faults };
+    return { id, padIds: pads.map(p => p.id), copper, tracks, blobs, terminals, vias, through, ground: board.isGroundLine(id) === true, faults };
   };
   return { ids: [...byNet.keys()], net };
 }

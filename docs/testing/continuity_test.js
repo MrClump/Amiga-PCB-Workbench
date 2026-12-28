@@ -31,6 +31,26 @@ const save = (start, good, bad, minute, more = {}) => C.results({ start, good, b
 const states = tests => C.review(tests).map(row => row.state + (row.shown ? '' : ' hidden'));
 const tracks = (green, layer) => (green.layers.get(layer)?.tracks || []).map(t => [t.a, t.b, t.width]);
 
+// A board with large nets: ground, g0 to g59, with g0 and g1 as verified points; a supply, s0 to s59, that comes in at s0;
+// and a second ground, u0 to u59, that is tested from the points of the first. Ground has a via with both sides and an
+// inner layer, one with one side only, and one in the pad g5.
+const B = PCBContinuity.create((() => {
+  const pads = [], art = [], add = (id, traceId, name, layer, x, y) => { pads.push({ id, traceId, name, pinInfo: id, layer }); art.push(circle(id, x, y)); };
+  ['g', 's', 'u'].forEach((letter, row) => { for (let i = 0; i < 60; i++) add(letter + i, { g: 'GND', s: '5V', u: 'AUDIO' }[letter], 'C_' + letter + i, 'TOP', i * 20, row * 100); });
+  add('vT', 'GND', 'Via', 'TOP', 0, 50); add('vI', 'GND', 'Via', 'IN1', 0, 50); add('vB', 'GND', 'Via', 'BOT', 0, 50); add('v1', 'GND', 'Via', 'TOP', 40, 50); add('vP', 'GND', 'Via', 'TOP', 100, 0);
+  return { manifest: { layerToSide: { TOP: 'TOP', BOT: 'BOT' } }, svg: '<svg>' + art.join('') + '</svg>', pads, traces: { GND: {}, '5V': {}, AUDIO: {} }, canonicalTraceId: id => id, relatedTraceIds: id => [id], isGroundLine: id => id === 'GND',
+    probePoints: [{ net: 'GND', pads: ['g0', 'g1'], verified: true }, { net: '5V', pads: ['s0'], from: 'CN8' }, { net: 'AUDIO', pads: ['g0', 'g1'], verified: true, through: ['FB1'] }] };
+})());
+const stamp = minute => `2026-12-28T12:${String(minute).padStart(2, '0')}:00.000Z`;
+// Saved tests from [held, touched, result], one a minute.
+const kept = (list, minute = 0) => list.map(([from, pad, result = 'pass'], i) => ({ id: 'k' + minute + '_' + i, note: '', name: null, withdrawnAt: null, testedAt: stamp(minute + i), scope: 'connection', result, padIds: [from, pad], traceId: null, netFingerprint: B.netOf(pad).fingerprint }));
+const names = (net, pins) => [...pins].map(pin => B.padsAt(net, pin)[0]).sort();
+function stand(pad, saved, unsaved = [], options = {}) {
+  const net = B.netOf(pad), pin = id => net.pinOf.get(id), { marks, sure } = B.standing(net, B.review(kept(saved)), unsaved.map(([from, to, result = 'pass']) => ({ pin: pin(to), from: pin(from), result })), options);
+  const some = want => names(net, [...marks].filter(([, one]) => want(one)).map(([own]) => own));
+  return { sure: names(net, sure), bad: some(one => one.result === 'fail' && one.counts), again: some(one => !one.counts) };
+}
+
 const tests = {
   'a pin through the board is one pin with two pads, and a pad with nothing to test has no net'() {
     const net = C.netOf('cB');
@@ -107,13 +127,65 @@ const tests = {
     assert.equal(C.verified(save('x', ['y'], [], 0)[0]).gap, false);
   },
   'a fail turns nothing green'() { assert.equal(C.verified(save('a', [], ['b'], 0)[0]), null); },
+  'a large net has its vias and its starting points, and a small one has neither'() {
+    const net = B.netOf('g3');
+    assert.deepEqual([net.large, net.pins.size, net.vias.size], [true, 60, 2]);
+    assert.equal(net.pinOf.get('vT'), net.pinOf.get('vB'), 'both sides of a via are one'); assert.equal(net.pinOf.has('vI'), false, 'a probe cannot reach an inner layer');
+    assert.equal(net.pinOf.get('vP'), net.pinOf.get('g5'), 'a via in a pad is that pad');
+    assert.deepEqual([names(net, net.points.pins), net.points.verified], [['g0', 'g1'], true]);
+    assert.deepEqual([C.netOf('a').large, C.netOf('a').vias.size, C.netOf('a').points], [false, 0, null]);
+  },
+  'verified points need no test, and what passes from them can be relied on in turn'() {
+    assert.deepEqual(stand('g3', []), { sure: ['g0', 'g1'], bad: [], again: [] });
+    assert.deepEqual(stand('g3', [['g0', 'g3'], ['g3', 'vT']]), { sure: ['g0', 'g1', 'g3', 'vT'], bad: [], again: [] });
+    assert.deepEqual(stand('g3', [['g7', 'g8'], ['g8', 'g7']]), { sure: ['g0', 'g1'], bad: [], again: ['g7', 'g8'] }, 'two that only lead to each other lead nowhere');
+  },
+  'when a pad fails, all that was tested only from it stops counting until it passes again'() {
+    const some = [['g0', 'g3'], ['g3', 'g4'], ['g4', 'g6'], ['g3', 'g7'], ['g1', 'g7']], fail = [...some, ['g1', 'g3', 'fail']];
+    assert.deepEqual(stand('g3', fail), { sure: ['g0', 'g1', 'g7'], bad: ['g3'], again: ['g4', 'g6'] }, 'g7 passed from another pad as well');
+    assert.deepEqual(stand('g3', [...fail, ['g1', 'g3']]).again, []);
+  },
+  'a verified point that fails is not relied on, nor is what was tested only from it'() {
+    const tests = [['g0', 'g3'], ['g1', 'g0', 'fail']];
+    assert.deepEqual(stand('g3', tests), { sure: ['g1'], bad: ['g0'], again: ['g3'] });
+    assert.deepEqual(stand('g3', [...tests, ['g1', 'g0']]), { sure: ['g0', 'g1', 'g3'], bad: [], again: [] });
+    assert.deepEqual(stand('g3', [['g0', 'g3']], [], { doubt: B.netOf('g0').pinOf.get('g0') }).sure, ['g1'], 'nor is one that is to be tested again');
+  },
+  'a supply counts from its input only'() {
+    assert.deepEqual(stand('s3', [['s5', 's6']]), { sure: ['s0'], bad: [], again: ['s6'] });
+    assert.deepEqual(stand('s3', [['s5', 's6'], ['s0', 's5']]), { sure: ['s0', 's5', 's6'], bad: [], again: [] });
+    assert.deepEqual(stand('s3', [['s0', 's5'], ['s9', 's6']], [], { input: B.netOf('s9').pinOf.get('s9') }).sure, ['s6', 's9'], 'the user can say that it is another pad');
+  },
+  'results that are not saved count in the same way, but a fail only from a pad to rely on'() {
+    assert.deepEqual(stand('g3', [['g0', 'g3']], [['g3', 'g4'], ['g4', 'g6', 'fail']]), { sure: ['g0', 'g1', 'g3', 'g4'], bad: ['g6'], again: [] });
+    assert.deepEqual(stand('g3', [], [['g9', 'g4'], ['g9', 'g6', 'fail']]), { sure: ['g0', 'g1'], bad: [], again: ['g4', 'g6'] });
+  },
+  'a second ground is tested from the points of the first'() {
+    const net = B.netOf('u2'), [one, ...rest] = B.results({ net, start: 'g0', good: ['u2', 'u3'] });
+    assert.deepEqual([rest.length, one.traceId, one.padIds], [0, 'AUDIO', ['g0', 'u2', 'u3']]);
+    assert.deepEqual(stand('u2', [['g0', 'u2'], ['u2', 'u3']]), { sure: ['g0', 'g1', 'u2', 'u3'], bad: [], again: [] });
+    assert.deepEqual(stand('u2', [['g0', 'u2'], ['g1', 'g0', 'fail']]), { sure: ['g1'], bad: [], again: ['u2'] }, 'a point that failed on the main ground is not relied on here');
+    assert.deepEqual(B.review(kept([['g3', 'u2'], ['u2', 'g0']])).map(row => row.state), ['retest', 'retest'], 'only from a point that the board gives, and never to one');
+    assert.deepEqual(B.verified(kept([['g0', 'u2']])[0]).pads, ['u2']);
+  },
+  'on a large net a test is shown while one of its pads counts by it, and only its pads are green'() {
+    const shown = list => B.review(kept(list)).map(row => row.shown), all = [...Array(59)].map((_, i) => 'g' + (i + 1));
+    assert.deepEqual(shown([['g0', 'g3'], ['g0', 'g4'], ['g1', 'g3']]), [false, true, true]);
+    assert.deepEqual(shown([['g0', 'g3'], ['g3', 'g4'], ['g0', 'g3', 'fail']]), [false, false, true]);
+    const [whole] = B.results({ start: 'g0', good: all }), tests = kept([]).concat({ id: 'w', note: '', withdrawnAt: null, testedAt: stamp(0), ...whole });
+    assert.equal(whole.scope, 'net', 'the vias are not needed'); assert.equal(B.status(B.review(tests), 'GND').whole, true);
+    assert.equal(B.status(B.review([...tests, ...kept([['g0', 'g9', 'fail']], 5)]), 'GND').whole, false);
+    const green = B.verified(whole); assert.deepEqual([green.layers.size, green.pads.length], [0, 60]);
+  },
   'on real boards, every pin good is the whole net, and one of them bad is not'() {
     for (const id of ['a600-rev2a', 'cd32-rev3']) {
       const board = loadBoard(id), real = PCBContinuity.create(board), done = new Set();
       for (const pad of board.pads) {
         const net = real.netOf(pad.id); if (!net || done.has(net.id)) continue; done.add(net.id);
-        const [start, ...others] = [...net.pins.values()].map(ids => ids[0]), stamp = list => list.map((one, i) => ({ id: 't' + i, note: '', testedAt: '2026-12-28T10:00:00.000Z', withdrawnAt: null, ...one }));
-        const [whole] = stamp(real.results({ start, good: others })), broken = stamp(real.results({ start, good: others.slice(1), bad: others.slice(0, 1) }));
+        // A large net is tested from one of the board's points, which on the CD32's audio ground are on the main ground.
+        const root = net.large ? net.points.pins[0] : [...net.pins.keys()][0], start = real.padsAt(net, root)[0];
+        const others = [...net.pins].filter(([pin]) => pin !== root).map(([, ids]) => ids[0]), stamp = list => list.map((one, i) => ({ id: 't' + i, note: '', testedAt: '2026-12-28T10:00:00.000Z', withdrawnAt: null, ...one }));
+        const [whole] = stamp(real.results({ net, start, good: others })), broken = stamp(real.results({ net, start, good: others.slice(1), bad: others.slice(0, 1) }));
         assert.equal(whole.scope, 'net', id + ' ' + net.id); assert.deepEqual(real.review([whole]).map(r => [r.state, r.shown]), [['pass', true]], id + ' ' + net.id);
         assert.ok(broken.every(t => t.scope === 'connection')); assert.ok(real.review(broken).every(r => r.shown), id + ' ' + net.id + ': tests saved together do not cancel each other');
         if (net.pins.size <= 12) { const part = real.verified({ ...whole, scope: 'connection' }); assert.ok(part.unsure.every(u => net.pinOf.has(u.from) && net.pinOf.has(u.to)) && part.pads.length >= net.pins.size); }

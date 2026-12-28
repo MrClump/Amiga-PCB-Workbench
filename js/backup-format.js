@@ -86,19 +86,34 @@
   const clean=tests.map(cleanTest);
   return clean.includes(null)||new Set(clean.map(test=>test.id)).size<clean.length?null:clean.sort(byTime);
  }
- // Results of tests that the user has not saved yet, one entry for each net: the pad that the others are tested back to,
- // and the pads that were good, bad or skipped. No pad is in two of the lists.
+ // Results of tests that the user has not saved yet, one entry for each net. start is the pad that the others are tested
+ // back to, or on ground and the main supplies, where each pad says what it was tested from, any pad of the net. results
+ // has {pad, from, result} in the order they were given, which is what Undo follows, and skipped the pads put off.
  function cleanUnsaved(unsaved){
   if(optional(unsaved))return [];
   if(!Array.isArray(unsaved)||unsaved.length>LIMITS.tests)return null;
   const clean=unsaved.map(one=>{
    if(!isObject(one)||!isId(one.start))return null;
-   const [good,bad,skipped]=[one.good,one.bad,one.skipped].map(ids=>optional(ids)?[]:padList(ids,0));
-   if(!good||!bad||!skipped)return null;
-   const all=[one.start,...good,...bad,...skipped];
-   return new Set(all).size<all.length?null:{start:one.start,good,bad,skipped,note:cleanNote(one.note)};
+   const {start}=one,skipped=optional(one.skipped)?[]:padList(one.skipped,0),given=optional(one.results)?[]:one.results;
+   if(!skipped||!Array.isArray(given)||given.length>LIMITS.pads)return null;
+   const results=given.map(result=>isObject(result)&&isId(result.pad)&&isId(result.from)&&result.pad!==result.from&&['pass','fail'].includes(result.result)?{pad:result.pad,from:result.from,result:result.result}:null);
+   if(results.includes(null))return null;
+   const all=[...results.map(result=>result.pad),...skipped];
+   return new Set(all).size<all.length?null:{start,results,skipped,note:cleanNote(one.note)};
   });
   return clean.includes(null)||new Set(clean.map(one=>one.start)).size<clean.length?null:clean.sort((a,b)=>a.start<b.start?-1:1);
+ }
+ // Where the probes are, one entry for each net, so that a test can be carried on after the app is closed. net is any pad
+ // of it, and the others are pads or null: held, the one that a probe is kept on; next, the one to touch; part, one of
+ // the part that is being tested; input, where the user says that the supply comes in; doubt, one to be tested again
+ // before it is relied on. fixed: the user chose the held pad, so it stays when the test goes on to another part.
+ const PROBE_PADS=['held','next','part','input','doubt'];
+ function cleanProbes(probes){
+  if(optional(probes))return [];
+  if(!Array.isArray(probes)||probes.length>LIMITS.tests)return null;
+  const clean=probes.map(one=>!isObject(one)||!isId(one.net)||!PROBE_PADS.every(key=>optional(one[key])||isId(one[key]))?null:
+   {net:one.net,...Object.fromEntries(PROBE_PADS.map(key=>[key,one[key]??null])),fixed:one.fixed===true});
+  return clean.includes(null)||new Set(clean.map(one=>one.net)).size<clean.length?null:clean.sort((a,b)=>a.net<b.net?-1:1);
  }
  // The fields of its own that each kind of item has, or {reason}.
  const KINDS={
@@ -106,11 +121,11 @@
   [REPAIR_PROJECT](value){
    if(!wholeNumber(value.schemaVersion,1,Number.MAX_SAFE_INTEGER))return {reason:'damaged'};
    if(value.schemaVersion>PROJECT_VERSION)return {reason:'newer'};
-   const ids=value.savedTraceIds,history=cleanHistory(value.history),tests=cleanTests(value.tests),unsavedTests=cleanUnsaved(value.unsavedTests),boardFingerprint=value.boardFingerprint??null;
-   if(!Array.isArray(ids)||ids.length>LIMITS.items||!ids.every(isId)||!history||!tests||!unsavedTests)return {reason:'damaged'};
+   const ids=value.savedTraceIds,history=cleanHistory(value.history),tests=cleanTests(value.tests),unsavedTests=cleanUnsaved(value.unsavedTests),probes=cleanProbes(value.probes),boardFingerprint=value.boardFingerprint??null;
+   if(!Array.isArray(ids)||ids.length>LIMITS.items||!ids.every(isId)||!history||!tests||!unsavedTests||!probes)return {reason:'damaged'};
    if(boardFingerprint!==null&&!isFingerprint(boardFingerprint))return {reason:'damaged'};
    // It has been read into the form that this version writes.
-   return {schemaVersion:PROJECT_VERSION,boardFingerprint,savedTraceIds:[...new Set(ids)].sort(),unsavedTests,history,tests};
+   return {schemaVersion:PROJECT_VERSION,boardFingerprint,savedTraceIds:[...new Set(ids)].sort(),unsavedTests,probes,history,tests};
   }
  };
  // {item}, a new record with nothing in it that was not checked, or {reason} why there is none. For any board.
@@ -128,7 +143,7 @@
   return cleanItem(value);
  }
  // The dates of the item do not count: the same set saved twice is still the same set.
- const contents=item=>JSON.stringify([item.boardId,item.name,item.traces,item.boardFingerprint,item.savedTraceIds,item.history,item.tests,item.unsavedTests]);
+ const contents=item=>JSON.stringify([item.boardId,item.name,item.traces,item.boardFingerprint,item.savedTraceIds,item.history,item.tests,item.unsavedTests,item.probes]);
 
  // A project's history and its tests have stores of their own, where the ID of each record starts with that of its
  // project. This puts each project's into it, as in a file, and leaves out records that cannot be read. Sets of traces
