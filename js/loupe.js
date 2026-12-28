@@ -136,6 +136,12 @@ const APP_ROOT=document.body?.dataset?.appRoot||'',BOARD_ADDRESS=document.body?.
 // Where boards have addresses of their own, a change of board takes the place of the board in view instead of being
 // a step of its own, so that Back returns to the page the first board was opened from.
 function openBoard(url){if(BOARD_ADDRESS)window.location.replace(url.toString());else window.location.href=url.toString();}
+// After everything saved has been deleted (issue #280): the website's front page, because a board's own page would at
+// once be remembered as the last board. Offline, the app with nothing asked for in its address.
+function openAsNew(){
+ const url=new URL(BOARD_ADDRESS?APP_ROOT||'./':window.location.href,window.location.href);
+ url.search='';url.hash='';window.location.replace(url.toString());
+}
 async function switchBoard(nextBoardId){
  if(!window.PCB_BOARD_REGISTRY?.some(board=>board.id===nextBoardId))return;
  if(nextBoardId===BOARD.manifest.id)return;
@@ -1508,6 +1514,7 @@ function init(){
  setupMultiSelect();setupSavedTraces();
  setupKeyboardShortcuts(settingsToggle,closeSettings);
  setupReadingWindow(settingsToggle,closeSettings);
+ window.PCBBackup?.attach({opener:settingsToggle,beforeOpen:()=>{closeSettings(false);closeSearchResults();},afterDelete:openAsNew});
  // The bootstrap loads the selected board's own saved view. Restoring that
  // board's pad is safe on both normal reopen and board switching: a board with
  // no prior selection has no pad to restore, and another board's selection is
@@ -1637,7 +1644,7 @@ function setupKeyboardShortcuts(settingsToggle,closeSettings){
   help:()=>shortcutsPanel.open(null)
  };
  document.addEventListener('keydown',event=>{
-  if(shortcutsPanel.isOpen()||touchPanel.isOpen()||$('reportDialog')?.open)return; // An open window handles its own keys; Esc closes it.
+  if(shortcutsPanel.isOpen()||touchPanel.isOpen()||$('reportDialog')?.open||$('backupDialog')?.open)return; // An open window handles its own keys; Esc closes it.
   const action=K.boardAction(event);if(!action)return;
   // Space must not scroll the page, / must not open the browser's quick find, and the key must not
   // also type into the search box that / focuses.

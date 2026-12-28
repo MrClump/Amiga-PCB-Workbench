@@ -226,6 +226,15 @@ async function landingPage(browser,folder){
    await page.goto(`${site}${base}?board=${bad}`);await home(page);
    assert.equal(await page.locator('#unknownBoard').innerText(),'That address names a board that is not here. Choose one below.',bad);
   }
+  // Deleting all saved data on a board's own page goes to the landing page, which has no board to continue with (#280).
+  await page.goto(`${site}${base}board/${second}/#x`);await viewer(page,second);
+  if(await page.locator('#openBackup').count()){
+   await page.locator('#settingsToggle').click();await page.locator('#openBackup').click();
+   await page.getByRole('button',{name:'Delete all saved data'}).click();
+   assert.doesNotMatch(await page.locator('#backupDialog').innerText(),/Other copies of the app/,label+': only copies opened from disk share their storage');
+   await page.getByRole('button',{name:'Delete everything'}).click();await home(page);
+   assert.equal(at(page),base,label+': after deleting everything');await lastBoardRead(page);assert.equal(await goOn(page).isVisible(),false,label+': nothing to continue after deleting everything');
+  }
   await page.evaluate(()=>window.PCBStorage.setPreference('lastBoardId','../../x'));await page.goto(site+base);await home(page);await lastBoardRead(page);
   assert.equal(await goOn(page).isVisible(),false,label+': a stored board that is not in the registry');
   await close(tab,label);

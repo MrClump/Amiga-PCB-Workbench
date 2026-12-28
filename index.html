@@ -35,6 +35,7 @@
    <div class="settings-divider" role="separator"></div>
    <button class="settings-link settings-action" id="resetViewSettings" type="button">Reset view settings</button>
    <label class="settings-link settings-check">Accelerated rendering<input id="acceleratedRendering" type="checkbox" checked></label>
+   <button class="settings-link settings-action" id="openBackup" type="button" aria-haspopup="dialog">Back up and transfer</button>
    <div class="settings-divider" role="separator"></div>
    <button class="settings-link settings-action" id="openShortcuts" type="button" aria-haspopup="dialog" aria-keyshortcuts="?">Keyboard shortcuts <kbd aria-hidden="true">?</kbd></button>
    <button class="settings-link settings-action" id="openTouchControls" type="button" aria-haspopup="dialog" hidden>Touch controls</button>
@@ -93,6 +94,7 @@
   <div id="changelogDocument" class="report-body document-body" tabindex="0" role="region" aria-labelledby="reportTitle" hidden></div>
  </div>
 </dialog>
+<dialog id="backupDialog" class="backup-dialog" aria-labelledby="backupTitle"></dialog>
 <div id="padTooltip" class="pad-tooltip" role="tooltip" aria-hidden="true" hidden></div>
 <script src="js/site-config.js"></script>
 <script src="js/environment.js"></script>
@@ -103,6 +105,8 @@
 <script src="js/search-results.js"></script>
 <script src="js/board-menu.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/backup-format.js"></script>
+<script src="js/backup.js"></script>
 <script src="js/canvas-renderer.js"></script>
 <script src="js/bootstrap.js"></script>
 <!-- online-only scripts: added by the online build -->
