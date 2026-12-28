@@ -33,19 +33,21 @@ const AGENTS={
  phoneDesktopSite:'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
 };
 const PHONES=['iPhone','androidPhone','firefoxPhone'];
-// A pad of the board that is clear of the open grid. The grid's backdrop is over the pad, so it is out of the way
-// while the pad is looked for. This works with either way of drawing the board.
-const padOutside=page=>page.evaluate(()=>{
- const backdrop=document.querySelector('.board-menu-backdrop'),view=document.getElementById('pcbSvg').getBoundingClientRect();
- backdrop.hidden=true;
- try{
-  for(let y=Math.ceil(view.top)+4;y<view.bottom-4;y+=3)for(let x=Math.ceil(view.left)+4;x<view.right-4;x+=3){
-   const el=testArt.hit(x,y);if(el&&DOT_MAP.has(el.id))return {x,y};
-  }
-  return null;
- }finally{backdrop.hidden=false;}
-});
+// Where to press a pad at the left edge of the Amiga 500, clear of the open grid. The grid's backdrop is over it, so
+// that is out of the way for a moment. One known pad, because a search is very slow in Firefox with SVG drawing.
+const PAD='click_TOP_3074';
+const padOutside=page=>page.evaluate(id=>{
+ const backdrop=document.querySelector('.board-menu-backdrop'),was=backdrop.hidden;
+ backdrop.hidden=true;try{return testArt.reach(id);}finally{backdrop.hidden=was;}
+},PAD);
 const selection=page=>page.locator('#selectedInfo').innerText();
+// With the grid shut, the same press selects the pad. Then it is cleared: its pulse makes the rest of the test very
+// slow in Firefox with SVG drawing.
+async function selectedThenCleared(page,nothing){
+ await page.waitForFunction(before=>document.getElementById('selectedInfo').innerText!==before,nothing);
+ await page.keyboard.press('Escape');
+ await page.waitForFunction(before=>document.getElementById('selectedInfo').innerText===before,nothing);
+}
 
 async function desktop(browser,errors){
  const context=await boardContext(browser,{viewport:{width:1300,height:900}});await context.setOffline(true);
@@ -73,7 +75,7 @@ async function desktop(browser,errors){
  const pad=await padOutside(page),nothing=await selection(page);assert.ok(pad,'a pad clear of the grid');
  await page.mouse.click(pad.x,pad.y);await grid(page).waitFor({state:'hidden'});
  assert.equal(await selection(page),nothing,'a press outside only closes the grid');
- await page.mouse.click(pad.x,pad.y);await page.waitForFunction(before=>document.getElementById('selectedInfo').innerText!==before,nothing);
+ await page.mouse.click(pad.x,pad.y);await selectedThenCleared(page,nothing);
  await select.click();await item(page,'a500-rev8a').click();await grid(page).waitFor({state:'hidden'});
  assert.equal(await page.evaluate(()=>BOARD.manifest.id),'a500-rev8a','the current board does not reload');
  await chooseColour(page,'black');await select.click();await pictures(page,'black');
@@ -109,7 +111,7 @@ async function tablet(browser,errors){
  await page.touchscreen.tap(pad.x,pad.y);await grid(page).waitFor({state:'hidden'});
  assert.equal(await selection(page),nothing,'a tap outside only closes the grid');
  assert.notEqual(await focused(page),'boardSelect','the menu is not focused after a tap');
- await page.touchscreen.tap(pad.x,pad.y);await page.waitForFunction(before=>document.getElementById('selectedInfo').innerText!==before,nothing);
+ await page.touchscreen.tap(pad.x,pad.y);await selectedThenCleared(page,nothing);
  // A finger scrolls the grid without choosing a board or moving the one behind.
  await resizeWindow(page,{width:1024,height:450});await viewDrawn(page);
  await select.tap();await grid(page).waitFor();const view=await page.evaluate(()=>testArt.viewText());
