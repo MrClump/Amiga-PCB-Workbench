@@ -199,7 +199,7 @@
    for(const {layer,lines} of net.tracks){if(!layers.has(layer))layers.set(layer,{tracks:[],shapes:[]});for(const line of lines)for(let i=1;i<line.length;i++)layers.get(layer).tracks.push({a:line[i-1],b:line[i]});}
    return {layers,areas};
   }
-  return Object.freeze({netOf,padsAt,copper,results,review,standing,count,status,verified});
+  return Object.freeze({netOf,padsAt,startOf,copper,results,review,standing,count,status,verified});
  }
  window.PCBContinuity=Object.freeze({create});
 })();

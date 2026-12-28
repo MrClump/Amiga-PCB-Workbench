@@ -810,3 +810,15 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 @media(pointer:coarse){.test-panel kbd{display:none}.test-panel button:not(.test-link),.test-panel select,.test-panel input{min-height:44px}.test-panel select,.test-panel input{font-size:16px}#connectedPads .test-link{min-height:36px}
  .test-panel button.backup-icon{width:44px;height:44px}.test-panel button.panel-button.panel-button,.test-window button.panel-button.panel-button,.test-panel .test-head button.backup-icon{width:40px;height:40px;min-height:0}
  .test-panel button.test-note-close{width:44px;height:44px;min-height:44px;margin:-10px -10px -10px 0}.test-map-bar{height:46px}.test-corner{width:36px;height:36px}}
+
+/* Ground and the main supplies: how the held pad is proved, and the points to hold in the Project tab. */
+.test-held{margin:-3px 0 8px;font-size:11px;color:var(--muted)}.test-held.is-picking{color:#8dc5ff}.test-held.is-proved{color:#5fe08a}
+.test-held .test-link{font-size:inherit}.test-sum{display:block;margin-top:2px}.test-panel .test-next.is-failed{border-color:#ffb020}
+.test-map.is-sparse .map-line{stroke:#33485a}.test-map.is-sparse .map-area{fill:#5b7488;fill-opacity:.22}.test-map.is-sparse .map-pad:not(.is-pass,.is-fail,.is-loose){fill:#8ba0b3}
+.test-switch{pointer-events:auto;cursor:pointer}.test-switch rect{fill:#15181c;stroke:#fff;stroke-width:1.5}.test-switch:hover rect{fill:#34404c}.test-marks .test-switch text{font-size:12px;font-weight:700;fill:#fff;stroke:none}
+.power-points{margin-top:14px;padding-top:10px;border-top:1px solid #3a4552}.power-points h3{margin:0 0 4px;font-size:14px}.power-points h4{margin:12px 0 2px;font-size:13px}.power-points h5{margin:8px 0 0;font-size:12px}.power-points h5.is-bad{color:#ff8791}
+.power-points .muted{color:#a9b6c3}.power-points-show{display:inline-flex;align-items:center;gap:6px;margin:4px 0}
+.power-points ul{margin:4px 0 0;padding:0;list-style:none}.power-points li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #2c3641}.power-points li>span>span{display:block}
+.power-points .test-link{padding:0;border:0;background:none;color:#8dc5ff;font:inherit;font-weight:600;text-align:left;text-decoration:underline;cursor:pointer}
+.power-hold{flex:none;min-height:30px;padding:4px 9px;border-radius:5px;font-size:12px}
+@media(pointer:coarse){.power-hold,.power-points .test-link,.power-points-show{min-height:44px}}

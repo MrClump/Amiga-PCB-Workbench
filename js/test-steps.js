@@ -39,10 +39,12 @@
  }
 
  // --- Which pad comes next ---
- const padOn=({pins},pin,side,look)=>{const ids=pins.get(pin);return ids.find(id=>look.sideOf(id)===side)||ids[0];};
- const reaches=(net,pin,side,look)=>net.pins.get(pin).some(id=>look.sideOf(id)===side);
+ // The pads of a pin: also of a via, and of a point on another net that a large net is tested from.
+ const idsOf=(net,pin)=>net.pins.get(pin)||net.vias?.get(pin)||net.outside?.get(pin);
+ const padOn=(net,pin,side,look)=>{const ids=idsOf(net,pin);return ids.find(id=>look.sideOf(id)===side)||ids[0];};
+ const reaches=(net,pin,side,look)=>idsOf(net,pin).some(id=>look.sideOf(id)===side);
  // Whether two pins can be reached from one side of the board.
- const together=(net,a,b,look)=>net.pins.get(a).some(id=>reaches(net,b,look.sideOf(id),look));
+ const together=(net,a,b,look)=>idsOf(net,a).some(id=>reaches(net,b,look.sideOf(id),look));
  const isDone=mark=>mark==='pass'||mark==='fail';
  const far=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;
  // The pins that need a result, the closest to the held one first: those on its side of the board, then the others. Pins
@@ -99,13 +101,14 @@
   else for(const [pin,{result}] of given)if(result==='pass')add(rootOf(pin),pin);
   return [...failed.map(([pin,{from}])=>({start:from,good:[],bad:[pin]})),...[...passed].map(([start,good])=>({start,good,bad:[]}))];
  }
- // What the project keeps until the test is saved: {entry, probe}, or null for each if there is nothing to keep.
+ // What the project keeps until the test is saved: {entry, probe}, or null for each if there is nothing
+ // to keep. place is where the probes are, for as long as the test is open.
  // pad(pin) gives the pad ID to note for a pin.
  function toKeep(test,note,pad){
   const {home,held,given,skipped,next}=test,start=pad(home);
   const entry=given.size||skipped.length||note?{start,results:[...given].map(([pin,{result,from}])=>({pad:pad(pin),from:pad(from),result})),skipped:skipped.map(pad),note}:null;
-  const probe=entry&&(held!==home||next!==null)?{net:start,held:held!==home?pad(held):null,next:next!==null?pad(next):null,part:null,input:null,doubt:null,fixed:false}:null;
-  return {entry,probe};
+  const place={net:start,held:held!==home?pad(held):null,next:next!==null?pad(next):null,part:null,input:null,doubt:null,fixed:false};
+  return {entry,place,probe:entry&&(place.held||place.next)?place:null};
  }
- window.PCBTestSteps=Object.freeze({read,isJoined,isDone,padOn,reaches,together,queue,nextPin,give,takeBack,last,skip,choose,canHold,hold,betterHold,groups,toKeep});
+ window.PCBTestSteps=Object.freeze({read,isJoined,isDone,idsOf,padOn,reaches,together,queue,nextPin,give,takeBack,last,skip,choose,canHold,hold,betterHold,groups,toKeep});
 })();

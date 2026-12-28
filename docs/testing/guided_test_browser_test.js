@@ -10,56 +10,24 @@
 // - no other net, key or click ends a test by accident;
 // - the marks are over their pads on both sides, the map shows what has passed, and the two windows stay over the board;
 // - notes are never read as HTML, and it works on a phone.
-const path=require('node:path');const {pathToFileURL}=require('node:url');
-const {boardContext,waitForApp,sendClick,showSide,drawing}=require('./ui_helpers.js');
+const path=require('node:path');
+const {waitForApp,sendClick,showSide,drawing}=require('./ui_helpers.js');
+const {equal,assert,openPage,done,project,select,settle,press,clickPad,next,progress,held,saved,kept,stored,key,message,begin,markOffset}=require('./guided_test_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
-const address=pathToFileURL(path.join(root,'index.html')).href+'?board=a600-rev2a';
-function assert(ok,message,detail){if(!ok)throw new Error(message+(detail===undefined?'':': '+JSON.stringify(detail)));}
-const equal=(got,wanted,message)=>assert(JSON.stringify(got)===JSON.stringify(wanted),message,{got,wanted});
 // /WAIT: CN16 pin 27, which goes through the board, R715G, U5 and U43.
 const NET=[['CN16','27'],['R715G','2'],['U5','81'],['U43','9']];
 
-async function open(browser,options={}){
- const context=await boardContext(browser,{viewport:{width:1280,height:800},reducedMotion:'reduce',...options}),page=await context.newPage(),errors=[];
- page.setDefaultTimeout(30000);page.on('pageerror',e=>errors.push(e.message));
- await page.goto(address,{waitUntil:'load'});await waitForApp(page,90000);
+async function open(browser,options){
+ const at=await openPage(browser,root,'a600-rev2a',options),{page}=at;
  const ids=await page.evaluate(net=>net.map(([name,pin])=>BOARD.pads.filter(p=>p.name===name&&new RegExp('^'+pin+'\\b').test(p.pinInfo)).map(p=>p.id)),NET);
- return {context,page,errors,ids};
+ return {...at,ids};
 }
-async function done({context,errors}){assert(!errors.length,'page errors: '+errors.join('; '));await context.close();}
-async function project(page,name='No green'){
- await page.locator('#projects').click();await page.locator('#projectsDialog').getByRole('button',{name:'New project',exact:true}).click();
- await page.locator('#projectsDialog input').fill(name);await page.keyboard.press('Enter');await page.locator('#projectsDialog').waitFor({state:'hidden'});
- await page.locator('#connectionTab').click();
-}
-const select=(page,id)=>page.evaluate(id=>{if(selectedDot!==id){clearTrace();selectDot(id,false);}},id);
-// A second press within 400 ms is taken for a double click, so each one waits until that time has passed.
-const settle=async page=>{const after=await page.evaluate(()=>performance.now()+410);await page.waitForFunction(time=>performance.now()>time,after);};
-const press=async(page,name)=>{await page.locator('.test-box').getByRole('button',{name}).click();await settle(page);};
-// Clicks a pad on the board, with the board turned over first if the pad is on the other side.
-const clickPad=async(page,id)=>{await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),id));await sendClick(page,id);await settle(page);};
-const next=page=>page.evaluate(()=>document.querySelector('.test-next').classList.contains('is-done')?null:document.querySelector('.test-next-name b').textContent);
-const progress=page=>page.locator('.test-progress').textContent();
-const held=page=>page.locator('#testFirstPad option:checked').textContent();
-const saved=page=>page.waitForFunction(()=>document.querySelector('.project-state').textContent==='Saved');
-const kept=async page=>{await saved(page);return page.evaluate(async()=>{const {unsavedTests=[],probes=[]}=(await PCBStorage.getAll('projects')).find(r=>r.kind==='repairProject');return {unsavedTests,probes};});};
-const stored=async page=>{await saved(page);return page.evaluate(async()=>(await PCBStorage.getAll('verifiedTraces')).map(({scope,result,padIds,note})=>({scope,result,padIds,note})));};
-const key=async(page,name)=>{await page.keyboard.press(name);await settle(page);};
-const message=(page,text)=>page.locator('#boardMessage',{hasText:text}).waitFor();
-const begin=async page=>{await page.locator('#testBegin').click();await settle(page);};
 const inView=page=>page.evaluate(()=>side);
 const reload=async page=>{await page.reload({waitUntil:'load'});await waitForApp(page,90000);await page.locator('.project-name b',{hasText:'No green'}).waitFor();};
 const nameOf=(page,id)=>page.evaluate(id=>{const p=BOARD.pads.find(p=>p.id===id);return p.name+' pin '+p.pinInfo.replace(/\s*\(/,' (');},id);
-// How far, in pixels, the middle of each mark is from the middle of its pad, as the viewer places it.
 const marks=page=>page.evaluate(()=>[...document.querySelectorAll('#testMarks .test-mark')].map(g=>g.classList[1]+(g.querySelector(':scope>[stroke-dasharray]')?' dashed':'')).sort());
-async function markOffset(page,kind,id){
- return page.evaluate(([kind,id])=>{
-  const shape=document.querySelector('#testMarks .test-mark.is-'+kind+'>[stroke-width]:not(.test-halo)').getBoundingClientRect(),b=viewBounds(artworkBounds(artworkElement(id))),r=document.querySelector('.boardarea').getBoundingClientRect(),s=viewScale(vb,r);
-  return Math.hypot(shape.x+shape.width/2-(r.x+r.width/2+(b.x-vb.x-vb.w/2)*s),shape.y+shape.height/2-(r.y+r.height/2+(b.y-vb.y-vb.h/2)*s));
- },[kind,id]);
-}
 
 // Starting, giving results in every way, a reload, and saving.
 async function checkTest(browser){
@@ -210,15 +178,16 @@ async function checkBoard(browser){
  const drag=async(selector,dx,dy)=>{const b=await page.locator(selector).boundingBox(),x=b.x+Math.min(30,b.width/2),y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:3});await page.mouse.up();};
  await drag('#testWindow .test-head',-60,20);equal((await area())[0].x,test.x-60,'a window moves with its title bar');await drag('#testMapWindow .test-corner',40,0);equal((await area())[1].w,mapAt.w+40,'and is sized by its corner');
  await drag('#testWindow .test-head',-3000,-3000);assert((await area())[0].inside,'it cannot be moved off the board');await saved(page);const places=await area();
- await page.waitForFunction(async was=>(await PCBStorage.getPreference('testWindow'))?.x===was,places[0].x);await reload(page);await page.locator('#testWindow').waitFor();equal(await area(),places,'both are where they were after a reload');
+ await page.evaluate(async was=>{while((await PCBStorage.getPreference('testWindow'))?.x!==was)await new Promise(done=>setTimeout(done,20));},places[0].x);await reload(page);await page.locator('#testWindow').waitFor();equal(await area(),places,'both are where they were after a reload');
  await page.setViewportSize({width:900,height:620});await page.waitForFunction(()=>{const a=document.querySelector('.boardarea').getBoundingClientRect();return ['testWindow','testMapWindow'].every(id=>{const w=document.getElementById(id),r=w.getBoundingClientRect();return w.hidden||r.right<=a.right&&r.bottom<=a.bottom;});});
  await page.setViewportSize({width:1280,height:800});await settle(page);await page.locator('#testUndock').click();await page.locator('#testMapUndock').click();equal(await area(),[null,null],'and they go back into the panel');
  assert(await page.locator('#testPanel #testMap').isVisible(),'with what was in them');
  // Only the whole panel scrolls during a test.
  equal(await page.evaluate(()=>['.selected-wrap','#selectedInfo','#connectedPads','#connectedPads .tablewrap'].filter(s=>getComputedStyle(document.querySelector(s)).overflowY!=='visible')),[],'no part of the panel should scroll by itself');
- // Another net once the test is closed; the results of the first are kept. A large net has no guided test yet.
+ // Another net once the test is closed; the results of the first are kept.
  const first=(await kept(page)).unsavedTests;await page.getByRole('button',{name:'Close test'}).click();await select(page,await page.evaluate(()=>BOARD.pads.find(p=>p.name!=='Via'&&BOARD.isGroundLine(canonicalLineId(p.traceId))).id));
- assert(await page.locator('#testBegin').isHidden()&&/not built yet/.test(await page.locator('#testPanel').innerText()),'ground is not offered yet');await select(page,u5);equal([(await kept(page)).unsavedTests,await page.locator('#testBegin').isVisible()],[first,true],'the results of the first net are as they were');
+
+ await select(page,u5);equal([(await kept(page)).unsavedTests,await page.locator('#testBegin').isVisible()],[first,true],'the results of the first net are as they were');
  const lone=await page.evaluate(()=>BOARD.pads.find(p=>p.name!=='Via'&&BOARD.isUnconnectedTrace?.(canonicalLineId(p.traceId))&&LINE_BY_ID[canonicalLineId(p.traceId)])?.id||null);if(lone){await select(page,lone);assert(await page.locator('#testPanel').isHidden(),'a pad with no net has no test');}
  await done(at);
 }

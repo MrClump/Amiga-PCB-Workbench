@@ -26,10 +26,11 @@
    const path=parts=>[...new Set(parts.map(([a,b])=>'M'+put(a)+'L'+put(b)))].join('');
    return base={key,width:room.width,height,scale,put,spots,route:copper=>path(lines(copper)),lines:path(all),areas:rings.map(area=>area.map(ring=>'M'+ring.map(put).join('L')+'Z').join('')).join('')};
   }
+  // sparse: only the pads that have been tested are drawn, and no route, as ground and a main supply have hundreds of pads.
   // room: {width, height, clear}, with clear the width to leave for the button. next: the pin to touch, or null.
   // marks: what each pin is worth, with home and the held one. groups: {pins, joined} for each set of pins that passes
   // join, where joined says whether they lead to the first pad. Returns whether part of the green has no certain route.
-  function show({net,held,next,marks,groups,room}){
+  function show({net,held,next,marks,groups,room,sparse=false}){
    const m=baseOf(net,room),total=net.pins.size,dense=total>DENSE,parts=[],whole=groups.some(one=>one.joined&&one.pins.length===total);let unsure=false;
    const line=(d,name)=>{if(d)parts.push(draw('path',{d,class:name}));};
    if(m.areas)parts.push(draw('path',{d:m.areas,class:'map-area'+(whole?' is-pass':''),'fill-rule':'evenodd'}));
@@ -39,7 +40,7 @@
     line(m.route(copper.layers),'map-line '+(joined?'is-pass':'is-loose'));if(copper.unsure.length)unsure=true;
    }
    // What matters most is drawn last, so that nothing covers it.
-   const rank={pass:1,loose:2,fail:3},order=[...m.spots].filter(([pin])=>net.pins.has(pin)||marks.has(pin)||pin===held||pin===next).map(([pin,p])=>({pin,p,rank:pin===held||pin===next?9:rank[marks.get(pin)]||0})).sort((a,b)=>a.rank-b.rank);
+   const rank={pass:1,loose:2,fail:3},order=[...m.spots].filter(([pin])=>!sparse&&net.pins.has(pin)||marks.has(pin)||pin===held||pin===next).map(([pin,p])=>({pin,p,rank:pin===held||pin===next?9:rank[marks.get(pin)]||0})).sort((a,b)=>a.rank-b.rank);
    for(const {pin,p} of order){
     const [x,y]=m.put([p.x,p.y]).split(' ').map(Number),least=dense?4:9,w=Math.max(least,p.width*m.scale),h=Math.max(least,p.height*m.scale),mark=marks.get(pin);
     const shape=(more,name)=>draw('rect',{x:x-w/2-more,y:y-h/2-more,width:w+more*2,height:h+more*2,rx:p.round?h/2+more:1.5,class:name});
@@ -47,9 +48,9 @@
     parts.push(shape(0,'map-pad'+(mark?' is-'+mark:'')));
     if(mark==='fail'){const c=dense?2.5:4;parts.push(draw('path',{d:`M${x-c} ${y-c}L${x+c} ${y+c}M${x+c} ${y-c}L${x-c} ${y+c}`,class:'map-cross'}));}
    }
-   el.setAttribute('viewBox',`0 0 ${m.width} ${m.height}`);el.style.aspectRatio=m.width+'/'+m.height;el.classList.toggle('is-dense',dense);el.replaceChildren(...parts);
+   el.setAttribute('viewBox',`0 0 ${m.width} ${m.height}`);el.style.aspectRatio=m.width+'/'+m.height;el.classList.toggle('is-dense',dense);el.classList.toggle('is-sparse',sparse);el.replaceChildren(...parts);
    const n=want=>[...marks.values()].filter(mark=>mark===want).length;
-   el.setAttribute('aria-label',`Map of the net: ${n('pass')} of ${window.PCBWindow.count(total,'pad')} green${n('fail')?`, ${n('fail')} failed`:''}${n('loose')?`, ${n('loose')} not joined`:''}`);
+   el.setAttribute('aria-label',`Map of the net: ${sparse?window.PCBWindow.count(n('pass'),'pad')+' checked':`${n('pass')} of ${window.PCBWindow.count(total,'pad')} green`}${n('fail')?`, ${n('fail')} failed`:''}${n('loose')?`, ${n('loose')} ${sparse?'not counted':'not joined'}`:''}`);
    return unsure&&!whole;
   }
   return {el,show};

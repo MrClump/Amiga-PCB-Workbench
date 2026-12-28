@@ -3,6 +3,8 @@
 //
 // Each result is put in the open project at once, as one that is not saved as a test yet, so it is still there after the
 // app is closed. js/test-steps.js has what each action does to a test, and js/continuity.js what saved tests are worth.
+// Ground and the main supplies are tested one part at a time: js/supply-steps.js has the steps for those, in place of
+// js/test-steps.js, js/supply-panel.js what the panel shows, and js/power-points.js the list of points to hold.
 // js/test-marks.js draws the marks over the board, js/test-map.js the map of the net, js/float-window.js the windows and
 // js/test-button.js the button beside the pin. The app measures nothing itself.
 //
@@ -13,18 +15,21 @@
  'use strict';
  const DOUBLE_MS=400;            // a double click must not act twice
  const SLIDE_MS=300;
+ const NEAR=360;                 // how much of the board "Show on the board" shows, in the units of the artwork
 
  // project(): the open project's item, or null. edit(apply,tests): changes it and saves it. ask(opener,title,content,
  // actions): a window with a question; an action is [text, what it does, look]. wantProject(then): asks the user to open
- // a project. inView(): Connection details is showing. preference: {read(key), keep(key, value)}.
- function create({view,project,edit,ask,wantProject,say,inView,preference}){
+ // a project. inView(): Connection details is showing, and showConnection() shows it. preference: {read(key), keep(key, value)}.
+ function create({view,project,edit,ask,wantProject,say,inView,showConnection,preference}){
   const {make,button,iconButton,count}=window.PCBWindow,S=window.PCBTestSteps,F=window.PCBBackupFormat,at=id=>document.getElementById(id);
   const panel=at('testPanel'),list=at('connectedPads'),layer=at('testMarks'),body=at('connectionBody'),boardArea=layer.parentElement;
-  const OPEN_KEY=window.PCBStorage.OPEN_TEST,rules=window.PCBContinuity.create(view.board),rows=new Map(view.board.pads.map(pad=>[pad.id,pad]));
+  const OPEN_KEY=window.PCBStorage.OPEN_TEST,rules=window.PCBContinuity.create(view.board),L=window.PCBSupplySteps.create({board:view.board,rules,look:view}),rows=new Map(view.board.pads.map(pad=>[pad.id,pad]));
   // open: the test is showing. chosen: the first pad of a test that has no results yet. place: where the probes are now,
-  // which the project has too once there is something to keep. notice: the held probe has to be moved, {pin, lost}.
+  // for the net with the ID id, which the project has too once there is something to keep. again: on a large net, the pins
+  // whose saved results are put aside. picking: the next pad that is clicked is the one to hold, or if it is 'input' the
+  // one where the supply comes in. pointed: the pad that the user went to from the Project tab. notice: the held probe has to be moved, {pin, lost}.
   // asked: the held pin, if its label is to offer Undo. lit: the pad of the row that the pointer is over.
-  let open=false,chosen=null,place=null,notice=null,asked=null,lit=null,tapped=-Infinity,reviewed={tests:null,rows:[]};
+  let open=false,chosen=null,place=null,notice=null,asked=null,lit=null,again=new Set(),picking=false,pointed=null,tapped=-Infinity,reviewed={tests:null,rows:[]};
   let turned='',followed='',slide=0;                     // what the board was last turned over and moved for
   let noteOpen=false,noteFor=null,filledFor=null,shownOpen=false,padRows=new Map();
 
@@ -35,59 +40,75 @@
    if(!netOfLine.has(line)){const pad=view.pads(line).find(pad=>rules.netOf(pad.id));netOfLine.set(line,pad?rules.netOf(pad.id):null);}
    return netOfLine.get(line);
   }
-  const padName=id=>{const {name,pinInfo}=rows.get(id),pin=String(pinInfo||'').replace(/\s*\(/,' (').replace(/\s+/g,' ').trim();return pin?`${name} pin ${pin}`:name;};
-  const pinName=(net,pin)=>padName(net.pins.get(pin)[0]);
+  const padName=id=>{
+   const net=rules.netOf(id),own=net?.large?L.ownName(net,net.pinOf.get(id)):null;if(own)return own;
+   const {name,pinInfo}=rows.get(id),pin=String(pinInfo||'').replace(/^pin(?=\d)/i,'').replace(/\s*\(/,' (').replace(/\s+/g,' ').trim();return pin?`${name} pin ${pin}`:name;
+  };
+  const pinName=(net,pin)=>padName(S.idsOf(net,pin)[0]);
   const sideName=id=>view.sideName(view.sideOf(id)).toLowerCase()+' side';
-  const padOn=(net,pin)=>S.padOn(net,pin,view.side(),view),keepAs=net=>pin=>net.pins.get(pin)[0];
+  const padOn=(net,pin)=>S.padOn(net,pin,view.side(),view),keepAs=net=>pin=>S.idsOf(net,pin)[0];
   const results=()=>{const {tests}=project();if(reviewed.tests!==tests)reviewed={tests,rows:rules.review(tests)};return reviewed.rows;};
+  const stepsOf=net=>net.large?L:S,ownOf=net=>one=>rules.netOf(one.start??one.net)?.id===net.id;
   const isTested=net=>rules.status(results(),net.id).tested;
   // The test of the connection in view, as js/test-steps.js has it, or null. With it: entry, what the project has of it, or
   // null; key, the selection it is for; and line.
   function current(){
    const item=project(),selected=item&&view.selection(),net=selected&&netOf(selected);if(!net)return null;
-   const own=one=>rules.netOf(one.start??one.net)?.id===net.id,entry=item.unsavedTests.find(own)||null,key=selected.line+'\n'+selected.dot;
+   const own=ownOf(net),entry=item.unsavedTests.find(own)||null,key=selected.line+'\n'+selected.dot;
    if(chosen&&chosen.key!==key)chosen=null;
-   const probe=place?.net===net.id?place:item.probes.find(own)||null;
-   return {...S.read(net,{entry,probe,start:chosen?.pad??selected.dot}),entry,key,line:selected.line};
+   let probe=place?.id===net.id?place:item.probes.find(own)||null;
+   // Until a large net has a result, the part to test is that of the pad that is selected.
+   if(net.large&&probe&&!open&&!entry?.results.length)probe={...probe,part:null,next:null};
+   const test=net.large?L.read(net,{entry,probe,start:selected.dot,saved:results(),again}):S.read(net,{entry,probe,start:chosen?.pad??selected.dot});
+   return {...test,entry,key,line:selected.line};
   }
-  // Ground and the main supplies are tested in another way, which is not built yet.
-  const isReady=test=>Boolean(test)&&!test.net.large,isOpen=()=>open&&Boolean(project())&&inView();
-  const openTest=()=>{const test=isOpen()?current():null;return isReady(test)?test:null;};
+  const isOpen=()=>open&&Boolean(project())&&inView();
+  const openTest=()=>{return isOpen()?current():null;};
   // The pins that a saved test back to the first pad has.
   function testedBefore({net,home}){
    const before=new Set();
    for(const row of results())if(row.netId===net.id&&(row.state==='pass'||row.state==='fail')&&row.pins.has(home))for(const pin of row.pins)before.add(pin);
    return before;
   }
-  const nextOf=test=>S.nextPin(test,view,testedBefore(test));
+  const nextOf=test=>test.net.large?L.nextPin(test):S.nextPin(test,view,testedBefore(test));
 
   // --- What the user does ---
   // Shows a test as an action has made it, and puts it in the project in place of what that had of this net.
   function put(test,words=note.value){
-   const {net,key}=test,pad=keepAs(net),{entry,probe}=S.toKeep(test,F.cleanNote(words),pad),other=one=>rules.netOf(one.start??one.net)?.id!==net.id;
-   place={net:net.id,held:pad(test.held),next:test.next===null?null:pad(test.next)};chosen={key,pad:pad(test.home)};
+   const {net,key}=test,pad=keepAs(net),{entry,place:at,probe}=stepsOf(net).toKeep(test,F.cleanNote(words),pad),other=one=>!ownOf(net)(one);
+   place={id:net.id,...at};if(net.large)again=test.again;else chosen={key,pad:pad(test.home)};
    const item=project(),was=[item.unsavedTests.find(one=>!other(one))||null,item.probes.find(one=>!other(one))||null];
    if(JSON.stringify(was)===JSON.stringify([entry,probe])){refresh();return;}
    edit(({unsavedTests,probes})=>({unsavedTests:[...unsavedTests.filter(other),...(entry?[entry]:[])],probes:[...probes.filter(other),...(probe?[probe]:[])]}));
   }
-  const without=net=>({unsavedTests,probes})=>{const other=one=>rules.netOf(one.start??one.net)?.id!==net.id;return {unsavedTests:unsavedTests.filter(other),probes:probes.filter(other)};};
+  // What is left of the net in the project once its test is over.
+  const without=net=>({unsavedTests,probes})=>{const own=ownOf(net),rest=net.large?L.atRest(probes.find(own)):null;return {unsavedTests:unsavedTests.filter(one=>!own(one)),probes:[...probes.filter(one=>!own(one)),...(rest?[rest]:[])]};};
   const tooSoon=()=>{const now=performance.now(),soon=now-tapped<DOUBLE_MS;if(!soon)tapped=now;return soon;};
   function mark(result){
-   const test=openTest(),pin=test&&nextOf(test);if(!test||pin===null||tooSoon())return;
-   asked=notice=null;put(S.give(test,pin,result));
+   const test=openTest(),pin=test&&nextOf(test);if(!test||pin===null||picking||tooSoon())return;
+   asked=notice=null;put(stepsOf(test.net).give(test,pin,result));
   }
   // Takes back a result and asks for that pad again. The held probe goes back to where it was for it, or to one on the
   // side that the pad needs.
   function undoPad(test,pin){
-   const back=S.takeBack(test,pin),better=S.betterHold(back,view,pin),now=better===null?back:S.hold(back,better);
-   asked=null;notice=now.held===test.held?null:{pin:now.held,lost:now.marks.get(test.held)==='pass'?null:pin};put(now);
+   const steps=stepsOf(test.net),back=steps.takeBack(test,pin),better=steps.betterHold(back,view,pin),now=better===null?back:steps.hold(back,better);
+   picking=false;
+   asked=null;notice=now.held===test.held?null:{pin:now.held,lost:test.net.large||now.marks.get(test.held)==='pass'?null:pin};put(now);
+  }
+  // On a large net: the test after an action that can have moved the held probe to a closer point.
+  function go(test,now){asked=null;picking=false;notice=now.held===test.held?null:{pin:now.held,lost:null};put(now);}
+  function holdOn(test,pin){asked=notice=null;picking=false;put(L.hold(test,pin));}
+  // The pad that was clicked, or chosen in the list, while the app is waiting for one.
+  function pick(test,pin){
+   if(picking==='input'){go(test,L.setInput(test,pin));notice=null;refresh();return;}
+   if(L.easy(test.net,pin)===true||L.canRest(test,pin))holdOn(test,pin);else say(cannotHold(test.net,pin));
   }
   function undo(){const test=openTest(),pin=test&&S.last(test);if(test&&pin!==undefined&&!tooSoon())undoPad(test,pin);}
-  function skip(){const test=openTest(),pin=test&&nextOf(test);if(test&&pin!==null&&!S.isDone(test.marks.get(pin)))put(S.skip(test,pin));}
+  function skip(){const test=openTest(),pin=test&&nextOf(test);if(test&&pin!==null&&!S.isDone(test.marks.get(pin)))put(stepsOf(test.net).skip(test,pin));}
   // restIsGood: the pads with no result have passed too. goOn: the test stays open, to go on from another pad.
   function save(restIsGood=false,goOn=false){
-   const test=openTest();if(!test||!(restIsGood||test.given.size))return;
-   const {net}=test,pad=keepAs(net),testedAt=new Date().toISOString(),text=F.cleanNote(note.value),groups=S.groups(test,restIsGood);
+   const test=openTest();if(!test||!(restIsGood||test.given.size)||test.net.large&&saveButton.disabled)return;
+   const {net}=test,pad=keepAs(net),testedAt=new Date().toISOString(),text=F.cleanNote(note.value),groups=stepsOf(net).groups(test,restIsGood);
    const made=groups.flatMap(({start,good,bad})=>rules.results({net,start:pad(start),good:good.map(pad),bad:bad.map(pad)})).map(one=>({id:view.newId(),...one,note:text,testedAt,withdrawnAt:null}));
    if(project().tests.length+made.length>F.LIMITS.tests){say('This project has as many tests as it can hold. Create another project to go on.');return;}
    const bad=made.filter(one=>one.result==='fail').length,good=groups.reduce((n,one)=>n+one.good.length,0),inside=box.contains(document.activeElement);
@@ -98,7 +119,7 @@
    if(!goOn){refresh();if(inside)begin.focus({preventScroll:true});}
   }
   // Nothing of the test that was open is left on screen.
-  function finish(){chosen=place=notice=asked=null;note.value='';noteOpen=false;noteFor=null;}
+  function finish(){chosen=place=notice=asked=null;picking=false;again=new Set();note.value='';noteOpen=false;noteFor=null;}
   // Throws away what was given for this net since it was last saved, and closes the test. Saved tests are not touched.
   function askToDiscard(){
    const test=openTest();if(!test)return;const n=test.given.size;
@@ -116,8 +137,9 @@
   // Results are for pads tested back to the first one. A pad that has passed is joined to it, so holding that one loses
   // nothing. The results say nothing about any other pad, so the user chooses what becomes of them.
   function changeHeld(pin){
-   const test=openTest();if(!test||!test.net.pins.has(pin)||pin===test.held)return;
-   notice=null;const {net,given,held}=test,n=given.size,one=n===1;
+   const test=openTest();if(!test||pin===test.held)return;
+   if(test.net.large){if(pin==='')picking=true;else holdOn(test,pin);return;}
+   if(!test.net.pins.has(pin))return;notice=null;const {net,given,held}=test,n=given.size,one=n===1;
    if(S.canHold(test,pin)||!n){put(S.hold(test,pin));return;}
    ask(first,'Keep the probe on another pad?',[make('p','',`${count(n,'result')} that you have not saved ${one?'was':'were'} tested back to `,make('b','',pinName(net,held)),`, so ${one?'it does':'they do'} not count for `,make('b','',pinName(net,pin)),'.')],[
     ['Save the results first',()=>{if(openTest()?.net!==net)return;save(false,true);chosen={key:test.key,pad:keepAs(net)(pin)};refresh();}],
@@ -126,7 +148,12 @@
 
   // --- The panel. Its parts stay the same ones, so the focus is never lost ---
   const chips=make('div','test-chips'),retest=make('div','test-info is-warning',make('b','','Board data changed: retest'),make('p','','The app\u2019s data for this net has changed since a test on it, for example because a mistake in it was corrected. The result may no longer be valid. Test it again to be sure.'));
-  const begin=button('',()=>{open=true;refresh();(pass.disabled?saveButton:pass).focus({preventScroll:true});},'is-primary test-begin'),later=make('p','muted','A guided test of ground and the main supplies is not built yet.');
+  // showResult: on a large net, a pad that a saved test already has shows its result first.
+  function openHere(showResult){
+   open=true;picking=false;const test=openTest();if(test?.net.large)put(L.begin(test,test.net.pinOf.get(view.selection().dot)??null,showResult));else refresh();
+   (pass.disabled?saveButton.disabled?first:saveButton:pass).focus({preventScroll:true});
+  }
+  const begin=button('',()=>openHere(false),'is-primary test-begin');
   const first=make('select'),nextName=make('b'),nextChips=make('span','test-chips'),touchWord=make('b','test-word is-next','TOUCH'),touchText=make('span'),nextLine=make('div','test-next-name',nextName,nextChips);
   const pass=button('\u2713 Pass',()=>mark('pass'),'is-pass test-grow'),fail=button('\u00d7 Fail',()=>mark('fail'),'is-danger test-grow'),skipButton=button('Skip',skip),back=button('Undo last test',undo,'test-link test-undo');
   const turn=button('Turn the board over',()=>{const test=openTest(),pin=test&&nextOf(test);if(test&&pin!==null)view.turnTo(view.sideOf(padOn(test.net,pin)));},'test-wide');
@@ -146,7 +173,10 @@
   testWindow.el.classList.add('test-panel');mapWindow.el.classList.add('test-map-window');mapWindow.el.prepend(mapBar);
 
   testHead.append(make('b','test-grow','Continuity test'),dropButton,testButton,iconButton('x','Close test',()=>{
-   const given=openTest()?.given.size;open=false;asked=notice=null;refresh();begin.focus({preventScroll:true});if(given)say('Test closed. Your results are kept, so you can carry on later.');
+   const test=openTest(),given=test?.given.size;open=picking=false;asked=notice=null;
+   // With no result on a large net, the next test begins where the user begins it.
+   if(test?.net.large&&!given){place=null;again=new Set();if(project().probes.some(one=>ownOf(test.net)(one)&&one.fixed))edit(({probes})=>({probes:without(test.net)({unsavedTests:[],probes}).probes}));}
+   refresh();begin.focus({preventScroll:true});if(given)say('Test closed. Your results are kept, so you can carry on later.');
   }));
   const box=make('div','test-box',testHead,make('label','test-field',make('span','',make('b','test-word is-first','HOLD'),'Keep one probe on'),first),
    next,moved,adrift,mapHome,bar,progress,back,noteField,make('div','test-row test-end',saveButton,addNote),rest);
@@ -156,7 +186,19 @@
   addNote.append(window.PCBWindow.drawing('pencil'),'Add note');
   const key=(el,name)=>{const cap=make('kbd','',name);cap.setAttribute('aria-hidden','true');el.append(cap);el.setAttribute('aria-keyshortcuts',name);};
   key(pass,'P');key(fail,'X');key(back,'U');
-  panel.replaceChildren(chips,retest,begin,later,box);
+  panel.replaceChildren(chips,retest,begin,box);
+  // What is different on ground and the main supplies.
+  const change=(act)=>()=>{const test=openTest();if(test?.net.large)act(test);};
+  const supply=window.PCBSupplyPanel.create({board:view.board,rules,steps:L,pinName,title:view.title,chip:(text,look)=>chip(text,look),
+   parts:{next,nextName,nextChips,touchWord,touchText,apart,turn,pass,fail,skipButton,adrift,progress,fill,mapCount,saveButton},
+   act:{
+    showHeld:change(showHeld),
+    stopPicking(){picking=false;refresh();},pickInput(){picking='input';refresh();},
+    checkHeld:change(test=>go(test,L.checkHeld(test))),hold:pin=>change(test=>holdOn(test,pin))(),
+    goOn:change(test=>go(test,L.choose(test,L.queue(test)[0]))),testAgain:pins=>change(test=>go(test,L.testAgain(test,pins)))()
+   }});
+  const {cannotHold}=supply;
+  box.children[1].after(supply.held);next.after(supply.suspect);apart.after(...supply.buttons);
 
   // Closes the note, and takes away what was typed. Its button says which of the two it will do.
   function closeNote(){
@@ -180,7 +222,7 @@
   // Before the board's own shortcuts, so that Esc does not clear the selection in the middle of a test.
   document.addEventListener('keydown',event=>{
    if(event.key!=='Escape'||document.querySelector('dialog[open]')||!openTest())return;
-   event.preventDefault();if(event.target===note)leaveNote();else stay();
+   event.preventDefault();if(picking){picking=false;refresh();}else if(event.target===note)leaveNote();else stay();
   },true);
   document.addEventListener('keydown',event=>{
    const K=window.PCBKeyboard,test=K&&openTest();if(!test||event.defaultPrevented||event.isComposing||event.repeat||event.ctrlKey||event.altKey||event.metaKey||document.querySelector('dialog[open]'))return;
@@ -200,21 +242,23 @@
    if(!mapOut&&map.el.parentElement!==mapHome)mapHome.append(map.el,mapNote,mapButton);
    testWindow.showButton();mapWindow.showButton();windows.put();
   }
+  // On a large net, with the results of saved tests too.
+  const marksOf=({net,held,given,past,marks})=>net.large?new Map([...past,...marks,...(given.get(held)?.result==='fail'?[[held,'fail']]:[])]):marks;
   function drawMap(test){
-   const {net,home,held}=test,marks=new Map(test.marks),groups=S.groups(test).filter(one=>one.good.length).map(({start,good})=>({pins:[start,...good],joined:start===home}));
+   const {net,home,held}=test,sparse=net.large,marks=sparse?marksOf(test):new Map(test.marks),groups=sparse?[]:S.groups(test).filter(one=>one.good.length).map(({start,good})=>({pins:[start,...good],joined:start===home}));
    if(groups.some(one=>one.joined))for(const pin of [home,held])marks.set(pin,'pass');
    const out=mapWindow.on,width=Math.round(out?mapWindow.el.clientWidth:mapHome.clientWidth-2)||270,height=out?Math.max(80,Math.min(width*.8,boardArea.clientHeight-100)):150;
-   mapNote.hidden=!map.show({net,held,next:nextOf(test),marks,groups,room:{width,height:Math.round(height),clear:out?0:32}});
+   mapNote.hidden=!map.show({net,held,next:nextOf(test),marks,groups,room:{width,height:Math.round(height),clear:out?0:32},sparse});
   }
   const words=all=>all.length<2?all.join(''):all.slice(0,-1).join(', ')+' and '+all.at(-1);
   function drawPanel(test){
-   panel.hidden=!test;const on=isReady(test)&&isOpen();body.classList.toggle('is-testing',on);if(!on)putParts(false);
+   panel.hidden=!test;const on=Boolean(test)&&isOpen();body.classList.toggle('is-testing',on);if(!on)putParts(false);
    if(!test){shownOpen=false;return;}
    const {net,home,held,marks,given}=test,status=rules.status(results(),net.id),total=net.pins.size,looseOnes=[...marks].filter(([,one])=>one==='loose').map(([pin])=>pin),loose=looseOnes.length,done=marks.size+1-loose,failed=[...marks.values()].filter(one=>one==='fail').length;
-   chips.replaceChildren(...(!status.tested?[chip('Not tested')]:status.whole?[chip('\u2713 Whole net verified','is-good')]:[...(status.failed?[chip('\u00d7 Has a failed test','is-bad')]:[]),...(status.part?[chip('Partly verified','is-good')]:[])]),...(status.retest?[chip('Retest','is-warning')]:[]));
-   retest.hidden=!status.retest;later.hidden=!net.large;begin.hidden=on||net.large;box.hidden=!on;
+   chips.replaceChildren(...(!status.tested?[chip('Not tested')]:net.large?supply.chips(test,results()):status.whole?[chip('\u2713 Whole net verified','is-good')]:[...(status.failed?[chip('\u00d7 Has a failed test','is-bad')]:[]),...(status.part?[chip('Partly verified','is-good')]:[])]),...(status.retest?[chip('Retest','is-warning')]:[]));
+   retest.hidden=!status.retest;begin.hidden=on;box.hidden=!on;
    begin.classList.toggle('is-primary',!status.whole||status.retest||given.size>0);
-   begin.textContent=given.size?`Carry on testing this net: ${done} of ${count(total,'pad')}${loose?`, ${loose} not joined`:''}`:status.tested?'Test this net again':'Test this net';
+   begin.textContent=net.large?supply.beginText(test):given.size?`Carry on testing this net: ${done} of ${count(total,'pad')}${loose?`, ${loose} not joined`:''}`:status.tested?'Test this net again':'Test this net';
    // A test that has just been opened is brought into view.
    if(on&&!shownOpen&&!testWindow.on)requestAnimationFrame(()=>{const own=box.getBoundingClientRect(),room=body.getBoundingClientRect();if(own.bottom>room.bottom)body.scrollTop+=own.top-room.top-4;});
    shownOpen=on;if(!on)return;
@@ -225,20 +269,24 @@
    moved.hidden=notice?.pin!==held;
    if(!moved.hidden){
     const both=pin!==null&&S.together(net,held,pin,view),where=sideName(padOn(net,held));
-    moved.replaceChildren(make('b','',`Move the fixed probe ${notice.lost?'back ':''}to ${pinName(net,held)}`),make('p','',(notice.lost?`${pinName(net,notice.lost)} is not proven any more. `:held===home?'':`It is joined to ${pinName(net,home)}, because you tested it. `)+(both?`Both probes can now be on the ${where}.`:`${pinName(net,held)} is on the ${where}.`)));
+    moved.replaceChildren(make('b','',`Move the fixed probe ${notice.lost?'back ':''}to ${pinName(net,held)}`),make('p','',net.large?supply.whyMoved(test):(notice.lost?`${pinName(net,notice.lost)} is not proven any more. `:held===home?'':`It is joined to ${pinName(net,home)}, because you tested it. `)+(both?`Both probes can now be on the ${where}.`:`${pinName(net,held)} is on the ${where}.`)));
    }
-   adrift.hidden=!loose;if(loose)drawAdrift(test,looseOnes);
-   if(filledFor!==net){filledFor=net;first.replaceChildren(...[...net.pins.keys()].map(one=>{const option=make('option','',pinName(net,one));option.value=one;return option;}));}
-   first.value=held;
-   const within=next.contains(document.activeElement);drawNext(test,pin,total-done);
-   if(pin===null&&within)saveButton.focus({preventScroll:true});
-   putParts(true);drawMap(test);windows.put();
+   if(!net.large){adrift.hidden=!loose;if(loose)drawAdrift(test,looseOnes);}
+   // Written again only when it is different, so that a list that is open is not closed.
+   const choices=net.large?supply.choices(test):[...net.pins.keys()].map(one=>[one,pinName(net,one)]),choicesAre=JSON.stringify(choices);
+   if(filledFor!==choicesAre){filledFor=choicesAre;first.replaceChildren(...choices.map(([value,text])=>{const option=make('option','',text);option.value=value;return option;}));}
+   first.value=picking===true?'':held;
+   const within=next.contains(document.activeElement);if(!net.large||pin!==null)drawNext(test,pin,total-done);
+   if(net.large)supply.draw(test,pin,picking);else supply.hide();
+   if(pin===null&&within&&document.activeElement.disabled)(saveButton.disabled?first:saveButton).focus({preventScroll:true});
+   putParts(true);drawMap(test);windows.put();rest.hidden=net.large||done>=total;dropButton.hidden=!test.entry;back.hidden=S.last(test)===undefined;
+   if(pin===null&&given.size)key(saveButton,'Enter');else saveButton.removeAttribute('aria-keyshortcuts');
+   if(net.large)return;
    mapCount.textContent=`${done} of ${count(total,'pad')}`+(failed?`, ${failed} failed`:'');fill.style.width=done/total*100+'%';
    progress.replaceChildren(`${done} of ${count(total,'pad')}`,...(failed?[', ',make('span','is-bad',`${failed} failed`)]:[]),...(loose?[', ',make('span','is-loose',`${loose} not joined`)]:[]));
    saveButton.disabled=!given.size;saveButton.classList.toggle('is-danger',failed>0);saveButton.classList.toggle('is-pass',!failed&&!loose);
    saveButton.textContent=!given.size?'Save test':failed||loose?`Save test: ${[...(failed?[`\u00d7 ${failed} failed`]:[]),`${done-1-failed} checked`,...(loose?[`${loose} not joined`]:[])].join(', ')}`:'Save test: \u2713 Pass';
-   if(pin===null&&given.size)key(saveButton,'Enter');else saveButton.removeAttribute('aria-keyshortcuts');
-   rest.hidden=done>=total;dropButton.hidden=!test.entry;back.hidden=S.last(test)===undefined;
+   if(pin===null&&given.size)key(saveButton,'Enter');
   }
   // The pads whose results do not count, and what would make them count again.
   function drawAdrift({net,home,given},pins){
@@ -257,7 +305,7 @@
    nextChips.replaceChildren(...(given?[given==='fail'?chip('\u00d7 Failed','is-bad'):chip('\u2713 Checked','is-good')]:[]),...(where!==view.sideOf(padOn(net,held))?[chip(view.sideName(where)+' side')]:[]));
    apart.hidden=S.together(net,held,pin,view)||Boolean(given);
    if(!apart.hidden){
-    const more=[...net.pins.keys()].filter(one=>one!==pin&&one!==held&&!marks.has(one)&&S.reaches(net,one,where,view)).length;
+    const more=net.large?0:[...net.pins.keys()].filter(one=>one!==pin&&one!==held&&!marks.has(one)&&S.reaches(net,one,where,view)).length;
     apart.replaceChildren(make('b','','One probe on each side, just for this test.'),...(more?[make('p','',`If it is good, you can test the ${more===1?'last pad':`other ${more} pads`} on the ${sideName(pad)} from here.`)]:[]));
    }
    turn.hidden=where===view.side();skipButton.disabled=Boolean(given)||left<2;
@@ -271,13 +319,13 @@
     for(const row of padRows.values()){row.classList.remove('is-tested','is-loose');row.querySelector('.test-state')?.remove();row.querySelector('.test-take')?.remove();const name=row.querySelector('button.test-link');if(name)name.replaceWith(make('strong','',name.textContent));}
     return;
    }
-   const {net,home,held,marks,given}=test;
+   const {net,home,held,given,proved,failed}=test,marks=marksOf(test),large=net.large;
    for(const [id,row] of padRows){
     const pin=net.pinOf.get(id);if(pin===undefined)continue;
     const cell=row.children[1],strong=cell.querySelector('strong');
     // A button, so that a pad can be chosen with the keyboard too.
     if(strong){const name=make('button','test-link',strong.textContent);name.type='button';name.title='Show on the board, and test it next';strong.replaceWith(name);}
-    const mark=marks.get(pin),text=pin===held?(held===home?'\u2713 First pad':'\u2713 Fixed probe'):{pass:pin===home?'\u2713 First pad':'\u2713 Checked',fail:'\u00d7 Failed',loose:'? Not joined'}[mark]||'';
+    const mark=marks.get(pin),text=pin===held?(large?failed?'\u00d7 Failed':proved?'\u2713 Fixed probe':'Fixed probe':held===home?'\u2713 First pad':'\u2713 Fixed probe'):large&&pin===home?'Power input':{pass:pin===home?'\u2713 First pad':'\u2713 Checked',fail:'\u00d7 Failed',loose:'? Not joined'}[mark]||'';
     row.classList.toggle('is-tested',Boolean(text));row.classList.toggle('is-loose',mark==='loose');
     let state=row.querySelector('.test-state'),take=row.querySelector('.test-take');
     if(!text)state?.remove();
@@ -288,8 +336,8 @@
      take.addEventListener('click',event=>{event.stopPropagation();const now=openTest();if(now?.given.has(pin))undoPad(now,pin);});row.lastElementChild.append(take);
     }
    }
-   // The held pad is at the top of the list.
-   const table=list.querySelector('tbody'),top=net.pins.get(held).map(id=>padRows.get(id)).filter(Boolean);
+   // The held pad is at the top of the list, and then the rest of the part that is being tested.
+   const table=list.querySelector('tbody'),top=[held,...(large?L.pinsOf(test):[])].flatMap(pin=>S.idsOf(net,pin)).map(id=>padRows.get(id)).filter(Boolean);
    if(table&&top.some((row,n)=>table.children[n]!==row))table.prepend(...top);
   }
 
@@ -297,8 +345,32 @@
   const marksOn=window.PCBTestMarks.create({layer,view,pinName,padName,sideName,covered:windows.rects});
   function drawMarks(test){
    const own=lit&&project()&&current()?.net.pinOf.has(lit)?lit:null;
-   marksOn.show(test&&{...test,next:nextOf(test),moving:notice?.pin===test.held,asked},own);
+   const large=test?.net.large,switches=large&&!picking?test.verified.filter(pin=>L.canHold(test,pin)):[];
+   marksOn.show(test&&{...test,marks:marksOf(test),next:nextOf(test),moving:notice?.pin===test.held,asked,switches},own,project()?{points:points.marks(),pointed}:{});
   }
+  // Moves the view to the held pad.
+  function showHeld({net,held}){
+   const id=padOn(net,held);if(view.sideOf(id)!==view.side())view.turnTo(view.sideOf(id));
+   const b=view.box(id),f=view.frame(),free=windows.freeArea(f.width,f.height),each=NEAR/free.w;if(!b)return;cancelAnimationFrame(slide);
+   view.move({x:b.x-(free.x+free.w/2-f.width/2)*each,y:b.y-(free.y+free.h/2-f.height/2)*each,w:f.width*each,h:f.height*each});
+  }
+
+  // --- The verified power points, in the Project tab ---
+  // Moves the board to a pad and marks it, and leaves the Project tab open.
+  function pointAt(net,pin){
+   const id=padOn(net,pin);if(view.sideOf(id)!==view.side())view.turnTo(view.sideOf(id));
+   const b=view.box(id),f=view.frame(),w=Math.min(f.width/f.scale,view.fullWidth()/3);pointed=id;
+   cancelAnimationFrame(slide);if(b)view.move({x:b.x,y:b.y,w,h:w*f.height/f.width});drawMarks(openTest());
+  }
+  // Opens the test of a net with the probe on a pad. A test that was part done goes on with the part that it was at.
+  function holdPoint(net,pin,mouse){
+   const {unsavedTests,probes}=project(),own=ownOf(net),id=padOn(net,pin),was=probes.find(own),part=unsavedTests.find(own)?.results.length?was?.part??null:null;
+   finish();place={id:net.id,net:id,held:id,next:null,part,input:was?.input??null,doubt:was?.doubt??null,fixed:true};open=true;
+   view.select(id,true);showConnection();const test=openTest();if(test){put(test,test.entry?.note||'');if(nextOf(test)===null)showHeld(test);}
+   if(!mouse)(pass.disabled?first:pass).focus({preventScroll:true});
+  }
+  const points=window.PCBPowerPoints.create({view,rules,steps:L,project,saved:results,pinName,sideName,show:pointAt,hold:holdPoint,preference,changed(){pointed=null;drawMarks(openTest());}});
+
   // Turns the board over when the next pad is on the other side. Once for each next pad, so the user can turn it back.
   // It says whether it did, as the change of side has then drawn everything again.
   function turnToNext(test){
@@ -335,23 +407,24 @@
   function reopen(){
    const id=project()?.id;if(!waiting||!id)return;if(id!==waiting.project){waiting=null;return;}
    if(!view.selection())return;
-   const was=waiting,test=current();waiting=null;if(!isReady(test)||test.net.id!==was.net)return;
-   open=true;if(!test.entry&&test.net.pinOf.has(was.pad))chosen={key:test.key,pad:was.pad};
+   const was=waiting,test=current();waiting=null;if(!test||test.net.id!==was.net)return;
+   open=true;if(was.place?.id===test.net.id)place=was.place;if(!test.net.large&&!test.entry&&test.net.pinOf.has(was.pad))chosen={key:test.key,pad:was.pad};
    noteOpen=was.note===true;noteFor=test.net.id;note.value=test.entry?.note||'';
   }
   function keepOpen(test){
    if(waiting)return;
-   try{if(open&&isReady(test))sessionStorage.setItem(OPEN_KEY,JSON.stringify({project:project().id,net:test.net.id,pad:keepAs(test.net)(test.home),note:noteOpen}));else sessionStorage.removeItem(OPEN_KEY);}catch{}
+   try{if(open&&test)sessionStorage.setItem(OPEN_KEY,JSON.stringify({project:project().id,net:test.net.id,pad:test.home===null?null:keepAs(test.net)(test.home),note:noteOpen,place}));else sessionStorage.removeItem(OPEN_KEY);}catch{}
   }
 
   function refresh(){
    reopen();
-   const test=current(),active=isReady(test)&&isOpen()?test:null;
-   if(active){
+   const test=current(),active=isOpen()?test:null;
+   if(active&&!active.net.large){
     const better=S.betterHold(active,view,nextOf(active));
     if(better!==null){notice={pin:better,lost:null};put(S.hold(active,better));return;}     // which calls this again
    }
    if(turnToNext(active))return;
+   if(inView())pointed=null;else points.draw();
    panel.classList.toggle('is-behind',view.previewing());
    drawPanel(test);drawList(active);drawMarks(active);view.showOrigin(!active);follow(active);keepOpen(test);
   }
@@ -361,8 +434,9 @@
   for(const type of ['pointerover','focusin'])list.addEventListener(type,event=>light(project()?event.target.closest?.('tr[data-dot]')?.dataset.dot||null:null));
   for(const type of ['pointerleave','focusout'])list.addEventListener(type,()=>light(null));
   layer.addEventListener('click',event=>{
-   const on=event.target.closest('[data-result],[data-undo]');if(!on)return;if(on.dataset.result){mark(on.dataset.result);return;}
-   const test=openTest();if(test?.given.has(on.dataset.undo)&&!tooSoon())undoPad(test,on.dataset.undo);
+   const on=event.target.closest('[data-result],[data-undo],[data-hold]');if(!on)return;if(on.dataset.result){mark(on.dataset.result);return;}
+   const test=openTest();if(on.dataset.hold!==undefined){if(test?.net.large&&L.canHold(test,on.dataset.hold)&&!tooSoon())holdOn(test,on.dataset.hold);return;}
+   if(test?.given.has(on.dataset.undo)&&!tooSoon())undoPad(test,on.dataset.undo);
   });
   // The wheel zooms over the tick and the cross as it does beside them.
   layer.addEventListener('wheel',event=>{event.preventDefault();view.wheel(event);},{passive:false});
@@ -371,16 +445,16 @@
   // --- The button beside the pin ---
   function buttonLabel(){
    const selected=view.selection();if(!selected||isOpen()&&openTest())return '';
-   const net=netOf(selected);if(!net||net.large)return '';
+   const net=netOf(selected);if(!net)return '';if(net.large)return supply.partText(net,net.pinOf.get(selected.dot));
    const fromPad=net.pinOf.has(selected.dot)?'Test this net from this pad':'Test this net';if(!project())return fromPad;
    const test=current();return test.entry?'Carry on testing this net':isTested(net)?'Test this net again':test.home===net.pinOf.get(selected.dot)?fromPad:'Test this net';
   }
   function startHere(mouse){
-   if(!isReady(current()))return;
+   if(!current())return;
    if(!testWindow.on)view.showPanel();                    // or the test would be out of sight
-   begin.click();
+   openHere(true);
    // A test that was part done goes on from where its probe is, with this pad next if it has no result yet.
-   const test=openTest(),pin=test?.net.pinOf.get(view.selection().dot);if(test?.entry&&pin!==undefined&&pin!==test.held&&!test.given.has(pin))put(S.choose(test,pin));
+   const test=openTest(),pin=test?.net.pinOf.get(view.selection().dot);if(!test?.net.large&&test?.entry&&pin!==undefined&&pin!==test.held&&!test.given.has(pin))put(S.choose(test,pin));
    if(mouse)document.activeElement?.blur();
   }
   window.PCBTestButton.create({view,label:buttonLabel,press(mouse){
@@ -389,25 +463,38 @@
   }});
 
   return Object.freeze({
-   refresh,isOpen:()=>Boolean(openTest()),
+   refresh,points:points.el,isOpen:()=>Boolean(openTest()),
    viewChanged(){if(layer.childElementCount)drawMarks(openTest());},
-   resetWindows(){testWindow.reset();mapWindow.reset();refresh();},
-   close(){open=false;lit=null;finish();refresh();},
+   resetWindows(){points.reset();testWindow.reset();mapWindow.reset();refresh();},
+   close(){open=false;lit=pointed=null;finish();refresh();},
    // A click on a pad during a test: it is tested next, and a click on the next one takes back its result. These say
    // whether the click was used, so that it does nothing else.
    padClicked(id){
-    const test=openTest();if(!test)return false;
-    const pin=test.net.pinOf.get(id);if(pin===undefined){if(view.lineOf(id)!==test.line)stay();return true;}
+    const test=openTest();if(!test){
+     // Outside a test, a pad on another part of a large net is selected, as that is the part to test.
+     const now=project()&&inView()?current():null,to=now?.net.large?now.net.pinOf.get(id):undefined;if(to===undefined||id===view.selection().dot||L.partOf(now.net,to)===now.part)return false;
+     view.select(id);view.showPin();return true;
+    }
+    const {net}=test,pin=net.large?rules.startOf(net,id):net.pinOf.get(id);if(pin===undefined){if(view.lineOf(id)!==test.line)stay();return true;}
     if(tooSoon())return true;
+    if(picking){pick(test,pin);return true;}
+    if(net.large&&L.canHold(test,pin)){holdOn(test,pin);return true;}
     if(pin===test.held){asked=asked!==pin&&test.given.has(pin)?pin:null;refresh();return true;}
-    asked=null;if(pin===nextOf(test)&&test.given.has(pin))undoPad(test,pin);else put(S.choose(test,pin));
+    if(pin===nextOf(test)&&test.given.has(pin)){undoPad(test,pin);return true;}
+    if(!net.large){asked=null;put(S.choose(test,pin));return true;}
+    if(pin===test.home){if(test.proved)say(`${pinName(net,pin)} is the power input, which the pad you are holding was checked against.`);return true;}
+    if(!net.outside.has(pin)&&pin!==test.base)go(test,L.choose(test,pin));
     return true;
    },
-   lineClicked(line){const test=openTest();if(test&&line!==null&&line!==test.line)stay();return Boolean(test);},
+   lineClicked(line){
+    if(pointed){pointed=null;drawMarks(openTest());}
+    const test=openTest();if(test&&line!==null&&line!==test.line)stay();return Boolean(test);
+   },
    listClicked(id){
     const test=openTest(),pin=test?.net.pinOf.get(id);if(pin===undefined)return false;
     // The pad is chosen before the board turns over, so that the view moves once, for that pad.
-    if(pin!==test.held){asked=null;put(S.choose(test,pin));}
+    if(picking){pick(test,pin);return true;}
+    if(pin!==test.held){if(test.net.large)go(test,L.choose(test,pin));else{asked=null;put(S.choose(test,pin));}}
     if(view.sideOf(id)!==view.side())view.turnTo(view.sideOf(id));else if(pin===test.held)refresh();
     return true;
    }

@@ -760,7 +760,9 @@ function testView(){
   board:BOARD,
   selection:()=>activeSelection&&{line:activeSelection.line,dot:activeSelection.dot},
   title:()=>activeSelection?cardText(activeSelection).signal:'',
-  hidePin:hideTracePin,
+  hidePin:hideTracePin,showPin(){if(activeSelection)showTracePin(activeSelection);},
+  // Selects a pad. On the connection that is already in view, only the pad changes.
+  select(id,center=false){const same=canonicalLineId(DOT_MAP.get(id)?.traceId)===activeSelection?.line;selectDot(id,center&&!same,same);},
   showPanel(){if(document.querySelector('main').classList.contains('panel-collapsed'))$('panelExpand').click();},
   pads:line=>PADS_BY_LINE.get(line)||BOARD.relatedTraceIds(line).flatMap(id=>PADS_BY_LINE.get(id)||[]),
   lineOf:id=>canonicalLineId(DOT_MAP.get(id)?.traceId),
@@ -1517,7 +1519,7 @@ function init(){
   if(resetViewSettings)resetViewSettings.addEventListener('click',async()=>{
    if(!window.confirm('Reset all view settings to their defaults? This will reset the current board view and connection panel layout, and turn off this board\'s opposite transparency.'))return;
    closeSettings();await flushPreferenceSaves();
-   for(const key of ['panelWidth','panelHeight','panelCollapsed','panelUndocked','panelPosition','padsCollapsed','showOppositeSide','showInnerSides','testWindow','testMapWindow']){
+   for(const key of ['panelWidth','panelHeight','panelCollapsed','panelUndocked','panelPosition','padsCollapsed','showOppositeSide','showInnerSides','testWindow','testMapWindow','powerPointsShown']){
     try{await window.PCBStorage.remove('preferences',key);}catch(error){console.warn('Unable to reset view preference '+key,error);}
    }
    mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');floatingPanel.reset();projectPanel?.resetWindows();layoutChanged();

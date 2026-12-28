@@ -93,7 +93,7 @@
    }
    if(!on)projectBody.replaceChildren();
    else{
-    if(!traces.isConnected)projectBody.replaceChildren(bodyName,bodyBoard,traces);
+    if(!traces.isConnected)projectBody.replaceChildren(bodyName,bodyBoard,traces,...(guide?[guide.points]:[]));
     stripName.textContent=project.name;
     bodyName.textContent=project.name;bodyBoard.textContent=boardLabel(project.boardId);
     if(noteOf!==project.id){noteOf=project.id;noMore.checked=false;}
@@ -212,8 +212,10 @@
   async function openProject(id,boardId){
    await storage.setPreference(storage.OPEN_PROJECT+boardId,id);tab='project';await storage.setPreference('panelTab','project');const then=after;
    if(boardId!==board.id){close();await switchBoard(boardId);return;}
-   await load(id);close();
-   if(then&&project?.id===id){showTab('connection');then();}
+   await load(id);
+   // Once the window has closed and given the focus back, as this may put it somewhere else.
+   if(then&&project?.id===id)dialog.addEventListener('close',()=>{showTab('connection');then();},{once:true});
+   close();
   }
 
   async function openFrom(id,boardId,problem){
@@ -318,10 +320,10 @@
      [button('Cancel',close),...(list.length?[button('Open a project',()=>openPage(showList))]:[]),button('New project',()=>openPage(showNew),'is-primary')],{closesOutside:true});
    });
   }
-  // Where the test's windows are, which is kept with the other settings.
-  const windowPlaces={read:key=>preferences[key],keep(key,value){storage.setPreference(key,value).catch(error=>console.warn('Unable to save the place of a window.',error));}};
+  // Where the test's windows are and whether the power points are shown, which are kept with the other settings.
+  const windowPlaces={read:key=>preferences[key],keep(key,value){storage.setPreference(key,value).catch(error=>console.warn('Unable to save a setting of the test.',error));}};
   if(view&&window.PCBGuidedTest&&window.PCBContinuity&&at('testPanel')){
-   guide=window.PCBGuidedTest.create({view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,wantProject,say,inView:()=>tab==='connection',preference:windowPlaces});
+   guide=window.PCBGuidedTest.create({view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,wantProject,say,inView:()=>tab==='connection',showConnection:()=>showTab('connection'),preference:windowPlaces});
   }
 
   opener.addEventListener('click',()=>{if(dialog.open)return;beforeOpen();openWindow(opener,showList);});

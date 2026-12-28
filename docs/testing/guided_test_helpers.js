@@ -1,0 +1,44 @@
+'use strict';
+// What the browser tests of the guided continuity test share (issue #283): opening the app from disk, a project, and what
+// the test in the panel and the project has. Used by guided_test_browser_test.js and guided_supply_browser_test.js.
+const path=require('node:path');const {pathToFileURL}=require('node:url');
+const {boardContext,waitForApp,sendClick,showSide}=require('./ui_helpers.js');
+function assert(ok,message,detail){if(!ok)throw new Error(message+(detail===undefined?'':': '+JSON.stringify(detail)));}
+const equal=(got,wanted,message)=>assert(JSON.stringify(got)===JSON.stringify(wanted),message,{got,wanted});
+
+async function openPage(browser,root,board,options={}){
+ const context=await boardContext(browser,{viewport:{width:1280,height:800},reducedMotion:'reduce',...options}),page=await context.newPage(),errors=[];
+ page.setDefaultTimeout(30000);page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(pathToFileURL(path.join(root,'index.html')).href+'?board='+board,{waitUntil:'load'});await waitForApp(page,90000);
+ return {context,page,errors};
+}
+async function done({context,errors}){assert(!errors.length,'page errors: '+errors.join('; '));await context.close();}
+async function project(page,name='No green'){
+ await page.locator('#projects').click();await page.locator('#projectsDialog').getByRole('button',{name:'New project',exact:true}).click();
+ await page.locator('#projectsDialog input').fill(name);await page.keyboard.press('Enter');await page.locator('#projectsDialog').waitFor({state:'hidden'});
+ await page.locator('#connectionTab').click();
+}
+const select=(page,id)=>page.evaluate(id=>{if(selectedDot!==id){clearTrace();selectDot(id,false);}},id);
+// A second press within 400 ms is taken for a double click, so each one waits until that time has passed.
+const settle=async page=>{const after=await page.evaluate(()=>performance.now()+410);await page.waitForFunction(time=>performance.now()>time,after);};
+const press=async(page,name)=>{await page.locator('.test-box').getByRole('button',{name}).click();await settle(page);};
+// Clicks a pad on the board, with the board turned over first if the pad is on the other side.
+const clickPad=async(page,id)=>{await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),id));await sendClick(page,id);await settle(page);};
+const next=page=>page.evaluate(()=>document.querySelector('.test-next').classList.contains('is-done')?null:document.querySelector('.test-next-name b').textContent);
+const progress=page=>page.locator('.test-progress').textContent();
+const held=page=>page.locator('#testFirstPad option:checked').textContent();
+const saved=page=>page.waitForFunction(()=>document.querySelector('.project-state').textContent==='Saved');
+const kept=async page=>{await saved(page);return page.evaluate(async()=>{const {unsavedTests=[],probes=[]}=(await PCBStorage.getAll('projects')).find(r=>r.kind==='repairProject');return {unsavedTests,probes};});};
+const stored=async page=>{await saved(page);return page.evaluate(async()=>(await PCBStorage.getAll('verifiedTraces')).map(({scope,result,padIds,note})=>({scope,result,padIds,note})));};
+const key=async(page,name)=>{await page.keyboard.press(name);await settle(page);};
+const message=(page,text)=>page.locator('#boardMessage',{hasText:text}).waitFor();
+const begin=async page=>{await page.locator('#testBegin').click();await settle(page);};
+// How far, in pixels, the middle of a mark is from the middle of its pad, as the viewer places it.
+async function markOffset(page,kind,id){
+ return page.evaluate(([kind,id])=>{
+  const shape=document.querySelector('#testMarks .test-mark.is-'+kind+'>[stroke-width]:not(.test-halo)').getBoundingClientRect(),b=viewBounds(artworkBounds(artworkElement(id))),r=document.querySelector('.boardarea').getBoundingClientRect(),s=viewScale(vb,r);
+  return Math.hypot(shape.x+shape.width/2-(r.x+r.width/2+(b.x-vb.x-vb.w/2)*s),shape.y+shape.height/2-(r.y+r.height/2+(b.y-vb.y-vb.h/2)*s));
+ },[kind,id]);
+}
+
+module.exports={assert,equal,openPage,done,project,select,settle,press,clickPad,next,progress,held,saved,kept,stored,key,message,begin,markOffset};

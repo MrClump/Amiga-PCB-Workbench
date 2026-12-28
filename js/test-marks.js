@@ -9,6 +9,7 @@
  'use strict';
  const HOLD='#15181c',TOUCH='#e3202f',FAIL='#ff3b4e',LOOSE='#ffb020',PASS={green:'#7dff5a',black:'#2fff6e',white:'#00a63c'};
  const TICK='M-5 0l3.5 4 6.5-8',CROSS='M-4-4l8 8m0-8l-8 8';
+ const BUTTONS=8;                // this many of the points to hold have a button
  const MANY_MARKS=300;           // with more than this in view, they are all drawn close to their pads
  const TAG='800 13px system-ui,"Segoe UI",sans-serif',NAME='600 13px system-ui,"Segoe UI",sans-serif';
  const ANGLES=[25,50,75,105,130,155,205,230,255,285,310,335],LENGTHS=[85,125,175];   // where a probe can point from
@@ -19,7 +20,7 @@
   const pen=document.createElement('canvas').getContext('2d'),coarse=()=>matchMedia('(pointer:coarse)').matches;
   const wide=(text,font)=>{pen.font=font;return pen.measureText(text).width;};
   const other=id=>view.sideOf(id)!==view.side();
-  const padOn=(net,pin)=>{const ids=net.pins.get(pin);return ids.find(id=>!other(id))||ids[0];};
+  const padOn=(net,pin)=>{const ids=window.PCBTestSteps.idsOf(net,pin);return ids.find(id=>!other(id))||ids[0];};
   const text=(x,y,words,colour,anchor='middle')=>draw('text',{x,y,'text-anchor':anchor,fill:colour},words);
   const dashed=(id,look)=>other(id)?{'stroke-dasharray':look}:{};
   // Where a pad is in the board area: {id, round, x, y, w, h}, or null.
@@ -106,6 +107,37 @@
    const others=[...net.pins.keys()].map(pin=>padOn(net,pin)).filter(id=>!other(id)).map(place).filter(Boolean);
    return [...parts,...probes(scene,frame,from,to,others)];
   }
+  // The points of ground and the supplies: a ring, dashed for a pad on the other side.
+  const inView=(p,frame,edge)=>p&&p.x>=-edge&&p.y>=-edge&&p.x<=frame.width+edge&&p.y<=frame.height+edge;
+  const pointRing=(p,r)=>(stroke,width)=>draw('circle',{cx:p.x,cy:p.y,r,fill:'none',stroke,'stroke-width':width,...dashed(p.id,'5 4')});
+  // Those that the held probe can be moved to have a button, for the closest few.
+  function switches({net,switches:pins=[]},frame,place,green){
+   const big=coarse(),w=big?70:58,h=big?32:20;let left=BUTTONS;
+   return pins.flatMap(pin=>{
+    const p=place(padOn(net,pin));if(!inView(p,frame,0))return [];
+    const r=Math.max(11,Math.hypot(p.w,p.h)/2+5),ring=pointRing(p,r),mark=draw('g',{class:'test-mark is-switch','data-pin':pin},ring('#000',8),ring(green,4));if(left-->0){
+     const y=p.y-r-h-5<2?p.y+r+5:p.y-r-h-5;
+     mark.append(draw('g',{class:'test-switch','data-hold':pin},draw('title',{},`Hold the probe on ${pinName(net,pin)}`),draw('rect',{x:p.x-w/2,y,width:w,height:h,rx:5}),draw('text',{x:p.x,y:y+h/2+4,'text-anchor':'middle'},'\u2713 Hold')));
+    }
+    return [mark];
+   });
+  }
+  // points: {net, pin, tag, failed} for each to show. Not those that the test is already showing.
+  function points(all,scene,frame,place,green){
+   const busy=scene?new Set([scene.held,scene.next,...(scene.switches||[])]):new Set();
+   return all.flatMap(({net,pin,tag,failed})=>{
+    if(scene?.net.id===net.id&&busy.has(pin))return [];
+    const p=place(padOn(net,pin));if(!inView(p,frame,60))return [];
+    const r=Math.max(9,Math.hypot(p.w,p.h)/2+4),ring=pointRing(p,r);
+    return [draw('g',{class:'test-mark is-point'+(failed?' is-bad':'')},ring('#000',7),ring(failed?FAIL:green,3.5),text(p.x,p.y-r-7<14?p.y+r+18:p.y-r-7,(failed?'\u00d7 ':'\u2713 ')+tag,'#fff'))];
+   });
+  }
+  // A pad that the user went to from the Project tab.
+  function pointedPad(id,place){
+   const p=place(id);if(!p)return [];
+   const r=Math.max(20,Math.hypot(p.w,p.h)/2+8);
+   return [draw('g',{class:'test-lit'},draw('circle',{class:'test-lit-pulse',cx:p.x,cy:p.y,r}),draw('circle',{cx:p.x,cy:p.y,r,...dashed(id,'7 5')}),text(p.x,p.y+r+23,padName(id)+(other(id)?` (${sideName(id)})`:''),'#fff'))];
+  }
   // The pad of the row of the list that the pointer is over.
   function litPad(id,frame,place){
    const p=place(id);if(!p)return [];
@@ -114,11 +146,12 @@
   }
 
   // scene: the test as js/test-steps.js gives it, with next the pin to touch, moving if the held probe has just moved, and
-  // asked, the held pin if its label is to have an Undo button; or null. lit: a pad ID, or null.
-  function show(scene,lit){
-   layer.style.display=scene||lit?'block':'none';if(!scene&&!lit){layer.replaceChildren();return;}
-   const frame=view.frame(),place=placer(frame);
-   layer.replaceChildren(...(scene?pads(scene,frame,place):[]),...(lit?litPad(lit,frame,place):[]));
+  // asked, the held pin if its label is to have an Undo button; or null. It can have switches too, the pins that the held
+  // probe can be moved to. lit: a pad ID, or null. more: {points, pointed}, with pointed a pad ID or null.
+  function show(scene,lit,{points:all=[],pointed=null}={}){
+   const on=scene||lit||all.length||pointed;layer.style.display=on?'block':'none';if(!on){layer.replaceChildren();return;}
+   const frame=view.frame(),place=placer(frame),green=PASS[view.theme()]||PASS.green;
+   layer.replaceChildren(...(scene?switches(scene,frame,place,green):[]),...points(all,scene,frame,place,green),...(pointed?pointedPad(pointed,place):[]),...(scene?pads(scene,frame,place):[]),...(lit?litPad(lit,frame,place):[]));
   }
   return {show};
  }

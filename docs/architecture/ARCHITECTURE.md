@@ -182,6 +182,9 @@ One probe is held on a pad that is joined to the first one, and the app says whi
 | --- | --- |
 | `js/guided-test.js` | The test in **Connection details**, the keys, the list of pads, and what turns and moves the board |
 | `js/test-steps.js` | What each action does to a test, which pad comes next, and what is saved. No page or storage, so Node can test it |
+| `js/supply-steps.js` | The same as `js/test-steps.js`, for ground and the main supplies |
+| `js/supply-panel.js` | What the panel shows for those: how the held pad is proved, and what may be wrong with it |
+| `js/power-points.js` | **Verified power points** in the **Project** tab |
 | `js/test-marks.js` | The marks on the pads and the two probes, in `#testMarks`, an SVG over the board |
 | `js/test-map.js` | The map of the net |
 | `js/float-window.js` | The windows over the board that the test and the map can be taken out into |
@@ -193,7 +196,12 @@ One probe is held on a pad that is joined to the first one, and the app says whi
 - **Choosing another pad to hold.** The results say nothing about a pad that has not passed, so the app asks whether to save them or clear them.
 - **The board** turns over by itself when the next pad is on the other side. It does so once for each next pad, so the user can turn it back. The view moves only if one of the two pads is out of it, is under a window, or is too small to make out.
 - **What is kept.** Each result goes in the project's `unsavedTests` at once, and the place of the probes in `probes`. **Save test** turns them into tests in the same save that removes them, so a save that fails loses nothing. A test that is open when the page is loaded again is opened again.
-- **Not built yet:** the guided test of ground and the main supplies. The panel says so on those nets.
+- **Ground and the main supplies** (`net.large` in `js/continuity.js`) are tested one part at a time. A via is a part by itself, and so is each of several mounting holes with the same name. The held pad has to be known to be good:
+  - On ground, the points in the board's `probePoints` are verified from the start. On a supply, the point where it comes in is, and the held pad is tested against that first.
+  - A result counts only while passes lead from it back to one of those points. The test cannot be saved while its results wait for the held pad to be tested again.
+  - For each new part, the app suggests the closest verified pad to hold. The user can hold another one. `easyToHold()` in the board's adapter says what a probe can rest on. A via or a bead can be held once it has passed.
+  - A verified point that fails is not used any more in that project, until it passes again.
+  - Each part is saved as a test of its own, so that a later fail on one part says nothing about the others.
 
 ## Persistent storage boundary
 

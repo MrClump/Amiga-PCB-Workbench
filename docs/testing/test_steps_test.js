@@ -80,7 +80,7 @@ const tests = {
       const { entry, probe } = JSON.parse(JSON.stringify(S.toKeep(test, '', pad))), again = S.read(net, { entry, probe, start: 'd' });
       assert.deepEqual(again, test); assert.deepEqual([...again.given.keys()], [...test.given.keys()], 'in the same order, for undo');
     }
-    assert.deepEqual(S.toKeep(begin(), '', pad), { entry: null, probe: null }); assert.equal(S.toKeep(begin(), 'Note', pad).entry.note, 'Note');
+    assert.deepEqual([S.toKeep(begin(), '', pad).entry, S.toKeep(begin(), '', pad).probe], [null, null]); assert.equal(S.toKeep(begin(), 'Note', pad).entry.note, 'Note');
   },
   'results that do not fit, as in a file that someone has edited, are never a pass'() {
     const odd = S.read(net, { entry: { start: 'a', results: [{ pad: 'b', from: 'c', result: 'pass' }, { pad: 'c', from: 'b', result: 'pass' }, { pad: 'gone', from: 'a', result: 'pass' }, { pad: 'd', from: 'gone', result: 'pass' }, { pad: 'Ttop', from: 'Tbot', result: 'pass' }, { pad: 'a', from: 'b', result: 'fail' }], skipped: ['gone', 'b', 'x', 'x'] }, probe: { held: 'b', next: 'gone' } });
