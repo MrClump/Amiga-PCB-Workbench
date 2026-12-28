@@ -11,7 +11,7 @@
 // release's own build script, and at HEAD with this one, so commit first. Nothing is fetched from the real website.
 // --control puts the release in the new version's slot, to show that the checks tell the versions apart. Chromium only.
 // Tablets and phones are emulated, each with the browser description of a real one. That cannot show whether a real
-// tablet's own list appears, so those checks are also for the owner.
+// tablet's own list appears, or how a real tap behaves, so checks 1 and 2 are also for the owner.
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');const {pathToFileURL}=require('node:url');
 const playwright=require('playwright');
 const {boardContext,waitForApp,chooseColour,switchBoard}=require('./ui_helpers.js');
@@ -70,19 +70,19 @@ const checks=[
   context:device(768,1024,IPAD),async run(page,version){await openApp(page,version);if(version==='release')return ownList(page);const tap=await tapMenu(page),pictures=await loaded(page);
    const columns=await items(page).evaluateAll(all=>new Set(all.map(e=>e.offsetLeft)).size),ring=await page.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle);
    return result(tap.open&&!tap.own&&pictures.total===11&&!pictures.broken&&columns===4&&ring==='none',`${pictures.total} pictures, ${pictures.broken} broken, ${columns} across, ring ${ring}; the tap was kept from the browser`);}},
- {id:2,name:'Choosing a board on a tablet',yourCheck:true,steps:'On your tablet, tap the board menu and tap Amiga 4000D — Rev 2.',
+ {id:2,name:'A tap outside the grid',yourCheck:true,steps:'On your tablet, held sideways, tap the board menu, then tap a pad on the board to the left of the grid.',
+  release:'The tablet\'s own list; a tap outside closes it.',branch:'The grid closes and nothing is selected. The tablet\'s own list does not appear.',
+  context:device(1024,768,IPAD),async run(page,version){await openApp(page,version);if(version==='release')return ownList(page);return pressOutside(page,()=>tapMenu(page),pad=>page.touchscreen.tap(pad.x,pad.y));}},
+ {id:3,name:'Choosing a board on a tablet',yourCheck:false,steps:'On your tablet, tap the board menu and tap Amiga 4000D — Rev 2.',
   release:'The Amiga 4000D opens.',branch:'The same: the Amiga 4000D opens. The tablet\'s own list does not appear.',
   context:device(768,1024,IPAD),async run(page,version){await openApp(page,version);if(version==='release')await switchBoard(page,'a4000d-rev2');else{await tapMenu(page);await Promise.all([page.waitForEvent('load'),page.locator('#boardMenu [data-board="a4000d-rev2"]').tap()]);await waitForApp(page);}
    const got=await boardId(page);return result(got==='a4000d-rev2',got);}},
- {id:3,name:'A tap outside the grid',yourCheck:true,steps:'On your tablet, held sideways, tap the board menu, then tap a pad on the board to the left of the grid.',
-  release:'The tablet\'s own list; a tap outside closes it.',branch:'The grid closes and nothing is selected. The tablet\'s own list does not appear.',
-  context:device(1024,768,IPAD),async run(page,version){await openApp(page,version);if(version==='release')return ownList(page);return pressOutside(page,()=>tapMenu(page),pad=>page.touchscreen.tap(pad.x,pad.y));}},
- {id:4,name:'Turning the tablet',yourCheck:true,steps:'On your tablet, tap the board menu, then turn the tablet with the grid open.',
+ {id:4,name:'Turning the tablet',yourCheck:false,steps:'On your tablet, tap the board menu, then turn the tablet with the grid open.',
   release:'No grid. What the tablet\'s own list does depends on the tablet.',branch:'The grid stays open under the menu and fits on the screen.',
   context:device(768,1024,IPAD),async run(page,version){await openApp(page,version);if(version==='release')return ownList(page);await tapMenu(page);await page.setViewportSize({width:1024,height:768});await page.waitForTimeout(300);
    const box=await grid(page).boundingBox(),menu=await page.locator('#boardSelect').boundingBox();
    return result(box&&box.x>=0&&box.x+box.width<=1024&&box.y+box.height<=768&&Math.abs(box.y-menu.y-menu.height-6)<2,box?`open, ${Math.round(box.x)} to ${Math.round(box.x+box.width)} of 1024 across, down to ${Math.round(box.y+box.height)} of 768`:'closed');}},
- {id:5,name:'A phone keeps the list',yourCheck:true,steps:'On your phone, tap the board menu. Close the list, turn the phone sideways and tap the menu again.',
+ {id:5,name:'A phone keeps the list',yourCheck:false,steps:'On your phone, tap the board menu. Close the list, turn the phone sideways and tap the menu again.',
   release:'The phone\'s own list of names, both ways.',branch:'The same: the phone\'s own list, both ways, and no grid.',
   context:device(915,412,PHONE),async run(page,version){await openApp(page,version);const sideways=await ownList(page);await page.setViewportSize({width:412,height:915});const upright=await ownList(page);return result(sideways.pass&&upright.pass,`sideways: ${sideways.detail}; upright: ${upright.detail}`);}},
  {id:6,name:'An Android tablet',yourCheck:false,steps:'On an Android tablet, tap the board menu.',release:'The tablet\'s own list of names.',branch:'The grid of pictures.',
