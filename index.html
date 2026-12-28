@@ -13,7 +13,7 @@
  <div class="header-brand"><img id="appLogo" src="assets/amiga-pcb-workbench-banner.svg" alt="Amiga PCB Workbench"></div>
  <div class="toolbar" id="toolbar" aria-label="PCB controls">
   <label class="toolbar-board-select" for="boardSelect"><select id="boardSelect" aria-label="Select motherboard"></select></label>
-  <div class="search-wrap"><input id="search" type="search" placeholder="Search components, pins or nets… (/)" autocomplete="off" aria-label="Search components, pin functions or net IDs" role="combobox" aria-autocomplete="list" aria-controls="searchResults" aria-expanded="false" aria-keyshortcuts="/"><div id="searchResults" class="search-popover" role="listbox" aria-label="Search results"></div></div>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Search components, pins or nets… (/)" autocomplete="off" aria-label="Search components, pin functions or net IDs" role="combobox" aria-autocomplete="list" aria-haspopup="grid" aria-controls="searchResults" aria-expanded="false" aria-keyshortcuts="/"><div id="searchResults" class="search-popover" role="grid" aria-label="Search results"></div></div>
   <button id="fit" class="icon-button" type="button" title="Fit board" aria-label="Fit board"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M15.7 15.7l5.3 5.3"/><rect x="7" y="8" width="7" height="5" rx=".6"/></svg></button>
   <button id="zoomIn" class="icon-button" type="button" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l5 5M10.8 7.5v6.6M7.5 10.8h6.6"/></svg></button>
   <button id="zoomOut" class="icon-button" type="button" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M16 16l5 5M7.5 10.8h6.6"/></svg></button>
@@ -100,6 +100,7 @@
 <script src="js/board-registry.js"></script>
 <script src="js/pad-label.js"></script>
 <script src="js/keyboard.js"></script>
+<script src="js/search-results.js"></script>
 <script src="js/board-menu.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/canvas-renderer.js"></script>

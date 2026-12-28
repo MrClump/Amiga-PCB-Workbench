@@ -12,10 +12,12 @@
 //   is left to the browser, which presses that control; the other keys still
 //   work, because a mouse click leaves focus on the button it clicked.
 //   The arrow keys are never board shortcuts: they belong to the search box.
-// - nextResultIndex() and enterResultIndex() are the search-result rules:
-//   arrows move a highlight (the cursor stays in the search box) and Enter picks
-//   the highlighted result, or the only result; with several results and none
-//   highlighted, Enter does nothing.
+// - nextResultIndex(), nextSideIndex() and enterResultIndex() are the search-
+//   result rules: ↑ ↓ move a highlight (the cursor stays in the search box) and
+//   ← → open or close a heading, or choose a side of a result that has more than
+//   one (issue #302). enterResultIndex() says which of several things Enter
+//   takes: the chosen one, or the only one; otherwise none. It serves for both
+//   results and their sides.
 // - multiSelectKey() names the key that selects several traces while it is held (issue #236): Cmd on a Mac,
 //   where Ctrl and a click is a right click, and Ctrl elsewhere. js/loupe.js follows the key.
 // - TOUCH_CONTROLS lists the touch gestures for the Touch controls panel (issue #230).
@@ -35,8 +37,9 @@
   {action:'help',keys:['?'],ariaKeys:'?',label:'Show these keyboard shortcuts'}
  ].map(Object.freeze));
  const SEARCH_KEYS=Object.freeze([
-  {keys:['↑','↓'],label:'Move through the results'},
-  {keys:['Enter'],label:'Select the highlighted result, or the only result'},
+  {keys:['↑','↓'],label:'Move through the headings and results'},
+  {keys:['←','→'],label:'Open or close a heading, or choose a side'},
+  {keys:['Enter'],label:'Open or close a heading, or select a result (choose its side first if it has more than one)'},
   {keys:['Esc'],label:'Close the results'}
  ].map(Object.freeze));
  // What a finger does on the board; the handlers are in setupSvg() in js/loupe.js.
@@ -90,6 +93,14 @@
   if(key==='ArrowUp')return at<0?count-1:Math.max(0,at-1);
   return at;
  }
+ // From no side chosen, ← takes the first button and → the last.
+ function nextSideIndex(current,count,key){
+  if(!(count>0))return -1;
+  const at=Number.isInteger(current)&&current>=0&&current<count?current:-1;
+  if(key==='ArrowLeft')return at<0?0:Math.max(0,at-1);
+  if(key==='ArrowRight')return at<0?count-1:Math.min(count-1,at+1);
+  return at;
+ }
  function enterResultIndex(current,count){
   if(!(count>0))return -1;
   if(Number.isInteger(current)&&current>=0&&current<count)return current;
@@ -99,5 +110,5 @@
  function multiSelectKey(platform){return /Mac|iPhone|iPad/.test(String(platform||''))?{key:'Meta',name:'Cmd'}:{key:'Control',name:'Ctrl'};}
  // "Fit board (F)": a tooltip that names the key.
  function tooltip(text,action){const s=shortcut(action);return s?`${text} (${s.keys.join(' ')})`:text;}
- window.PCBKeyboard=Object.freeze({SHORTCUTS,SEARCH_KEYS,TOUCH_CONTROLS,boardAction,nextResultIndex,enterResultIndex,shortcut,tooltip,multiSelectKey,isTextEntry,isPressable});
+ window.PCBKeyboard=Object.freeze({SHORTCUTS,SEARCH_KEYS,TOUCH_CONTROLS,boardAction,nextResultIndex,nextSideIndex,enterResultIndex,shortcut,tooltip,multiSelectKey,isTextEntry,isPressable});
 })();

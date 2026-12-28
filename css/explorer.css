@@ -46,7 +46,7 @@ main{height:calc(100% - 102px);display:grid;grid-template-columns:minmax(0,1fr) 
 .side{background:#121820;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:11px;min-height:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:7px;overflow:hidden}.card h2{font-size:13px;font-weight:650;margin:0;padding:9px 11px;background:#1c2631;border-bottom:1px solid var(--line)}.card .body{padding:10px 11px}
 #search{width:100%;margin-bottom:7px}.hint{color:var(--muted);font-size:11px;margin:0 0 7px}
-#searchResults{max-height:210px;overflow:auto;border-top:1px solid var(--line)}.result{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #293541;border-radius:0;padding:7px 5px;font-size:12px}.result:hover{background:#263544}.result small{display:block;color:var(--muted);font-size:10px}
+#searchResults{max-height:210px;overflow:auto}
 #selectedInfo{font-size:12px;color:var(--muted)}.signal-name{font-size:19px;color:#ffe66a;font-weight:750;margin:0 0 3px;overflow-wrap:anywhere}.net-id{font-size:12px;color:#a8bacb}.pin-summary{margin:7px 0 0;line-height:1.5}.pill{display:inline-block;padding:2px 6px;border:1px solid #506172;border-radius:99px;color:#c5d0da;font-size:10px;margin:2px 3px 2px 0}
 .tablewrap{max-height:350px;overflow:auto;margin-top:8px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{text-align:left;padding:6px 5px;border-bottom:1px solid #2c3946;vertical-align:top}th{position:sticky;top:0;background:#222e39;color:#b9c5d0;z-index:1}tbody tr{cursor:pointer}tbody tr:hover{background:#273747}.muted{color:var(--muted)}
 #componentInfo{max-height:210px;overflow:auto;font-size:11px}
@@ -382,7 +382,6 @@ main{height:auto;flex:1 1 0;min-height:0}
 }
 
 /* Keyboard navigation of the search results and the Keyboard shortcuts panel (issues #93 and #124). */
-.result.is-active{background:#263544;box-shadow:inset 3px 0 0 var(--accent)}
 .settings-link kbd,.shortcuts-table kbd{display:inline-block;min-width:1.6em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:#202a35;color:var(--text);font:600 12px/1.4 ui-monospace,Consolas,monospace;text-align:center}
 .shortcuts-dialog{padding:0;border:1px solid var(--line);border-radius:8px;background:#121820;color:var(--text);box-shadow:0 12px 32px #000c;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
 .shortcuts-dialog::backdrop{background:#0009}
@@ -621,3 +620,27 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .board-menu-picture{display:flex;align-items:center;justify-content:center;height:128px;padding:8px;background:#000}
 .board-menu-picture img{display:block;max-width:100%;max-height:112px}
 .board-menu-name{padding:8px 9px 9px;font-size:13px;font-weight:600;line-height:1.3}
+
+/* Issue #302: search results as one row per pin under headings, with a button for each side. The greys
+   are those of the mock-up the owner chose. */
+#searchResults{background:#1f1f1f;border:1px solid #484848;border-radius:12px;overflow-y:auto;scrollbar-gutter:auto;--scroll-track:#2a2a2a;--scroll-thumb:#555;--scroll-thumb-hover:#777}
+#searchResults .hint{margin:0;padding:12px 16px;color:#9c9c9c}
+.search-group{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:8px 16px;text-align:left;background:#2a2a2a;color:#9c9c9c;border:0;border-bottom:1px solid #383838;border-radius:0}
+.search-group:hover{color:#ececec;border-color:#383838}
+.search-group svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.search-group[aria-expanded="true"] svg{transform:rotate(90deg)}
+.search-count{margin-left:auto}
+.search-row{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;padding:9px 16px;border-bottom:1px solid #383838;color:#ececec}
+.search-row.is-single{cursor:pointer}
+.search-row.is-single:hover{background:#262626}
+.search-text{flex:1;min-width:0;font-size:14.5px;overflow-wrap:anywhere}
+.search-text small{display:block;color:#9c9c9c;font-size:12.5px}
+.search-sides{display:flex;flex-wrap:wrap;gap:6px}
+/* The four sides of a pin on a board with inner layers take a line of their own. */
+.search-row.is-wide .search-sides{flex-basis:100%;margin-top:6px}
+.search-side{padding:3px 12px;background:transparent;color:#ececec;border:1px solid #484848;border-radius:999px;font-size:14px}
+.search-side:hover{border-color:#8a8a8a}
+.search-group.is-active{background:#3a3a3a;color:#fff;outline:2px solid #8a8a8a;outline-offset:-2px}
+.search-row.is-active,.search-row.is-single.is-active{background:#303030}
+.search-side.is-active{background:#ececec;border-color:#ececec;color:#111}
+@media(pointer:coarse){.search-side{min-height:40px;padding:6px 14px}.search-group{min-height:46px}}

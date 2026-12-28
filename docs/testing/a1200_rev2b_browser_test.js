@@ -84,7 +84,7 @@ async function runBrowser(name,engine,base){
   await select(page,finger(91),'LINE589',25,['PCB net: _AS','pin 91 is recorded on _DS'],[inner]);
   await select(page,finger(1),'NULL_PAD:'+finger(1),1,['N/C','No track, via or hole in the artwork','Not connected (N/C)'],['GROUND · LINE1']);
   await page.locator('#search').fill('R954C');
-  assert.deepEqual((await page.locator('#searchResults button strong').allInnerTexts()),['R954C','R954C'],'search for R954C');
+  assert.deepEqual((await page.locator('#searchResults .search-row strong').allInnerTexts()),['R954C','R954C'],'search for R954C');
   await page.locator('#search').fill('');
 
   // The view and selection come back after another board; hover and search do not.

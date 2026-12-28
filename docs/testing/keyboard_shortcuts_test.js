@@ -53,6 +53,13 @@ assert.strictEqual(next(-1,5,'ArrowDown'),0);assert.strictEqual(next(0,5,'ArrowD
 assert.strictEqual(next(-1,5,'ArrowUp'),4,'↑ with nothing highlighted goes to the last result');assert.strictEqual(next(3,5,'ArrowUp'),2);assert.strictEqual(next(0,5,'ArrowUp'),0,'↑ stops at the first result');
 assert.strictEqual(next(-1,0,'ArrowDown'),-1);assert.strictEqual(next(9,5,'ArrowDown'),0,'an index from an older list starts again');
 assert.strictEqual(next(2,5,'Enter'),2);
+const side=(at,n,k)=>K.nextSideIndex(at,n,k);
+assert.strictEqual(side(-1,2,'ArrowLeft'),0,'from no side, Left takes the first');
+assert.strictEqual(side(-1,4,'ArrowRight'),3,'from no side, Right takes the last');
+assert.strictEqual(side(3,4,'ArrowRight'),3);
+assert.strictEqual(side(0,4,'ArrowLeft'),0);
+assert.strictEqual(side(1,4,'ArrowRight'),2);
+assert.strictEqual(side(-1,0,'ArrowLeft'),-1);
 const enter=(at,n)=>K.enterResultIndex(at,n);
 assert.strictEqual(enter(-1,1),0,'Enter picks the only result');
 assert.strictEqual(enter(-1,2),-1,'Enter does nothing with several results and none highlighted');
@@ -72,7 +79,7 @@ for(const s of K.SHORTCUTS){
 assert.strictEqual(K.tooltip('Fit board','fit'),'Fit board (F)');
 assert.strictEqual(K.tooltip('Zoom out','zoomOut'),'Zoom out (−)');
 assert.strictEqual(K.tooltip('Plain','nope'),'Plain');
-assert.strictEqual(JSON.stringify(K.SEARCH_KEYS.map(s=>s.keys.join(' '))),JSON.stringify(['↑ ↓','Enter','Esc']));
+assert.strictEqual(JSON.stringify(K.SEARCH_KEYS.map(s=>s.keys.join(' '))),JSON.stringify(['↑ ↓','← →','Enter','Esc']));
 assert(Object.isFrozen(K.SHORTCUTS)&&Object.isFrozen(K.SHORTCUTS[0]),'the list must not be changeable at run time');
 
 // The touch controls (issue #230).
@@ -81,7 +88,7 @@ assert(K.TOUCH_CONTROLS.length>0&&K.TOUCH_CONTROLS.every(t=>t.gesture&&t.label&&
 // Loupe and the page use the shared rules, not copies.
 const app=fs.readFileSync(path.join(root,'js/loupe.js'),'utf8'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 assert(/K\.boardAction\(event\)/.test(app),'js/loupe.js must decide board shortcuts with PCBKeyboard.boardAction');
-assert(/K\.nextResultIndex\(/.test(app)&&/K\.enterResultIndex\(/.test(app),'js/loupe.js must use the shared search-result rules');
+assert(/K\.nextResultIndex\(/.test(app)&&/K\.nextSideIndex\(/.test(app)&&/K\.enterResultIndex\(/.test(app),'js/loupe.js must use the shared search-result rules');
 assert(/K\.SHORTCUTS/.test(app)&&/K\.SEARCH_KEYS/.test(app)&&/K\.TOUCH_CONTROLS/.test(app),'the panel must be built from the shared lists');
 assert(!/keyCode/.test(app),'use event.key, not the obsolete keyCode');
 const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);

@@ -213,7 +213,7 @@ async function checkBoard(browser,name,board){
   pinch:page=>page.evaluate(()=>{const svg=document.getElementById('pcbSvg'),targets={},send=(type,id,x,y)=>(targets[id]||(targets[id]=document.elementFromPoint(x,y))).dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,bubbles:true,cancelable:true}));send('pointerdown',7,400,400);send('pointerdown',8,500,420);send('pointermove',7,340,380);send('pointermove',8,580,460);send('pointerup',7,340,380);send('pointerup',8,580,460);}),
   Fit:page=>page.locator('#fit').click(),
   'zoom button':page=>page.locator('#zoomIn').click(),
-  search:async page=>{const pad=await page.evaluate(id=>DOT_MAP.get(id).name,plan.pads[plan.sides[0]][0]);await page.locator('#search').fill(pad);await page.locator('#searchResults button').first().click();},
+  search:async page=>{const pad=await page.evaluate(id=>DOT_MAP.get(id).name,plan.pads[plan.sides[0]][0]);await page.locator('#search').fill(pad);await page.locator('#searchResults button[data-dot]').first().click();},
   'side change':page=>page.locator('#sideToggle').click()
  };
  for(const [step,run] of Object.entries(steps)){await each(pages,run);await both(pages,settle);sameState(where('after '+step),await both(pages,state));}
