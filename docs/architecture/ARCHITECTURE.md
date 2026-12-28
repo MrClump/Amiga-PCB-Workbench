@@ -133,7 +133,7 @@ Repair projects (#26) will keep users' tests and notes about pads and nets for y
 
 - The board ID and the IDs of pads. Pad names and pin numbers are for people to read: they are not unique on every board.
 - Never copper IDs. A net ID may be kept only as a note of what it was; the net is worked out from the pads, through the adapter, whenever the record is opened.
-- The fingerprint of the net (`scripts/net_fingerprint.js`), so that a test is marked for retest when the net's pads or copper change.
+- The fingerprint of the net (`scripts/net_fingerprint.js`), so that a test is marked for retest when the net's pads or copper change. The app must say why: its data for the board has changed, so the result may no longer be valid. **Retest** alone does not explain that (the owner's decision, 28 December 2026).
 
 **What each board package must provide**
 

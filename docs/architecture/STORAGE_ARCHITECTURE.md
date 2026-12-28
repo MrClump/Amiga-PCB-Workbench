@@ -40,7 +40,7 @@ The project-related stores include indexes for project, board, trace and timesta
 
 ## Repair projects
 
-The storage and file rules for repair projects ([#282](https://github.com/MrClump/Amiga-PCB-Workbench/issues/282)) are in place. The interface is not built yet, so nothing in the app creates one.
+Repair projects ([#282](https://github.com/MrClump/Amiga-PCB-Workbench/issues/282)) are made with the **Projects** button in the toolbar. `js/projects.js` has the window, the strip under the toolbar and the **Project** tab. So far a project has a name, a history and the saved traces added to it.
 
 A project is a record in the `projects` store with `kind: 'repairProject'`, `id`, `boardId`, `name`, `createdAt`, `updatedAt` and:
 
@@ -54,7 +54,8 @@ A project is a record in the `projects` store with `kind: 'repairProject'`, `id`
 - **Parts.** Its history is in `projectEvents`, and its tests will be in `verifiedTraces`. Each part has the project's `projectId`, and an ID that is the project's ID, a colon, and an ID of its own. References between parts use the last piece only, so a copy of a project needs none of them changed.
 - **Saving.** `PCBStorage.saveProject(project, { events, tests })` writes the project and its new parts in one transaction. It is given the revision that the page last saw. If the stored one differs, another tab has saved it since: nothing is written, and the error is a `ProjectChangedError`, or a `ProjectGoneError` if the project was deleted. **Every change to a project's parts must go through it**, because an import looks only at the projects to see whether anything has changed.
 - **Deleting.** `PCBStorage.deleteProject(id)` removes the project, its parts and the note that it was open, in one transaction.
-- **Which one is open** will be kept for each board, in the preference `openProject:` followed by the board's ID (`PCBStorage.OPEN_PROJECT`).
+- **Which one is open** is kept for each board, in the preference `openProject:` followed by the board's ID (`PCBStorage.OPEN_PROJECT`). The preference `panelTab` has the tab that was in view, `project` or `connection`.
+- **Board data that has changed.** If the project's `boardFingerprint` is not the one in `js/board-fingerprints.js`, the **Project** tab says that the app's data for the board has changed and that earlier results may no longer be valid. The project keeps its first fingerprint. Which tests are affected will come from the fingerprint kept with each test ([#283](https://github.com/MrClump/Amiga-PCB-Workbench/issues/283)).
 - **Reading.** `withParts()` in `js/backup-format.js` puts each project's history into it, and `listProjects()` lists every project, with the reason if one cannot be opened.
 
 ## Backup files

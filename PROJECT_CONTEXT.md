@@ -24,6 +24,8 @@ Board-specific source conventions, plane nets, connector geometry and the mandat
 - `js/storage.js`: browser persistence service.
 - `js/board-fingerprints.js`: a short text for each board's data, for repair projects to keep (issue #282). `scripts/audit_repair_data.js` writes it.
 - `js/backup-format.js`, `js/backup.js`: the Save and Import window (issue #280). The first has the `.pcbproj` file format, the checks of a file and the import rules, with no page or storage access; the second is the window opened from Settings.
+- `js/projects.js`: repair projects: the Projects window, the strip under the toolbar and the Project tab (issue #282).
+- `js/app-window.js`: what the Save and Import and Projects windows share.
 - `js/pad-label.js`: the pad tooltip text, shared by every board: designation, pin and the pin function, or a capacitor's, resistor's or diode's value (with polarity for polarised parts), all from the pad's own source record (issue #59).
 - `js/keyboard.js`: the keyboard rules, shared by every board: the one list of board shortcuts (Space, F, +, −, Esc, /, ?) that the tooltips and the Keyboard shortcuts panel are built from, which shortcut a key press asks for given the focused control, and the search-result arrow and Enter rules (issues #93 and #124). It also has the list of touch controls (issue #230).
 - `js/version.js`: the app version shown beside the logo (`v<release>`, or `v<release>+dev` while `CHANGELOG.md` has Unreleased entries); see the release process.

@@ -672,6 +672,7 @@ function selectSvgTrack(id,at=null){clearHover();const line=ELEMENT_TO_LINE.get(
 // An item that is not saved is an ordinary single selection: it has no card, and the next click replaces it.
 const MAX_SELECTIONS=12;        // the number of trace colours in css/explorer.css
 const LARGE_SELECTION=2000;     // a net with more shapes than this does not pulse
+let projectPanel=null;           // the repair project's tab, from js/projects.js; a trace that is picked takes its place
 let selections=[],activeSelection=null,multiSelect=false,multiSelectHeld=false,selectionOrder=0;
 const platform=()=>typeof navigator==='undefined'?'':navigator.platform;
 const selectingSeveral=()=>multiSelect||multiSelectHeld;
@@ -685,7 +686,7 @@ function traceSelection(item,center=false){
  item.els=selectedElements;item.ids=selectedElementIds;item.info=lockedInfoHtml;item.pads=lockedPadsHtml;activeSelection=item;
 }
 function activateSelection(item){
- clearHover();item.used=++selectionOrder;if(item===activeSelection)return;
+ clearHover();projectPanel?.showConnection();item.used=++selectionOrder;if(item===activeSelection)return;
  releaseActive();activeSelection=item;
  selectedLine=item.line;selectedDot=item.dot;selectedElements=item.els;selectedElementIds=item.ids;lastSelectedPadForPersistence=item.dot;
  selectedOriginElement=artworkElement(item.dot||item.origin);selectedOriginElement?.classList.add('origin-pulse');
@@ -700,7 +701,7 @@ function addSelection(rawLine,dot,origin,{center=false,at=null}={}){
  if(selections.length>=MAX_SELECTIONS){showSelections();showBoardMessage(`You can select up to ${MAX_SELECTIONS} traces. Remove one first.`);return;}
  let colour=0;while(selections.some(item=>item.colour===colour))colour++;
  const item={rawLine,line,dot,origin,home:dot||origin,colour,saved,used:++selectionOrder,isGround:BOARD.isGroundLine(line)};
- releaseActive();traceSelection(item,center);selections.push(item);showSelections();
+ releaseActive();traceSelection(item,center);selections.push(item);showSelections();projectPanel?.showConnection();
  if(!saved&&at)showTracePin(item,at);
 }
 // Takes the highlight off one trace. A shape that it shares with another selected trace stays highlighted.
@@ -1516,6 +1517,7 @@ function init(){
  setupMultiSelect();setupSavedTraces();
  setupKeyboardShortcuts(settingsToggle,closeSettings);
  setupReadingWindow(settingsToggle,closeSettings);
+ projectPanel=window.PCBProjects?.attach({board:meta,preferences:prefs,beforeOpen:()=>{closeSettings(false);closeSearchResults();},switchBoard,layoutChanged,say:showBoardMessage})||null;
  window.PCBBackup?.attach({opener:settingsToggle,beforeOpen:()=>{closeSettings(false);closeSearchResults();},afterDelete:types=>{if(types.includes('settings'))openAsNew();else window.location.reload();}});
  // The bootstrap loads the selected board's own saved view. Restoring that
  // board's pad is safe on both normal reopen and board switching: a board with
@@ -1646,7 +1648,7 @@ function setupKeyboardShortcuts(settingsToggle,closeSettings){
   help:()=>shortcutsPanel.open(null)
  };
  document.addEventListener('keydown',event=>{
-  if(shortcutsPanel.isOpen()||touchPanel.isOpen()||$('reportDialog')?.open||$('backupDialog')?.open)return; // An open window handles its own keys; Esc closes it.
+  if(shortcutsPanel.isOpen()||touchPanel.isOpen()||$('reportDialog')?.open||$('backupDialog')?.open||$('projectsDialog')?.open)return; // An open window handles its own keys; Esc closes it.
   const action=K.boardAction(event);if(!action)return;
   // Space must not scroll the page, / must not open the browser's quick find, and the key must not
   // also type into the search box that / focuses.

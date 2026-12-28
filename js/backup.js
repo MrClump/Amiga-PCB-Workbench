@@ -6,21 +6,10 @@
 // Classic script: defines window.PCBBackup.
 (function(){
  'use strict';
- const ICONS={x:'M6 6l12 12M18 6L6 18',tickall:'M8 4h12v12M4 8h12v12H4zM7 14l2.5 2.5 4-5',untickall:'M8 4h12v12M4 8h12v12H4z',tick:'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5.5',untick:'M5 5h14v14H5z',some:'M5 5h14v14H5zM8.5 12h7',closed:'M9 6l6 6-6 6',open:'M6 9l6 6 6-6'};
  const STATES={new:['New','is-good'],same:['Already on this board',''],clash:['Conflict','is-warning'],bad:['Cannot be used','is-bad']};
  const REASONS={board:'Its board is not in this version of the app',kind:'This version of the app cannot use this kind of item',newer:'It was made by a newer version of the app',damaged:'It is damaged',twice:'It is in the file more than once',taken:'Something else saved in this browser has the same ID'};
 
- const make=(tag,name='',...content)=>{const el=document.createElement(tag);if(name)el.className=name;if(tag==='button')el.type='button';el.append(...content);return el;};
- function drawing(icon){
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');
-  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',ICONS[icon]);svg.append(path);return svg;
- }
- function setIcon(button,icon,label){button.replaceChildren(drawing(icon));button.title=label;button.setAttribute('aria-label',label);}
- const iconButton=(icon,label,action)=>{const button=make('button','backup-icon');setIcon(button,icon,label);button.addEventListener('click',action);return button;};
- const button=(text,action,name='')=>{const el=make('button',name,text);el.addEventListener('click',action);return el;};
- const count=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
- const quoted=name=>'\u201c'+name+'\u201d';
- const day=(date,time)=>{const at=new Date(date||NaN);return Number.isNaN(at.getTime())?'':at.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',...(time?{hour:'2-digit',minute:'2-digit'}:{})});};
+ const {make,drawing,setIcon,iconButton,button,count,quoted,day,info,statusLine,notStoring,create}=window.PCBWindow;
  const isProject=item=>item.kind===window.PCBBackupFormat.REPAIR_PROJECT;
  const about=item=>[isProject(item)?'':count(item.traces.items.length,'trace'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
  const describe=item=>[isProject(item)?'Project':'Saved traces',about(item)].filter(Boolean).join(' \u00b7 ');
@@ -35,7 +24,7 @@
   const F=window.PCBBackupFormat,storage=window.PCBStorage,boards=window.PCB_BOARD_REGISTRY;
   const dialog=document.getElementById('backupDialog'),menuItem=document.getElementById('openBackup');
   if(!F||!dialog||!menuItem||typeof dialog.showModal!=='function'){if(menuItem)menuItem.hidden=true;return;}
-  let turn=0,busy=false,backdropCloses=false;
+  const {show,whileBusy,openPage,isCurrent,open}=create(dialog,{titleId:'backupTitle',name:'Save and Import',onClose:()=>letGo()});
 
   // What is in the projects store: as it is, and with each project's history put into it.
   async function readSaved(){
@@ -43,27 +32,6 @@
    return {seen,records:F.withParts(seen,await storage.getAll('projectEvents'))};
   }
 
-  // --- The window ---
-  // The title and the foot, with the buttons and what became of them, stay in view while a long list scrolls.
-  function show(title,subtitle,content,actions,{first=false,closesOutside=false,status,under}={}){
-   const heading=make('h2','',title),words=make('div','',heading),close=iconButton('x','Close window',()=>dialog.close());
-   heading.id='backupTitle';heading.tabIndex=-1;if(subtitle)words.append(make('p','backup-muted',subtitle));
-   backdropCloses=closesOutside;
-   dialog.replaceChildren(make('div','backup-body',make('div','backup-head',words,close),...content,make('div','backup-foot',...(status?[status]:[]),make('div','backup-actions',...actions),...(under?[under]:[]))));
-   dialog.scrollTop=0;
-   // A new page in the window starts at its heading, so that a screen reader reads it.
-   (first?close:heading).focus();
-  }
-  // While the store or a file is being written, nothing else can be pressed and the window stays open.
-  async function whileBusy(work){
-   if(busy)return;
-   busy=true;const pressed=document.activeElement,off=[...dialog.querySelectorAll('button,input')].filter(el=>!el.disabled);
-   for(const el of off)el.disabled=true;
-   try{await work();}
-   finally{busy=false;for(const el of off)el.disabled=false;if(dialog.open&&pressed?.isConnected&&!dialog.contains(document.activeElement))pressed.focus();}
-  }
-  const info=(text,kind)=>{const box=make('div','backup-info '+kind,text);if(kind==='is-bad')box.setAttribute('role','alert');return box;};
-  const statusLine=()=>{const line=make('p','backup-status');line.setAttribute('role','status');return line;};
   const cancel=()=>button('Cancel',()=>dialog.close());
   const closeButton=(text='Close')=>button(text,()=>dialog.close(),'is-primary');
 
@@ -155,11 +123,11 @@
   async function showMain(at,first){
    if(!storage.describe().projectStorageAvailable){
     const kept=storage.describe().mode!=='memory';
-    show('Save and Import','',[make('div','backup-info is-bad',make('b','','This browser is not storing data for the app.'),' This can happen in a private window, or when site data is blocked. The board viewer still works, but saved traces cannot be kept.'),...(kept?[deleteRow()]:[])],[button('Close',()=>dialog.close())],{first,closesOutside:true});
+    show('Save and Import','',[notStoring('projects and saved traces'),...(kept?[deleteRow()]:[])],[button('Close',()=>dialog.close())],{first,closesOutside:true});
     return;
    }
    const {items,unreadable}=F.listStored((await readSaved()).records,boards);
-   if(at!==turn)return;
+   if(!isCurrent(at))return;
    const off=new Set(),status=statusLine(),content=[],exportNow=()=>exportTo(ticked(),status),link=items.length?firefoxLink(exportNow):null;let list=null;
    const isOn=item=>!off.has(item.id),ticked=()=>items.filter(isOn);
    const save=button('Export',exportNow,'is-primary');
@@ -195,7 +163,7 @@
    if(file.size>F.LIMITS.bytes){showRefused(INCOMPATIBLE,'Check that you chose the right file.');return;}
    let content;
    try{content=F.read(await file.text());}catch(error){console.warn('Unable to read the file.',error);content={problem:'refused'};}
-   if(at!==turn)return;
+   if(!isCurrent(at))return;
    if(content.problem==='newer')showRefused('It was made by a newer version of the app than this one.','Update this copy of the app, then import the file again.','is-warning');
    else if(content.problem)showRefused(INCOMPATIBLE,'Try exporting again from the other computer.');
    else await showReview(at,{name:F.cleanName(file.name),...content});
@@ -203,7 +171,7 @@
   const OPEN_ITEMS=12;
   async function showReview(at,file,problem){
    const {seen,records}=await readSaved();
-   if(at!==turn)return;
+   if(!isCurrent(at))return;
    const rows=F.review(file.items,records,boards),refreshers=[],status=statusLine();
    let names;
    const save=button('Import',()=>runImport(file,rows,names,{seen,records},status),'is-primary');
@@ -297,7 +265,7 @@
   // A tick box for each type of data, all ticked to begin with. The types are those of js/storage.js.
   async function showDelete(at){
    const full=storage.describe().projectStorageAvailable,records=full?(await readSaved()).records:[],{items}=F.listStored(records,boards);
-   if(at!==turn)return;
+   if(!isCurrent(at))return;
    const status=statusLine(),boxes=new Map(),list=make('div','backup-types'),chosen=()=>[...boxes].filter(([,box])=>box.checked).map(([type])=>type);
    const row=(type,name,about)=>{
     const box=make('input');box.type='checkbox';box.checked=true;box.addEventListener('change',refresh);boxes.set(type,box);
@@ -325,23 +293,7 @@
     ...(items.length?[button('Export first',()=>exportTo(items,status))]:[]),cancel(),remove],{status});
   }
 
-  // Each page of the window has a turn, so that a slow answer for one that has gone is dropped.
-  async function openPage(page,first=false){
-   const at=++turn;
-   try{await page(at,first);}
-   catch(error){
-    console.warn('Unable to read the saved data.',error);if(at!==turn)return;
-    show('Save and Import','',[info('The saved data could not be read.','is-bad')],[button('Close',()=>dialog.close())],{first,closesOutside:true});
-   }
-  }
-  menuItem.addEventListener('click',()=>{
-   if(dialog.open)return;
-   beforeOpen();dialog.replaceChildren();dialog.showModal();openPage(showMain,true);
-  });
-  dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
-  dialog.addEventListener('close',()=>{turn++;letGo();dialog.replaceChildren();opener.focus();});
-  // The content fills the window, so a click on the dialog itself is a click outside it.
-  dialog.addEventListener('click',event=>{if(event.target===dialog&&backdropCloses&&!busy)dialog.close();});
+  menuItem.addEventListener('click',()=>{if(dialog.open)return;beforeOpen();open(opener,showMain);});
  }
 
  window.PCBBackup=Object.freeze({attach});

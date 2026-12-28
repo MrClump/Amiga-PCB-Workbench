@@ -438,7 +438,7 @@ main{height:auto;flex:1 1 0;min-height:0}
 @media(max-width:650px){.report-dialog{width:calc(100vw - 16px);height:calc(100vh - 16px)}.report-body{padding:10px}}
 
 /* Issue #58: room for the overlay button on one row; the logo gives up the space. */
-@media(min-width:901px) and (max-width:1286px){.app-header .header-brand img{height:auto;width:clamp(191px,calc(100vw - 926px),317px)}}
+@media(min-width:901px) and (max-width:1345px){.app-header .header-brand img{height:auto;width:clamp(191px,calc(100vw - 985px),317px)}}
 /* The logo is at its smallest here, so the search box can give some too: fonts are wider on some systems. */
 @media(min-width:901px) and (max-width:1060px){.app-header .search-wrap{flex-basis:100px;min-width:100px}}
 /* Issue #236: the icon for several traces would push the narrowest one-row bars on to two rows. */
@@ -693,3 +693,36 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .backup-summary .is-good{color:#5fe08a}.backup-summary .is-warning{color:#ffd28a}
 /* Fingers need more room, and 16px stops iPads and iPhones zooming in on a text box. */
 @media(pointer:coarse){.backup-dialog button{min-height:44px}.backup-dialog .backup-icon{width:44px;height:44px}.backup-name input{min-height:44px;font-size:16px}}
+
+/* Issue #282: repair projects. The button has a folder in the logo's orange and a thin line after it, because it is
+   not a view control. The window uses the .backup- classes of Save and Import. */
+.app-header #projects .folder-back{fill:#7a3a08;stroke:#f87204}.app-header #projects .folder-front{fill:#f87204;stroke:#ffb870}
+.app-header #projects:hover{border-color:#f87204}
+.app-header #projects.is-on{background:#123f70;border-color:#368de0;box-shadow:0 0 0 1px #368de0}
+.tool-gap{flex:none;width:1px;height:26px;margin:0 2px;background:#465564}
+@media(max-width:559px){.tool-gap{display:none}}
+/* With ten icons, the narrowest one-row bars need the board menu to give some room too. */
+@media(min-width:901px) and (max-width:1023px){.tool-gap{margin:0}.app-header .toolbar-board-select{flex-basis:170px;min-width:160px}}
+.project-strip{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:44px;padding:4px 12px;background:#0f2a22;border-bottom:1px solid #2f6b55;font-size:13px}
+.project-strip[hidden],.panel-bar h2[hidden],.panel-tabs[hidden],.connection-card>.body[hidden]{display:none}
+.project-name{display:flex;align-items:center;gap:8px;min-width:0}.project-name>span{min-width:0;overflow-wrap:anywhere}
+.project-name svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.project-state{color:var(--muted)}
+.project-strip .backup-icon{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;margin-left:auto;padding:0;border-radius:6px}
+.project-strip .backup-icon:hover{border-color:#8ba0b3;background:#293746}
+/* The tabs take the place of the panel's heading while a project is open. */
+.panel-tabs{flex:1 1 auto;min-width:0;display:flex;align-self:stretch;margin:-4px 0 -4px -11px}
+.panel-tabs button{min-width:0;padding:4px 11px;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);font-size:13px;font-weight:650;line-height:1.2;min-height:38px}
+.panel-tabs [aria-selected=true]{color:var(--text);border-color:#8dc5ff}
+.panel-tabs button:focus-visible,.project-strip button:focus-visible,.project-body button:focus-visible{outline:2px solid #8dc5ff;outline-offset:-2px}
+.connection-card>.project-body{display:block;overflow-y:auto;font-size:12px;line-height:1.45}
+.project-body h2{margin:0 0 4px;padding:0;background:none;border:0;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+.project-body p{margin:5px 0}.project-body>button{width:100%;min-height:34px;margin-top:4px;padding:6px 9px;border-radius:5px}
+.project-body>button:hover{border-color:#8ba0b3;background:#293746}
+.project-note{margin:8px 0;padding:7px 9px;border:1px solid #a77a2a;border-radius:6px;background:#4a3410}.project-note b{color:#ffd28a}
+.backup-dialog .project-board{margin:14px 0 4px}
+.project-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.project-words{overflow-wrap:anywhere}.backup-dialog .project-words small.is-warning{color:#ffd28a}
+.project-icons{display:flex;gap:6px}
+.backup-name select{width:100%;min-height:38px;padding:7px 10px;background:#0d141c;border-color:#506172;border-radius:6px}
+@media(pointer:coarse){.project-strip .backup-icon{width:44px;height:44px}.panel-tabs button{min-height:46px}.project-body>button{min-height:44px}.backup-name select{min-height:44px;font-size:16px}}
