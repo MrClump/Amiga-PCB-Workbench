@@ -99,7 +99,7 @@ On a device with a touch screen, **Settings → Touch controls** lists these, un
 
 ### Backing up and moving to another computer
 
-**Settings → Back up and transfer** copies your saved traces between browsers, computers, and the website and offline copies. Nothing is uploaded: the file goes only where you put it.
+**Settings → Save and Import** copies your saved traces between browsers, computers, and the website and offline copies. Nothing is uploaded: the file goes only where you put it.
 
 - Both windows list your sets by board. Click a board's name to see its sets, or use the icon beside it to tick or untick them all.
 - **Export** saves the sets you tick to one `.pcbproj` file. Some browsers ask where to save it; the others put it in your downloads. To be asked in Firefox on a computer, tick **Always ask you where to save files** in its settings, under **General → Files and Applications → Downloads**. The file is not encrypted, and your settings are not in it.

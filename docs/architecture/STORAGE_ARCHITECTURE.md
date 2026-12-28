@@ -40,7 +40,7 @@ The project-related stores include indexes for project, board, trace and timesta
 
 ## Backup files
 
-**Settings → Back up and transfer** writes and reads `.pcbproj` files ([#280](https://github.com/MrClump/Amiga-PCB-Workbench/issues/280)). The format does not depend on IndexedDB. `js/backup-format.js` holds the format, the checks and the import rules, and has no page or storage access; `js/backup.js` is the window.
+**Settings → Save and Import** writes and reads `.pcbproj` files ([#280](https://github.com/MrClump/Amiga-PCB-Workbench/issues/280)). The format does not depend on IndexedDB. `js/backup-format.js` holds the format, the checks and the import rules, and has no page or storage access; `js/backup.js` is the window.
 
 A file is JSON in UTF-8, for one item or the whole library:
 

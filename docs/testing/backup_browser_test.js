@@ -1,5 +1,5 @@
 'use strict';
-// Back up and transfer (issue #280). Checks in a real browser, from disk, that:
+// Save and Import (issue #280). Checks in a real browser, from disk, that:
 // - Export lists what is saved by board, all selected, and writes the selected items to a file, by a download or by
 //   Save As where the browser has it;
 // - both windows show a row for each board, which opens to show its items, and keep the buttons in view;
@@ -41,7 +41,7 @@ const put=(page,records)=>page.evaluate(async records=>{for(const record of reco
 const stored=page=>page.evaluate(async()=>(await PCBStorage.getAll('projects')).map(r=>`${r.id.replace(/^savedTraces:.*/,'copy')}=${r.name}:${r.traces?.items.length}`).sort().join(' | '));
 const title=(page,text)=>page.locator('#backupTitle',{hasText:text}).waitFor();
 const press=(page,name)=>page.locator('#backupDialog').getByRole('button',{name,exact:typeof name==='string'}).click();
-async function openWindow(page){await page.locator('#settingsToggle').click();await page.locator('#openBackup').click();await title(page,'Back up and transfer');}
+async function openWindow(page){await page.locator('#settingsToggle').click();await page.locator('#openBackup').click();await title(page,'Save and Import');}
 async function choose(page,file){await press(page,'Import a file');await title(page,'Import a file');await pick(page,file);}
 async function pick(page,file){const chooser=page.waitForEvent('filechooser');await press(page,'Choose a file');await (await chooser).setFiles(file);}
 // Each board's row, as "name: what it says (open)", and each item, as "mark: name", with [x] or [ ] if it can be selected.
@@ -280,7 +280,7 @@ async function checkNoStorage(browser){
 async function checkPhone(browser,name){
  const at=await open(browser,{viewport:{width:390,height:700},hasTouch:true,...(name==='firefox'?{}:{isMobile:true})}),{page}=at;
  await put(page,Array.from({length:12},(_,i)=>record('r'+i,'A set with quite a long name, number '+i)));
- await page.locator('#settingsToggle').tap();await page.locator('#openBackup').tap();await title(page,'Back up and transfer');
+ await page.locator('#settingsToggle').tap();await page.locator('#openBackup').tap();await title(page,'Save and Import');
  const fits=()=>page.evaluate(()=>{const d=document.getElementById('backupDialog'),r=d.getBoundingClientRect(),x=d.querySelector('.backup-icon').getBoundingClientRect();return {inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,sideways:d.scrollWidth>d.clientWidth,scrolls:d.scrollHeight>d.clientHeight,x:x.top>=r.top&&x.bottom<=r.bottom,buttons:(b=>b.top>=r.top&&b.bottom<=r.bottom)(d.querySelector('.backup-actions .is-primary').getBoundingClientRect())};});
  let f=await fits();assert(f.inside&&!f.sideways&&f.scrolls&&f.x&&f.buttons,'it should fit a phone, and scroll with the buttons in view',f);
  await page.locator('.backup-delete .is-danger').scrollIntoViewIfNeeded();f=await fits();assert(f.x,'the × should stay in view while it scrolls',f);
@@ -323,8 +323,8 @@ async function checkTransfer(from,to,label){
     const other=names.find(n=>n!==name)||name,second=await engines[other].launch();
     try{await checkTransfer(browser,second,name+' to '+other);}finally{await second.close();}
    }finally{await browser.close();}
-   console.log(`Back up and transfer, ${name}, drawn as ${drawing}: PASS`);
+   console.log(`Save and Import, ${name}, drawn as ${drawing}: PASS`);
   }));
   const failed=results.find(result=>result.status==='rejected');if(failed)throw failed.reason;
  }finally{fs.rmSync(work,{recursive:true,force:true});}
-})().catch(error=>{console.error('Back up and transfer FAILED:',error.stack||error);process.exitCode=1;});
+})().catch(error=>{console.error('Save and Import FAILED:',error.stack||error);process.exitCode=1;});

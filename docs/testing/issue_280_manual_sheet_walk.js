@@ -16,8 +16,8 @@ const args=process.argv.slice(2).filter(a=>!a.startsWith('--'));
 const jsonFile=(process.argv.find(a=>a.startsWith('--json='))||'').slice(7),control=process.argv.includes('--control');
 if(!args.length||args.length>2){console.error('Usage: node docs/testing/issue_280_manual_sheet_walk.js <v0.30.00 dir> [new version dir] [--json=file] [--control]');process.exit(2);}
 const release=path.resolve(args[0]),versions={release,branch:control?release:path.resolve(args[1]||'.')};
-const NONE='Settings has no Back up and transfer in this version, so this cannot be done.';
-const OPEN='Open Settings and choose Back up and transfer.';
+const NONE='Settings has no Save and Import in this version, so this cannot be done.';
+const OPEN='Open Settings and choose Save and Import.';
 const SAVE='Choose Amiga 1200 Rev 2B in the board menu. Click Select several traces in the top bar. In the search box, type CN9 and choose Top beside pin 3, RED, then type CN9 again and choose Top beside pin 4, GREEN. Click the bookmark icon in the Connection details title bar, type Video and press Enter. Press Esc.';
 const EXPORT=`${OPEN} Click Export 1 item and save the file.`;
 const MORE='Click the eraser after the cards, then choose pins 3, 4 and 5 of CN9 in the same way. Click the bookmark icon, type Video, press Enter to replace it, and press Esc.';
@@ -39,7 +39,7 @@ async function saveSet(page,pins=[3,4],name='Video'){
 }
 const title=(page,text)=>page.locator('#backupTitle',{hasText:text}).waitFor();
 const press=(page,name)=>page.locator('#backupDialog').getByRole('button',{name,exact:typeof name==='string'}).click();
-const openWindow=async page=>{await page.locator('#settingsToggle').click();await page.locator('#openBackup').click();await title(page,'Back up and transfer');};
+const openWindow=async page=>{await page.locator('#settingsToggle').click();await page.locator('#openBackup').click();await title(page,'Save and Import');};
 const words=page=>page.evaluate(()=>document.getElementById('backupDialog').innerText.replace(/\s+/g,' ').trim());
 const status=async page=>{await page.locator('.backup-status:not(:empty)').waitFor();return page.locator('.backup-status').innerText();};
 async function exportFile(page,name=/^Export \d/){const waiting=page.waitForEvent('download');await press(page,name);const download=await waiting,file=path.join(work,`${++made}-${download.suggestedFilename()}`);await download.saveAs(file);return {file,name:download.suggestedFilename(),said:await status(page),data:JSON.parse(fs.readFileSync(file,'utf8'))};}
@@ -47,7 +47,7 @@ async function choose(page,file){await press(page,'Import a file');await title(p
 async function review(page,file){await openWindow(page);await choose(page,file);await title(page,'Check the import');}
 const saved=page=>page.evaluate(async()=>(await PCBStorage.getAll('projects')).map(r=>`${r.name} (${r.traces.items.length} traces)`).sort());
 const close=async page=>{await page.keyboard.press('Escape');await page.locator('#backupDialog').waitFor({state:'hidden'});};
-const absent=async page=>{await page.locator('#settingsToggle').click();const there=await page.locator('#settingsMenu').getByText('Back up and transfer').count();return {pass:!there,detail:`Back up and transfer in Settings: ${there}`};};
+const absent=async page=>{await page.locator('#settingsToggle').click();const there=await page.locator('#settingsMenu').getByText('Save and Import').count();return {pass:!there,detail:`Save and Import in Settings: ${there}`};};
 // A file with Video in it, then a different Video saved here.
 const differing=async page=>{await saveSet(page);await openWindow(page);const {file}=await exportFile(page);await close(page);await saveSet(page,[3,4,5]);return file;};
 const importNow=async page=>{await page.locator('.backup-actions .is-primary').click();await title(page,'Import finished');return page.evaluate(()=>[...document.querySelectorAll('.backup-summary li')].map(l=>l.textContent));};
@@ -56,10 +56,10 @@ const check=(id,name,yourCheck,steps,expected,run,more={})=>({id,name,yourCheck,
 const notHere=reason=>async()=>({skip:true,detail:reason});
 const TABLET={options:{viewport:{width:1180,height:820},hasTouch:true,isMobile:true}};
 const checks=[
- check(1,'How the window looks, and exporting',true,`${SAVE} ${EXPORT}`,'Settings has Back up and transfer under Accelerated rendering. The window lists Video, ticked, under Amiga 1200 — Rev 2B, and is clear and easy to read. After Export, a file named amiga-backup-, the day and the month, ending .pcbproj, is where your browser puts downloads, and the window says so.',
+ check(1,'How the window looks, and exporting',true,`${SAVE} ${EXPORT}`,'Settings has Save and Import under Accelerated rendering. The window lists Video, ticked, under Amiga 1200 — Rev 2B, and is clear and easy to read. After Export, a file named amiga-backup-, the day and the month, ending .pcbproj, is where your browser puts downloads, and the window says so.',
   async({page})=>{await saveSet(page);await openWindow(page);const text=await words(page),f=await exportFile(page);
    return {pass:/1 of 1 selected/.test(text)&&/Amiga 1200 — Rev 2B 1 of 1 selected Video Saved traces · 2 traces/.test(text)&&/^amiga-backup-\d+-[a-z]+\.pcbproj$/.test(f.name)&&f.said.includes(f.name)&&f.data.items.length===1,detail:`${f.name} with ${f.data.items.length} item; ${f.said} How it looks is not checked.`};}),
- check(2,'From the website to an offline copy',true,`On the development site: ${SAVE} ${EXPORT} Then open the offline copy of the new version (see Setup) and there choose Settings, Back up and transfer, Import a file, Choose a file, and pick the exported file. Click Import 1 item, then Done. Choose Amiga 1200 Rev 2B, click the bookmark icon and then Video.`,'The review marks Video as New. After importing, Video is in the offline copy\'s list, and clicking it shows the same two traces in the same colours as on the website.',
+ check(2,'From the website to an offline copy',true,`On the development site: ${SAVE} ${EXPORT} Then open the offline copy of the new version (see Setup) and there choose Settings, Save and Import, Import a file, Choose a file, and pick the exported file. Click Import 1 item, then Done. Choose Amiga 1200 Rev 2B, click the bookmark icon and then Video.`,'The review marks Video as New. After importing, Video is in the offline copy\'s list, and clicking it shows the same two traces in the same colours as on the website.',
   async app=>{await saveSet(app.page);const shown=()=>app.page.evaluate(()=>selections.map(s=>s.line+' '+s.colour)),before=await shown();await openWindow(app.page);const {file}=await exportFile(app.page);await app.fresh();const empty=await saved(app.page);
    await review(app.page,file);const chip=await app.page.locator('.backup-chip').innerText(),said=await importNow(app.page);await press(app.page,'Done');await app.page.locator('#savedTraces').click();await app.page.locator('.saved-open').click();await frames(app.page);const after=await shown();
    return {pass:!empty.length&&chip==='New'&&before.length===2&&same(before,after),detail:`${chip}; ${said.join('; ')}; traces before ${before.join(', ')}, after ${after.join(', ')}. Between two separate browser profiles, both opened from disk; the website was not used.`};}),

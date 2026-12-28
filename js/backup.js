@@ -1,4 +1,4 @@
-// The Back up and transfer window (issue #280), opened from the Settings menu: export saved work to a .pcbproj
+// The Save and Import window (issue #280), opened from the Settings menu: export saved work to a .pcbproj
 // file, import one, and delete what the app has stored, by type. The rules for files are in js/backup-format.js, and
 // the all-or-nothing writes in js/storage.js. Nothing is uploaded.
 //
@@ -120,7 +120,7 @@
   async function showMain(at,first){
    if(!storage.describe().projectStorageAvailable){
     const kept=storage.describe().mode!=='memory';
-    show('Back up and transfer','',[make('div','backup-info is-bad',make('b','','This browser is not storing data for the app.'),' This can happen in a private window, or when site data is blocked. The board viewer still works, but saved traces cannot be kept.'),...(kept?[deleteRow()]:[])],[button('Close',()=>dialog.close())],{first,closesOutside:true});
+    show('Save and Import','',[make('div','backup-info is-bad',make('b','','This browser is not storing data for the app.'),' This can happen in a private window, or when site data is blocked. The board viewer still works, but saved traces cannot be kept.'),...(kept?[deleteRow()]:[])],[button('Close',()=>dialog.close())],{first,closesOutside:true});
     return;
    }
    const {items,unreadable}=F.listStored(await storage.getAll('projects'),boards);
@@ -136,7 +136,7 @@
     content.push(...list.content,make('p','backup-note','The file is not encrypted: anyone who has it can read it. Your settings are not included.'));
    }else content.push(make('div','backup-box',make('b','','Nothing saved yet'),make('p','backup-muted','Saved traces will be listed here. You can import a file now.')));
    if(unreadable)content.push(make('p','backup-note',`${count(unreadable,'other saved item')} cannot be used by this version of the app, so ${unreadable===1?'it is':'they are'} not listed.`));
-   show('Back up and transfer','Save your work to a file, or bring it in from another browser or computer.',content,[button('Import a file',()=>openPage(showChoose)),save],{first,closesOutside:true,status});
+   show('Save and Import','Save your work to a file, or bring it in from another browser or computer.',content,[button('Import a file',()=>openPage(showChoose)),save],{first,closesOutside:true,status});
    dialog.firstChild.append(deleteRow());
    refresh();
   }
@@ -288,7 +288,7 @@
    try{await page(at,first);}
    catch(error){
     console.warn('Unable to read the saved data.',error);if(at!==turn)return;
-    show('Back up and transfer','',[info('The saved data could not be read.','is-bad')],[button('Close',()=>dialog.close())],{first,closesOutside:true});
+    show('Save and Import','',[info('The saved data could not be read.','is-bad')],[button('Close',()=>dialog.close())],{first,closesOutside:true});
    }
   }
   menuItem.addEventListener('click',()=>{
