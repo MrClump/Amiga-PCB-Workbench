@@ -97,12 +97,23 @@ On a device with a touch screen, **Settings → Touch controls** lists these, un
 - The application remembers the last-used board. Each board retains its own zoom, position, selected side, selected traces and opposite transparency; PCB colour, the **Show opposite** choice and panel layout are shared.
 - Saved circuits are kept in the browser, on your device, separately for the website and for each offline copy. Clearing the browser's data for the app deletes them, so keep a copy in a file, as below.
 
+### Repair projects
+
+A project groups the work for one Amiga, and belongs to one board type. You can have as many as you like. The viewer works the same without one.
+
+- Click the orange folder in the toolbar to see your projects. The folder with a plus makes a new one: give it a name and choose the board. Beside each project are icons to open, rename and delete it.
+- While a project is open, a strip under the toolbar shows its name, and the panel has a **Project** tab beside **Connection details**. It is still open when you come back to that board, until you click the × in the strip.
+- In the **Project** tab, **Saved circuits** lists what you have saved on that board. Tick the ones that belong to the project. They stay available without it.
+- Everything is saved as you go. If the browser cannot save a change, the strip says so and offers **Try again**. If you have the project open in two tabs, neither writes over the other's changes.
+- If the app's data for the board has changed since you made the project, the **Project** tab says so.
+- Projects stay in this browser until you delete them. **Export first**, in the window that asks before deleting, keeps a copy in a file.
+
 ### Backing up and moving to another computer
 
-**Settings → Save and Import** copies your saved circuits between browsers, computers, and the website and offline copies. Nothing is uploaded: the file goes only where you put it.
+**Settings → Save and Import** copies your projects and saved circuits between browsers, computers, and the website and offline copies. Nothing is uploaded: the file goes only where you put it.
 
-- Both windows list your sets by board. Click a board's name to see its sets, or use the icon beside it to tick or untick them all.
-- **Export** saves the sets you tick to one `.pcbproj` file. Some browsers ask where to save it; the others put it in your downloads. In Firefox on a computer with a mouse or trackpad, to choose where it goes, right-click the link below the button and choose **Save Link As…**. To be asked every time, tick **Always ask you where to save files** in its settings, under **General → Files and Applications → Downloads**. The file is not encrypted, and your settings are not in it.
+- Both windows list your projects and sets by board. Click a board's name to see them, or use the icon beside it to tick or untick them all.
+- **Export** saves what you tick to one `.pcbproj` file. A project takes its history and the saved circuits added to it. Some browsers ask where to save it; the others put it in your downloads. In Firefox on a computer with a mouse or trackpad, to choose where it goes, right-click the link below the button and choose **Save Link As…**. To be asked every time, tick **Always ask you where to save files** in its settings, under **General → Files and Applications → Downloads**. The file is not encrypted, and your settings are not in it.
 - **Import a file** checks the file first and shows what is new, already on the board, in conflict with what you have, or not usable. Nothing changes until you confirm. Untick anything you do not want. For a conflict, where the set in the file differs from yours, choose **Keep both** or **Replace board version**, or untick it to leave yours as it is. A set whose name is already used on its board gets a new one, which you can change.
 - A file from a newer version of the app cannot be imported until you update.
 - **Delete saved data** lets you choose what to remove: your saved circuits, your repair projects, your settings, the view remembered for each board, or all of them. It cannot be undone, so export first. Offline copies of the app opened in the same browser can share their storage, and would lose the same data.
