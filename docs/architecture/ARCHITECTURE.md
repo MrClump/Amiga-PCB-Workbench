@@ -127,13 +127,13 @@ The storage service persists each board's `viewBox`, side and opposite layer opa
 
 ## What repair records rely on
 
-Repair projects (#26) will keep users' tests and notes about pads and nets for years, while board data can be corrected at any time. The owner agreed these rules on 27 December 2026; the [audit](../audits/repair-data/README.md) has the reasons and the results for each board. So far a project keeps only the fingerprint of its board's data (#282); the rules for pads and nets will be used when it holds tests (#283).
+Repair projects (#26) will keep users' tests and notes about pads and nets for years, while board data can be corrected at any time. The owner agreed these rules on 27 December 2026; the [audit](../audits/repair-data/README.md) has the reasons and the results for each board. `js/continuity.js` applies them to continuity tests (#283), with the routes from `js/copper-paths.js`.
 
 **What a record may keep**
 
 - The board ID and the IDs of pads. Pad names and pin numbers are for people to read: they are not unique on every board.
 - Never copper IDs. A net ID may be kept only as a note of what it was; the net is worked out from the pads, through the adapter, whenever the record is opened.
-- The fingerprint of the net (`scripts/net_fingerprint.js`), so that a test is marked for retest when the net's pads or copper change. The app must say why: its data for the board has changed, so the result may no longer be valid. **Retest** alone does not explain that (the owner's decision, 28 December 2026).
+- The fingerprint of the net (`js/net-fingerprint.js`), so that a test is marked for retest when the net's pads or copper change. The app must say why: its data for the board has changed, so the result may no longer be valid. **Retest** alone does not explain that (the owner's decision, 28 December 2026).
 
 **What each board package must provide**
 
@@ -148,6 +148,17 @@ Repair projects (#26) will keep users' tests and notes about pads and nets for y
 - The route between two pads, if the drawn copper joins them and there is no other route. Only the route itself: a track often carries on to another pad.
 - Only the pads, if there are two or more routes, a gap, or a filled area on the way. The app says which.
 - When the whole net has been tested, all of its drawn copper that reaches one of its pads. A source can list one shape, such as the tracks of a bus, on several nets. If the drawing has a gap, the app says so.
+
+**Which tests count**
+
+Each guided test is saved as one pass for its good pads, and a failed test of its own for each bad one, back to the first pad. The results are never edited: a test can only be withdrawn or given a name. `review()` in `js/continuity.js` works out what is shown from all of a project's tests, in order of time:
+
+- The latest test of the same pads decides. A fail also stops counting at any later pass that has both its pads.
+- A later fail on a net stops the whole net from being shown as verified, until the whole net passes again. It also stops an earlier pass that had both the failed pads in it, and no other.
+- A partial test says nothing about pads that it did not include.
+- A test whose net has another fingerprint now, or whose pads do not fit the net, is one to do again. It is never shown as verified, and like a withdrawn test it does not affect any other.
+
+Working out a net takes a few milliseconds, but the ground net of a large board can take over a second the first time. `boardNets()` therefore puts each net together only when it is asked for, and keeps it.
 
 `node scripts/audit_repair_data.js --check` tests every registered board against the second list, as part of the core tests. That IDs stay the same between releases is compared with `--releases`, which needs the release tags.
 

@@ -11,7 +11,7 @@
 
  const {make,drawing,setIcon,iconButton,button,count,quoted,day,info,statusLine,notStoring,create}=window.PCBWindow;
  const isProject=item=>item.kind===window.PCBBackupFormat.REPAIR_PROJECT;
- const about=item=>[isProject(item)?'':count(item.traces.items.length,'circuit'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
+ const about=item=>[isProject(item)?item.tests.length?count(item.tests.length,'test'):'':count(item.traces.items.length,'circuit'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
  const describe=item=>[isProject(item)?'Project':'Saved circuits',about(item)].filter(Boolean).join(' \u00b7 ');
 
  // Firefox gives a page no Save window, but Save Link As in its right-click menu has one.
@@ -62,10 +62,10 @@
   if(!F||!dialog||!menuItem||typeof dialog.showModal!=='function'){if(menuItem)menuItem.hidden=true;return;}
   const {show,whileBusy,openPage,isCurrent,open}=create(dialog,{titleId:'backupTitle',name:'Save and Import',onClose:()=>letGo()});
 
-  // What is in the projects store: as it is, and with each project's history put into it.
+  // What is in the projects store: as it is, and with each project's history and tests put into it.
   async function readSaved(){
    const seen=await storage.getAll('projects');
-   return {seen,records:F.withParts(seen,await storage.getAll('projectEvents'))};
+   return {seen,records:F.withParts(seen,await storage.getAll('projectEvents'),await storage.getAll('verifiedTraces'))};
   }
 
   const cancel=()=>button('Cancel',()=>dialog.close());

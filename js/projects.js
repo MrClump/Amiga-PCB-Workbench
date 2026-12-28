@@ -35,8 +35,8 @@
   let project=null,kept=null,record=null,unsaved=[],state='saved',reading=0,saving=null,answer=null,dropped=false;
 
   async function read(){
-   const [records,events]=await Promise.all([storage.getAll('projects'),storage.getAll('projectEvents')]);
-   const whole=F.withParts(records,events),{items}=F.listStored(whole,boards);
+   const [records,events,tests]=await Promise.all(['projects','projectEvents','verifiedTraces'].map(store=>storage.getAll(store)));
+   const whole=F.withParts(records,events,tests),{items}=F.listStored(whole,boards);
    return {records,items,list:F.listProjects(whole,boards),sets:items.filter(item=>item.kind===F.SAVED_TRACES&&item.boardId===board.id)};
   }
 
@@ -145,8 +145,8 @@
    const slow=setTimeout(()=>{state='saving';drawState();},SLOW_MS);
    try{
     while(unsaved.length){
-     const changes=unsaved,next={...applied(record,changes),updatedAt:new Date().toISOString()};
-     record=await storage.saveProject(next,{events:F.storedEntries(next,changes.map(change=>change.entry).filter(Boolean))});
+     const changes=unsaved,next={...applied(record,changes),schemaVersion:F.PROJECT_VERSION,updatedAt:new Date().toISOString()};
+     record=await storage.saveProject(next,{events:F.storedParts(next,changes.map(change=>change.entry).filter(Boolean))});
      kept=withChanges(kept,changes);setUnsaved(unsaved.slice(changes.length));
     }
     state='saved';
@@ -185,8 +185,8 @@
 
   // Writes one change to a project that is not open. Returns the problem, or ''.
   async function change(record,changes,entry){
-   const now=new Date().toISOString(),next={...record,...changes,updatedAt:now};
-   try{await storage.saveProject(next,{events:F.storedEntries(next,[{id:random(),createdAt:now,...entry}])});return '';}
+   const now=new Date().toISOString(),next={...record,...changes,schemaVersion:F.PROJECT_VERSION,updatedAt:now};
+   try{await storage.saveProject(next,{events:F.storedParts(next,[{id:random(),createdAt:now,...entry}])});return '';}
    catch(error){
     console.warn('Unable to save the project.',error);
     return error?.name==='ProjectChangedError'?'This project was changed in another tab, so nothing was saved. It has been read again: please try again.':error?.name==='ProjectGoneError'?'This project has been deleted in another tab.':'The change could not be saved. The browser may be out of space.';

@@ -60,7 +60,7 @@ async function checkProjects(browser){
  assert(!await page.locator('#projectStrip img,#projectBody img').count(),'a name should never be read as HTML');
  assert(await page.evaluate(()=>document.activeElement.id)==='projects','the focus should go back to the button');
  const [project]=await stored(page),[entry]=await stored(page,'projectEvents');
- assert(project.kind==='repairProject'&&project.boardId===A600&&project.revision===1&&project.schemaVersion===1&&project.boardFingerprint===await page.evaluate(id=>PCB_BOARD_FINGERPRINTS[id],A600)&&entry.type==='created'&&entry.projectId===project.id,'what is stored',{project,entry});
+ assert(project.kind==='repairProject'&&project.boardId===A600&&project.revision===1&&project.schemaVersion===2&&project.boardFingerprint===await page.evaluate(id=>PCB_BOARD_FINGERPRINTS[id],A600)&&entry.type==='created'&&entry.projectId===project.id,'what is stored',{project,entry});
  assert(await page.locator('.project-note').count()===0,'the board data has not changed, so nothing should be said about it');
 
  await pickPad(page);assert(same(await state(page),shown(name,'connection')),'a trace that is picked should show its details',await state(page));

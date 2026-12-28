@@ -65,7 +65,7 @@ The canvas renderer reads the same SVG shapes that the browser draws, so a route
 
 ## How routes are worked out
 
-`scripts/copper_paths.js` turns each net into a graph: tracks along their centre lines, pads as points, and plated holes joining the layers. Shapes on a layer are joined where their copper overlaps. A link that is part of a loop is found with a standard method (bridges in a graph), so the answer does not depend on which way the route is followed.
+`js/copper-paths.js`, which the app and the audit share (`scripts/copper_paths.js` loads it in Node), turns each net into a graph: tracks along their centre lines, pads as points, and plated holes joining the layers. Shapes on a layer are joined where their copper overlaps. A link that is part of a loop is found with a standard method (bridges in a graph), so the answer does not depend on which way the route is followed.
 
 It was checked in two ways:
 
@@ -81,7 +81,7 @@ It was checked in two ways:
 
 ## The fingerprint
 
-`scripts/net_fingerprint.js` turns a net into a short text such as `1-942f06c41c411dda`. It uses the net's pad IDs and, for each piece of copper, its layer, whether it is a track, a pad or an area, and its shape as written in the artwork. The order things are listed in, copper IDs and the net's own ID make no difference. The number before the dash is the version of the method: if the method changes, old fingerprints cannot be compared with new ones.
+`js/net-fingerprint.js` turns a net into a short text such as `1-942f06c41c411dda`. It uses the net's pad IDs and, for each piece of copper, its layer, whether it is a track, a pad or an area, and its shape as written in the artwork. The order things are listed in, copper IDs and the net's own ID make no difference. The number before the dash is the version of the method: if the method changes, old fingerprints cannot be compared with new ones.
 
 It uses only whole-number arithmetic that every browser does in the same way, and nothing that is missing when the app is opened from disk. It detects changes; it is not a security measure.
 
