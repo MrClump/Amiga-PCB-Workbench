@@ -22,7 +22,8 @@
   const el=make('div','ic-pins');el.hidden=true;
   // part: the IC whose pins are listed. choosing: the list of ICs is showing. skipped: for each IC, the numbers of the
   // pins that were skipped. on: the pin on test, if that was started here.
-  let part=null,choosing=false,tests=[],components=[],on=null,drawn='',place=null;const skipped=new Map(),read=new Map();
+  // busy: a guided test is open.
+  let part=null,choosing=false,busy=false,tests=[],components=[],on=null,drawn='',place=null;const skipped=new Map(),read=new Map();
   const infoOf=one=>{if(!read.has(one))read.set(one,ics.read(one,tests));return read.get(one);};
   const sums=({total,verified,failed,retest,untested},full='')=>[total?`${verified} of ${count(total,'pin')} verified${full}`:'No pin has another part to test to',...(failed?[[`${failed} failed`,'is-bad']]:[]),...(retest?[[`${retest} to retest`,'is-warning']]:[]),...(untested&&(verified||failed||retest||full)?[`${untested} untested`]:[])].flatMap((one,n)=>[...(n?[' \u00b7 ']:[]),Array.isArray(one)?make('span',one[1],one[0]):one]);
   const nameOf=({number,name})=>number+(name?` (${name})`:'');
@@ -89,7 +90,7 @@
   }
   function open(one){part=one;choosing=false;on=null;drawn='';skipped.delete(one);put();draw();act.toList();body.scrollTop=0;act.show(one);}
   // Brings the IC back into view, once what is going on now is done, unless its next pin is already being tested.
-  function again(){requestAnimationFrame(()=>{if(part&&on===null)act.show(part);});}
+  function again(){requestAnimationFrame(()=>{if(part&&on===null&&!busy)act.show(part);});}
   function leave(){part=null;choosing=false;on=null;put();act.show(null);}
 
   return Object.freeze({el,isIc:ics.isIc,open,
@@ -99,7 +100,7 @@
    update(now,parts,testing){
     if(now===null){if(part||choosing)leave();skipped.clear();read.clear();tests=[];return;}
     if(tests!==now){tests=now;read.clear();}
-    components=parts;if(!testing&&on!==null){on=null;again();}draw();
+    components=parts;busy=testing;if(!testing&&on!==null){on=null;again();}draw();
    },
    // The parts that hide the list of components while this has the place of it.
    isShown:()=>!el.hidden,

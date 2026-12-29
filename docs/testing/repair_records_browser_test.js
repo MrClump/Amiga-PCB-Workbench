@@ -156,16 +156,21 @@ async function checkPins(browser){
  assert((await nextButton.innerText()).startsWith('Test the next pin: '+ic.supplies[0]),'ground and supply come first',await nextButton.innerText());equal([await pinRow(page,ic.none[0]).evaluate(el=>el.tagName),await pinState(page,ic.none[0])],['DIV','Not connected'],'a pin with nothing to test to');
  // One pin after another, each to its first connection: ground and supply first. Nothing has to be pressed between them.
  const run=page.locator('.test-run b'),onPin=number=>page.locator('.test-run b',{hasText:new RegExp('^Pin '+number+'( |$)')}).waitFor(),stop=page.getByRole('button',{name:'Stop and save'}),order=[...ic.supplies,...ic.signals];
+ // Where the two probes go, once the view has been still for two frames: both have to be on the board that can be seen.
+ const inSight=async why=>{const at=await page.evaluate(async()=>{
+  let was='';for(let same=0;same<2;){await new Promise(requestAnimationFrame);const now=JSON.stringify(vb);same=now===was?same+1:0;was=now;}
+  const area=document.querySelector('.boardarea').getBoundingClientRect();return ['held','next'].map(kind=>{const r=document.querySelector('#testMarks .is-'+kind+'>[stroke-width]').getBoundingClientRect(),x=r.x+r.width/2-area.x,y=r.y+r.height/2-area.y;return x>0&&y>0&&x<area.width&&y<area.height?'in view':[kind,Math.round(x),Math.round(y)];});
+ });equal(at,['in view','in view'],'both places to touch, '+why);};
  // Presses Pass until the app is on another pin: on a supply the pad to hold may have to be proved first.
  const passPin=async()=>{const was=await run.innerText();for(let i=0;i<5&&await run.isVisible()&&await run.innerText()===was;i++)await T.press(page,/Pass/);};
  await nextButton.click();await onPin(order[0]);await T.settle(page);equal(await page.locator('#testSavePart:visible,#testRest:visible').count(),0,'there is one way to stop');await picture(page,'pins-run');
- for(let n=0;n<ic.supplies.length;n++){await onPin(order[n]);await passPin();}
+ for(let n=0;n<ic.supplies.length;n++){await onPin(order[n]);await inSight('supply '+order[n]);await passPin();}
  await onPin(ic.signals[0]);assert((await T.held(page)).startsWith(ic.label+' pin '+ic.signals[0]),'the probe is on the pin',await T.held(page));assert(!(await T.next(page)).startsWith(ic.label+' '),'and the other one goes to another part');
  // One press is enough for a signal pin. The last one can be undone, and is asked for again.
- await T.press(page,/Pass/);await onPin(ic.signals[1]);await T.press(page,/Undo last test/);await onPin(ic.signals[0]);await T.press(page,/Pass/);await onPin(ic.signals[1]);
+ await inSight('the first signal');await T.press(page,/Pass/);await onPin(ic.signals[1]);await inSight('the pin that follows');await T.press(page,/Undo last test/);await onPin(ic.signals[0]);await T.press(page,/Pass/);await onPin(ic.signals[1]);
  await T.press(page,/Skip pin/);await onPin(ic.signals[2]);await T.press(page,/Fail/);await onPin(ic.signals[3]);
  // A click on another pin of the IC goes to that one.
- const last=ic.signals[ic.signals.length-1];await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),ic.pad[last]));await sendClick(page,ic.pad[last]);await onPin(last);await T.settle(page);
+ const last=ic.signals[ic.signals.length-1];await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),ic.pad[last]));await sendClick(page,ic.pad[last]);await onPin(last);await T.settle(page);await inSight('a pin that was clicked');
  // Stopping keeps every result, and goes back to the list.
  await stop.click();await list.waitFor();await message(page,/^Stopped\. Results for \d+ pins saved\.$/);await T.saved(page);
  for(const number of ic.supplies)equal(await pinState(page,number),'Fully verified','one pass is enough for pin '+number);
@@ -179,6 +184,10 @@ async function checkPins(browser){
  assert(seen.startsWith('Pin '+ic.signals[1]),'the skipped pin is last',seen);await list.waitFor();await page.locator('.ic-done').waitFor();equal(await pinState(page,ic.big),ic.big===ic.signals[2]?'Failed':'Part verified','every pin has a result');
  const whole=await nextButton.innerText();assert(whole.startsWith('Test the whole net of pin '),'the whole nets come after that',whole);await picture(page,'pins-list');const number=/pin (\S+)/.exec(whole)[1];equal(await pinTip(page,number),'This pin has passed to at least one other part, but not to every pad on its net.','a pass to one pad');
  await nextButton.click();await page.locator('.test-box').waitFor();await T.settle(page);assert(await stop.isHidden(),'an ordinary test');for(let i=0;i<40&&await T.next(page)!==null;i++)await T.press(page,/Pass/);await T.save(page);await list.waitFor();await T.saved(page);equal([await pinState(page,number),await pinTip(page,number)],['Fully verified','Every pad on this pin\u2019s net has passed.'],'the whole net');
+ // A pin that failed to one pad is tested to that pad again, not to a closer one that has passed, and the pass clears it.
+ await pinRow(page,number).click();await page.locator('.test-box').waitFor();await T.settle(page);await inSight('a whole net');const near=await T.next(page);await T.press(page,/^Skip$/);const farther=await T.next(page);assert(farther!==near,'another pad',farther);
+ await T.press(page,/Fail/);await T.save(page);await list.waitFor();await T.saved(page);equal(await pinState(page,number),'Failed','it failed to that one');
+ await pinRow(page,number).click();await onPin(number);await T.settle(page);equal(await T.next(page),farther,'the connection that failed comes first');await inSight('a failed pin');await T.press(page,/Pass/);await list.waitFor();await T.saved(page);equal(await pinState(page,number),'Part verified','a pass clears it');
  await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),ic.none[1]));await sendClick(page,ic.none[1]);await message(page,'has no other part to test to');
  // The window over the board.
  await page.getByRole('button',{name:'Undock pins'}).click();const own2=page.locator('#pinWindow');await own2.locator('.ic-box').waitFor();equal([await page.locator('#project-parts-section .record-list').isVisible(),await page.getByRole('button',{name:'Undock pins'}).getAttribute('aria-pressed')],[true,'true'],'the list of components is back in the tab');await page.locator('#partMarks .is-place').waitFor({state:'attached'});
@@ -188,9 +197,9 @@ async function checkPins(browser){
  await page.getByRole('button',{name:'Close the list of pins'}).click();assert(await own2.isHidden(),'it closes');
  // From the card of a component, in the window again, and back into the tab.
  await page.locator('#projectTab').click();await section(page,'parts');await component(page,await page.evaluate(label=>{const p=PCBComponentParts.create(BOARD).all().find(p=>p.label===label);return p.label+(p.detail?' \u00b7 '+p.detail:'');},ic.label),'Suspect');await press(page,'Save');await closed(page);
- await page.getByRole('button',{name:'Test the pins of '}).last().click();await own2.locator('.ic-box').waitFor();equal(flat(await own2.locator('.ic-name .test-chip').innerText()),'? Suspect','with the condition of the IC');await page.getByRole('button',{name:'Undock pins'}).click();assert(await own2.isHidden()&&await page.locator('#project-parts-section .ic-box').isVisible(),'docked again');
+ await page.getByRole('button',{name:'Test connections of '}).last().click();await own2.locator('.ic-box').waitFor();equal(flat(await own2.locator('.ic-name .test-chip').innerText()),'? Suspect','with the condition of the IC');await page.getByRole('button',{name:'Undock pins'}).click();assert(await own2.isHidden()&&await page.locator('#project-parts-section .ic-box').isVisible(),'docked again');
  await page.getByRole('button',{name:/Components$/}).last().click();assert(await page.locator('#project-parts-section .record-list').isVisible()&&await list.isHidden(),'back to the components');equal(await page.locator('#partMarks .is-place').count(),0,'and the IC is not shown any more');
- await page.getByRole('button',{name:'Test the pins of '}).last().click();await page.locator('#projectStrip').getByRole('button',{name:'Exit project'}).click();await page.waitForFunction(()=>!document.querySelector('#partMarks *'));assert(await list.isHidden(),'it goes with the project');await done(at);
+ await page.getByRole('button',{name:'Test connections of '}).last().click();await page.locator('#projectStrip').getByRole('button',{name:'Exit project'}).click();await page.waitForFunction(()=>!document.querySelector('#partMarks *'));assert(await list.isHidden(),'it goes with the project');await done(at);
 }
 // The colour of a picture at the middle of a pad, as the report shows that side.
 const colourAt=(page,id)=>page.evaluate(id=>{

@@ -79,7 +79,8 @@
    for(const row of results())if(row.netId===net.id&&(row.state==='pass'||row.state==='fail')&&row.pins.has(home))for(const pin of row.pins)before.add(pin);
    return before;
   }
-  const nextOf=test=>test.net.large?L.nextPin(test):S.nextPin(test,view,testedBefore(test),redo);
+  // For the pins of an IC it is the closest pad, whether or not that was tested before.
+  const nextOf=test=>test.net.large?L.nextPin(test):S.nextPin(test,view,run?new Set():testedBefore(test),redo);
 
   // --- What the user does ---
   // Shows a test as an action has made it, and puts it in the project in place of what that had of this net.
@@ -134,7 +135,8 @@
    if(!goOn){refresh();if(!goHome(net)&&inside)begin.focus({preventScroll:true});}
   }
   // --- Every pin of an IC, one after another ---
-  // The probe is held on the pin, and the other one touches the closest pad of another part; on ground and the main supplies
+  // The probe is held on the pin, and the other one touches the closest pad of another part, or one
+  // that it failed to connect to before; on ground and the main supplies
   // the pin is touched instead. Each result is saved at once, and the next pin follows.
   // Whether the pin on test has its result: one that counts, and not from another pin of the IC.
   function hasResult({net,given,marks}){
@@ -148,7 +150,13 @@
    quiet=true;try{finish();edit(without(test.net),made);}finally{quiet=false;}
    if(made.length)run.log.push({pad:run.pin,ids:made.map(one=>one.id)});return true;
   }
-  function keepAndGoOn(test){if(keepRun(test))goOn();else endRun();}
+  // The pins that a pin failed to connect to, in the tests that still count. Only a pass to the same one clears that.
+  function failedFrom(net,pin){return new Set(results().filter(row=>row.netId===net.id&&row.shown&&row.state==='fail'&&row.pins.has(pin)).flatMap(row=>[...row.pins]).filter(one=>one!==pin));}
+  // A pin that failed to more than one pad stays on test until each has been tried again, or one fails again.
+  function keepAndGoOn(test){
+   const {net}=test,pin=net.pinOf.get(run.pin),failed=[...test.given.values()].some(one=>one.result==='fail');
+   if(!keepRun(test))endRun();else if(!failed&&!net.large&&failedFrom(net,pin).size)openPin(run.pin);else goOn();
+  }
   function goOn(){const id=run.next(results());if(id)openPin(id);else{const {name}=run;endRun();say(`Every pin of ${name} that can be tested has a result.`);}}
   function skipRun(){if(justPressed())return;run.skip();if(openTest()?.given.size&&!keepRun(openTest()))return;goOn();}
   // Takes back what was saved for the last pin, and asks for it again. A saved test is never deleted, only withdrawn.
@@ -490,8 +498,12 @@
   // pins of the IC says nothing of either. Results that are not saved yet are kept.
   function testPin({id,own}){
    const net=rules.netOf(id);if(!net)return;const go=wayBack(),pin=net.pinOf.get(id);
-   finish();view.select(id,true);showConnection();if(!testWindow.on)view.showPanel();
-   if(!net.large)redo=new Set([...net.pins].filter(([,ids])=>!ids.some(one=>own.includes(one))).map(([one])=>one));
+   // Nothing is told of this until the test is open, or the pin list would take the one before as over and move the view.
+   quiet=true;try{finish();view.select(id,true);showConnection();if(!testWindow.on)view.showPanel();}finally{quiet=false;}
+   if(!net.large){
+    const failed=run?failedFrom(net,pin):new Set();
+    redo=failed.size?failed:new Set([...net.pins].filter(([,ids])=>!ids.some(one=>own.includes(one))).map(([one])=>one));
+   }
    openHere(false);const now=openTest();
    if(now?.net===net&&pin!==now.held){
     if(net.large){if(now.past.has(pin)||now.newest.get(pin)?.result==='fail')put(L.testAgain(now,[pin]));}

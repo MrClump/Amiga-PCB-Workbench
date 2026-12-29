@@ -30,7 +30,7 @@
    el.append(make('div','test-item-top',make('span','test-item-name',name||make('span','muted',when)),...chips,...tools,pencil),...(where?[make('div','',where)]:[]),make('div',one.type==='note'?'':'record-small',...long(text,id,full,draw)),...under);
    return el;
   }
-  function testPins(one){const part=partOf(one.refs);if(!pins.isIc(part))return [];const go=iconButton('continuity','Test its pins',()=>pins.open(part));go.dataset.key='pins '+one.id;go.setAttribute('aria-label',`Test the pins of ${one.label}`);go.classList.add('record-change');return [go];}
+  function testPins(one){const part=partOf(one.refs);if(!pins.isIc(part))return [];const go=iconButton('continuity','Test connections',()=>pins.open(part));go.dataset.key='pins '+one.id;go.setAttribute('aria-label',`Test connections of ${one.label}`);go.classList.add('record-change');return [go];}
   const list=(all,none)=>all.length?make('ul','',...all):make('p','muted',none);
   function put(el,key,nodes){
    key=JSON.stringify([key,shown,[...full]]);if(drawn.get(el)===key)return;drawn.set(el,key);swap(el,nodes());cut(el);
