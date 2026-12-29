@@ -24,7 +24,7 @@
  // board, or all again for null. testAgain(row): opens a test of its pads. goToBoard(): Connection details.
  function create({rules,padName,titleOf,amend,say,showOne,testAgain,goToBoard}){
   const {make,button,iconButton,count,day}=window.PCBWindow,F=window.PCBBackupFormat;
-  const chip=(text,look='')=>make('span','test-chip '+look,text),titles=new Map();let opened=null,asking=false;
+  const titles=new Map();let opened=null,asking=false,filter=null;
   let rows=[],only=null,renaming=null;
 
   // --- What a test is called ---
@@ -79,16 +79,22 @@
   // --- The lists ---
   const el=make('div','test-list'),netEl=make('div','net-tests');netEl.hidden=true;
   const lists=[{el,key:'',limit:FIRST},{el:netEl,key:'',limit:FIRST}];let net=null,noted=false;
+  // The counts at the top are filters too: each shows the tests that it counts, and a second press shows all again.
+  const FILTERS={verified:row=>row.shown&&row.state==='pass',failed:row=>row.shown&&row.state==='fail',retest:row=>row.due};
+  function filterChip(name,n,text,look){
+   const one=button(`${n} ${text}`,()=>{filter=filter===name?null:name;opened=null;asking=false;lists[0].limit=FIRST;draw();},'test-chip '+look);
+   one.dataset.key='only '+name;one.disabled=!n;one.setAttribute('aria-pressed',String(filter===name));one.title=filter===name?'Show all tests':'Show only these';return one;
+  }
   function draw(){
    if(renaming)return;
    const live=rows.filter(row=>row.state!=='withdrawn').reverse(),own=net===null?[]:live.filter(row=>row.netId===net);
-   netEl.hidden=!own.length;
-   fill(lists[0],live,shown=>{
+   netEl.hidden=!own.length;if(filter&&!live.some(FILTERS[filter]))filter=null;   // the last one may have been withdrawn or tested again
+   fill(lists[0],filter?live.filter(FILTERS[filter]):live,shown=>{
     if(!live.length)return [make('div','test-none',make('b','','No tests yet'),make('p','muted','Select a connection on the board, then press Test this net.'),button('Go to Connection details',goToBoard))];
     const {verified,failed,retest}=rules.count(rows);
-    return [make('div','test-chips',chip(verified+' verified','is-good'),chip(failed+' failed','is-bad'),...(retest?[chip(retest+' to retest','is-warning')]:[])),
+    return [make('div','test-chips',filterChip('verified',verified,'verified','is-good'),filterChip('failed',failed,'failed','is-bad'),...(retest?[filterChip('retest',retest,'to retest','is-warning')]:[])),
      ...(retest&&!noted?[make('div','test-info is-warning','The board data for a net has changed since it was tested, so it is not shown in green. Test it again.')]:[]),...shown];
-   },noted);
+   },noted,filter);
    fill(lists[1],own,shown=>own.length?[make('h3','','Tests on this net'),...shown]:[]);
   }
   // Written again only when something in it is different, so that a button is never replaced under the pointer.
@@ -163,15 +169,16 @@
   // Opens a test in the Project tab's list and brings it into view.
   function openCard(id){
    const at=rows.filter(row=>row.state!=='withdrawn').reverse().findIndex(row=>row.test.id===id);if(at<0)return;
-   opened=id;asking=false;lists[0].limit=Math.max(lists[0].limit,at+1);draw();
+   filter=null;opened=id;asking=false;lists[0].limit=Math.max(lists[0].limit,at+1);draw();
    const card=[...el.querySelectorAll('.test-item')].find(one=>one.dataset.test===id);card?.scrollIntoView({block:'nearest'});card?.querySelector('.test-open').focus({preventScroll:true});
   }
 
   return Object.freeze({el,netEl,describe,openCard,
+   showAll(){filter=null;draw();},
    // now: what review() makes of the project's tests. one: the ID of the test that is shown by itself, or null.
    // inView: the ID of the net that is selected, or null. told: the note about changed board data is showing.
    update(now,one,inView,told){if(rows===now&&only===one&&net===inView&&noted===told)return;if(net!==inView)lists[1].limit=FIRST;rows=now;only=one;net=inView;noted=told;draw();},
-   reset(){renaming=null;opened=null;asking=false;for(const list of lists)list.limit=FIRST;}
+   reset(){renaming=null;opened=filter=null;asking=false;for(const list of lists)list.limit=FIRST;}
   });
  }
  window.PCBTestList=Object.freeze({create,swap});

@@ -46,6 +46,9 @@ async function checkList(browser){
  await seed(page,FEW);await page.locator('#projectTab').click();
  // What is listed: the newest first, without the withdrawn one.
  let all=await items(page);equal([all.length,await chips(page)],[6,'4 verified 1 failed'],'the list and the counts');
+ // The counts are filters. A replaced test is in neither, and a second press shows all.
+ const filter=name=>page.locator('.test-list>.test-chips').getByRole('button',{name});await filter('1 failed').click();equal([(await items(page)).map(one=>one.slice(-6)),await filter('1 failed').getAttribute('aria-pressed')],[['[Fail]'],'true'],'only the failed one');
+ await filter('4 verified').click();const passed=await items(page);assert(passed.length===4&&passed.every(one=>one.endsWith('[Pass]')&&!one.includes('Replaced')),'then only the verified ones',passed);await filter('4 verified').click();equal((await items(page)).length,6,'a second press shows all');
  assert(await page.locator('#projectBody').evaluate(el=>el.scrollWidth<=el.clientWidth),'the tab does not scroll sideways');
  assert(all[0].startsWith(HOSTILE)&&await page.locator('#projectBody img,#projectBody b:text("Not bold")').count()===0&&!dialogs,'names and notes are text',all[0]);
  assert(/\[Pass\]/.test(all[1])&&!/Replaced/.test(all[1])&&/Replaced by a later test/.test(all[2])&&/\[Fail\]/.test(all[3])&&/Whole net, \d+ pads .*10:01|Whole net, \d+ pads/.test(all[5]),'what each one says',all);
@@ -109,6 +112,7 @@ async function checkRetest(browser){
  equal(await chips(page),'1 verified 0 failed 1 to retest','the counts');assert(!await page.locator('.test-list .test-info').count(),'it is explained once');
  await page.locator('.project-note').getByRole('button',{name:'Dismiss'}).click();assert(!/retest/.test(await strip.innerText())&&await page.locator('.test-list .test-info').isVisible(),'without the note, the strip is quiet and the list explains it');
  equal(await marked(page,'Retest').count(),1,'its square says retest');const text=await openCard(page,'10:02');assert(/Board data changed: retest The app’s data for this net has changed since this test, for example because a mistake in it was corrected\. The result may no longer be valid\. Test it again to be sure\./.test(text),'the owner’s explanation',text);
+ await page.locator('.test-list>.test-chips').getByRole('button',{name:'1 to retest'}).click();equal((await items(page)).length,1,'its count shows only that one');await item(page,'10:02').click({position:{x:6,y:6}});
  // It can be seen on the board, as amber squares and not in green.
  // The board is drawn on a canvas, so its colours are read from a picture, in a page whose policy allows that.
  const judge=await at.page.context().newPage(),near=(r,g,b)=>async()=>{
@@ -121,7 +125,7 @@ async function checkRetest(browser){
  const wanted=text;await inCard(page,'10:02','Test it again');await settle(page);
  const pair=[await held(page),await next(page)];assert(pair.every(name=>wanted.includes(name)),'its pads come first',{pair,wanted});
  await press(page,'Pass');await page.locator('#testSave').click();await saved(page);assert(await page.locator('.test-list').isVisible(),'saving goes back to the list');
- equal(await chips(page),'2 verified 0 failed','nothing is left to test again');assert((await items(page)).some(one=>/Replaced by a later test/.test(one)),'the old one has been replaced',await items(page));
+ equal([await chips(page),(await items(page)).length,await page.locator('.test-list>.test-chips button').last().isDisabled()],['2 verified 0 failed',3,true],'nothing is left to test again, so all are shown');assert((await items(page)).some(one=>/Replaced by a later test/.test(one)),'the old one has been replaced',await items(page));
  await done(at);
 }
 

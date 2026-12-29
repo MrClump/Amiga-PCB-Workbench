@@ -83,7 +83,7 @@
   }
   // The strip says so too, once there is nothing to say about saving.
   const retestDue=()=>state==='saved'&&Boolean(project)&&noteDue();
-  function showRetests(){chooseTab('project',true);showSection('tests');projectBody.scrollTop=0;}
+  function showRetests(){chooseTab('project',true);showSection('tests');list?.showAll();projectBody.scrollTop=0;}
   const alerts=()=>state!=='saved'&&state!=='saving';
   function drawState(){
    const due=retestDue(),[words,action]=due?[`The data for this board has changed. ${count(retests(),'test needs','tests need')} a retest.`,'Show']:STATES[state],focused=document.activeElement===stripAction,height=strip.offsetHeight;
