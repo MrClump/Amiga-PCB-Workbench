@@ -33,18 +33,20 @@ function startServer(){
  return new Promise(resolve=>server.listen(0,'127.0.0.1',()=>resolve(server)));
 }
 // The share, in per cent, of points inside `draw2` outlines on the side in view that are black on screen.
-// Points in or beside a hole, or the clearance circle that a source draws round one (class `board`), are left out,
-// because both are black. The board is green, because the white
+// Points off the board or at its edge, and points in or beside a hole or the clearance circle that a source draws
+// round one (class `board`), are left out, because all of those are black. The board is green, because the white
 // board's silkscreen is dark too.
 async function blackShare(page,judge){
  await viewDrawn(page);
  const box=await page.locator('#pcbSvg').boundingBox(),png=(await page.screenshot({clip:box})).toString('base64');
  const points=await page.evaluate(box=>testArt.inPage(()=>{
   const m=testArt.shapeMatrix(),shown=BOARD.manifest.sides[side].groups,found=[];
+  const edge=new Path2D(BOARD.manifest.boardEdge||BOARD.manifest.viewportClip.d),pen=document.createElement('canvas').getContext('2d');
+  const onBoard=(x,y)=>[[-4,-4],[4,-4],[-4,4],[4,4]].every(([dx,dy])=>pen.isPointInPath(edge,x+dx,y+dy));
   const holes=testArt.all('.hole,circle.board').map(el=>{const b=el.getBBox();return [b.x+b.width/2,b.y+b.height/2,Math.max(b.width,b.height)/2+4];});
   for(const el of testArt.all('path.draw2')){if(!shown[el.parentNode.id])continue;const b=el.getBBox(),step=Math.max(5,Math.sqrt(b.width*b.height)/12);
    for(let x=b.x+step/2;x<b.x+b.width;x+=step)for(let y=b.y+step/2;y<b.y+b.height;y+=step){
-    if(!el.isPointInFill(new DOMPoint(x,y))||holes.some(([hx,hy,r])=>Math.hypot(hx-x,hy-y)<r))continue;
+    if(!el.isPointInFill(new DOMPoint(x,y))||!onBoard(x,y)||holes.some(([hx,hy,r])=>Math.hypot(hx-x,hy-y)<r))continue;
     const p=new DOMPoint(x,y).matrixTransform(m);if(p.x>box.x+2&&p.y>box.y+2&&p.x<box.x+box.width-2&&p.y<box.y+box.height-2)found.push([Math.round(p.x-box.x),Math.round(p.y-box.y)]);}}
   return found;}),box);
  if(!points.length)return {points:0,black:0};

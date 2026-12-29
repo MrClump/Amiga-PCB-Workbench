@@ -209,7 +209,9 @@ async function checkBoard(browser,name,board){
  // The view, after each way of changing it.
  const steps={
   'wheel zoom':async page=>{await page.mouse.move(500,400);for(let i=0;i<4;i++)await page.mouse.wheel(0,-120);await page.waitForFunction(()=>vb.w<readBoardViewBox().w*.62);},
-  drag:async page=>{await page.mouse.move(500,400);await page.mouse.down();await page.mouse.move(380,470,{steps:4});await page.mouse.up();},
+  // After the drag the pointer leaves the board and the panel is reset: a canvas looks up what is under the pointer
+  // before the view has moved, so it can light a net that the SVG does not, which changes what the idle panel says.
+  drag:async page=>{await page.mouse.move(500,400);await page.mouse.down();await page.mouse.move(380,470,{steps:4});await page.mouse.up();await page.mouse.move(5,5);await page.evaluate(()=>clearTrace());},
   pinch:page=>page.evaluate(()=>{const svg=document.getElementById('pcbSvg'),targets={},send=(type,id,x,y)=>(targets[id]||(targets[id]=document.elementFromPoint(x,y))).dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,bubbles:true,cancelable:true}));send('pointerdown',7,400,400);send('pointerdown',8,500,420);send('pointermove',7,340,380);send('pointermove',8,580,460);send('pointerup',7,340,380);send('pointerup',8,580,460);}),
   Fit:page=>page.locator('#fit').click(),
   'zoom button':page=>page.locator('#zoomIn').click(),

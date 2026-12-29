@@ -112,14 +112,16 @@ async function checkShowOppositeKept(page){
  await page.waitForFunction(()=>!document.getElementById('showOppositeSide').checked);
  assert.equal(await control(page).getAttribute('title'),NAME+'off','reset turns it off');
 }
-// Colours in the band between the board edge and the edge of the view. The source draws crop marks and frame lines there.
+// Colours in a band above the board edge. The source draws crop marks and frame lines there. The fit view ends 10
+// units from the edge (#313), so the view is moved up first, and fitted again afterwards.
 async function coloursOutside(page){
- const box=await page.evaluate(()=>testArt.inPage(()=>{const m=testArt.shapeMatrix(),a=new DOMPoint(300,3).matrixTransform(m),b=new DOMPoint(2400,38).matrixTransform(m);return {x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:Math.abs(b.x-a.x),height:Math.abs(b.y-a.y)};}));
+ await page.evaluate(()=>{vb={...vb,y:vb.y-200};setViewBox();});await viewDrawn(page);
+ const box=await page.evaluate(()=>testArt.inPage(()=>{const m=testArt.shapeMatrix(),a=new DOMPoint(300,-80).matrixTransform(m),b=new DOMPoint(2400,40).matrixTransform(m);return {x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:Math.abs(b.x-a.x),height:Math.abs(b.y-a.y)};}));
  // The app's content security policy does not allow this image, so an empty page reads it.
  const png=(await page.screenshot({clip:box})).toString('base64'),judge=await page.context().newPage();
  const found=await judge.evaluate(async png=>{const i=new Image();i.src='data:image/png;base64,'+png;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);
   const d=x.getImageData(0,2,i.width,i.height-4).data,seen=new Set();for(let k=0;k<d.length;k+=4)seen.add(d[k]+','+d[k+1]+','+d[k+2]);return {colours:seen.size,pixels:d.length/4};},png);
- await judge.close();return found;
+ await judge.close();await page.locator('#fit').click();await viewDrawn(page);return found;
 }
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});

@@ -140,7 +140,7 @@ async function runBrowser(name,engine,base){
   assert(setup.title.includes('Amiga 2000 Remake Rev 1.7'),'Document title does not name the board');
   assert(setup.versionBadgePresent===false,'Separate board-version badge should be removed from the UI');
   // Issue #64: the fitted view is the outline plus an even 40-unit margin, not the 3350 x 3050 source canvas.
-  const FIT_VIEWBOX='59.6 6.384 3218 2686.85';
+  const FIT_VIEWBOX='89.6 36.384 3158 2626.85';
   assert(setup.viewBox===FIT_VIEWBOX,'Fitted view is not the cropped outline view: '+setup.viewBox);
   assert(setup.clipD===setup.expectedClip&&setup.clipped,'Source-outline viewport clip was not applied to every artwork layer');
   assert(setup.offCanvasMaxBottom<0,'Off-canvas source rects are not wholly above the SVG canvas');
