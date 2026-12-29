@@ -7,8 +7,8 @@ For maintainers and anyone hosting their own copy. It describes what is implemen
 You need Git, Node 22 or later, and any host that can serve a folder of static files. You do not need Cloudflare, GitHub Pages or this project's workflows. To use the app offline there is nothing to configure: open `index.html` from the release ZIP.
 
 1. **Get the source.** Fork or clone the repository. The release ZIP is not enough: it has no build scripts.
-2. **Set your addresses** in `js/site-config.js`, as in [Changing the approved origins](#changing-the-approved-origins). If you skip this, the app still works on your site, but as OFFLINE: without the **Report an issue** and release links. Also set `publicAddress` in `online-only/search.json` to your main address, or to `null`; left alone, it tells search engines that this project's site is the main copy of yours.
-3. **Choose where the GitHub links go.** **Report an issue** is made from the GitHub project link in `index.html` and `online-only/landing.html`; **Download offline version** and **Release notes** are made from that link and the version in `js/version.js`. Left alone, they open this project's issues and release. If you point the link at your own repository, publish a release there with the same tag (`vX.Y.Z`) and the ZIP that `scripts/build_release_zip.js` makes, and update `RELEASES` and `NEW_ISSUE` in `docs/testing/distributions_browser_test.js`.
+2. **Set your addresses** in `js/site-config.js`, as in [Changing the approved origins](#changing-the-approved-origins). If you skip this, the app still works on your site, but as OFFLINE: without the **Raise GitHub Issue**, **Send feedback** and release links. Also set `publicAddress` in `online-only/search.json` to your main address, or to `null`; left alone, it tells search engines that this project's site is the main copy of yours.
+3. **Choose where the GitHub links go.** **Raise GitHub Issue** is made from the GitHub project link in `index.html` and `online-only/landing.html`; **Download offline version** and **Release notes** are made from that link and the version in `js/version.js`. Left alone, they open this project's issues and release. If you point the link at your own repository, publish a release there with the same tag (`vX.Y.Z`) and the ZIP that `scripts/build_release_zip.js` makes, and update `RELEASES` and `NEW_ISSUE` in `docs/testing/distributions_browser_test.js`.
 4. **Commit, then build.** The builds use the commit, not your unsaved changes:
 
    ```sh
@@ -16,7 +16,7 @@ You need Git, Node 22 or later, and any host that can serve a folder of static f
    ```
 
 5. **Upload the contents of that folder**, and nothing else from the repository.
-6. **Check it.** Open the site and choose a board or two. If **Settings** shows **Report an issue**, the app recognises your address as ONLINE. A build made while `CHANGELOG.md` has Unreleased entries shows no release links.
+6. **Check it.** Open the site and choose a board or two. If **Settings** shows **Raise GitHub Issue**, the app recognises your address as ONLINE. A build made while `CHANGELOG.md` has Unreleased entries shows no release links.
 
 To update later, merge the new release into your copy, then build and upload again.
 
@@ -45,7 +45,7 @@ The two `deploy-` workflows publish to this project's hosts. In a fork, delete o
 | Which of those addresses is the development site, or `null` for none | `developmentOrigin` in the same file |
 | Which of those addresses has Cloudflare Web Analytics added by its host, or `null` for none | `webAnalyticsOrigin` in the same file |
 | The main address, and the descriptions of the home page and of a board's page, for search engines | [`online-only/search.json`](../../online-only/search.json) |
-| The GitHub project link, from which the **Report an issue** link and the public site's release links are made | [`index.html`](../../index.html) for the Settings menu, and [`online-only/landing.html`](../../online-only/landing.html) for the landing page |
+| The GitHub project link, from which the **Raise GitHub Issue** link and the public site's release links are made | [`index.html`](../../index.html) for the Settings menu, and [`online-only/landing.html`](../../online-only/landing.html) for the landing page |
 | The Cloudflare Pages project name and the public address | [`deploy-public-site.yml`](../../.github/workflows/deploy-public-site.yml) |
 | The GitHub Pages custom domain | the repository's Pages settings; the [`CNAME`](../../CNAME) file is used only if Pages publishes from a branch |
 
@@ -99,7 +99,7 @@ The offline ZIP holds the `developmentOrigin` setting, which it does not use, bu
 
 `online-only/online-public-site.js` adds to the Settings menu, and to the foot of the [landing page](#the-landing-page-and-board-addresses) ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151), [#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)):
 
-- **Report an issue**, at every online address, including `developmentOrigin`. It opens a new, blank issue at the GitHub project's `/issues/new`. That works while the repository allows blank issues; do not set `blank_issues_enabled: false` in an issue template `config.yml`.
+- **Raise GitHub Issue**, at every online address, including `developmentOrigin`. It opens a new, blank issue at the GitHub project's `/issues/new`. That works while the repository allows blank issues; do not set `blank_issues_enabled: false` in an issue template `config.yml`.
 - **Download offline version** and **Release notes**, at every online address except `developmentOrigin`. They point to the ZIP and the GitHub Release of the version being served (`js/version.js`), so they are still right after a rollback. A development build has no release, so it shows neither.
 - The analytics notice, at `webAnalyticsOrigin` only. The setting controls the notice, not analytics itself. If analytics is ever switched off, set it to `null`.
 
@@ -311,11 +311,12 @@ The owner approved these texts, and any change to one needs the owner's approval
 
 ## The feedback form
 
-The website is to have a form that sends feedback to the owner by email ([#323](https://github.com/MrClump/Amiga-PCB-Workbench/issues/323)). The form itself is not there yet. It is the one part of the project that runs on a server, an exception the owner approved for the website only; the offline application has neither the form nor any of this.
+The website has a form that sends feedback to the owner by email ([#323](https://github.com/MrClump/Amiga-PCB-Workbench/issues/323)). It is the one part of the project that runs on a server, an exception the owner approved for the website only; the offline application has neither the form nor any of this.
 
+- **[`online-only/online-feedback.js`](../../online-only/online-feedback.js)**, with `feedback.css` beside it, adds **Send feedback** and **Privacy** after **Raise GitHub Issue**, in the Settings menu and at the foot of the landing page, at every online address. Each opens a window over the page. The form has a type, a message, an optional email address and a board, which starts as the one open; the app version goes with it. Nothing is sent until **Send** is pressed, nothing is kept in the browser's storage, and if sending fails the message stays in the form. **Privacy** is the statement of what the websites receive and keep. Its words are in the script: change them, and their date, whenever what the websites send or keep changes.
 - **[`workers/feedback/`](../../workers/feedback/)** holds the small Cloudflare Worker that receives a message and emails it to one fixed recipient, with its configuration. It is in neither distribution. It accepts `POST /feedback` from the two websites only, checks and limits every field, lets one visitor send one message a minute (approximately, and counted separately in each Cloudflare location), and stores and logs nothing. The sender and recipient are secrets set where it runs; no address is in the repository. Deploying it is the owner's step, and no workflow does it. The core test `docs/testing/feedback_worker_test.js` runs it with stand-ins for Cloudflare's services, so it does not show that an email arrives.
 
-Someone hosting their own copy needs none of this, and may delete `workers/`. To use it, change the origins in `feedback.mjs` to match `js/site-config.js`, and the address in `wrangler.jsonc` and in the online policy in `scripts/online_build.js`.
+Someone hosting their own copy needs none of this: delete `workers/`, `online-only/online-feedback.js`, `online-only/feedback.css` and the script's line in `online-loader.js`. To use it, change the origins in `feedback.mjs` to match `js/site-config.js`; the address in `online-feedback.js`, in `wrangler.jsonc` and in the online policy in `scripts/online_build.js`; and the privacy statement, which describes this project's own websites.
 
 ## Dependencies
 
@@ -326,5 +327,6 @@ Someone hosting their own copy needs none of this, and may delete `workers/`. To
 | `online-only/online-development-notice.js` | `window.PCB_ENVIRONMENT`, `developmentOrigin` in `js/site-config.js`, the `#settingsMenu` element in `index.html` or `#landingNotices` in `online-only/landing.html` |
 | `online-only/online-landing.js` | `window.PCB_ENVIRONMENT`, `window.PCB_BOARD_REGISTRY` in `js/board-registry.js`, `window.PCBStorage` in `js/storage.js`, the `#landing`, `#landingNotices` and `#continueBoard` elements and board links of the landing page, and `#appLogo` and the `data-app-root` of a board's page |
 | `online-only/online-public-site.js` | `window.PCB_ENVIRONMENT`, `developmentOrigin` and `webAnalyticsOrigin` in `js/site-config.js`, `window.APP_VERSION` in `js/version.js`, the `#settingsMenu` element in `index.html` or `#siteLinks` and `#siteNotes` in `online-only/landing.html`, and the GitHub project link in each |
+| `online-only/online-feedback.js` | `window.PCB_ENVIRONMENT`, `window.APP_VERSION` in `js/version.js`, `window.PCB_BOARD_REGISTRY` in `js/board-registry.js`, `online-only/feedback.css`, the `#settingsMenu` and `#settingsToggle` elements in `index.html` or `#siteLinks` in `online-only/landing.html`, and the link that `online-public-site.js` adds |
 | `online-only/online-update-notice.js` | `window.PCB_ENVIRONMENT`, `window.APP_VERSION` in `js/version.js`, `window.PCBStorage` in `js/storage.js`, the `.app-header`, `#status` and `#openChangelog` elements in `index.html`, `#pcbSvg` once the app has started |
 | `online-only/online-snow.js` | `window.PCB_ENVIRONMENT`, the `#status` and `#svgHost` elements in `index.html`, and from `js/loupe.js` `renderer` with its `viewChanged()`, `svg`, `vb`, `side`, `viewScale()`, `readBoardViewBox()` and `BENCHMARK` |

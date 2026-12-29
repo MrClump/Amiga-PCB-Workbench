@@ -257,7 +257,7 @@ The [security requirements](../AI_DEVELOPMENT_GUIDE.md#security) in the AI devel
 
 An exception to the static, browser-only requirement, for the two websites only, approved by the owner on 29 December 2026 ([#323](https://github.com/MrClump/Amiga-PCB-Workbench/issues/323)):
 
-- The websites may have a form that sends the visitor's feedback to the owner by email, through one Cloudflare Worker at `api.amigapcbworkbench.app`. The form is not implemented yet.
+- The websites may have a form that sends the visitor's feedback to the owner by email, through one Cloudflare Worker at `api.amigapcbworkbench.app`. The form and a privacy statement are in `online-only/online-feedback.js`.
 - The offline application has none of its code, and its content security policy is unchanged.
 - No database, cookies or browser storage; the Worker logs nothing; no email address is in the repository.
 - The Worker, its configuration and its tests are in the repository; see [online/offline configuration](../development/ONLINE_OFFLINE_CONFIGURATION.md#the-feedback-form).

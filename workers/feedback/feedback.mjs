@@ -64,7 +64,8 @@ export function composeEmail({ type, message, version, board, email }, { from, t
   const mail = {
     from, to,
     subject: `Feedback: ${TYPES[type]}`,
-    text: `App version: ${version}\nBoard: ${board || 'Not applicable'}\n\n${message}\n`
+    // The address is written out too, because a mail program may not show where a reply will go.
+    text: `From: ${email || 'no address given'}\nApp version: ${version}\nBoard: ${board || 'Not applicable'}\n\n${message}\n`
   };
   if (email) mail.replyTo = email;
   return mail;
