@@ -935,8 +935,8 @@ function stopTracePulse(){
  for(const item of selections)if(item.els.length<=LARGE_SELECTION)for(const el of item.els)el.classList.remove('trace-dim');
 }
 
-// The pin beside an ordinary selection saves it as a card. It goes after a few seconds, or when the view moves.
-const TRACE_PIN_MS=3000,TRACE_PIN_FADE_MS=350;
+// The pin beside an ordinary selection saves it as a card. It goes after five seconds, or when the view moves.
+const TRACE_PIN_MS=5000,TRACE_PIN_FADE_MS=350;
 let tracePinTimer=0,padPositions=null;
 function hideTracePin(){const pin=$('tracePin');if(!pin||pin.hidden)return;clearTimeout(tracePinTimer);pin.hidden=true;pin.classList.remove('is-leaving');}
 function startTracePinTimer(){

@@ -58,9 +58,10 @@ async function checkList(browser){
  const only=({name,...rest})=>Object.entries(rest).sort();equal(only((await records(page)).seed0),only(before.seed0),'nothing else in the record has changed');
  await page.reload({waitUntil:'load'});await waitForApp(page,90000);await item(page,'Clock line').waitFor();
  await rename(page,'Clock line','');await message(page,'name of its net');equal((await records(page)).seed0.name,null,'an empty name gives back that of the net');
- // What each kind says when it is open. Several can be open at once.
+ // What each kind says when it is open. Only one is open at a time, and only that one has the buttons.
  let text=await openCard(page,'Whole net');assert(/The whole net is shown in green/.test(text),'a whole net',text);await closeCard(page,'Whole net');
  text=await openCard(page,'Replaced by');assert(/A later test has taken the place/.test(text),'a replaced one',text);
+ equal(await page.locator('.test-actions').count(),1,'one card has buttons');await page.locator('#projectBody').evaluate(el=>{el.scrollTop=el.scrollHeight;});const place=()=>item(page,'Whole net').evaluate(el=>Math.round(el.getBoundingClientRect().top)),was=await place();await openCard(page,'Whole net');assert(Math.abs(await place()-was)<=1,'a card stays where it was pressed when one above it closes',[was,await place()]);equal(await page.locator('.test-item.is-open').count(),1,'and the other closes');await closeCard(page,'Whole net');equal(await page.locator('.test-actions').count(),0,'a closed card has no buttons');
  text=await openCard(page,'Reads open');assert(/Only its pads are marked on the board, with a red cross/.test(text)&&/<b>Not bold<\/b>/.test(text),'a failed one',text);
  // One test by itself.
  await inCard(page,'Reads open','Show it on the board');equal([await legend(page),await item(page,'Reads open').getAttribute('aria-current')],['One failed test','true'],'only that one is shown');
@@ -75,7 +76,12 @@ async function checkList(browser){
  await page.locator('#showVerified').uncheck();await inCard(page,'Whole net','Show it on the board');assert(await page.locator('.verified-legend').isVisible(),'it can be shown with the switch off');
  await page.locator('.verified-tools button').click();assert(!await page.locator('.verified-legend').isVisible(),'which stays off');await page.locator('#showVerified').check();
  // Withdrawing the later of the two brings the earlier one back.
- const later=item(page,/✓ Pass/).nth(1);await later.click({position:{x:6,y:6}});await later.getByRole('button',{name:'Withdraw this test'}).click();await message(page,'It stays in the history');
+ const later=item(page,/✓ Pass/).nth(1);await later.click({position:{x:6,y:6}});const bin=()=>later.getByRole('button',{name:'Withdraw this test'});
+ await bin().dblclick();assert(await later.locator('.test-actions').count()===1&&!(await records(page)).seed4.withdrawnAt,'a double press withdraws nothing, and leaves the card open');
+ if(await later.locator('.is-danger').count())await later.getByRole('button',{name:'Keep this test'}).click();
+ await bin().click();assert(/Withdraw this test\? .*This cannot be undone/.test(flat(await later.innerText())),'it asks first, in the card');equal(await page.evaluate(()=>document.activeElement.title),'Keep this test','with the focus on the safe one');
+ await page.keyboard.press('Escape');assert(!await later.locator('.is-danger').count()&&!(await records(page)).seed4.withdrawnAt,'Escape keeps it');
+ await bin().click();await bin().click();await message(page,'It stays in the history');
  all=await items(page);equal([all.length,await chips(page),all.some(one=>/Replaced/.test(one))],[5,'4 verified 1 failed',false],'it is gone, and the one before counts again');assert((await records(page)).seed4.withdrawnAt,'it is only marked as withdrawn');
  // Another tab withdraws a test while this one renames it: both changes are kept.
  await page.evaluate(async()=>{const record=(await PCBStorage.getAll('projects')).find(one=>one.kind==='repairProject'),test=(await PCBStorage.getAll('verifiedTraces')).find(one=>one.id.endsWith(':seed0'));await PCBStorage.saveProject(record,{tests:[{...test,withdrawnAt:'2026-12-22T09:00:00.000Z'}]});});

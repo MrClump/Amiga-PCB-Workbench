@@ -40,7 +40,7 @@ function tools(page,touch=false){
   async click(n,options={}){const at=await page.evaluate(id=>testArt.centre(id),await t.pad(n));if(touch)await page.touchscreen.tap(at.x,at.y);else await page.mouse.click(at.x,at.y,options);await t.frames();return t.state();},
   async empty(){const r=await page.locator('.boardarea').boundingBox(),x=r.x+r.width*.8,y=r.y+r.height*.85;if(touch)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);await t.frames();return t.state();},
   async press(selector,n=0){const at=page.locator(selector).nth(n);if(touch)await at.tap();else await at.click();await t.frames();return t.state();},
-  // The pin lasts three seconds, which can pass between two steps on a slow computer drawing as SVG. So this starts
+  // The pin lasts five seconds, which can pass between two steps on a slow computer drawing as SVG. So this starts
   // its time again, in the same step as measuring it. checkSingle checks that a click alone shows it.
   async onPin(){const at=await page.evaluate(()=>{if(activeSelection&&!activeSelection.saved)showTracePin(activeSelection);const r=document.getElementById('tracePin').getBoundingClientRect();return r.width?{x:r.x+r.width/2,y:r.y+r.height/2}:null;});assert(at,'there should be a pin to point at');await page.mouse.move(at.x,at.y);return at;},
   async pressPin(){const at=await t.onPin();await page.mouse.click(at.x,at.y);await t.frames();return t.state();},
@@ -119,9 +119,9 @@ async function checkSingle({page,t}){
  await t.click(0);await page.mouse.move(900,700);await page.mouse.wheel(0,-100);await t.frames();s=await t.state();assert(!s.pin&&s.keep,'the pin should go when the view moves, and the one in the panel stay',s);
  await page.locator('#fit').click();await t.empty();
  // It fades by itself, but not while it is pointed at.
- // fixed wait: longer than the three seconds after which it would fade
- await t.click(0);await t.onPin();await page.waitForTimeout(3700);assert((await t.state()).pin,'the pin should stay while it is pointed at');
- await page.mouse.move(900,700);await page.waitForFunction(()=>document.getElementById('tracePin').hidden,null,{timeout:15000}); // Three seconds, or more on a slow page.
+ // fixed wait: longer than the five seconds after which it would fade
+ await t.click(0);await t.onPin();await page.waitForTimeout(5700);assert((await t.state()).pin,'the pin should stay while it is pointed at');
+ const left=Date.now();await page.mouse.move(900,700);await page.waitForFunction(()=>document.getElementById('tracePin').hidden,null,{timeout:15000});assert(Date.now()-left>=5000,'the pin should stay for five seconds',Date.now()-left); // Or more on a slow page.
  await t.empty();
 }
 async function checkSaved({page,t}){

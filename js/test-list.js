@@ -24,7 +24,7 @@
  // board, or all again for null. testAgain(row): opens a test of its pads. goToBoard(): Connection details.
  function create({rules,padName,titleOf,amend,say,showOne,testAgain,goToBoard}){
   const {make,button,iconButton,count,day}=window.PCBWindow,F=window.PCBBackupFormat;
-  const chip=(text,look='')=>make('span','test-chip '+look,text),titles=new Map(),opened=new Set();
+  const chip=(text,look='')=>make('span','test-chip '+look,text),titles=new Map();let opened=null,asking=false;
   let rows=[],only=null,renaming=null;
 
   // --- What a test is called ---
@@ -59,10 +59,11 @@
   }
 
   // --- One test in a list ---
-  // The whole card opens and closes it, but for the buttons on it, which lie over that one.
+  // The whole card opens and closes it, but for the buttons on it, which lie over that one. One card is open at a time. The second
+  // press of a double one is left out, because what was pressed first may have moved.
   function item(row){
-   const {test}=row,{name,what,pads}=describe(row),{id}=test,why=hiddenBy(row),isOpen=opened.has(id),title=make('span','test-name',name);
-   const cover=button('',()=>{if(!opened.delete(id))opened.add(id);draw();},'test-open'),rename=iconButton('pencil','Rename',()=>startRename(id,title,rename));
+   const {test}=row,{name,what,pads}=describe(row),{id}=test,why=hiddenBy(row),isOpen=opened===id,title=make('span','test-name',name);
+   const cover=button('',event=>{if(event.detail>1)return;opened=isOpen?null:id;asking=false;keepPlace(cover,draw);},'test-open'),rename=iconButton('pencil','Rename',()=>startRename(id,title,rename));
    cover.dataset.key='open '+id;cover.setAttribute('aria-expanded',String(isOpen));cover.setAttribute('aria-label',`${name}, ${what}, ${row.due?'retest':test.result}`);
    rename.className='test-rename';rename.dataset.key='name '+id;rename.setAttribute('aria-label','Rename '+name);
    const el=make('li','test-item',cover,make('div','test-item-top',make('span','test-item-name',title,rename),resultChip(row)),make('div','',isOpen&&test.scope!=='net'?(test.name?describe(row).title+' \u00b7 ':'')+pads.map(padName).join(' to '):what),
@@ -88,10 +89,17 @@
   }
   // Written again only when something in it is different, so that a button is never replaced under the pointer.
   function fill(list,all,around,...also){
-   const seen=all.slice(0,list.limit),key=JSON.stringify([seen.map(row=>[row.test.id,describe(row).name,describe(row).what,row.test.note,row.state,row.due,hiddenBy(row),row.test.id===only,opened.has(row.test.id)]),all.length,rules.count(rows),...also]);
+   const seen=all.slice(0,list.limit),key=JSON.stringify([seen.map(row=>[row.test.id,describe(row).name,describe(row).what,row.test.note,row.state,row.due,hiddenBy(row),row.test.id===only,row.test.id===opened&&[asking]]),all.length,rules.count(rows),...also]);
    if(key===list.key)return;list.key=key;
    const left=all.length-seen.length,add=button(`Show ${Math.min(left,MORE)} more`,()=>{list.limit+=MORE;draw();},'test-add');add.dataset.key='add';
    swap(list.el,around([make('ul','',...seen.map(item)),...(left?[add]:[])]));
+  }
+
+  // Another card may close above the one pressed, which must not move away from the pointer.
+  function keepPlace(from,change){
+   const list=from.closest('.test-list,.net-tests'),{key}=from.dataset,top=from.getBoundingClientRect().top;change();
+   const now=[...list.querySelectorAll('.test-open')].find(one=>one.dataset.key===key);let area=list;while(area&&!/auto|scroll/.test(getComputedStyle(area).overflowY))area=area.parentElement;
+   if(now&&area)area.scrollTop+=now.getBoundingClientRect().top-top;
   }
 
   // --- Renaming, in place ---
@@ -130,14 +138,23 @@
    const {test}=row,{id}=test,[look,...words]=meaning(row),again=row.due&&test.padIds.some(rules.netOf),alone=only===id;
    const act=(name,icon,label,does)=>{const one=iconButton(icon,label,does);one.dataset.key=name+' '+id;return one;},shown=act('show','eye',alone?'Show all again':'Show it on the board',()=>showOne(alone?null:id));
    shown.classList.toggle('is-on',alone);
+   // Withdrawing asks first, in the card. The button that keeps the test is the last one, as the bin was, so that a double press withdraws nothing.
+   const turn=(on,event,key)=>{const list=event.currentTarget.closest('.test-list,.net-tests');asking=on;draw();[...list.querySelectorAll('[data-key]')].find(one=>one.dataset.key===key+' '+id)?.focus({preventScroll:true});};
+   if(asking){
+    const words=make('div','test-info is-bad',make('b','','Withdraw this test?'),make('p','','It leaves the list and the board, and stays in the history. This cannot be undone.'));words.setAttribute('role','alert');
+    const yes=act('sure','bin','Withdraw this test',()=>{asking=false;amend(id,{withdrawnAt:new Date().toISOString()}).then(problem=>{if(!problem)say('Withdrawn. It stays in the history.');else draw();});}),no=act('keep','x','Keep this test',event=>turn(false,event,'withdraw'));
+    yes.classList.add('is-danger');const buttons=make('div','test-actions',yes,no);
+    buttons.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();no.click();}});
+    return [words,buttons];
+   }
    return [make('div','test-info '+look,...words),make('div','test-actions',
     ...(row.state==='pass'||row.state==='fail'?[shown]:[]),...(again?[act('again','continuity','Test it again',()=>testAgain(row))]:[]),
-    act('withdraw','bin','Withdraw this test',()=>{amend(id,{withdrawnAt:new Date().toISOString()}).then(problem=>{if(!problem)say('Withdrawn. It stays in the history.');});}))];
+    act('withdraw','bin','Withdraw this test',event=>turn(true,event,'keep')))];
   }
   // Opens a test in the Project tab's list and brings it into view.
   function openCard(id){
    const at=rows.filter(row=>row.state!=='withdrawn').reverse().findIndex(row=>row.test.id===id);if(at<0)return;
-   opened.add(id);lists[0].limit=Math.max(lists[0].limit,at+1);draw();
+   opened=id;asking=false;lists[0].limit=Math.max(lists[0].limit,at+1);draw();
    const card=[...el.querySelectorAll('.test-item')].find(one=>one.dataset.test===id);card?.scrollIntoView({block:'nearest'});card?.querySelector('.test-open').focus({preventScroll:true});
   }
 
@@ -145,7 +162,7 @@
    // now: what review() makes of the project's tests. one: the ID of the test that is shown by itself, or null.
    // inView: the ID of the net that is selected, or null. told: the note about changed board data is showing.
    update(now,one,inView,told){if(rows===now&&only===one&&net===inView&&noted===told)return;if(net!==inView)lists[1].limit=FIRST;rows=now;only=one;net=inView;noted=told;draw();},
-   reset(){renaming=null;opened.clear();for(const list of lists)list.limit=FIRST;}
+   reset(){renaming=null;opened=null;asking=false;for(const list of lists)list.limit=FIRST;}
   });
  }
  window.PCBTestList=Object.freeze({create,swap});
