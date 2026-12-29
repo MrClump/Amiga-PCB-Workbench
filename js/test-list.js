@@ -79,12 +79,15 @@
   // --- The lists ---
   const el=make('div','test-list'),netEl=make('div','net-tests');netEl.hidden=true;
   const lists=[{el,key:'',limit:FIRST},{el:netEl,key:'',limit:FIRST}];let net=null,noted=false;
-  // The counts at the top are filters too: each shows the tests that it counts, and a second press shows all again.
+  // The counts at the top are filters too: each shows the tests that it counts. A second press, or the
+  // cross that is there while one is on, shows all again.
   const FILTERS={verified:row=>row.shown&&row.state==='pass',failed:row=>row.shown&&row.state==='fail',retest:row=>row.due};
+  const setFilter=name=>{filter=name;opened=null;asking=false;lists[0].limit=FIRST;draw();};
   function filterChip(name,n,text,look){
-   const one=button(`${n} ${text}`,()=>{filter=filter===name?null:name;opened=null;asking=false;lists[0].limit=FIRST;draw();},'test-chip '+look);
+   const one=button(`${n} ${text}`,()=>setFilter(filter===name?null:name),'test-chip '+look);
    one.dataset.key='only '+name;one.disabled=!n;one.setAttribute('aria-pressed',String(filter===name));one.title=filter===name?'Show all tests':'Show only these';return one;
   }
+  function clearFilter(){const one=iconButton('x','Show all tests',()=>setFilter(null));one.dataset.key='all';return one;}
   function draw(){
    if(renaming)return;
    const live=rows.filter(row=>row.state!=='withdrawn').reverse(),own=net===null?[]:live.filter(row=>row.netId===net);
@@ -92,7 +95,7 @@
    fill(lists[0],filter?live.filter(FILTERS[filter]):live,shown=>{
     if(!live.length)return [make('div','test-none',make('b','','No tests yet'),make('p','muted','Select a connection on the board, then press Test this net.'),button('Go to Connection details',goToBoard))];
     const {verified,failed,retest}=rules.count(rows);
-    return [make('div','test-chips',filterChip('verified',verified,'verified','is-good'),filterChip('failed',failed,'failed','is-bad'),...(retest?[filterChip('retest',retest,'to retest','is-warning')]:[])),
+    return [make('div','test-chips',filterChip('verified',verified,'verified','is-good'),filterChip('failed',failed,'failed','is-bad'),...(retest?[filterChip('retest',retest,'to retest','is-warning')]:[]),...(filter?[clearFilter()]:[])),
      ...(retest&&!noted?[make('div','test-info is-warning','The board data for a net has changed since it was tested, so it is not shown in green. Test it again.')]:[]),...shown];
    },noted,filter);
    fill(lists[1],own,shown=>own.length?[make('h3','','Tests on this net'),...shown]:[]);

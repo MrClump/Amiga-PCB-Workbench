@@ -48,7 +48,8 @@ async function checkList(browser){
  let all=await items(page);equal([all.length,await chips(page)],[6,'4 verified 1 failed'],'the list and the counts');
  // The counts are filters. A replaced test is in neither, and a second press shows all.
  const filter=name=>page.locator('.test-list>.test-chips').getByRole('button',{name});await filter('1 failed').click();equal([(await items(page)).map(one=>one.slice(-6)),await filter('1 failed').getAttribute('aria-pressed')],[['[Fail]'],'true'],'only the failed one');
- await filter('4 verified').click();const passed=await items(page);assert(passed.length===4&&passed.every(one=>one.endsWith('[Pass]')&&!one.includes('Replaced')),'then only the verified ones',passed);await filter('4 verified').click();equal((await items(page)).length,6,'a second press shows all');
+ await filter('4 verified').click();const passed=await items(page);assert(passed.length===4&&passed.every(one=>one.endsWith('[Pass]')&&!one.includes('Replaced')),'then only the verified ones',passed);await filter('4 verified').click();equal([(await items(page)).length,await filter('Show all tests').count()],[6,0],'a second press shows all');
+ await filter('1 failed').click();const cross=page.locator('.test-chips .backup-icon');equal(await cross.innerText(),'','the cross has no words');await cross.click();equal([(await items(page)).length,await cross.count()],[6,0],'the cross shows all too, and goes');
  assert(await page.locator('#projectBody').evaluate(el=>el.scrollWidth<=el.clientWidth),'the tab does not scroll sideways');
  assert(all[0].startsWith(HOSTILE)&&await page.locator('#projectBody img,#projectBody b:text("Not bold")').count()===0&&!dialogs,'names and notes are text',all[0]);
  assert(/\[Pass\]/.test(all[1])&&!/Replaced/.test(all[1])&&/Replaced by a later test/.test(all[2])&&/\[Fail\]/.test(all[3])&&/Whole net, \d+ pads .*10:01|Whole net, \d+ pads/.test(all[5]),'what each one says',all);
