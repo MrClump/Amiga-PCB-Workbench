@@ -141,7 +141,7 @@
   }
   const applied=(to,changes)=>changes.reduce((now,change)=>({...now,...change.apply(now)}),to);
   // Nothing of how the last project was looked at is left.
-  function startAfresh(){only=null;verified?.reset();list?.reset();history?.reset();if(list)showSection('tests');}
+  function startAfresh(){only=null;list?.reset();history?.reset();if(list)showSection('tests');}
   // The tests after these changes, and those of them that are to be written.
   function testsAfter(tests,changes){
    const all=new Map(tests.map(test=>[test.id,test])),written=new Map();
@@ -374,7 +374,7 @@
   if(view&&window.PCBGuidedTest&&window.PCBContinuity&&at('testPanel')){
    // The saved tests in green on the board, with a switch for it in the strip. It needs the rules that the test has.
    const showVerified=(rows,net,selected)=>{
-    if(!verified&&rows&&guide&&window.PCBVerifiedCopper){verified=window.PCBVerifiedCopper.create({rules:guide.rules,view,room:strip.ownerDocument.querySelector('.boardarea'),showAll:()=>showOne(null)});switchHome.append(verified.label);}
+    if(!verified&&rows&&guide&&window.PCBVerifiedCopper){verified=window.PCBVerifiedCopper.create({rules:guide.rules,view,room:strip.ownerDocument.querySelector('.boardarea'),showAll:()=>showOne(null),preference:windowPlaces});switchHome.append(verified.label);}
     // A test is not shown by itself during another one, or once it has been withdrawn.
     if(net!==null||!rows?.some(row=>row.test.id===only&&row.state!=='withdrawn'))only=null;
     verified?.update(rows,net,only);view.markCards?.(line=>rows?guide?.rules.resultOf(rows,line)??null:null);
@@ -399,7 +399,7 @@
   // mayLeave(): before the board changes. drop(): the projects have been deleted here, so there is nothing left to save.
   // The rest are for the guided test: the selected trace or the view has changed, and clicks that it may use.
   return {showConnection(){if(project&&tab==='project')showTab('connection');},mayLeave,drop(){setUnsaved([]);},
-   selectionChanged(){guide?.refresh();},oppositeChanged(){verified?.sidesChanged();},viewChanged(){guide?.viewChanged();},resetWindows(){guide?.resetWindows();},isTesting:()=>Boolean(guide?.isOpen()),
+   selectionChanged(){guide?.refresh();},oppositeChanged(){verified?.sidesChanged();},viewChanged(){guide?.viewChanged();},resetWindows(){verified?.reset();guide?.resetWindows();},isTesting:()=>Boolean(guide?.isOpen()),
    padClicked:id=>Boolean(guide?.padClicked(id)),lineClicked:line=>Boolean(guide?.lineClicked(line)),listClicked:id=>Boolean(guide?.listClicked(id))};
  }
  window.PCBProjects=Object.freeze({attach});

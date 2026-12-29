@@ -10,6 +10,7 @@
 (function(){
  'use strict';
  const SVG_NS='http://www.w3.org/2000/svg';
+ const SHOWN='showVerified';      // the preference with the state of the switch
  const THIN=4;                   // narrower tracks are drawn this wide, or they could not be seen on a whole board
  const CROSS=30;                 // the width of the square on a failed pad, in the units of the artwork
  const make=(tag,look,attributes={})=>{const el=document.createElementNS(SVG_NS,tag);el.setAttribute('class',look);for(const [name,value] of Object.entries(attributes))el.setAttribute(name,value);return el;};
@@ -20,9 +21,10 @@
  // side(), ghostSides(), element(ID), middle(ID), holes(), show({under, over, dim})}: what is on the board, in the
  // coordinates of the artwork. ghostSides() are the other sides that "Show opposite" shows. show() takes the groups that go
  // under the holes and over everything.
- function create({rules,view,room,showAll}){
+ // preference: {read(key), keep(key, value)}, where the switch is kept.
+ function create({rules,view,room,showAll,preference}){
   const {make:html,iconButton}=window.PCBWindow,box=html('input'),legend=html('div','verified-legend');
-  box.type='checkbox';box.checked=true;box.id='showVerified';
+  box.type='checkbox';box.checked=preference.read(SHOWN)!==false;box.id='showVerified';
   const label=html('label','verified-switch',box,html('span','','Show verified'));
   const good=html('span'),bad=html('span'),old=html('span');legend.hidden=true;legend.append(html('span','',html('i','is-verified'),good),html('span','is-failed',html('i','','\u00d7'),bad),html('span','is-old',html('i','is-retest'),old));
   const all=iconButton('x','Show all again',showAll),tools=html('div','verified-tools',legend,all);all.hidden=true;room.append(tools);
@@ -103,7 +105,7 @@
    const from=make=>[...others,side].map(key=>{const group=make(key);group.classList.toggle('is-opposite',key!==side);return group;});
    markPads(side);view.show({under:from(greenOn),over:from(crosses),dim:verified>0&&testing===null});
   }
-  box.addEventListener('change',()=>{if(only!==null)showAll();draw();});
+  box.addEventListener('change',()=>{preference.keep(SHOWN,box.checked);if(only!==null)showAll();draw();});
   return Object.freeze({
    label,
    // rows: what review() makes of the project's tests, the same list until they change, or null if no project is open.
@@ -114,7 +116,7 @@
    },
    // "Show opposite" may have changed.
    sidesChanged:draw,
-   // It is on whenever a project is opened.
+   // For "Reset all view settings", which also removes what was kept. It is on until the user turns it off.
    reset(){box.checked=true;}
   });
  }

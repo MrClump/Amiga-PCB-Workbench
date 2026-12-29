@@ -10,7 +10,7 @@
 // - the canvas gives the same picture as the browser does with the board as live SVG.
 // With --drawing=svg it leaves out the last check, which has both drawings in it.
 const path=require('node:path');
-const {waitForApp,showSide,sendClick,drawing}=require('./ui_helpers.js');
+const {waitForApp,showSide,sendClick,preferencesSaved,drawing}=require('./ui_helpers.js');
 const {boardPicture,assert,equal,openPage,done,project,select,settle,press,next,seed}=require('./guided_test_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
@@ -56,6 +56,15 @@ async function checkUse(browser){
  equal([await surface(page),await legend(page)],[bright,'0 verified'],'nothing changes on the board during a test');
  await page.locator('#testSave').click();await counts(page,'1 verified');assert(await surface(page)!==bright,'the board is dimmed once a test is saved');
  await page.getByRole('button',{name:'Test this net again'}).click();await settle(page);equal([await surface(page),await legend(page)],[bright,'1 verified'],'the board is at full brightness during a test');
+ // The switch stays as the user left it: when the drawing is changed, which loads the page again, and in the next project.
+ await page.getByRole('button',{name:'Close test'}).click();await box.uncheck();
+ const redraw=async()=>{await page.locator('#settingsToggle').click();await Promise.all([page.waitForEvent('load'),page.locator('#acceleratedRendering').click()]);await box.waitFor();};
+ for(const when of ['changed','changed back']){await redraw();equal([await box.isChecked(),await legend(page)],[false,null],'it is still off after the drawing is '+when);}
+ await waitForApp(page,90000);equal(await surface(page),bright,'and the board is bright');
+ await page.getByRole('button',{name:'Exit project'}).click();await page.locator('#projectStrip').waitFor({state:'hidden'});await project(page,'Another');await box.waitFor();assert(!await box.isChecked(),'and in another project');
+ await box.check();await preferencesSaved(page,{showVerified:true});await page.reload({waitUntil:'load'});await waitForApp(page,90000);await box.waitFor();assert(await box.isChecked(),'once it is on again, it stays on');
+ await box.uncheck();page.once('dialog',one=>one.accept());await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();await page.waitForFunction(()=>document.getElementById('showVerified').checked);
+ equal(await page.evaluate(async()=>(await PCBStorage.getPreferences()).showVerified??null),null,'Reset all view settings turns it on and forgets the choice');
  await done(at);
 }
 // Many tests at once: the colours, the crosses, clicks, selection, sides, the switch and leaving.
@@ -99,7 +108,6 @@ async function checkMany(browser){
  const on=await picture(page);assert(await differ(plain,on)>5,'the picture is another one with it on');
  await box.uncheck();equal([await differ(plain,await picture(page))<LIMIT,await surface(page),await legend(page)],[true,bright,null],'with the switch off the board is as it was');
  await box.check();assert(await differ(on,await picture(page))<LIMIT,'and on again, as before');
- await box.uncheck();await page.reload({waitUntil:'load'});await waitForApp(page,90000);await box.waitFor();assert(await box.isChecked(),'it is on whenever a project is opened');
  await page.getByRole('button',{name:'Exit project'}).click();await page.locator('#projectStrip').waitFor({state:'hidden'});await page.evaluate(()=>{vb={...readBoardViewBox()};setViewBox();});
  equal([await surface(page),await legend(page),await differ(first,await picture(page))<LIMIT],[bright,null,true],'nothing of it is left without a project');
  await done(at);
