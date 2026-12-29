@@ -161,13 +161,15 @@ async function checkPins(browser){
   let was='';for(let same=0;same<2;){await new Promise(requestAnimationFrame);const now=JSON.stringify(vb);same=now===was?same+1:0;was=now;}
   const area=document.querySelector('.boardarea').getBoundingClientRect();return ['held','next'].map(kind=>{const r=document.querySelector('#testMarks .is-'+kind+'>[stroke-width]').getBoundingClientRect(),x=r.x+r.width/2-area.x,y=r.y+r.height/2-area.y;return x>0&&y>0&&x<area.width&&y<area.height?'in view':[kind,Math.round(x),Math.round(y)];});
  });equal(at,['in view','in view'],'both places to touch, '+why);};
+ // The tick and the cross are on the label of the pin of the IC, whichever probe is on it.
+ const answersAt=async(tag,number)=>{const all=await page.locator('#testMarks .test-label').evaluateAll(all=>all.map(el=>[[...el.querySelectorAll('text')].map(t=>t.textContent).join(' '),el.querySelectorAll('[data-result]').length]));equal(all.filter(one=>one[1]).map(([text,n])=>[text.startsWith(tag+' '+ic.label+' pin '+number),n]),[[true,2]],'the answer is given at the IC: '+JSON.stringify(all));};
  // Presses Pass until the app is on another pin: on a supply the pad to hold may have to be proved first.
  const passPin=async()=>{const was=await run.innerText();for(let i=0;i<5&&await run.isVisible()&&await run.innerText()===was;i++)await T.press(page,/Pass/);};
  await nextButton.click();await onPin(order[0]);await T.settle(page);equal(await page.locator('#testSavePart:visible,#testRest:visible').count(),0,'there is one way to stop');await picture(page,'pins-run');
- for(let n=0;n<ic.supplies.length;n++){await onPin(order[n]);await inSight('supply '+order[n]);await passPin();}
+ for(let n=0;n<ic.supplies.length;n++){await onPin(order[n]);await inSight('supply '+order[n]);if((await T.next(page)).startsWith(ic.label+' '))await answersAt('TOUCH',order[n]);await passPin();}
  await onPin(ic.signals[0]);assert((await T.held(page)).startsWith(ic.label+' pin '+ic.signals[0]),'the probe is on the pin',await T.held(page));assert(!(await T.next(page)).startsWith(ic.label+' '),'and the other one goes to another part');
- // One press is enough for a signal pin. The last one can be undone, and is asked for again.
- await inSight('the first signal');await T.press(page,/Pass/);await onPin(ic.signals[1]);await inSight('the pin that follows');await T.press(page,/Undo last test/);await onPin(ic.signals[0]);await T.press(page,/Pass/);await onPin(ic.signals[1]);
+ // One press is enough for a signal pin, on the tick beside the IC. The last one can be undone, and is asked for again.
+ await inSight('the first signal');await answersAt('HOLD',ic.signals[0]);await picture(page,'pins-answer');await page.locator('#testMarks .test-choice.is-pass').click();await T.settle(page);await onPin(ic.signals[1]);await inSight('the pin that follows');await T.press(page,/Undo last test/);await onPin(ic.signals[0]);await T.press(page,/Pass/);await onPin(ic.signals[1]);
  await T.press(page,/Skip pin/);await onPin(ic.signals[2]);await T.press(page,/Fail/);await onPin(ic.signals[3]);
  // The pads of the pins that have a result are filled in, but for the one on test.
  const filled=()=>page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#testMarks .test-ic-pad')].map(el=>[el.dataset.pad,el.classList.contains('is-pass')?'pass':'fail'])));
@@ -192,7 +194,7 @@ async function checkPins(browser){
  const whole=await nextButton.innerText();assert(whole.startsWith('Test the whole net of pin '),'the whole nets come after that',whole);await picture(page,'pins-list');const number=/pin (\S+)/.exec(whole)[1];equal(await pinTip(page,number),'This pin has passed to at least one other part, but not to every pad on its net.','a pass to one pad');
  await nextButton.click();await page.locator('.test-box').waitFor();await T.settle(page);assert(await stop.isHidden(),'an ordinary test');for(let i=0;i<40&&await T.next(page)!==null;i++)await T.press(page,/Pass/);await T.save(page);await list.waitFor();await T.saved(page);equal([await pinState(page,number),await pinTip(page,number)],['Fully verified','Every pad on this pin\u2019s net has passed.'],'the whole net');
  // A pin that failed to one pad is tested to that pad again, not to a closer one that has passed, and the pass clears it.
- await pinRow(page,number).click();await page.locator('.test-box').waitFor();await T.settle(page);await inSight('a whole net');const near=await T.next(page);await T.press(page,/^Skip$/);const farther=await T.next(page);assert(farther!==near,'another pad',farther);
+ await pinRow(page,number).click();await page.locator('.test-box').waitFor();await T.settle(page);await inSight('a whole net');await answersAt('HOLD',number);const near=await T.next(page);await T.press(page,/^Skip$/);const farther=await T.next(page);assert(farther!==near,'another pad',farther);
  await T.press(page,/Fail/);await T.save(page);await list.waitFor();await T.saved(page);equal(await pinState(page,number),'Failed','it failed to that one');
  await pinRow(page,number).click();await onPin(number);await T.settle(page);equal(await T.next(page),farther,'the connection that failed comes first');await inSight('a failed pin');await T.press(page,/Pass/);await list.waitFor();await T.saved(page);equal(await pinState(page,number),'Part verified','a pass clears it');
  await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),ic.none[1]));await sendClick(page,ic.none[1]);await message(page,'has no other part to test to');

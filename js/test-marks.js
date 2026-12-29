@@ -33,10 +33,11 @@
   // is taken where the labels cover neither of the two pads, nor each other, and as few of the other pads as possible.
   let placed={key:'',at:''};
   function probes(scene,frame,from,to,others){
-   const {net,held,marks,given,moving,asked}=scene,seen=p=>p&&p.x>0&&p.y>0&&p.x<frame.width&&p.y<frame.height;
+   const {net,held,marks,given,moving,asked,answerHeld}=scene,seen=p=>p&&p.x>0&&p.y>0&&p.x<frame.width&&p.y<frame.height;
    const big=coarse(),gap=big?44:30,H=big?40:32,pill=big?64:48;
    const about=(p,tag,colour,buttons,undo)=>{const name=pinName(net,p.pin)+(other(p.id)?` (${sideName(p.id)})`:''),t=wide(tag,TAG);return {p,tag,name,t,w:10+t+8+wide(name,NAME)+10+(buttons?2*gap+4:0)+(undo?pill+6:0),colour,buttons,undo};};
-   const list=[...(seen(from)?[about(from,moving?'MOVE TO':given.get(held)?.result==='fail'?'FAILED':'HOLD',HOLD,false,asked===held&&given.has(held))]:[]),...(seen(to)?[about(to,'TOUCH',TOUCH,true,given.has(to.pin))]:[])];
+   // The tick and the cross are on the label of the pad to touch, or on that of the held one while that is a pin of an IC on test.
+   const here=Boolean(answerHeld&&to&&seen(from)),list=[...(seen(from)?[about(from,moving?'MOVE TO':given.get(held)?.result==='fail'?'FAILED':'HOLD',HOLD,here,asked===held&&given.has(held))]:[]),...(seen(to)?[about(to,'TOUCH',TOUCH,!here,given.has(to.pin))]:[])];
    if(!list.length)return [];
    const covers=(box,p,more)=>Math.max(0,Math.min(box.x+box.w,p.x+p.w/2+more)-Math.max(box.x,p.x-p.w/2-more))*Math.max(0,Math.min(box.y+H,p.y+p.h/2+more)-Math.max(box.y,p.y-p.h/2-more));
    const both=[from,to].filter(Boolean),windows=covered();
@@ -68,7 +69,7 @@
     const {box,end}=best.found[i],length=Math.hypot(end.x-p.x,end.y-p.y),turn=Math.atan2(end.y-p.y,end.x-p.x)*180/Math.PI,middle=box.y+H/2;
     const probe=draw('g',{class:'test-probe',transform:`translate(${p.x} ${p.y}) rotate(${turn})`},draw('path',{class:'test-tip',d:'M0 0L9-2.5H32V2.5H9Z'}),draw('path',{class:'test-handle',d:`M28-4l7-4H${length}V8H35l-7-4Z`,fill:colour}),draw('path',{class:'test-grip',d:'M40-7v14M45-7v14M50-7v14'}));
     const label=draw('g',{class:'test-label'+(tag==='MOVE TO'?' is-new':'')},draw('rect',{x:box.x,y:box.y,width:w,height:H,rx:7,fill:colour}),draw('text',{class:'test-tag',x:box.x+10,y:middle+4.5},tag),draw('text',{x:box.x+18+t,y:middle+4.5},name));
-    if(buttons)[['pass',TICK,'Pass (P)'],['fail',CROSS,'Fail (X)']].forEach(([result,path,words],n)=>label.append(draw('g',{class:'test-choice is-'+result+(marks.get(p.pin)===result?' is-chosen':''),'data-result':result,transform:`translate(${box.x+w-(undo?pill+6:0)-gap*(1.5-n)-3} ${middle})`},draw('title',{},words),draw('circle',{class:'test-area',r:gap/2}),draw('circle',{class:'test-face',r:big?15:12}),draw('path',{d:path}))));
+    if(buttons)[['pass',TICK,'Pass (P)'],['fail',CROSS,'Fail (X)']].forEach(([result,path,words],n)=>label.append(draw('g',{class:'test-choice is-'+result+(marks.get(to.pin)===result?' is-chosen':''),'data-result':result,transform:`translate(${box.x+w-(undo?pill+6:0)-gap*(1.5-n)-3} ${middle})`},draw('title',{},words),draw('circle',{class:'test-area',r:gap/2}),draw('circle',{class:'test-face',r:big?15:12}),draw('path',{d:path}))));
     if(undo){const high=big?30:22,x=box.x+w-pill-6;label.append(draw('g',{class:'test-choice is-undo','data-undo':p.pin},draw('title',{},'Undo the result of this pad'),draw('rect',{class:'test-area',x:x-3,y:box.y,width:pill+9,height:H}),draw('rect',{class:'test-face',x,y:middle-high/2,width:pill,height:high,rx:5}),draw('text',{x:x+pill/2,y:middle+4.5,'text-anchor':'middle'},'Undo')));}
     return [probe,label];
    });
@@ -153,7 +154,7 @@
    });
   }
   // scene: the test as js/test-steps.js gives it, with next the pin to touch, moving if the held probe has just moved, and
-  // asked, the held pin if its label is to have an Undo button; or null. It can have switches too, the pins that the held
+  // asked, the held pin if its label is to have an Undo button; or null. answerHeld: the answer is given at the held pad. It can have switches too, the pins that the held
   // probe can be moved to. lit: a pad ID, or null. more: {points, pointed, ic}, with pointed a pad ID or
   // null, and ic the pads of the IC that is shown that have a result: {id, result}.
   function show(scene,lit,{points:all=[],pointed=null,ic=[]}={}){

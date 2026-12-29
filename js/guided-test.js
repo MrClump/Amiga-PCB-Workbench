@@ -35,6 +35,7 @@
   // asked: the held pin, if its label is to offer Undo. lit: the pad of the row that the pointer is over.
   // quiet: more is about to change, so nothing is drawn yet.
   let quiet=false,open=false,chosen=null,place=null,notice=null,asked=null,lit=null,again=new Set(),picking=false,pointed=null,tapped=-Infinity,reviewed={tests:null,rows:[]};
+  let icOnTest=null;                                     // the IC whose pin is on test: {net, own}, with its pads
   let home=null;                                         // where a test was started from the Project tab: {net, go}
   // The test of every pin of an IC: {name, own, pin, go, log, next}. pin: the pad on test now. log: what was saved for each pin.
   let run=null;
@@ -188,7 +189,7 @@
   // A test that was started from the Project tab goes back there when it ends. Returns whether it did.
   function goHome(net){const was=home;home=null;if(was?.net!==net.id)return false;was.go();return true;}
   // Nothing of the test that was open is left on screen.
-  function finish(){chosen=place=notice=asked=null;redo=new Set();picking=false;again=new Set();note.value=noteWas='';noteOpen=false;noteFor=null;}
+  function finish(){icOnTest=null;chosen=place=notice=asked=null;redo=new Set();picking=false;again=new Set();note.value=noteWas='';noteOpen=false;noteFor=null;}
   // Throws away what was given for this net since it was last saved, and closes the test. Saved tests are not touched.
   function askToDiscard(){
    const test=openTest();if(!test)return;const n=test.given.size;
@@ -452,7 +453,7 @@
   function drawMarks(test){
    const own=lit&&project()&&current()?.net.pinOf.has(lit)?lit:null;
    const large=test?.net.large,switches=large&&!picking?test.verified.filter(pin=>L.canHold(test,pin)):[];
-   marksOn.show(test&&{...test,marks:marksOf(test),next:nextOf(test),moving:notice?.pin===test.held,asked,switches},own,project()?{points:points.marks(),pointed,ic:project()?icPads(results()):[]}:{});
+   marksOn.show(test&&{...test,marks:marksOf(test),next:nextOf(test),moving:notice?.pin===test.held,asked,switches,answerHeld:answerAtHeld(test,nextOf(test))},own,project()?{points:points.marks(),pointed,ic:project()?icPads(results()):[]}:{});
   }
   // Moves the view to the held pad.
   function showHeld({net,held}){
@@ -521,12 +522,16 @@
     const failed=run?failedFrom(net,pin):new Set();
     redo=failed.size?failed:new Set([...net.pins].filter(([,ids])=>!ids.some(one=>own.includes(one))).map(([one])=>one));
    }
-   openHere(false);const now=openTest();
+   openHere(false);icOnTest={net:net.id,own};const now=openTest();
    if(now?.net===net&&pin!==now.held){
     if(net.large){if(now.past.has(pin)||now.newest.get(pin)?.result==='fail')put(L.testAgain(now,[pin]));}
     else if(!now.given.has(pin))put(S.choose(now,pin));
    }
-   home=go&&{net:net.id,go};
+   home=go&&{net:net.id,go};drawMarks(openTest());
+  }
+  // Whether the held probe is on the IC on test, and the other one is not. The tick and the cross are then at the IC.
+  function answerAtHeld({net,held},next){
+   const isOwn=pin=>S.idsOf(net,pin).some(id=>icOnTest.own.includes(id));return icOnTest?.net===net.id&&next!==null&&isOwn(held)&&!isOwn(next);
   }
   const points=window.PCBPowerPoints.create({view,rules,steps:L,project,saved:results,pinName,sideName,show:pointAt,hold:holdPoint,preference,changed(){pointed=null;drawMarks(openTest());}});
 
