@@ -10,7 +10,7 @@
   title:'Amiga PCB Workbench — Amiga 2000 EATX Rev 3.1',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 2000 EATX Rev 3.1 PCB',versionLabel:'A2000 EATX REV 3.1',
-  viewBox:{"x": 957.8969, "y": 488.675, "width": 3148.0, "height": 3402.0},viewBoxRevision:1,
+  viewBox:{"x": 997.8969, "y": 528.675, "width": 3068.0, "height": 3322.0},viewBoxRevision:2,
   viewportClip:{d:'M1007.8969 538.675L4055.8969 538.675L4055.8969 3840.675L1007.8969 3840.675Z',margin:10},
   defaultSide:'TOP',defaultTheme:'green',
   geometryFields:["topCopper","topPadOverlay","topPadTargets","inner1Copper","inner1PadOverlay","inner1PadTargets","inner2Copper","inner2PadOverlay","inner2PadTargets","bottomCopper","bottomPadOverlay","bottomPadTargets"],

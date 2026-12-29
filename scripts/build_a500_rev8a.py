@@ -409,7 +409,11 @@ def main():
   title:'Amiga PCB Workbench — Amiga 500 Rev 8A',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 500 Rev 8A PCB',versionLabel:'A500 REV 8A',
-  viewBox:{x:0,y:0,width:3080.5,height:2170.5},viewBoxRevision:1,
+  // The board's edge, joined up from the source's 14 corner marks (class "marks" in layer_all), for the board
+  // colour only. The artwork is not clipped to it: the square mounting pads MT1, MT2, MT4 and MT5 overlap it.
+  boardEdge:'M49.5 50 H2930.5 V1378.5 H1795.5 V2091 H49.5 V1852 H163.7 V1762.5 H49.5 V883.5 H163.7 V791 H49.5 Z',
+  // The fit view is that edge's bounding box plus 10 units, and 40 below, where MT1 and MT2 stick out 36 (issue #313).
+  viewBox:{x:39.5,y:40,width:2901,height:2091},viewBoxRevision:2,
   defaultSide:'TOP',defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
   selectableGeometryFields:['topCopper','bottomCopper'],

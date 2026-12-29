@@ -36,7 +36,7 @@ assert(fs.statSync(path.join(root,'data',ID,'board.js')).size<12*1024*1024,'boar
 // Views: four, in order; each shows only its own layer, with the drilled holes in every view.
 assert(same(Object.keys(manifest.sides),['TOP','IN1','IN2','BOT'])&&same(Object.values(manifest.sides).map(s=>s.label),['Top','Inner 1','Inner 2','Bottom']),'Wrong views');
 assert(same(Object.entries(manifest.sides).filter(([,s])=>s.mirrored).map(([k])=>k),['BOT']),'Only the bottom view is mirrored');
-assert(manifest.rotation===90&&manifest.viewBoxRevision===2,'Every view is shown a quarter turn clockwise from the source');
+assert(manifest.rotation===90&&manifest.viewBoxRevision===3,'Every view is shown a quarter turn clockwise from the source');
 assert(same(Object.values(manifest.sides).map(s=>s.opposite),[['BOT'],['TOP','BOT'],['TOP','BOT'],['TOP']]),'Wrong opposite sides');
 const ids=Array.from(board.svg.matchAll(/\bid="([^"]+)"/g),m=>m[1]),idSet=new Set(ids);
 assert(ids.length===idSet.size,'Duplicate SVG IDs');

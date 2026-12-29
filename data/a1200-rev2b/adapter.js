@@ -7,8 +7,8 @@ const CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{"LINE768:click_TOP_7896":"
   title:'Amiga PCB Workbench — Amiga 1200 Rev 2B',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 1200 Rev 2B PCB',versionLabel:'A1200 REV 2B',
-  // The outline follows the source's own board-edge lines; the fit view is its bounding box plus 50 units.
-  viewBox:{"x":0,"y":58.8,"width":3153,"height":1540.0},viewBoxRevision:1,
+  // The outline follows the source's own board-edge lines; the fit view is its bounding box plus 10 units.
+  viewBox:{"x":40,"y":98.8,"width":3073,"height":1460.0},viewBoxRevision:2,
   viewportClip:{d:'M50 108.8 H3103 V904.4 H2830 V697.2 H1984 V753 H2054 V1261.2 H1984 V1273 H2054 V1531.4 H1984 V1548.8 H50 Z',margin:50},
   defaultSide:'TOP',defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],

@@ -50,8 +50,8 @@ CLIP_MARGIN = 10
 # the whole 3350 x 3050 source canvas (which left uneven strips, 397 units deep
 # below the board). The margin must stay under the outline's 46.384-unit gap to
 # the top of the source frame rect, or the view would show past the frame.
-VIEW_MARGIN = 40
-VIEW_BOX_REVISION = 2  # bump whenever the fit view changes, so stale saved views are discarded
+VIEW_MARGIN = 10
+VIEW_BOX_REVISION = 3  # bump whenever the fit view changes, so stale saved views are discarded
 # Audited source exceptions.
 DUPLICATE_COMPONENT_IDS = {"CN203", "RP603", "RP604", "RP900"}
 ABSENT_GEOMETRY = {("LINE271", "bottomFlash", "flash_TOP_914")}

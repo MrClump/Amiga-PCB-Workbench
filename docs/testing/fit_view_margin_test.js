@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Fit-view margin check (#64). Simulated: loads each registered board package in a Node vm; no browser.
-// For every board with a source outline (manifest.viewportClip), the fit viewBox must be the outline's
-// bounding box plus the same margin on all four sides, and must lie inside the source frame rect, so the
-// zoomed-out view shows an even band of board colour and no black past the frame. A centred crop also puts
-// the Bottom-view mirror axis (2·x + width) on the outline's centre, so Top and Bottom fit to the same box.
+// Fit-view margin check (#64, #313). Simulated: loads each registered board package in a Node vm; no browser.
+// Every board has an edge: the outline that clips its artwork (manifest.viewportClip) or, where the artwork is
+// not clipped, manifest.boardEdge. Only the edge is drawn in board colour. The fit viewBox must be the edge's
+// bounding box plus 10 units on all four sides (the Amiga 500 has 40 below, for the mounting pads that stick
+// out), and must lie inside the source frame rect. A centred crop also puts the Bottom-view mirror axis
+// (2·x + width) on the edge's centre, so Top and Bottom fit to the same box.
 // Each board's viewBoxRevision must be the one recorded here, so a changed fit view cannot ship without
 // the revision bump that discards views saved under the old fit.
-// The Amiga 500 Rev 8A has no source outline, so it keeps the full source canvas: cropping it would invent geometry.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -15,21 +15,21 @@ const assert = require('assert');
 
 const root = path.resolve(process.argv[2] || '.');
 const FILES = ['board.js', 'pads.js', 'traces.js', 'components.js', 'qa.js', 'adapter.js'];
-// Margin in SVG units, and the viewBoxRevision the current fit view carries.
+// The viewBoxRevision the current fit view carries, and any side whose margin is not 10 units.
+const MARGIN = 10;
 const EXPECTED = {
-  'a600-rev2a': { margin: 50, revision: 2 },
-  // The A1200 crop (viewBoxRevision 4) predates #64; its right-hand margin is 50.4.
-  'a1200-rev1d1': { margin: 50, revision: 4, tolerance: 0.5 },
-  'a1200-rev2b': { margin: 50, revision: 1 },
-  'a4000d-rev2': { margin: 50, revision: 2 },
-  'a4000t-rev4': { margin: 50, revision: 1 },
-  'cd32-rev3': { margin: 50, revision: 3 },
-  'cd32-rev4-1': { margin: 50, revision: 2 },
-  // The outline is 46.384 units below the top of the frame, so the margin is 40, not 50.
-  'a2000-rev6a': { margin: 40, revision: 2 },
-  'a2000-eatx-r31': { margin: 50, revision: 1 },
-  'reamiga-4000cr': { margin: 50, revision: 2 },
-  'a500-rev8a': { noOutline: true, revision: 1 }
+  'a600-rev2a': { revision: 3 },
+  'a1200-rev1d1': { revision: 5 },
+  'a1200-rev2b': { revision: 2 },
+  'a4000d-rev2': { revision: 3 },
+  'a4000t-rev4': { revision: 2 },
+  'cd32-rev3': { revision: 4 },
+  'cd32-rev4-1': { revision: 3 },
+  'a2000-rev6a': { revision: 3 },
+  'a2000-eatx-r31': { revision: 2 },
+  'reamiga-4000cr': { revision: 3 },
+  // The square mounting pads MT1 and MT2 stick out 36 units below the edge.
+  'a500-rev8a': { revision: 2, bottom: 40 }
 };
 
 function loadBoard(id) {
@@ -40,7 +40,7 @@ function loadBoard(id) {
   return context.window.PCB_BOARD;
 }
 
-// Bounding box of an absolute M/L/H/V/Z polygon, the only commands the outline clips use.
+// Bounding box of an absolute M/L/H/V/Z polygon, the only commands the board edges use.
 function polygonBounds(d) {
   const tokens = d.match(/[MLHVZ]|-?\d*\.?\d+(?:e[-+]?\d+)?/gi);
   let command = null, x = 0, y = 0;
@@ -77,24 +77,19 @@ for (const id of ids) {
   const board = loadBoard(id), manifest = board.manifest, expected = EXPECTED[id];
   const vb = manifest.viewBox, frame = frameRect(board.svg);
   assert.strictEqual(manifest.viewBoxRevision || 1, expected.revision, id + ': viewBoxRevision is ' + (manifest.viewBoxRevision || 1) + ', expected ' + expected.revision);
-  if (expected.noOutline) {
-    assert(!manifest.viewportClip, id + ': a source outline is now declared; give the board an even fit-view margin and record it here');
-    assert(vb.x === frame.x && vb.y === frame.y && vb.width === frame.width && vb.height === frame.height, id + ': without a source outline the fit view must stay the whole source frame');
-    results[id] = 'no source outline: full source frame kept';
-    continue;
-  }
-  assert(manifest.viewportClip && manifest.viewportClip.d, id + ': no source outline declared');
-  const o = polygonBounds(manifest.viewportClip.d);
+  const edge = manifest.boardEdge || (manifest.viewportClip && manifest.viewportClip.d);
+  assert(edge, id + ': no board edge declared, so the whole source frame would be drawn in board colour');
+  const o = polygonBounds(edge);
   const margins = { top: o.minY - vb.y, left: o.minX - vb.x, right: vb.x + vb.width - o.maxX, bottom: vb.y + vb.height - o.maxY };
-  const tolerance = expected.tolerance || 1e-6;
   for (const [side, margin] of Object.entries(margins)) {
-    assert(Math.abs(margin - expected.margin) <= tolerance, id + ': ' + side + ' fit-view margin is ' + margin + ', expected ' + expected.margin);
+    const wanted = expected[side] || MARGIN;
+    assert(Math.abs(margin - wanted) <= 1e-6, id + ': ' + side + ' fit-view margin is ' + margin + ', expected ' + wanted);
   }
   const eps = 1e-6;
   assert(vb.x >= frame.x - eps && vb.y >= frame.y - eps && vb.x + vb.width <= frame.x + frame.width + eps && vb.y + vb.height <= frame.y + frame.height + eps,
     id + ': fit view reaches past the source frame rect ' + JSON.stringify(frame));
   const axisOffset = (2 * vb.x + vb.width) / 2 - (o.minX + o.maxX) / 2;
-  assert(Math.abs(axisOffset) <= tolerance / 2, id + ': Bottom-view mirror axis is ' + axisOffset + ' units off the outline centre');
+  assert(Math.abs(axisOffset) <= 1e-6, id + ': Bottom-view mirror axis is ' + axisOffset + ' units off the outline centre');
   results[id] = { margins, axisOffset: +axisOffset.toFixed(5) };
 }
 console.log(JSON.stringify({ status: 'PASS', boards: results }, null, 2));

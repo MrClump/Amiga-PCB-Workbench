@@ -47,7 +47,7 @@ const document={
   getElementById(id){return nodes.get(id)||svgNodes.get(id)||null;},
   querySelector(sel){ if(sel==='main')return main; if(sel==='.boardarea')return boardArea; return null; },
   querySelectorAll(){return [];},
-  // The engine builds clip paths (#64 backdrop clip) with createElementNS.
+  // The engine builds clip paths and the board-colour shape (#313) with createElementNS.
   createElementNS(ns,tag){ const el=new FakeElement(); el.localName=tag; return el; },
   addEventListener(type,fn){(this.listeners ||= {})[type]=fn;}
 };
@@ -84,6 +84,7 @@ Object.assign(BOARD.manifest,{
   // groups needed by the per-board clipping implementation. Perimeter data is
   // validated separately by the A1200 package smoke test.
   viewportClip:null,
+  boardEdge:'M50 50 H150 V150 H50 Z',
   defaultSide:'COMPONENT_SIDE',
   layerToSide:{TOP:'COMPONENT_SIDE',BOT:'SOLDER_SIDE'},
   svg:{...BOARD.manifest.svg,runtimeId:'test-board-svg',outlineId:'test-board-outline'},
@@ -104,6 +105,9 @@ for(const groupId of new Set(Object.values(BOARD.manifest.sides).flatMap(s=>Obje
   const g=new FakeElement(groupId);g.parentElement=svg;groups.set(groupId,g);svgNodes.set(groupId,g);
 }
 const rootBoard=new FakeElement('test-board-outline');rootBoard.parentElement=groups.get('shared_artwork')||svg;svgNodes.set('test-board-outline',rootBoard);
+// The source's frame rectangle, which Loupe replaces with the board's edge.
+let boardFrame=new FakeElement();boardFrame.replaceWith=shape=>{boardFrame=shape;};
+rootBoard.querySelector=sel=>sel==='.frame'?boardFrame:null;
 const fieldGroup={topCopper:'component_copper',bottomCopper:'solder_copper',bottomFlash:'solder_copper',topFlash:'component_copper',topSolderMask:'component_copper',bottomSolderMask:'solder_copper',topPadOverlay:'component_copper',bottomPadOverlay:'solder_copper',topPadTargets:'shared_artwork',bottomPadTargets:'shared_artwork',componentCopperRuns:'component_copper',solderCopperRuns:'solder_copper'};
 const fieldOwners=new Map();
 for(const [lineId,line] of Object.entries(BOARD.traces)){
@@ -370,8 +374,8 @@ ev('zoom(0.8)');
 assert(svg.viewBoxWrites===preZoom+1,'toolbar zoom no longer updates viewBox immediately');
 ev('fitBoard()');
 assert(svg.viewBoxWrites===preZoom+2,'fitBoard no longer updates viewBox immediately');
-// Issue #64: the outline group (the board-colour backdrop) is clipped to the fit view.
-assert(rootBoard.getAttribute('clip-path')==='url(#pcb-backdrop-clip-'+BOARD.manifest.id+')','board-colour backdrop is not clipped to the fit view');
+// Issue #313: the board colour is drawn in the board's edge, not in the source's full frame.
+assert(boardFrame.localName==='path'&&boardFrame.getAttribute('class')==='frame'&&boardFrame.getAttribute('d')===BOARD.manifest.boardEdge,'board colour is not drawn as the board edge');
 check.zoomActions+=2;
 
 // Motion-only rendering class must clear after the idle timer; static class/style state is restored.

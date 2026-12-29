@@ -8,8 +8,24 @@ const board=context.window.PCB_BOARD;
 function assert(ok,message){if(!ok)throw new Error(message);}
 assert(board,'Adapter did not publish PCB_BOARD');
 assert(board.manifest.id==='a500-rev8a'&&board.manifest.name==='Amiga 500'&&board.manifest.revision==='Rev 8A','Wrong board identity');
-assert(board.manifest.viewBox.width===3080.5&&board.manifest.viewBox.height===2170.5,'Wrong source SVG dimensions');
+assert(/<rect x="0\.0" y="0\.0" width="3080\.5" height="2170\.5" class="frame">/.test(board.svg),'Wrong source SVG dimensions');
 assert(!board.manifest.viewportClip,'A physical board clip must not be inferred from the full-canvas frame');
+// The board edge (#313) is the source's own corner marks joined up: at every corner a mark runs along each side.
+const marks=Array.from(board.svg.matchAll(/<path class="marks"[^>]*? d="M([\d.]+) ([\d.]+) L([\d.]+) ([\d.]+)"/g),m=>m.slice(1).map(Number));
+const corners=[];let x=0,y=0;
+for(const [,command,a,b] of board.manifest.boardEdge.matchAll(/([MHV])([\d.]+)(?: ([\d.]+))?/g)){
+ if(command==='M'){x=+a;y=+b;}else if(command==='H')x=+a;else y=+a;
+ corners.push([x,y]);
+}
+assert(corners.length===14,'The board edge should have 14 corners, found '+corners.length);
+const near=(a,b)=>Math.abs(a-b)<0.01;
+corners.forEach(([cx,cy],i)=>{
+ for(const [nx,ny] of [corners[(i+13)%14],corners[(i+1)%14]]){
+  assert(marks.some(([x1,y1,x2,y2])=>[[x1,y1,x2,y2],[x2,y2,x1,y1]].some(([ax,ay,bx,by])=>near(ax,cx)&&near(ay,cy)&&
+   Math.sign(Math.round(bx-ax))===Math.sign(Math.round(nx-cx))&&Math.sign(Math.round(by-ay))===Math.sign(Math.round(ny-cy)))),
+   'No source corner mark at '+cx+','+cy+' towards '+nx+','+ny);
+ }
+});
 assert(board.pads.length===5875,'Wrong FULL_SET pad/via count');
 assert(board.components.length===370,'Wrong application component index count');
 assert(Object.keys(board.traces).length===491,'Wrong LINE count');
