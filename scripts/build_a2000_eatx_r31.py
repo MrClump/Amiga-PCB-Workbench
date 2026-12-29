@@ -40,7 +40,7 @@ UPSTREAM_COMMIT = "dfde4574396919e9cc51f5079ef054e4de3b9a07"
 
 SCALE = 10      # SVG units per millimetre
 DECIMALS = 2    # 0.01 unit = 1 micrometre
-FIT_MARGIN, CLIP_MARGIN = 50, 10
+FIT_MARGIN, CLIP_MARGIN = 10, 10
 LAYERS = {"F.Cu": "TOP", "In1.Cu": "IN1", "In2.Cu": "IN2", "B.Cu": "BOT"}
 SILK_LAYERS = {"F.SilkS": "TOP", "B.SilkS": "BOT"}
 FIELD_PREFIX = {"TOP": "top", "IN1": "inner1", "IN2": "inner2", "BOT": "bottom"}
@@ -514,7 +514,7 @@ ADAPTER = r"""// Amiga 2000 EATX Rev 3.1 adapter. Board data: jasonsbeer, GPL-3.
   title:'Amiga PCB Workbench — Amiga 2000 EATX Rev 3.1',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 2000 EATX Rev 3.1 PCB',versionLabel:'A2000 EATX REV 3.1',
-  viewBox:__VIEWBOX__,viewBoxRevision:1,
+  viewBox:__VIEWBOX__,viewBoxRevision:2,
   viewportClip:{d:'__CLIP__',margin:__MARGIN__},
   defaultSide:'TOP',defaultTheme:'green',
   geometryFields:__FIELDS__,

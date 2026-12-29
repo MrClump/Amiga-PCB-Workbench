@@ -16,7 +16,7 @@ const board = context.window.PCB_BOARD, m = board.manifest, qa = board.qa, sides
 const source = vm.runInContext('FULL_SET', context), byId = new Map(board.pads.map(p => [p.id, p]));
 assert.deepEqual([m.id, m.name, m.revision], [ID, 'Amiga 4000T', 'Rev 4']);
 assert.match(fs.readFileSync(path.join(root, 'js/board-registry.js'), 'utf8'), /id: 'a4000t-rev4', label: 'Amiga 4000T — Rev 4'/);
-assert.deepEqual({ ...m.viewBox }, { x: 50, y: 0.5, width: 2600, height: 2702.6 });
+assert.deepEqual({ ...m.viewBox }, { x: 90, y: 40.5, width: 2520, height: 2622.6 });
 assert.equal(m.viewportClip.d, 'M100 2653.1 V50.5 H2600 V2653.1 Z');
 
 // Every record and every reference resolves.

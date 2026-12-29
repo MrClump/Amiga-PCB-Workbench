@@ -19,10 +19,9 @@
 // in view stays drawn and opposite-side ghosts on the hidden side stay visible.
 // It does not check that silkscreen text "reads correctly": that is a visual
 // judgement for manual acceptance.
-// Issue #64, for every registered board, each side and a landscape and a portrait
-// window: the board-colour backdrop is clipped to the manifest fit viewBox, and after
-// Fit the band of board colour round the outline is the same width on all four sides
-// on screen (boards with a source outline), with black beyond it.
+// Issues #64 and #313, for every registered board, each side and a landscape and a portrait
+// window: only the board's edge is drawn in board colour, and after Fit no board colour
+// shows just outside the edge, with the board centred left to right.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {boardContext,waitForApp,showSide,resizeWindow,viewDrawn,viewSaved,pressDuringPulse}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
@@ -136,33 +135,55 @@ async function checkHiddenSides(page,boardId){
  assert(ghost,boardId+': no selected net from side '+first+' showed opposite-side ghosts on side '+second);
  return {sides:counts,ghost};
 }
-// Board-colour band on screen after Fit: from the outline's bounding box to the edge of what the
-// backdrop paints (the SVG viewport, the frame rect and the backdrop clip, whichever is nearest).
+// What is on screen after Fit (#313): the board colour is the frame shape, which must be the board's edge, and
+// no pixel just outside the edge's bounding box may be that colour. The margin there is 10 board units, a few
+// screen pixels, and a few pads and connector fingers stick out into it, so it need only be mostly black. Some
+// side must show board colour inside the edge, to prove that the colour looked for is the one drawn; a side
+// that is a copper plane, such as an inner layer, shows none.
 async function checkBackdrop(page,boardId){
  const out=[];
  for(const size of [{width:1500,height:1000},{width:900,height:1200}]){
   await resizeWindow(page,size);
+  let inside=0;
   for(const key of await page.evaluate(()=>Object.keys(window.PCB_BOARD.manifest.sides))){
    await showSide(page,key);await page.locator('#fit').click();await viewDrawn(page);
    const m=await page.evaluate(()=>testArt.inPage(()=>{
     const b=window.PCB_BOARD.manifest,svg=document.getElementById('pcbSvg'),outline=svg.querySelector('#'+CSS.escape(b.svg.outlineId));
-    const clipId=(outline.getAttribute('clip-path')||'').match(/^url\(#(.+)\)$/)?.[1],rect=clipId&&document.getElementById(clipId)?.querySelector('rect');
-    const r=rect?['x','y','width','height'].map(a=>Number(rect.getAttribute(a))):null,v=b.viewBox;
-    // The outline's box comes from the manifest's path data: Firefox gives getBBox() of a path inside a <clipPath>, which is not rendered, as empty.
-    const pathBox=d=>{const t=d.match(/[MLHVZ]|-?\d*\.?\d+(?:e[-+]?\d+)?/gi);let c=null,x=0,y=0;const xs=[],ys=[];for(let i=0;i<t.length;){if(/^[A-Za-z]$/.test(t[i])){c=t[i++].toUpperCase();if(c==='Z')continue;}if(c==='M'||c==='L'){x=+t[i++];y=+t[i++];}else if(c==='H')x=+t[i++];else if(c==='V')y=+t[i++];else throw new Error('Unsupported outline path: '+d);xs.push(x);ys.push(y);}const l=Math.min(...xs),tp=Math.min(...ys);return {x:l,y:tp,width:Math.max(...xs)-l,height:Math.max(...ys)-tp};};
-    const M=svg.querySelector('#svg_drawbox').getScreenCTM(),box=(x,y,w,h)=>{const p=new DOMPoint(x,y).matrixTransform(M),q=new DOMPoint(x+w,y+h).matrixTransform(M);return {l:Math.min(p.x,q.x),r:Math.max(p.x,q.x),t:Math.min(p.y,q.y),b:Math.max(p.y,q.y)};};
-    const s=svg.getBoundingClientRect(),f=outline.querySelector('rect').getBoundingClientRect(),c=r?box(...r):{l:-1e9,r:1e9,t:-1e9,b:1e9};
-    const paint={l:Math.max(s.left,f.left,c.l),r:Math.min(s.right,f.right,c.r),t:Math.max(s.top,f.top,c.t),b:Math.min(s.bottom,f.bottom,c.b)};
-    let band=null;
-    if(b.viewportClip){const g=pathBox(b.viewportClip.d),o=box(g.x,g.y,g.width,g.height);band=[o.t-paint.t,o.l-paint.l,paint.r-o.r,paint.b-o.b];}
-    return {clipMatchesFit:Boolean(r)&&r[0]===v.x&&r[1]===v.y&&r[2]===v.width&&r[3]===v.height,band};
+    const frame=outline.querySelector('.frame'),edge=b.boardEdge||b.viewportClip?.d;
+    // The edge's box comes from the manifest's path data, so it does not depend on the shape under test.
+    const t=edge.match(/[MLHVZ]|-?\d*\.?\d+(?:e[-+]?\d+)?/gi);let c=null,x=0,y=0;const xs=[],ys=[];
+    for(let i=0;i<t.length;){if(/^[A-Za-z]$/.test(t[i])){c=t[i++].toUpperCase();if(c==='Z')continue;}if(c==='M'||c==='L'){x=+t[i++];y=+t[i++];}else if(c==='H')x=+t[i++];else if(c==='V')y=+t[i++];else throw new Error('Unsupported edge path: '+edge);xs.push(x);ys.push(y);}
+    const M=svg.querySelector('#svg_drawbox').getScreenCTM(),a=new DOMPoint(Math.min(...xs),Math.min(...ys)).matrixTransform(M),z=new DOMPoint(Math.max(...xs),Math.max(...ys)).matrixTransform(M);
+    const box={l:Math.min(a.x,z.x),r:Math.max(a.x,z.x),t:Math.min(a.y,z.y),b:Math.max(a.y,z.y)},s=svg.getBoundingClientRect();
+    const fill=getComputedStyle(frame).fill.match(/\d+/g).slice(0,3).map(Number);
+    return {isEdge:frame.localName==='path'&&frame.getAttribute('d')===edge,fill,box,view:{l:s.left,r:s.right,t:s.top,b:s.bottom}};
    }));
-   assert(m.clipMatchesFit,boardId+': the board-colour backdrop is not clipped to the fit viewBox');
-   if(m.band){
-    assert(Math.max(...m.band)-Math.min(...m.band)<=1&&Math.min(...m.band)>0,boardId+' '+key+' at '+size.width+'x'+size.height+': board-colour band round the board is uneven (top, left, right, bottom px): '+m.band.map(x=>x.toFixed(1)).join(', '));
-   }
-   out.push({size:size.width+'x'+size.height,side:key,band:m.band&&m.band.map(x=>+x.toFixed(1))});
+   assert(m.isEdge,boardId+': the board colour is not drawn as the board edge');
+   const {box,view}=m,gap={l:box.l-view.l,r:view.r-box.r,t:box.t-view.t,b:view.b-box.b};
+   assert(Math.min(...Object.values(gap))>1,boardId+' '+key+': the board edge is not inside the drawing area after Fit: '+JSON.stringify(gap));
+   assert(Math.abs(gap.l-gap.r)<=1,boardId+' '+key+': the board is not centred after Fit: '+JSON.stringify(gap));
+   const shot=(await page.screenshot()).toString('base64');
+   const seen=await page.evaluate(async({shot,box,fill})=>{
+    const image=await createImageBitmap(new Blob([Uint8Array.from(atob(shot),c=>c.charCodeAt(0))],{type:'image/png'}));
+    const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+    const g=canvas.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0);
+    const scale=image.width/window.innerWidth,pixel=(x,y)=>g.getImageData(Math.floor(x*scale),Math.floor(y*scale),1,1).data;
+    const black=p=>Math.max(p[0],p[1],p[2])<8,board=p=>fill.every((v,i)=>Math.abs(p[i]-v)<=4);
+    // Twenty points along each side, a little under half way across the margin.
+    const off=Math.min(box.r-box.l,box.b-box.t)*.0015+.5,outside={t:[],b:[],l:[],r:[]};let inside=0;
+    for(let i=1;i<=20;i++){const x=box.l+(box.r-box.l)*i/21,y=box.t+(box.b-box.t)*i/21;
+     outside.t.push(pixel(x,box.t-off));outside.b.push(pixel(x,box.b+off));outside.l.push(pixel(box.l-off,y));outside.r.push(pixel(box.r+off,y));
+     for(let j=1;j<=20;j++)if(board(pixel(x,box.t+(box.b-box.t)*j/21)))inside++;}
+    const share=is=>Object.fromEntries(Object.entries(outside).map(([k,v])=>[k,v.filter(is).length/v.length]));
+    return {black:share(black),board:share(board),inside};
+   },{shot,box,fill:m.fill});
+   const where=boardId+' '+key+' at '+size.width+'x'+size.height;
+   inside+=seen.inside;
+   assert(Math.max(...Object.values(seen.board))===0,where+': board colour just outside the board edge (share of samples by side): '+JSON.stringify(seen.board));
+   assert(Math.min(...Object.values(seen.black))>=.5,where+': mostly not black just outside the board edge (share of black samples by side): '+JSON.stringify(seen.black));
+   out.push({size:size.width+'x'+size.height,side:key,...seen});
   }
+  assert(inside>0,boardId+': no board colour inside the board edge on any side, so the check proves nothing');
  }
  await resizeWindow(page,{width:1500,height:1000});
  return out;

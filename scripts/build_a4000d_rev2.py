@@ -50,7 +50,7 @@ LOCATOR2_JSON_SHA256 = "0f400052614ac0912e4a949b05fad3aee7acc166d61c7f050bbe9966
 # The top side's own closed board-edge line, with the notches for CN402 and CN403.
 OUTLINE_ID = "fc3b67e04772af9f15968ea9d54fcce3"
 OUTLINE = "M50 2852 V130 H223 V146 H243 V130 H289 V146 H309 V130 H325 V146 H345 V130 H391 V146 H411 V130 H1964 V2852 Z"
-VIEW_BOX = {"x": 0, "y": 80, "width": 2014, "height": 2822}
+VIEW_BOX = {"x": 40, "y": 120, "width": 1934, "height": 2742}
 MARGIN = 50
 
 # Artwork units to inches in the Rev B files: x / 200 + X_OFFSET, Y_OFFSET - y / 200.
@@ -643,8 +643,8 @@ const CONNECTIVITY_ALLOWANCES = __ALLOWANCES__;
   title:'Amiga PCB Workbench — Amiga 4000D Rev 2',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 4000D Rev 2 PCB',versionLabel:'A4000D REV 2',
-  // The outline is the source's own board-edge line; the fit view is its bounding box plus 50 units.
-  viewBox:__VIEWBOX__,viewBoxRevision:2,
+  // The outline is the source's own board-edge line; the fit view is its bounding box plus 10 units.
+  viewBox:__VIEWBOX__,viewBoxRevision:3,
   // Turned a quarter clockwise from the source, so CN651 is along the bottom on both sides.
   rotation:90,
   viewportClip:{d:'__CLIP__',margin:__MARGIN__},

@@ -44,7 +44,7 @@ LOCATOR2_GROUND = 2
 
 OUTLINE_ID = "915afd0c543600fe9baf6a61f8f6843a"
 OUTLINE = "M100 2653.1 V50.5 H2600 V2653.1 Z"
-VIEW_BOX = {"x": 50, "y": 0.5, "width": 2600, "height": 2702.6}
+VIEW_BOX = {"x": 90, "y": 40.5, "width": 2520, "height": 2622.6}
 MARGIN = 50
 AUDIO_AREA_ID = "8da128f3a91959a5bb9bb78b94c5185b"  # the edge of the AUDIO area in the ground plane
 
@@ -671,8 +671,8 @@ const CONNECTIVITY_ALLOWANCES = __ALLOWANCES__;
   title:'Amiga PCB Workbench — Amiga 4000T Rev 4',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 4000T Rev 4 PCB',versionLabel:'A4000T REV 4',
-  // The outline is the source's own board-edge line; the fit view is its bounding box plus 50 units.
-  viewBox:__VIEWBOX__,viewBoxRevision:1,
+  // The outline is the source's own board-edge line; the fit view is its bounding box plus 10 units.
+  viewBox:__VIEWBOX__,viewBoxRevision:2,
   viewportClip:{d:'__CLIP__',margin:__MARGIN__},
   defaultSide:'TOP',defaultTheme:'green',
   geometryFields:__FIELDS__,

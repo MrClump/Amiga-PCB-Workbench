@@ -9,8 +9,8 @@ const CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{"LINE351:click_BOT_36995":
   title:'Amiga PCB Workbench — Amiga 4000T Rev 4',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 4000T Rev 4 PCB',versionLabel:'A4000T REV 4',
-  // The outline is the source's own board-edge line; the fit view is its bounding box plus 50 units.
-  viewBox:{"x":50,"y":0.5,"width":2600,"height":2702.6},viewBoxRevision:1,
+  // The outline is the source's own board-edge line; the fit view is its bounding box plus 10 units.
+  viewBox:{"x":90,"y":40.5,"width":2520,"height":2622.6},viewBoxRevision:2,
   viewportClip:{d:'M100 2653.1 V50.5 H2600 V2653.1 Z',margin:50},
   defaultSide:'TOP',defaultTheme:'green',
   geometryFields:["topCopper","bottomCopper","bottomFlash","topFlash","topSolderMask","bottomSolderMask","topPadOverlay","bottomPadOverlay","topPadTargets","bottomPadTargets","inner1Copper","inner1PadOverlay","inner1PadTargets","inner2Copper","inner2PadOverlay","inner2PadTargets"],

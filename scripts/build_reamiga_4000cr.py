@@ -52,7 +52,7 @@ HOMEPAGE = "https://www.reamiga.info/?page_id=165"
 
 SCALE = 10      # SVG units per millimetre
 DECIMALS = 2    # 0.01 unit = 1 micrometre
-FIT_MARGIN, CLIP_MARGIN = 50, 10
+FIT_MARGIN, CLIP_MARGIN = 10, 10
 SIDES = {1: "TOP", 5: "IN1", 6: "IN2", 3: "BOT"}    # Sprint Layout's layer numbers, in the app's order
 SILK_SIDES = {2: "TOP", 4: "BOT"}
 OUTLINE_LAYER = 7
@@ -1143,7 +1143,7 @@ ADAPTER = r"""// ReAmiga 4000CR adapter. Board data: John Hertell and Róbert Ti
   title:'Amiga PCB Workbench — ReAmiga 4000CR',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'ReAmiga 4000CR PCB',versionLabel:'REAMIGA 4000CR',
-  viewBox:__VIEWBOX__,viewBoxRevision:2,
+  viewBox:__VIEWBOX__,viewBoxRevision:3,
   // Turned a quarter clockwise from the source on every side, so CN651 is along the bottom, as on the Amiga 4000D.
   rotation:90,
   viewportClip:{d:'__CLIP__',margin:__MARGIN__},

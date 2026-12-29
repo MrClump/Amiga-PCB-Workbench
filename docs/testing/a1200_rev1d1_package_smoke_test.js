@@ -20,9 +20,9 @@ assert(board, 'A1200 adapter did not publish PCB_BOARD');
 assert(board.manifest.id === 'a1200-rev1d1', 'Unexpected board ID');
 assert(board.manifest.name === 'Amiga 1200', 'Unexpected board name');
 assert(board.manifest.revision === 'Rev 1D.1', 'Unexpected board revision');
-assert(board.manifest.viewBox.x === 0 && board.manifest.viewBox.y === 58.8 &&
-  board.manifest.viewBox.width === 3153.4 && board.manifest.viewBox.height === 1540 &&
-  board.manifest.viewBoxRevision === 4,
+assert(board.manifest.viewBox.x === 40 && board.manifest.viewBox.y === 98.8 &&
+  board.manifest.viewBox.width === 3073 && board.manifest.viewBox.height === 1460 &&
+  board.manifest.viewBoxRevision === 5,
   'Unexpected board viewBox or revision');
 // The trapdoor connector tab starts at y 753, the source's own edge line, so pins 149 and 150 are inside it, and the
 // key slot is cut out along the source's edge lines at y 1261.2 and 1273 (issue #217).

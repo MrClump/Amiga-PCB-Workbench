@@ -40,6 +40,7 @@ OUTLINE = [(50, 108.8), (3103, 108.8), (3103, 904.4), (2830, 904.4), (2830, 697.
            (2054, 753), (2054, 1261.2), (1984, 1261.2), (1984, 1273), (2054, 1273), (2054, 1531.4),
            (1984, 1531.4), (1984, 1548.8), (50, 1548.8)]
 MARGIN = 50
+FIT_MARGIN = 10  # round the outline in the fit view (issue #313)
 
 GROUND = "LINE1"
 MAIN_VCC = "PLANE:VCC"
@@ -410,8 +411,8 @@ def main():
     write("qa.js", "source-data diagnostics", "QA_DATA", qa)
 
     xs, ys = [p[0] for p in OUTLINE], [p[1] for p in OUTLINE]
-    view_box = {"x": min(xs) - MARGIN, "y": round(min(ys) - MARGIN, 1), "width": max(xs) - min(xs) + 2 * MARGIN,
-                "height": round(max(ys) - min(ys) + 2 * MARGIN, 1)}
+    view_box = {"x": min(xs) - FIT_MARGIN, "y": round(min(ys) - FIT_MARGIN, 1), "width": max(xs) - min(xs) + 2 * FIT_MARGIN,
+                "height": round(max(ys) - min(ys) + 2 * FIT_MARGIN, 1)}
     dump = lambda value: json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     adapter = ADAPTER
     for key, value in {
@@ -436,8 +437,8 @@ const CONNECTIVITY_ALLOWANCES = __ALLOWANCES__;
   title:'Amiga PCB Workbench — Amiga 1200 Rev 2B',
   headerTitle:'Amiga PCB Workbench',headerSubtitle:'',
   boardAriaLabel:'Amiga 1200 Rev 2B PCB',versionLabel:'A1200 REV 2B',
-  // The outline follows the source's own board-edge lines; the fit view is its bounding box plus 50 units.
-  viewBox:__VIEWBOX__,viewBoxRevision:1,
+  // The outline follows the source's own board-edge lines; the fit view is its bounding box plus 10 units.
+  viewBox:__VIEWBOX__,viewBoxRevision:2,
   viewportClip:{d:'__CLIP__',margin:__MARGIN__},
   defaultSide:'TOP',defaultTheme:'green',
   geometryFields:['topCopper','bottomCopper','bottomFlash','topFlash','topSolderMask','bottomSolderMask','topPadOverlay','bottomPadOverlay','topPadTargets','bottomPadTargets'],
