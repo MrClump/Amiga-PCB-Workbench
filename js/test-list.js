@@ -1,5 +1,5 @@
 // The saved continuity tests as a list (issue #283): in the Project tab, and for the connection in view under Connected
-// pads. Also what a test is called and what it was of, the window with its details, renaming and withdrawing.
+// pads. A test opens in place, with its details and what can be done with it. Also what a test is called and what it was of.
 //
 // A result is never changed. A mistake is withdrawn, which stays in the history (js/project-history.js), and a name is only
 // a label. js/continuity.js says what became of each test. Names and notes come from storage and files, and names of pads
@@ -10,19 +10,21 @@
  const FIRST=20,MORE=50;         // how many tests are listed at first, and how many each press adds
  const NAMED=4;                  // a test of more pads than this names only the first ones in a list
 
- // Puts new content in an element, with the focus on what has the same data-key as the one that had it.
+ // Puts new content in an element, with the focus on what has the same data-key as the one that had it, or if
+ // that has gone, on the first that has one.
  function swap(el,nodes){
   const key=el.contains(document.activeElement)?document.activeElement.dataset.key:undefined;
   el.replaceChildren(...nodes);
-  if(key!==undefined)[...el.querySelectorAll('[data-key]')].find(one=>one.dataset.key===key)?.focus({preventScroll:true});
+  if(key===undefined)return;
+  const all=[...el.querySelectorAll('[data-key]')];(all.find(one=>one.dataset.key===key)||all[0])?.focus({preventScroll:true});
  }
 
  // rules, padName and titleOf(padId): the board's. amend(id,changes): changes one test and saves it; '' or the problem.
- // open(from,title,subtitle,content,actions) and close(): the app's window. showOne(id): shows one test by itself on the
+ // showOne(id): shows one test by itself on the
  // board, or all again for null. testAgain(row): opens a test of its pads. goToBoard(): Connection details.
- function create({rules,padName,titleOf,amend,open,close,say,showOne,testAgain,goToBoard}){
-  const {make,button,count,day}=window.PCBWindow,F=window.PCBBackupFormat;
-  const chip=(text,look='')=>make('span','test-chip '+look,text),titles=new Map(),full=new Set();
+ function create({rules,padName,titleOf,amend,say,showOne,testAgain,goToBoard}){
+  const {make,button,iconButton,count,day}=window.PCBWindow,F=window.PCBBackupFormat;
+  const chip=(text,look='')=>make('span','test-chip '+look,text),titles=new Map(),opened=new Set();
   let rows=[],only=null,renaming=null;
 
   // --- What a test is called ---
@@ -57,30 +59,20 @@
   }
 
   // --- One test in a list ---
+  // The whole card opens and closes it, but for the buttons on it, which lie over that one.
   function item(row){
-   const {test}=row,{name,what}=describe(row),{id}=test,why=hiddenBy(row);
-   const openIt=button('',()=>details(id,openIt),'test-open'),rename=button(name,()=>startRename(id,rename),'test-name');
-   openIt.dataset.key='open '+id;openIt.setAttribute('aria-label',`Details: ${name}, ${what}, ${row.due?'retest':test.result}`);
-   rename.dataset.key='name '+id;rename.title='Rename';rename.setAttribute('aria-label','Rename '+name);
-   const small=make('span','test-item-small',[day(test.testedAt,true),{later:'Replaced by a later test',loose:'Does not count now'}[why],test.note].filter(Boolean).join(' \u00b7 ')),more=button('',()=>{if(!full.delete(id))full.add(id);clip();},'test-link test-more');
-   more.dataset.key='more '+id;more.hidden=true;small.dataset.test=id;
-   const el=make('li','test-item',openIt,make('div','test-item-top',rename,resultChip(row)),make('div','',what),small,more);
-   if(only===id)el.setAttribute('aria-current','true');
+   const {test}=row,{name,what,pads}=describe(row),{id}=test,why=hiddenBy(row),isOpen=opened.has(id),title=make('span','test-name',name);
+   const cover=button('',()=>{if(!opened.delete(id))opened.add(id);draw();},'test-open'),rename=iconButton('pencil','Rename',()=>startRename(id,title,rename));
+   cover.dataset.key='open '+id;cover.setAttribute('aria-expanded',String(isOpen));cover.setAttribute('aria-label',`${name}, ${what}, ${row.due?'retest':test.result}`);
+   rename.className='test-rename';rename.dataset.key='name '+id;rename.setAttribute('aria-label','Rename '+name);
+   const el=make('li','test-item',cover,make('div','test-item-top',make('span','test-item-name',title,rename),resultChip(row)),make('div','',isOpen&&test.scope!=='net'?(test.name?describe(row).title+' \u00b7 ':'')+pads.map(padName).join(' to '):what),
+    make('span','test-item-small',[day(test.testedAt,true),{later:'Replaced by a later test',loose:'Does not count now'}[why],test.note].filter(Boolean).join(' \u00b7 ')),...(isOpen?details(row):[]));
+   el.classList.toggle('is-open',isOpen);el.dataset.test=id;if(only===id)el.setAttribute('aria-current','true');
    return el;
-  }
-  // A long note is cut short, with a button that opens it in place. It depends on the width, so it is measured.
-  function clip(){
-   for(const small of [...el.querySelectorAll('.test-item-small'),...netEl.querySelectorAll('.test-item-small')]){
-    if(!small.clientHeight)continue;
-    const more=small.nextElementSibling,on=full.has(small.dataset.test);small.classList.remove('is-full');
-    more.hidden=small.scrollHeight<=small.clientHeight+1;small.classList.toggle('is-full',on&&!more.hidden);
-    more.textContent=on?'Show less':'Show more';more.setAttribute('aria-expanded',String(on));
-   }
   }
 
   // --- The lists ---
   const el=make('div','test-list'),netEl=make('div','net-tests');netEl.hidden=true;
-  const wide=new ResizeObserver(()=>requestAnimationFrame(clip));wide.observe(el);wide.observe(netEl);
   const lists=[{el,key:'',limit:FIRST},{el:netEl,key:'',limit:FIRST}];let net=null,noted=false;
   function draw(){
    if(renaming)return;
@@ -96,21 +88,21 @@
   }
   // Written again only when something in it is different, so that a button is never replaced under the pointer.
   function fill(list,all,around,...also){
-   const seen=all.slice(0,list.limit),key=JSON.stringify([seen.map(row=>[row.test.id,describe(row).name,describe(row).what,row.test.note,row.state,row.due,hiddenBy(row),row.test.id===only]),all.length,rules.count(rows),...also]);
+   const seen=all.slice(0,list.limit),key=JSON.stringify([seen.map(row=>[row.test.id,describe(row).name,describe(row).what,row.test.note,row.state,row.due,hiddenBy(row),row.test.id===only,opened.has(row.test.id)]),all.length,rules.count(rows),...also]);
    if(key===list.key)return;list.key=key;
    const left=all.length-seen.length,add=button(`Show ${Math.min(left,MORE)} more`,()=>{list.limit+=MORE;draw();},'test-add');add.dataset.key='add';
-   swap(list.el,around([make('ul','',...seen.map(item)),...(left?[add]:[])]));clip();
+   swap(list.el,around([make('ul','',...seen.map(item)),...(left?[add]:[])]));
   }
 
   // --- Renaming, in place ---
-  function startRename(id,from){
+  function startRename(id,title,pencil){
    const row=rows.find(one=>one.test.id===id);if(!row||renaming)return;
    const input=make('input');input.type='text';input.value=row.test.name||describe(row).title;input.maxLength=F.LIMITS.name;input.autocomplete='off';input.setAttribute('aria-label','Name of the test');
-   renaming=id;from.replaceWith(input);input.focus();input.select();
+   renaming=id;title.replaceWith(input);pencil.hidden=true;input.focus();input.select();
    const done=(keep,back)=>{
     if(renaming!==id)return;renaming=null;
     const now=F.cleanName(input.value),name=now&&now!==describe(row).title?now:null,changed=keep&&name!==row.test.name;
-    input.replaceWith(from);if(back)from.focus({preventScroll:true});
+    input.replaceWith(title);pencil.hidden=false;if(back)pencil.focus({preventScroll:true});
     if(changed)amend(id,{name}).then(problem=>{if(!problem)say(name?'Renamed.':'The test has the name of its net again.');});
     draw();
    };
@@ -134,21 +126,26 @@
    const cause=unsure.every(one=>one.why==='loop')?'there is more than one way between them through the copper':'the app cannot be certain which copper joins them';
    return ['is-warning',layers.size?`Some of the copper is shown in green. For the other pads only the pads are, because ${cause}.`:`Only the pads are shown in green, because ${cause}.`];
   }
-  function details(id,from){
-   const row=rows.find(one=>one.test.id===id);if(!row)return;
-   const {test}=row,{name,what,pads}=describe(row),[look,...words]=meaning(row),again=row.due&&test.padIds.some(rules.netOf),onBoard=row.state==='pass'||row.state==='fail';
-   open(from,name,what,[make('div','test-chips',resultChip(row)),make('p','test-when',day(test.testedAt,true)),...(test.note?[make('p','test-note-text',test.note)]:[]),
-    ...(test.scope!=='net'&&pads.length>NAMED?[make('p','test-pads',make('b','','Pads: '),pads.map(padName).join(', '))]:[]),make('div','test-info '+look,...words)],[
-    button('Withdraw this test',()=>{close();amend(id,{withdrawnAt:new Date().toISOString()}).then(problem=>{if(!problem)say('Withdrawn. It stays in the history.');});}),
-    ...(onBoard?[button('Show it on the board',()=>{close();showOne(id);},'is-primary')]:[]),
-    ...(again?[button('Test it again',()=>{close();testAgain(row);},'is-primary')]:[])]);
+  function details(row){
+   const {test}=row,{id}=test,[look,...words]=meaning(row),again=row.due&&test.padIds.some(rules.netOf),alone=only===id;
+   const act=(name,text,does,style='')=>{const one=button(text,does,style);one.dataset.key=name+' '+id;return one;};
+   return [make('div','test-info '+look,...words),make('div','test-actions',
+    act('withdraw','Withdraw this test',()=>{amend(id,{withdrawnAt:new Date().toISOString()}).then(problem=>{if(!problem)say('Withdrawn. It stays in the history.');});}),
+    ...(row.state==='pass'||row.state==='fail'?[act('show',alone?'Show all again':'Show it on the board',()=>showOne(alone?null:id),'is-primary')]:[]),
+    ...(again?[act('again','Test it again',()=>testAgain(row),'is-primary')]:[]))];
+  }
+  // Opens a test in the Project tab's list and brings it into view.
+  function openCard(id){
+   const at=rows.filter(row=>row.state!=='withdrawn').reverse().findIndex(row=>row.test.id===id);if(at<0)return;
+   opened.add(id);lists[0].limit=Math.max(lists[0].limit,at+1);draw();
+   const card=[...el.querySelectorAll('.test-item')].find(one=>one.dataset.test===id);card?.scrollIntoView({block:'nearest'});card?.querySelector('.test-open').focus({preventScroll:true});
   }
 
-  return Object.freeze({el,netEl,describe,details,
+  return Object.freeze({el,netEl,describe,openCard,
    // now: what review() makes of the project's tests. one: the ID of the test that is shown by itself, or null.
    // inView: the ID of the net that is selected, or null. told: the note about changed board data is showing.
    update(now,one,inView,told){if(rows===now&&only===one&&net===inView&&noted===told)return;if(net!==inView)lists[1].limit=FIRST;rows=now;only=one;net=inView;noted=told;draw();},
-   reset(){renaming=null;full.clear();for(const list of lists)list.limit=FIRST;}
+   reset(){renaming=null;opened.clear();for(const list of lists)list.limit=FIRST;}
   });
  }
  window.PCBTestList=Object.freeze({create,swap});

@@ -383,14 +383,14 @@
    view.select(id,true);showConnection();const test=openTest();if(test){put(test,test.entry?.note||'');if(nextOf(test)===null)showHeld(test);}
    if(!mouse)(pass.disabled?first:pass).focus({preventScroll:true});
   }
-  // Moves the board to these pads, all of them in view, on the side that it shows if one of them can be seen there.
+  // Moves the board to these pads, all of them in view and clear of an undocked panel, on the side that it shows if one of them can be seen there.
   function showPads(ids){
    const known=ids.filter(id=>rows.has(id)),net=known.length&&rules.netOf(known.at(-1));if(!net)return;
    if(!known.some(id=>S.idsOf(net,rules.startOf(net,id)).some(one=>view.sideOf(one)===view.side())))view.turnTo(view.sideOf(known[0]));
    const boxes=known.map(view.box).filter(Boolean),f=view.frame();if(!boxes.length)return;
    const [x0,x1]=[b=>b.x-b.width/2,b=>b.x+b.width/2].map((edge,n)=>(n?Math.max:Math.min)(...boxes.map(edge))),[y0,y1]=[b=>b.y-b.height/2,b=>b.y+b.height/2].map((edge,n)=>(n?Math.max:Math.min)(...boxes.map(edge)));
-   const w=Math.min(view.fullWidth(),Math.max(NEAR,(x1-x0)*1.5,(y1-y0)*1.5*f.width/f.height));
-   cancelAnimationFrame(slide);view.move({x:(x0+x1)/2,y:(y0+y1)/2,w,h:w*f.height/f.width});boardArea.scrollIntoView({block:'nearest'});
+   const over=view.panelRect(),free=windows.freeArea(f.width,f.height,over?[over]:[]),each=Math.min(view.fullWidth(),Math.max(NEAR,(x1-x0)*1.5,(y1-y0)*1.5*free.w/free.h))/free.w;
+   cancelAnimationFrame(slide);view.move({x:(x0+x1)/2-(free.x+free.w/2-f.width/2)*each,y:(y0+y1)/2-(free.y+free.h/2-f.height/2)*each,w:f.width*each,h:f.height*each});boardArea.scrollIntoView({block:'nearest'});
   }
   // Opens a test of the pads that a saved one had, which come first. Results that are not saved yet are kept.
   function testAgain({test}){

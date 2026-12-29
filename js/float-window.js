@@ -66,9 +66,9 @@
    windows.push(own);return own;
   }
   const rects=()=>windows.map(one=>one.rect()).filter(Boolean);
-  // The largest part of a board area of this size that no window is over: {x, y, w, h}.
-  function freeArea(width,height){
-   const all=rects(),xs=[0,width,...all.flatMap(m=>[m.x,m.x+m.w])].sort((a,b)=>a-b),ys=[0,height,...all.flatMap(m=>[m.y,m.y+m.h])].sort((a,b)=>a-b);
+  // The largest part of a board area of this size that no window is over: {x, y, w, h}. more: other things over it.
+  function freeArea(width,height,more=[]){
+   const all=[...rects(),...more],xs=[0,width,...all.flatMap(m=>[m.x,m.x+m.w])].sort((a,b)=>a-b),ys=[0,height,...all.flatMap(m=>[m.y,m.y+m.h])].sort((a,b)=>a-b);
    let best={x:0,y:0,w:width,h:height},most=0;
    for(const x of xs)for(const right of xs)for(const y of ys)for(const foot of ys){
     const w=right-x,h=foot-y;if(w<=0||h<=0||w*h<=most||all.some(m=>m.x<right&&x<m.x+m.w&&m.y<foot&&y<m.y+m.h))continue;

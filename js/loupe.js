@@ -796,6 +796,11 @@ function testView(){
    const b=measured.get(id);return b&&{...viewBounds(b),round:b.round};
   },
   frame(){const rect=viewerRect();return {x:vb.x+vb.w/2,y:vb.y+vb.h/2,scale:viewScale(vb,rect),width:rect.width,height:rect.height};},
+  // Where the undocked connection panel lies over the board area, in pixels from its corner, or null.
+  panelRect(){
+   const own=document.querySelector('main').classList.contains('panel-floating')&&$('infoPanel')?.getBoundingClientRect(),area=viewerRect();if(!own?.width)return null;
+   const x=Math.max(0,own.left-area.left),y=Math.max(0,own.top-area.top),w=Math.min(area.width,own.right-area.left)-x,h=Math.min(area.height,own.bottom-area.top)-y;return w>0&&h>0?{x,y,w,h}:null;
+  },
   fullWidth:()=>readBoardViewBox().w,
   move({x,y,w,h}){vb={x:x-w/2,y:y-h/2,w,h};setViewBox();},
   wheel:event=>svg.dispatchEvent(new WheelEvent('wheel',event)),

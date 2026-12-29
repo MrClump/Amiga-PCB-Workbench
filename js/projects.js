@@ -378,9 +378,8 @@
    };
    guide=window.PCBGuidedTest.create({shown:showVerified,view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,wantProject,say,inView:()=>tab==='connection',showConnection:()=>showTab('connection'),preference:windowPlaces});
    if(window.PCBTestList&&window.PCBProjectHistory){
-    list=window.PCBTestList.create({rules:guide.rules,padName:guide.padName,titleOf:view.titleOf,amend,say,showOne,testAgain:guide.testAgain,goToBoard:()=>chooseTab('connection',true),close,
-     open:(from,title,subtitle,content,actions)=>{beforeOpen();openWindow(from,()=>show(title,subtitle,content,actions,{closesOutside:true}));}});
-    history=window.PCBProjectHistory.create({describe:list.describe,details:list.details,showOne});at('netTests')?.append(list.netEl);
+    list=window.PCBTestList.create({rules:guide.rules,padName:guide.padName,titleOf:view.titleOf,amend,say,showOne,testAgain:guide.testAgain,goToBoard:()=>chooseTab('connection',true)});
+    history=window.PCBProjectHistory.create({describe:list.describe,openCard(id){showSection('tests');list.openCard(id);},showOne});at('netTests')?.append(list.netEl);
     addSection('tests','tests','Tests',list.el);addSection('power','power','Verified power points',guide.points);addSection('history','history','History',history.el);showSection('tests');
    }
   }

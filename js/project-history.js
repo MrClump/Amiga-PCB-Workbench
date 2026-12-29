@@ -11,8 +11,8 @@
  const KINDS={pass:'Pass',fail:'Fail',folder:'Project'},FILTERS={all:'Show everything',pass:'Passes',fail:'Failures'};
  const EVENTS={created:()=>'Project created',renamed:({name})=>`Project renamed to \u201c${name}\u201d`,boardDataNoted:()=>'Note about changed board data dismissed'};
 
- // describe(row), details(id,from): from js/test-list.js. showOne(id): shows one test by itself on the board, or all again.
- function create({describe,details,showOne}){
+ // describe(row): from js/test-list.js. openCard(id): opens a test in the list. showOne(id): shows one test by itself on the board, or all again.
+ function create({describe,openCard,showOne}){
   const {make,button,drawing,day:date}=window.PCBWindow,{swap}=window.PCBTestList;
   const el=make('div','project-history'),bar=make('div','history-filter'),list=make('div','history-lines'),opened=new Set();
   let filter='all',limit=FIRST,item=null,rows=[],only=null,drawn='',stale=false;
@@ -71,13 +71,13 @@
    // Under the line of its net, a test has the net's name already.
    const main=make('span','history-main',...(inGroup?[make('span','history-sub',line.named?line.name+' \u00b7 '+line.sub:line.sub)]:[make('b','',line.name),...(line.extra?[make('span','muted',' \u00b7 '+line.extra)]:[]),...(line.sub?[make('span','history-sub',line.sub)]:[])]));
    words.append(main);if(line.after)words.append(make('span','history-sub',line.after));
-   const el=act?button('',()=>press(line,el),''):make('div');el.className='history-line'+(line.gone?' is-gone':'')+(line.inRun?' is-run':inGroup?' is-kid':'');el.append(when,icon,words);
+   const el=act?button('',()=>press(line),''):make('div');el.className='history-line'+(line.gone?' is-gone':'')+(line.inRun?' is-run':inGroup?' is-kid':'');el.append(when,icon,words);
    if(act){el.dataset.key=key;if(act!=='open'){el.title=act==='show'?'Show on the board':'Details';if(act==='show')el.setAttribute('aria-current',String(line.on));}}
    if(act==='open'){el.setAttribute('aria-expanded',String(line.open));el.append(make('span','history-more',drawing('open')));}
    return [el,...(line.kids||[]).flatMap(one=>write(one,true))];
   }
-  function press({act,key,on},from){
-   if(act==='details')details(key,from);
+  function press({act,key,on}){
+   if(act==='details')openCard(key);
    else if(act==='show')showOne(on?null:key);
    else{if(!opened.delete(key))opened.add(key);draw();}
   }

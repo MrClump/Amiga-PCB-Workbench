@@ -1,7 +1,7 @@
 'use strict';
 // The list of tests, renaming, withdrawing, retests and the history (issue #283, js/test-list.js, js/project-history.js).
 // What a saved test is worth is checked without a browser in continuity_test.js. This checks in a real browser, from disk:
-// - list: what the list says of each test, renaming in place, the details, one test by itself, withdrawing, and a change
+// - list: what the list says of each test, renaming in place, a test opened in its card, one test by itself, clear of an undocked panel, withdrawing, and a change
 //   made in another tab at the same time; names and notes are only ever text;
 // - retest: the message in the strip, the note and the explanation, and doing the test again;
 // - history: lines for each day and net, what opens, the filters, and withdrawn tests;
@@ -19,13 +19,14 @@ const items=async page=>(await page.locator('.test-list .test-item').allInnerTex
 const item=(page,text)=>page.locator('.test-list .test-item',{hasText:text});
 const chips=async page=>flat(await page.locator('.test-list>.test-chips').innerText());
 const legend=async page=>flat(await page.locator('.verified-tools').innerText()).replace(/× ?/,'');
-const dialog=page=>page.locator('#projectsDialog');
 const section=(page,name)=>page.locator('#project-'+name).click();
 const lines=async page=>(await page.locator('.history-line').allInnerTexts()).map(flat);
 const records=async page=>{await page.waitForFunction(()=>!/Saving|Not saved/.test(document.querySelector('.project-state').textContent));return page.evaluate(async()=>Object.fromEntries((await PCBStorage.getAll('verifiedTraces')).map(one=>[one.id.split(':').at(-1),one])));};
-const openDetails=async(page,text)=>{await item(page,text).locator('.test-open').click();await dialog(page).locator('.test-info').waitFor();return flat(await dialog(page).innerText());};
-const inDialog=(page,name)=>dialog(page).getByRole('button',{name,exact:true}).click();
-const rename=async(page,text,to,key='Enter')=>{await item(page,text).locator('.test-name').click();await page.locator('.test-item input').fill(to);await page.keyboard.press(key);};
+// Presses a card at its top left, as a person would, and gives what it says once it is open. closeCard() does it again.
+const closeCard=(page,text)=>item(page,text).click({position:{x:6,y:6}});
+const openCard=async(page,text)=>{await closeCard(page,text);await item(page,text).locator('.test-info').waitFor();assert(!await page.locator('dialog[open]').count(),'no window opens');return flat(await item(page,text).innerText());};
+const inCard=(page,text,name)=>item(page,text).getByRole('button',{name,exact:true}).click();
+const rename=async(page,text,to,key='Enter')=>{await item(page,text).getByRole('button',{name:/^Rename/}).click();await page.locator('.test-item input').fill(to);await page.keyboard.press(key);};
 const start=async(browser,make,options)=>{const at=await openPage(browser,root,'a600-rev2a',options);await project(at.page);if(make)await seed(at.page,make);await at.page.locator('#projectTab').click();return at;};
 
 // Five nets with three pads or more: 0 is whole; 1 has a pass and then a fail with a note; 2 is a pass that a second one
@@ -44,32 +45,37 @@ async function checkList(browser){
  let all=await items(page);equal([all.length,await chips(page)],[6,'4 verified 1 failed'],'the list and the counts');
  assert(all[0].startsWith(HOSTILE)&&await page.locator('#projectBody img,#projectBody b:text("Not bold")').count()===0&&!dialogs,'names and notes are text',all[0]);
  assert(/✓ Pass/.test(all[1])&&!/Replaced/.test(all[1])&&/Replaced by a later test/.test(all[2])&&/× Fail/.test(all[3])&&/Whole net, \d+ pads .*10:01|Whole net, \d+ pads/.test(all[5]),'what each one says',all);
- // A long note is cut short and opens in place.
- const note=item(page,'Reads open'),height=()=>note.evaluate(el=>el.clientHeight),short=await height();
- await note.getByRole('button',{name:'Show more'}).click();assert(await height()>short+60,'the note opens');await note.getByRole('button',{name:'Show less'}).click();equal(await height(),short,'and closes');
+ // A long note is cut short until the card is open.
+ const note=item(page,'Reads open'),cut=()=>note.locator('.test-item-small').evaluate(el=>el.scrollHeight>el.clientHeight+1);
+ assert(await cut(),'the note is cut short');await openCard(page,'Reads open');assert(!await cut(),'and whole in the open card');await closeCard(page,'Reads open');assert(await cut()&&!await note.locator('.test-info').count(),'a second press closes it');
  // Renaming in place. Keys go to the box and not to the board.
  const title=flat(await page.locator('.test-list .test-name').last().innerText()),side=await page.evaluate(()=>side),before=await records(page);
- await page.locator('.test-list .test-name').last().click();equal(await page.locator('.test-item input').inputValue(),title,'the box has the name of the net');
+ await page.locator('.test-list .test-rename').last().click();equal(await page.locator('.test-item input').inputValue(),title,'the box has the name of the net');
  await page.keyboard.type('Clock f');await page.keyboard.press('Escape');equal([await page.locator('.test-item input').count(),(await records(page)).seed0.name,await page.evaluate(()=>side)],[0,null,side],'Esc leaves it');
  await rename(page,'Whole net','  Clock\u202e line ');await message(page,'Renamed.');
  equal([(await records(page)).seed0.name,flat(await page.locator('.test-list .test-name').last().innerText())],['Clock line','Clock line'],'the name is saved without hidden characters');
- equal(await page.evaluate(()=>document.activeElement.className),'test-name','the focus stays on the name');assert((await items(page)).at(-1).includes(title+' ·'),'the net is still named');
+ equal(await page.evaluate(()=>document.activeElement.className),'test-rename','the focus is back on the pencil');assert((await items(page)).at(-1).includes(title+' ·'),'the net is still named');
  const only=({name,...rest})=>Object.entries(rest).sort();equal(only((await records(page)).seed0),only(before.seed0),'nothing else in the record has changed');
  await page.reload({waitUntil:'load'});await waitForApp(page,90000);await item(page,'Clock line').waitFor();
  await rename(page,'Clock line','');await message(page,'name of its net');equal((await records(page)).seed0.name,null,'an empty name gives back that of the net');
- // The details of each kind.
- let text=await openDetails(page,'Whole net');assert(/The whole net is shown in green/.test(text),'a whole net',text);await page.keyboard.press('Escape');
- text=await openDetails(page,'Replaced by');assert(/A later test has taken the place/.test(text),'a replaced one',text);await page.keyboard.press('Escape');
- text=await openDetails(page,'Reads open');assert(/Only its pads are marked on the board, with a red cross/.test(text)&&/<b>Not bold<\/b>/.test(text),'a failed one',text);
+ // What each kind says when it is open. Several can be open at once.
+ let text=await openCard(page,'Whole net');assert(/The whole net is shown in green/.test(text),'a whole net',text);await closeCard(page,'Whole net');
+ text=await openCard(page,'Replaced by');assert(/A later test has taken the place/.test(text),'a replaced one',text);
+ text=await openCard(page,'Reads open');assert(/Only its pads are marked on the board, with a red cross/.test(text)&&/<b>Not bold<\/b>/.test(text),'a failed one',text);
  // One test by itself.
- await inDialog(page,'Show it on the board');equal([await legend(page),await item(page,'Reads open').getAttribute('aria-current')],['One failed test Show all again','true'],'only that one is shown');
- await openDetails(page,'Whole net');await inDialog(page,'Show it on the board');equal(await legend(page),'One verified test Show all again','another takes its place');
+ await inCard(page,'Reads open','Show it on the board');equal([await legend(page),await item(page,'Reads open').getAttribute('aria-current')],['One failed test Show all again','true'],'only that one is shown');
+ await inCard(page,'Reads open','Show all again');equal(await legend(page),'4 verified 1 failed','its button shows all again');
+ await openCard(page,'Whole net');await inCard(page,'Whole net','Show it on the board');equal(await legend(page),'One verified test Show all again','another takes its place');
  const inView=await page.evaluate(async()=>{const {padIds}=(await PCBStorage.getAll('verifiedTraces')).find(one=>one.id.endsWith(':seed0'));return padIds.every(id=>{const b=viewBounds(artworkBounds(artworkElement(id)));return b.x>vb.x&&b.x<vb.x+vb.w&&b.y>vb.y&&b.y<vb.y+vb.h;});});assert(inView,'all its pads are in view');
- await page.getByRole('button',{name:'Show all again'}).click();equal([await legend(page),await page.locator('.test-item[aria-current]').count()],['4 verified 1 failed',0],'all are shown again');
- await page.locator('#showVerified').uncheck();await openDetails(page,'Whole net');await inDialog(page,'Show it on the board');assert(await page.locator('.verified-legend').isVisible(),'it can be shown with the switch off');
- await page.getByRole('button',{name:'Show all again'}).click();assert(!await page.locator('.verified-legend').isVisible(),'which stays off');await page.locator('#showVerified').check();
+ // With the panel undocked, none of them is under it.
+ await page.locator('.verified-tools button').click();await page.locator('#panelUndock').click();await inCard(page,'Whole net','Show it on the board');
+ const clear=await page.evaluate(async()=>{const {padIds}=(await PCBStorage.getAll('verifiedTraces')).find(one=>one.id.endsWith(':seed0')),r=svg.getBoundingClientRect(),p=infoPanel.getBoundingClientRect(),s=viewScale(vb,r);return document.querySelector('main').classList.contains('panel-floating')&&padIds.every(id=>{const b=viewBounds(artworkBounds(artworkElement(id))),x=r.x+r.width/2+(b.x-vb.x-vb.w/2)*s,y=r.y+r.height/2+(b.y-vb.y-vb.h/2)*s;return x>r.left&&x<r.right&&y>r.top&&y<r.bottom&&!(x>p.left&&x<p.right&&y>p.top&&y<p.bottom);});});assert(clear,'the undocked panel hides none of its pads');
+ await page.locator('#panelUndock').click();
+ await page.locator('.verified-tools button').click();equal([await legend(page),await page.locator('.test-item[aria-current]').count()],['4 verified 1 failed',0],'all are shown again');
+ await page.locator('#showVerified').uncheck();await inCard(page,'Whole net','Show it on the board');assert(await page.locator('.verified-legend').isVisible(),'it can be shown with the switch off');
+ await page.locator('.verified-tools button').click();assert(!await page.locator('.verified-legend').isVisible(),'which stays off');await page.locator('#showVerified').check();
  // Withdrawing the later of the two brings the earlier one back.
- await item(page,/✓ Pass/).nth(1).locator('.test-open').click();await inDialog(page,'Withdraw this test');await message(page,'It stays in the history');
+ const later=item(page,/✓ Pass/).nth(1);await later.click({position:{x:6,y:6}});await later.getByRole('button',{name:'Withdraw this test'}).click();await message(page,'It stays in the history');
  all=await items(page);equal([all.length,await chips(page),all.some(one=>/Replaced/.test(one))],[5,'4 verified 1 failed',false],'it is gone, and the one before counts again');assert((await records(page)).seed4.withdrawnAt,'it is only marked as withdrawn');
  // Another tab withdraws a test while this one renames it: both changes are kept.
  await page.evaluate(async()=>{const record=(await PCBStorage.getAll('projects')).find(one=>one.kind==='repairProject'),test=(await PCBStorage.getAll('verifiedTraces')).find(one=>one.id.endsWith(':seed0'));await PCBStorage.saveProject(record,{tests:[{...test,withdrawnAt:'2026-12-22T09:00:00.000Z'}]});});
@@ -88,9 +94,9 @@ async function checkRetest(browser){
  await strip.getByRole('button',{name:'Show',exact:true}).click();const note=await page.locator('.project-note').innerText();assert(/1 result may no longer be valid and is marked Retest/.test(note),'the note says how many',note);
  equal(await chips(page),'1 verified 0 failed 1 to retest','the counts');assert(!await page.locator('.test-list .test-info').count(),'it is explained once');
  await page.locator('.project-note').getByRole('button',{name:'Dismiss'}).click();assert(!/retest/.test(await strip.innerText())&&await page.locator('.test-list .test-info').isVisible(),'without the note, the strip is quiet and the list explains it');
- const text=await openDetails(page,'Retest');assert(/Board data changed: retest The app’s data for this net has changed since this test, for example because a mistake in it was corrected\. The result may no longer be valid\. Test it again to be sure\./.test(text)&&!/Show it on the board/.test(text),'the owner’s explanation',text);
+ const text=await openCard(page,'Retest');assert(/Board data changed: retest The app’s data for this net has changed since this test, for example because a mistake in it was corrected\. The result may no longer be valid\. Test it again to be sure\./.test(text)&&!/Show it on the board/.test(text),'the owner’s explanation',text);
  // Testing it again begins with its own pads, although others are closer.
- const wanted=text.match(/^\S.*? Retest/)[0];await inDialog(page,'Test it again');await settle(page);
+ const wanted=text;await inCard(page,'Retest','Test it again');await settle(page);
  const pair=[await held(page),await next(page)];assert(pair.every(name=>wanted.includes(name)),'its pads come first',{pair,wanted});
  await press(page,'Pass');await page.locator('#testSave').click();await saved(page);await page.locator('#projectTab').click();
  equal(await chips(page),'2 verified 0 failed','nothing is left to test again');assert((await items(page)).some(one=>/Replaced by a later test/.test(one)),'the old one has been replaced',await items(page));
@@ -126,14 +132,14 @@ async function checkGround(browser){
  }),{page}=at;
  equal([(await items(page)).length,await page.locator('.test-list .test-add').innerText()],[20,'Show 33 more'],'a long list is cut');await page.locator('.test-list .test-add').click();const all=await items(page);equal(all.length,53,'and shows the rest');
  assert(all.slice(-3).every(one=>one.startsWith('GROUND'))&&/× Fail/.test(all[50])&&/Does not count now/.test(all[51])&&/Replaced by a later test/.test(all[52]),'what became of each on ground',all.slice(-3));
- let text=await openDetails(page,'Does not count now');assert(/a pad that it was tested from has not passed/.test(text),'why it does not count',text);await page.keyboard.press('Escape');
- text=await openDetails(page,/GROUND.*× Fail/s);assert(/Only the pad that failed is marked/.test(text),'the failed one',text);await done(at);
+ let text=await openCard(page,'Does not count now');assert(/a pad that it was tested from has not passed/.test(text),'why it does not count',text);
+ text=await openCard(page,/GROUND.*× Fail/s);assert(/Only the pad that failed is marked/.test(text),'the failed one',text);await done(at);
 }
 
 async function checkPhone(browser){
  const at=await start(browser,FEW,{viewport:{width:360,height:740}}),{page}=at,fits=what=>page.evaluate(what=>[...document.querySelectorAll(what)].every(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+.5;})&&document.documentElement.scrollWidth<=innerWidth,what);
- assert(await fits('.project-sections button,.test-item,.test-item *'),'the list fits');await openDetails(page,'Reads open');assert(await fits('#projectsDialog,#projectsDialog button'),'so do the details');
- await inDialog(page,'Show it on the board');assert(await fits('.verified-tools *'),'and the buttons over the board');await section(page,'history');assert(await fits('.history-filter button,.history-line,.history-line *'),'and the history');await done(at);
+ assert(await fits('.project-sections button,.test-item,.test-item *'),'the list fits');await openCard(page,'Reads open');assert(await fits('.test-item,.test-item *'),'so does an open card');
+ await inCard(page,'Reads open','Show it on the board');assert(await fits('.verified-tools *'),'and the buttons over the board');await section(page,'history');assert(await fits('.history-filter button,.history-line,.history-line *'),'and the history');await done(at);
 }
 
 (async()=>{
