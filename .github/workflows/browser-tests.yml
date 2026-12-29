@@ -77,21 +77,21 @@ jobs:
         include:
           - { browser: chromium, part: a2000, select: '--only=a2000' }
           - { browser: chromium, part: a2000-eatx, select: '--only=a2000-eatx' }
-          - { browser: chromium, part: reamiga, select: '--only=reamiga' }
+          - { browser: chromium, part: reamiga, select: '--only=reamiga,backup,projects,guided-test,show-verified,test-list,guided-supply' }
           - { browser: chromium, part: a4000t, select: '--only=a4000t' }
           - { browser: chromium, part: canvas-1-2, select: '--only=canvas-1,canvas-2' }
           - { browser: chromium, part: canvas-3-4, select: '--only=canvas-3,canvas-4' }
           - { browser: chromium, part: website, select: '--only=distributions,repair-records' }
-          - { browser: chromium, part: others, select: '--skip=a2000,a2000-eatx,reamiga,a4000t,canvas-1,canvas-2,canvas-3,canvas-4,distributions,repair-records' }
+          - { browser: chromium, part: others, select: '--skip=a2000,a2000-eatx,reamiga,a4000t,canvas-1,canvas-2,canvas-3,canvas-4,distributions,repair-records,backup,projects,guided-test,show-verified,test-list,guided-supply' }
           - { browser: firefox, part: a2000, select: '--only=a2000' }
           - { browser: firefox, part: a2000-eatx, select: '--only=a2000-eatx' }
-          - { browser: firefox, part: reamiga, select: '--only=reamiga' }
+          - { browser: firefox, part: reamiga, select: '--only=reamiga,backup,projects,guided-test,show-verified,test-list,guided-supply' }
           - { browser: firefox, part: a4000t, select: '--only=a4000t' }
           - { browser: firefox, part: cd32, select: '--only=cd32-rev3,cd32-rev4-1' }
           - { browser: firefox, part: canvas-1-2, select: '--only=canvas-1,canvas-2' }
           - { browser: firefox, part: canvas-3-4, select: '--only=canvas-3,canvas-4' }
           - { browser: firefox, part: website, select: '--only=distributions,repair-records' }
-          - { browser: firefox, part: others, select: '--skip=a2000,a2000-eatx,reamiga,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,distributions,repair-records' }
+          - { browser: firefox, part: others, select: '--skip=a2000,a2000-eatx,reamiga,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,distributions,repair-records,backup,projects,guided-test,show-verified,test-list,guided-supply' }
     steps: &browser-test-steps
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -146,14 +146,14 @@ jobs:
         include:
           - { browser: chromium, part: svg-a2000, select: '--drawing=svg --only=a2000' }
           - { browser: chromium, part: svg-a2000-eatx, select: '--drawing=svg --only=a2000-eatx' }
-          - { browser: chromium, part: svg-reamiga, select: '--drawing=svg --only=reamiga' }
+          - { browser: chromium, part: svg-reamiga, select: '--drawing=svg --only=reamiga,backup,projects,guided-test,show-verified,test-list,guided-supply' }
           - { browser: chromium, part: svg-a4000t, select: '--drawing=svg --only=a4000t' }
           - { browser: chromium, part: svg-zoom, select: '--drawing=svg --only=limits,zoom-selection' }
           - { browser: chromium, part: svg-repairs, select: '--drawing=svg --only=projects,guided-test,show-verified,test-list,repair-records,guided-supply' }
           - { browser: chromium, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,reamiga,a4000t,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,rendering,overlay,storage,environment,online-snow,projects,guided-test,show-verified,test-list,repair-records,guided-supply' }
           - { browser: firefox, part: svg-a2000, select: '--drawing=svg --only=a2000' }
           - { browser: firefox, part: svg-a2000-eatx, select: '--drawing=svg --only=a2000-eatx' }
-          - { browser: firefox, part: svg-reamiga, select: '--drawing=svg --only=reamiga' }
+          - { browser: firefox, part: svg-reamiga, select: '--drawing=svg --only=reamiga,backup,projects,guided-test,show-verified,test-list,guided-supply' }
           - { browser: firefox, part: svg-a4000t, select: '--drawing=svg --only=a4000t' }
           - { browser: firefox, part: svg-cd32, select: '--drawing=svg --only=cd32-rev3,cd32-rev4-1' }
           - { browser: firefox, part: svg-limits, select: '--drawing=svg --only=limits' }
