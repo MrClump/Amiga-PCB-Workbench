@@ -37,7 +37,7 @@ const SAFE = [
   // Tests that are not browser tests, old reports, and the browser tests that the svg-* jobs leave out.
   /^docs\/testing\/historical\//,
   /^docs\/testing\/[^/]+(?:\.py|\.json|\.txt|_manual_sheet_walk\.js|(?<!_browser)_test\.js|_regression_harness\.js)$/,
-  /^docs\/testing\/(?:canvas_renderer|accelerated_rendering|opposite_overlay|storage_regression|environment|online_snow)_browser_test\.js$/
+  /^docs\/testing\/(?:canvas_renderer|accelerated_rendering|opposite_overlay|storage_regression|environment)_browser_test\.js$/
 ];
 
 // Files that can affect how a board is drawn, but are not the drawing code. A small set of svg-* tests covers
@@ -59,7 +59,7 @@ const SVG_BOARDS = ['a500-rev8a', 'a4000d-rev2'];
 const SVG_TESTS = ['a500', 'mirror', 'limits', 'zoom-selection'];
 const SVG_ALONE = 'a4000t';
 // Tests that the svg-* jobs never run, because --drawing= does not affect them.
-const ONE_DRAWING = /^(?:canvas-\d|rendering|overlay|storage|environment|online-snow)$/;
+const ONE_DRAWING = /^(?:canvas-\d|rendering|overlay|storage|environment)$/;
 
 const plain = text => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 // The board whose data, source archive or builder a file is, or null.

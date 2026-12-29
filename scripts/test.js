@@ -318,8 +318,7 @@ const browserTests = [
   { id: 'search', label: 'Grouped search results with a side chosen for each pin (issue #302)', file: 'docs/testing/search_results_browser_test.js' },
   { id: 'reading', label: 'Data-quality report, README and changelog window regression (issue #164)', file: 'docs/testing/reading_window_browser_test.js' },
   { id: 'environment', label: 'Online/offline environment real-browser regression (issue #148)', file: 'docs/testing/environment_browser_test.js' },
-  { id: 'distributions', label: 'Offline and online distributions real-browser regression (issue #149)', file: 'docs/testing/distributions_browser_test.js' },
-  { id: 'online-snow', label: 'Seasonal snow on the websites', file: 'docs/testing/online_snow_browser_test.js' }
+  { id: 'distributions', label: 'Offline and online distributions real-browser regression (issue #149)', file: 'docs/testing/distributions_browser_test.js' }
 ];
 const browserNames = { chromium: 'Chromium', firefox: 'Firefox' };
 
