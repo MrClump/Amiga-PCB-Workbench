@@ -27,7 +27,7 @@
  const click=el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
 
  function attach({board,selectPad,view}){
-  const style=make('link');style.rel='stylesheet';style.href='tour.css';document.head.append(style);
+  const style=make('link');style.rel='stylesheet';style.href='css/tour.css';document.head.append(style);
   const block=make('div','tour-block'),ring=make('div','tour-ring'),card=make('div','tour-card');
   const kicker=make('small'),title=make('h2'),words=make('p');
   // The controls, like those of a video recorder: a drawing over a word for each.
