@@ -156,6 +156,24 @@ async function run(browserName){
  await page.keyboard.press('ArrowRight');assert.deepEqual(await chosen(),['black','black']);
  await page.keyboard.press('Escape');assert.equal(await page.locator('#settingsMenu').isHidden(),true);
  await preferencesSaved(page,{pcbColour:'black'});
+ // The background round the board (issue #329): a checked square, the viewport's colour and the square that cannot be chosen.
+ const background=()=>page.evaluate(()=>[document.querySelector('#backgroundColour input:checked').value,getComputedStyle(document.querySelector('.boardarea')).backgroundColor,[...document.querySelectorAll('#backgroundColour input:disabled')].map(input=>input.value).join()]);
+ const choose=(row,value)=>page.locator(`#${row} input[value="${value}"]`).check();
+ await page.locator('#settingsToggle').click();
+ assert.deepEqual(await background(),['charcoal','rgb(28, 34, 43)','black'],'with no choice, a black board has charcoal behind it');
+ await choose('backgroundColour','white');assert.deepEqual(await background(),['white','rgb(238, 238, 234)','black']);
+ await preferencesSaved(page,{backgroundColour:'white'});
+ await choose('pcbColour','white');assert.deepEqual(await background(),['black','rgb(16, 16, 16)','white'],'the PCB colour must put a matching background back to the default');
+ await preferencesSaved(page,{backgroundColour:null});
+ await choose('pcbColour','green');assert.deepEqual(await background(),['black','rgb(16, 16, 16)','green'],'the forgotten background must not come back');
+ await choose('backgroundColour','slate');await choose('pcbColour','black');
+ assert.deepEqual(await background(),['slate','rgb(43, 50, 60)','black'],'a background that does not match must be kept');
+ assert.equal(await page.locator('#settingsMenu').isVisible(),true,'the menu must stay open, to compare backgrounds');
+ await preferencesSaved(page,{backgroundColour:'slate',pcbColour:'black'});
+ await page.keyboard.press('Escape');
+ // The canvas paints the background itself: its corner, outside the fitted board.
+ await page.locator('#fit').click();
+ await page.waitForFunction(()=>{const canvas=document.querySelector('#svgHost [data-renderer] canvas:nth-of-type(2)');return !canvas||canvas.getContext('2d').getImageData(1,1,1,1).data.slice(0,3).join()==='43,50,60';},null,{timeout:10000}).catch(()=>{throw new Error('The canvas must be painted in the background colour');});
  // A window too short for the menu: it stops at the bottom and scrolls.
  const size=page.viewportSize();await resizeWindow(page,{width:844,height:390});
  await page.locator('#settingsToggle').click();await page.locator('#renderingNote').scrollIntoViewIfNeeded();
@@ -166,6 +184,7 @@ async function run(browserName){
  let asked='';page.once('dialog',dialog=>{asked=dialog.message();dialog.accept();});await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();
  assert(asked&&!/colour/i.test(asked),'the reset question must not mention colour');
  assert.deepEqual(await chosen(),['black','black'],'Reset view settings must leave the PCB colour alone');
+ assert.equal((await background())[0],'slate','Reset view settings must leave the background alone');
  assert.equal(await page.locator('#showOppositeSide').isChecked(),false);
  assert.equal(await page.locator('main').evaluate(e=>e.classList.contains('panel-collapsed')),false);
  assert.equal(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--panel-width')),'');assert.equal(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--panel-height')),'');

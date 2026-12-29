@@ -174,7 +174,7 @@ function isFirefoxOnAndroid(nav=navigator){
 // mode: 'gpu' or 'cpu' to override the choice above, for the benchmark; the graphics chip then draws no
 // tiles in Firefox on Android. onFail(error): called after the page has been put back, if drawing fails
 // later on. Throws, with the page unchanged, if it cannot start.
-function attach({svg,host,view,board,fit=board,viewScale,mode,onFail}){
+function attach({svg,host,view,board,fit=board,viewScale,background=()=>'#101010',mode,onFail}){
  const android=isFirefoxOnAndroid(),processor=mode==='cpu'||(mode!=='gpu'&&android),useTiles=processor||!android;
  const drawbox=svg.querySelector('#svg_drawbox');if(!drawbox)throw new Error('The artwork has no #svg_drawbox group.');
  const undo=[];
@@ -305,7 +305,7 @@ function attach({svg,host,view,board,fit=board,viewScale,mode,onFail}){
  const contextOf=canvas=>{const c=canvas.getContext('2d',processor?{alpha:false,willReadFrequently:true}:{alpha:false});if(!c)throw new Error('Canvas 2D is not available.');return c;};
  const stage=document.createElement('div');
  stage.setAttribute('aria-hidden','true');stage.dataset.renderer=processor?'processor':'graphics';
- stage.style.cssText='position:absolute;inset:0;overflow:hidden;background:#000';
+ stage.style.cssText='position:absolute;inset:0;overflow:hidden;background:var(--viewport-bg,#101010)';
  const newCanvas=()=>{const canvas=document.createElement('canvas');canvas.style.cssText='position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform';stage.appendChild(canvas);return canvas;};
  const overview=newCanvas(),main=newCanvas();overview.style.visibility='hidden';
  const overviewContext=contextOf(overview),mainContext=contextOf(main);
@@ -364,7 +364,7 @@ function attach({svg,host,view,board,fit=board,viewScale,mode,onFail}){
  }
  const lookOf=s=>{const {id,look,pointer,cursor,...rest}=s;return JSON.stringify(rest);};
  function drawArtwork(c,width,height,scale,left,top){
-  c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.fillStyle='#000';c.fillRect(0,0,width,height);
+  c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.fillStyle=background();c.fillRect(0,0,width,height);
   const m=artwork.m,a=toArtwork(-left/scale,-top/scale),b=toArtwork((width-left)/scale,(height-top)/scale);
   const area=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
   const shown=Math.max(0,Math.min(area[2],board.x+board.w)-Math.max(area[0],board.x))*Math.max(0,Math.min(area[3],board.y+board.h)-Math.max(area[1],board.y));

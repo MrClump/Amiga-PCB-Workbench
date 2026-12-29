@@ -277,7 +277,7 @@
     row('traces','Saved circuits',words(records.filter(isSet),items.filter(isSet),'set'));
     row('projects','Repair projects',words(records.filter(record=>!isSet(record)),F.listProjects(records,boards).filter(({problem})=>!problem||problem==='board'),'project'));
    }
-   row('settings','Settings','PCB colour, accelerated rendering, panel layout and the last board used');
+   row('settings','Settings','PCB and background colours, accelerated rendering, panel layout and the last board used');
    row('views','Board views','The zoom, side and selected circuits remembered for each board');
    refresh();
    const shared=window.location.protocol==='file:'?'Other copies of the app opened from this computer in this browser may share the same storage, and would lose the same data. ':'';
