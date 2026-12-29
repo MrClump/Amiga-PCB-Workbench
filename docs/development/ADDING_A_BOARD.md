@@ -239,6 +239,10 @@ A guided continuity test on ground or 5 V starts from points that the board's ad
 3. Add the board to `POINTS`, call `probe_points.add()` around `port_pins.add()` in its builder, and run `python scripts/probe_points.py --write`.
 4. Add what the owner gave to `docs/testing/probe_points_test.js`, and run it. It fails if a point is on the wrong net, or if a net of more than 50 pins has nowhere to start.
 
+## ICs that can be tested pin by pin
+
+**Test the pins of an IC** (issue #284) takes every part whose name starts with `U`, every `Q` part and every `D` part with three or more pins. A board whose ICs have other names lists them in `board.icNames` in its adapter; `scripts/probe_points.py` writes it. `scripts/audit_repair_data.js` reports the names that do not start with `U`, and `docs/testing/ic_pins_test.js` checks that each listed one exists.
+
 ## Repair data checks
 
 Users' repair records refer to a board's pads, nets and components, so its data must fit the [rules they rely on](../architecture/ARCHITECTURE.md#what-repair-records-rely-on). Once the board is registered, or whenever its data changes, run from the repository root:

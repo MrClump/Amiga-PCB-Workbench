@@ -154,7 +154,7 @@ Repair projects (#26) will keep users' tests and notes about pads and nets for y
 
 **Which tests count**
 
-Each guided test is saved as one pass for its good pads, and a failed test of its own for each bad one, back to the first pad. The results are never edited: a test can only be withdrawn or given a name. `review()` in `js/continuity.js` works out what is shown from all of a project's tests, in order of time:
+Each guided test is saved as one pass for its good pads, and a failed test of its own for each bad one, back to the first pad. The results are never edited: a test can only be withdrawn or given a name. The one exception is **clearing an IC**: the results that testing its pins made (those whose `ic` is that part) are deleted for good, after a confirmation that names what else would lose a result (issue #284). `review()` in `js/continuity.js` works out what is shown from all of a project's tests, in order of time:
 
 - The latest test of the same pads decides. A fail also stops counting at any later pass that has both its pads.
 - A later fail on a net stops the whole net from being shown as verified, until the whole net passes again. It also stops an earlier pass that had both the failed pads in it, and no other.
@@ -220,7 +220,7 @@ One probe is held on a pad that is joined to the first one, and the app says whi
 
 The **Project** tab has three sections: the tests, **Verified Ground and Power**, and the history. `js/test-list.js` has the list, where each test opens in its own card, one at a time, and **Tests on this net** in **Connection details**. `js/project-history.js` has the history. The card over the board of a net that has tests is green, red or amber for its result; `js/continuity.js` says which (`resultOf`).
 
-- **A result never changes.** Only two fields of a saved test do: `name`, which is only a label, and `withdrawnAt`. Both changes are made to the test as it is in the store at that time, so a change made in another tab is kept. Withdrawing asks first, in the card.
+- **A result never changes.** It can only be deleted, when an IC's results are cleared. Only two fields of a saved test change: `name`, which is only a label, and `withdrawnAt`. Both changes are made to the test as it is in the store at that time, so a change made in another tab is kept. Withdrawing asks first, in the card.
 - **The history** is worked out from the tests, and from the project's own entries for everything else. So a test has no entry of its own.
 - **Retest.** `review()` gives a test the state `retest` when its net's fingerprint has changed. It is `due` until every pad it tested has a later result. Only tests that are due are counted, and they are what the note in the **Project** tab and the message in the project's strip are about. A change to the board's data on other nets says nothing.
 - **One test by itself.** `showOne()` in `js/projects.js` keeps the ID of the test. `js/verified-copper.js` then draws only that one, also if a later test has replaced it. One whose board data has changed has amber squares on its pads and nothing in green, because its result says nothing now. It ends when a continuity test is started, or when that test is withdrawn. The view is moved so that an undocked connection panel does not hide its pads.

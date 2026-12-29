@@ -228,6 +228,70 @@ Object.assign(pictures,{
  }
 });
 
+// --- Repair records, ICs, the report and the tooltip (issue #284) ---
+// Made-up faults, repairs, component statuses, notes and IC results, on top of the demo project.
+async function records(page){
+ await page.evaluate(async()=>{
+  const at=(day,time)=>`2026-12-${day}T${time}:00.000Z`,rules=PCBContinuity.create(BOARD),parts=PCBComponentParts.create(BOARD),ics=PCBIcPins.create({board:BOARD,rules,parts});
+  const good=ics.all().filter(p=>p.sides.join()==='TOP'&&ics.read(p,[]).pins.filter(x=>x.state!=='none').length>=10&&p.pads.length<=20),ic=good[0],two=good[1];
+  const empty={pads:[],nets:[],components:[]},of=p=>({...empty,components:[{id:p.id,pads:p.pads}]});
+  const entry=(id,type,day,time,details,note='',refs=empty)=>({id,type,createdAt:at(day,time),refs,note,details:{updates:null,withdrawn:false,...details}});
+  const events=[
+   entry('f1','fault','18','10:00',{kind:'Open circuit',where:ic.label+' pin 4',open:true},'No beep from the pin to the resistor.',of(ic)),
+   entry('f2','fault','18','10:05',{kind:'Lifted pad',where:two.label,open:true},'',of(two)),
+   entry('r1','repair','19','15:00',{kind:'Wire link',where:ic.label+' pin 4',fixes:'f1'},'30 AWG wire on the underside, held down with UV mask.',of(ic)),
+   entry('c1','component','20','12:00',{label:ic.label,condition:'Suspect',fitted:'Original'},'Pin 4 had no connection. Check the others.',of(ic)),
+   entry('c2','component','20','12:10',{label:two.label,condition:'Bad',fitted:'Replaced'},'Ran hot. Fitted a new one.',of(two)),
+   entry('n1','note','20','18:00',{},'Recapped last year. Battery leak cleaned.'),
+   entry('n2','note','21','09:00',{},'Waiting for new electrolytic capacitors.')];
+  const info=ics.read(ic,[]).pins.filter(x=>x.state!=='none'),made=[];let n=0;
+  for(const [index,pin] of info.entries()){
+   if(index>=Math.ceil(info.length*.7))break;const own=pin.pads.find(id=>pin.net.pinOf.has(id)),other=[...pin.others][0];if(!other||pin.net.large)continue;const far=pin.net.pins.get(other)[0];
+   for(const one of rules.results({start:own,...(index===3?{bad:[far]}:{good:[far]})}))made.push({id:'ic'+(n++),name:null,note:'',testedAt:at('21','19:'+String(10+n%40).padStart(2,'0')),withdrawnAt:null,ic:ic.id,...one});
+  }
+  const record=(await PCBStorage.getAll('projects')).find(one=>one.id==='p1');
+  await PCBStorage.saveProject(record,{events:PCBBackupFormat.storedParts(record,events),tests:PCBBackupFormat.storedParts(record,made)});
+  window.__ic=ic.label;sessionStorage.setItem('demoIc',ic.label);
+ });
+ await page.reload({waitUntil:'load'});await waitForApp(page,90000);await page.locator('.project-name b',{hasText:'Dad'}).waitFor();await settle(page);
+}
+const tabbed=async(browser,size=TAB)=>{const page=await withProject(browser,size);await records(page);await page.locator('#projectTab').click();return page;};
+const section=async(page,name)=>{await page.locator('#project-'+name).click();await settle(page);await page.mouse.move(0,0);};
+const demoIc=page=>page.evaluate(()=>sessionStorage.getItem('demoIc'));
+// The IC's list of pins, from the Components tab.
+async function openIc(page){
+ await section(page,'parts');await page.locator('#projectBody').getByRole('button',{name:'Test the pins of an IC',exact:true}).click();
+ const label=await demoIc(page);await page.getByLabel('Search the ICs').fill(label);await page.locator(`.ic-choice[data-key="${label}"]`).click();await page.locator('.ic-box').waitFor();await settle(page);
+}
+Object.assign(pictures,{
+ async 'records-repairs.png'(browser,name){const page=await tabbed(browser);await section(page,'repairs');await element(page,'#infoPanel',name);},
+ async 'records-fault.png'(browser,name){
+  const page=await tabbed(browser,WINDOW);await section(page,'repairs');await page.locator('#projectBody').getByRole('button',{name:'Add a fault',exact:true}).click();await page.locator('#projectsDialog [role=combobox]').fill('U');await settle(page);await element(page,'#projectsDialog',name);
+ },
+ async 'records-components.png'(browser,name){const page=await tabbed(browser);await section(page,'parts');await element(page,'#infoPanel',name);},
+ async 'records-notes.png'(browser,name){const page=await tabbed(browser);await section(page,'notes');await element(page,'#infoPanel',name);},
+ async 'records-board.png'(browser,name){const page=await tabbed(browser,BOARD_SIZE);await section(page,'parts');await page.locator('#fit').click();await page.mouse.move(0,0);await save(page,name);},
+ async 'ic-choose.png'(browser,name){const page=await tabbed(browser);await section(page,'parts');await page.locator('#projectBody').getByRole('button',{name:'Test the pins of an IC',exact:true}).click();await settle(page);await page.mouse.move(0,0);await element(page,'#infoPanel',name);},
+ async 'ic-pins.png'(browser,name){const page=await tabbed(browser,BOARD_SIZE);await openIc(page);await page.mouse.move(0,0);await save(page,name);},
+ async 'ic-testing.png'(browser,name){const page=await tabbed(browser,BOARD_SIZE);await openIc(page);await page.locator('.ic-body button',{hasText:'Test the next pin'}).click();await page.locator('.test-box').waitFor();await h.settle(page);await page.mouse.move(0,0);await save(page,name);},
+ async 'ic-clear.png'(browser,name){const page=await tabbed(browser,WINDOW);await openIc(page);await page.locator('#pinClear').click();await page.locator('#projectsDialog').waitFor();await element(page,'#projectsDialog',name);},
+ async 'report-window.png'(browser,name){const page=await tabbed(browser,{width:1280,height:900,scale:1.25});await page.locator('#projectReport').click();await page.locator('.report-preview .paper').waitFor();await settle(page);await element(page,'#projectsDialog',name);},
+ async 'report-file.png'(browser,name){
+  const page=await tabbed(browser,{width:1280,height:900});await page.evaluate(()=>{window.showSaveFilePicker=undefined;});await page.locator('#projectReport').click();await page.locator('.report-preview .paper').waitFor();await settle(page);
+  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#projectsDialog').getByRole('button',{name:'Save report',exact:true}).click()]);
+  const os=require('node:os'),file=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'readme-')),'report.html');await download.saveAs(file);await page.context().close();
+  const context=await browser.newContext({viewport:{width:1000,height:1250}}),own=await context.newPage();await own.goto(pathToFileURL(file).href);await own.screenshot({path:path.join(out,name)});await context.close();fs.rmSync(path.dirname(file),{recursive:true,force:true});console.log(`Wrote ${name}`);
+ },
+ async 'net-verified.png'(browser,name){
+  const page=await withProject(browser,{width:1440,height:900,scale:2});
+  const pad=await page.evaluate(async()=>(await PCBStorage.getAll('verifiedTraces')).filter(t=>t.scope==='net'&&t.result==='pass').flatMap(t=>t.padIds).find(id=>BOARD.pads.find(p=>p.id===id).name!=='Via'));
+  await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),pad));
+  await page.evaluate(id=>{const b=viewBounds(artworkBounds(artworkElement(id))),w=Math.max(b.width,b.height)*25,hh=w*vb.h/vb.w;vb={x:b.x+b.width/2-w/2,y:b.y+b.height/2-hh/2,w,h:hh};writeViewBox();},pad);await settle(page);
+  const {x,y}=await page.evaluate(id=>testArt.centre(id),pad);await page.mouse.move(x,y,{steps:3});await page.locator('#padTooltip').waitFor({state:'visible'});
+  await save(page,name,{clip:{x:Math.max(0,Math.round(x)-200),y:Math.max(0,Math.round(y)-120),width:420,height:250}});
+ }
+});
+
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch();
