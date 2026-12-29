@@ -744,7 +744,7 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .verified-switch input:checked{background:#2fae63}.verified-switch input:checked::after{left:20px}.verified-switch input:focus-visible{outline:2px solid #8dc5ff;outline-offset:2px}
 .project-strip .verified-home:not(:empty)+.backup-icon{margin-left:0}
 .verified-tools{position:absolute;left:10px;bottom:10px;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:calc(100% - 20px);pointer-events:none}
-.verified-tools button{min-height:32px;padding:4px 8px;border-radius:6px;font-size:12px;pointer-events:auto}.verified-tools button:hover{border-color:#8ba0b3;background:#293746}.verified-tools [hidden]{display:none}
+.verified-tools button{pointer-events:auto}.verified-tools button:hover{border-color:#8ba0b3;background:#293746}.verified-tools .backup-icon[hidden]{display:none}
 .verified-legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#111820e6;font-size:12px}
 .verified-legend[hidden],.verified-legend [hidden]{display:none}
 .verified-legend i{display:inline-block;box-sizing:border-box;width:14px;height:14px;margin-right:6px;border-radius:3px;background:#d3122a;color:#fff;font:700 14px/12px system-ui;text-align:center;vertical-align:-2px}
@@ -860,8 +860,7 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .test-rename{flex:none;display:inline-grid;place-items:center;width:26px;min-height:22px;height:22px;padding:0;border:0;border-radius:4px;background:none;color:var(--muted)}.test-rename:hover{background:#ffffff14;color:#fff}.test-rename svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .test-item-small{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:5;font-size:11px;color:var(--muted);white-space:pre-line}.is-open .test-item-small{-webkit-line-clamp:none}
 .test-item .test-info{background:#1c2b3a}.test-item .test-info.is-warning{background:#4a3410}.test-item .test-info.is-good{background:#0f3823}.test-item .test-info.is-bad{background:#4d1a20}.test-item .test-info p{margin:4px 0 0}
-.test-actions .is-primary{background:#123f70;border-color:#368de0;color:#fff}.test-actions .is-primary:hover{background:#1a5290}
-.test-actions{display:flex;flex-wrap:wrap;gap:6px}.test-actions button{flex:1 1 auto;min-height:34px;padding:6px 9px;border-radius:5px;font-size:12px}.test-actions button:not(.is-primary):hover{border-color:#8ba0b3;background:#293746}
+.test-actions{display:flex;justify-content:flex-end;gap:6px}:is(.test-actions,.verified-tools) .backup-icon{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:6px}.test-actions .backup-icon:hover{border-color:#8ba0b3;background:#293746}.test-actions .backup-icon.is-on{border-color:#368de0;background:#123f70;color:#fff}
 .test-none{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:7px;background:#121820}.test-none button{min-height:34px;padding:6px 9px;border-radius:5px}
 .net-tests .test-add{min-height:34px;padding:6px 9px;border-radius:5px;font-size:12px}
 :is(.test-list,.net-tests,.history-lines,.project-history) button:focus-visible,.verified-tools button:focus-visible{outline:2px solid #8dc5ff;outline-offset:-2px}
@@ -874,4 +873,4 @@ button.history-line{min-height:0;cursor:pointer}button.history-line:hover{backgr
 .history-words{flex:1;min-width:0;line-height:18px;overflow-wrap:anywhere}.history-main{display:block}.history-sub{display:block;color:var(--muted);font-size:11px;line-height:16px}
 .history-line.is-kid{padding:2px 4px 4px}.is-kid .history-sub{line-height:18px}.history-line.is-run{box-shadow:inset 2px 0 var(--line);border-radius:0}
 .history-more{color:var(--muted)}[aria-expanded=true]>.history-more{transform:rotate(180deg)}.history-line.is-gone{opacity:.65}.is-gone .history-main{text-decoration:line-through}
-@media(pointer:coarse){.project-body .project-sections button,.test-add,.net-tests .test-add,.test-none button,.history-filter button,.verified-tools button,button.history-line{min-height:44px}button.history-line{align-items:center}.test-actions button{min-height:44px}.test-rename{width:44px;min-height:44px;height:44px;margin:-8px 0}.test-rename svg{width:18px;height:18px}.test-item-top input{min-height:44px;font-size:16px}}
+@media(pointer:coarse){.project-body .project-sections button,.test-add,.net-tests .test-add,.test-none button,.history-filter button,button.history-line{min-height:44px}button.history-line{align-items:center}:is(.test-actions,.verified-tools) .backup-icon{width:44px;height:44px}.test-rename{width:44px;min-height:44px;height:44px;margin:-8px 0}.test-rename svg{width:18px;height:18px}.test-item-top input{min-height:44px;font-size:16px}}

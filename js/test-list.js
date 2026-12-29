@@ -128,11 +128,11 @@
   }
   function details(row){
    const {test}=row,{id}=test,[look,...words]=meaning(row),again=row.due&&test.padIds.some(rules.netOf),alone=only===id;
-   const act=(name,text,does,style='')=>{const one=button(text,does,style);one.dataset.key=name+' '+id;return one;};
+   const act=(name,icon,label,does)=>{const one=iconButton(icon,label,does);one.dataset.key=name+' '+id;return one;},shown=act('show','eye',alone?'Show all again':'Show it on the board',()=>showOne(alone?null:id));
+   shown.classList.toggle('is-on',alone);
    return [make('div','test-info '+look,...words),make('div','test-actions',
-    act('withdraw','Withdraw this test',()=>{amend(id,{withdrawnAt:new Date().toISOString()}).then(problem=>{if(!problem)say('Withdrawn. It stays in the history.');});}),
-    ...(row.state==='pass'||row.state==='fail'?[act('show',alone?'Show all again':'Show it on the board',()=>showOne(alone?null:id),'is-primary')]:[]),
-    ...(again?[act('again','Test it again',()=>testAgain(row),'is-primary')]:[]))];
+    ...(row.state==='pass'||row.state==='fail'?[shown]:[]),...(again?[act('again','meter','Test it again',()=>testAgain(row))]:[]),
+    act('withdraw','bin','Withdraw this test',()=>{amend(id,{withdrawnAt:new Date().toISOString()}).then(problem=>{if(!problem)say('Withdrawn. It stays in the history.');});}))];
   }
   // Opens a test in the Project tab's list and brings it into view.
   function openCard(id){

@@ -63,9 +63,9 @@ async function checkList(browser){
  text=await openCard(page,'Replaced by');assert(/A later test has taken the place/.test(text),'a replaced one',text);
  text=await openCard(page,'Reads open');assert(/Only its pads are marked on the board, with a red cross/.test(text)&&/<b>Not bold<\/b>/.test(text),'a failed one',text);
  // One test by itself.
- await inCard(page,'Reads open','Show it on the board');equal([await legend(page),await item(page,'Reads open').getAttribute('aria-current')],['One failed test Show all again','true'],'only that one is shown');
+ await inCard(page,'Reads open','Show it on the board');equal([await legend(page),await item(page,'Reads open').getAttribute('aria-current')],['One failed test','true'],'only that one is shown');
  await inCard(page,'Reads open','Show all again');equal(await legend(page),'4 verified 1 failed','its button shows all again');
- await openCard(page,'Whole net');await inCard(page,'Whole net','Show it on the board');equal(await legend(page),'One verified test Show all again','another takes its place');
+ await openCard(page,'Whole net');await inCard(page,'Whole net','Show it on the board');equal(await legend(page),'One verified test','another takes its place');
  const inView=await page.evaluate(async()=>{const {padIds}=(await PCBStorage.getAll('verifiedTraces')).find(one=>one.id.endsWith(':seed0'));return padIds.every(id=>{const b=viewBounds(artworkBounds(artworkElement(id)));return b.x>vb.x&&b.x<vb.x+vb.w&&b.y>vb.y&&b.y<vb.y+vb.h;});});assert(inView,'all its pads are in view');
  // With the panel undocked, none of them is under it.
  await page.locator('.verified-tools button').click();await page.locator('#panelUndock').click();await inCard(page,'Whole net','Show it on the board');
@@ -115,7 +115,7 @@ async function checkHistory(browser){
  equal(await page.locator('.history-line.is-gone').evaluate(el=>el.tagName),'DIV','a withdrawn test cannot be shown');
  // The keyboard opens a line and keeps the focus on it.
  const run=page.locator('.history-line',{hasText:'4 nets passed'});await run.focus();await page.keyboard.press('Enter');equal([(await lines(page)).length,await run.getAttribute('aria-expanded'),await page.evaluate(()=>document.activeElement.innerText.includes('4 nets'))],[10,'true',true],'the run opens');
- await page.locator('.history-line.is-run').first().click();equal(await legend(page),'One verified test Show all again','one of them can be shown by itself');
+ await page.locator('.history-line.is-run').first().click();equal(await legend(page),'One verified test','one of them can be shown by itself');
  await page.locator('.history-line.is-run').first().click();equal(await legend(page),'6 verified 1 failed','and a second press shows all');
  await page.getByRole('button',{name:'Failures'}).click();equal((await lines(page)).length,1,'only the fail');await page.getByRole('button',{name:'Passes'}).click();equal((await lines(page)).length,7,'every pass has its own line, the withdrawn one too');
  await page.getByRole('button',{name:'Passes'}).click();equal((await lines(page)).length,10,'a second press shows everything');

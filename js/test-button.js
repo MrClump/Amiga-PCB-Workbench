@@ -6,12 +6,11 @@
 // Classic script: defines window.PCBTestButton.
 (function(){
  'use strict';
- const ICON='M7.5 2.5h9A1.5 1.5 0 0 1 18 4v16a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V4a1.5 1.5 0 0 1 1.5-1.5zM9 5.5h6V9H9zM14.8 15a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 0 1 5.6 0zM12 15v-2.8';
  const GAP=4,EDGE=4;
  function create({view,label,press}){
   const pin=document.getElementById('tracePin'),el=document.createElement('button');if(!pin)return;
   el.type='button';el.id='traceTest';el.className='trace-pin';el.hidden=true;
-  {const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',ICON);svg.append(path);el.append(svg);}
+  el.append(window.PCBWindow.drawing('meter'));
   pin.after(el);
   function follow(){
    const words=pin.hidden?'':label();el.hidden=!words;el.classList.toggle('is-leaving',pin.classList.contains('is-leaving'));if(!words)return;

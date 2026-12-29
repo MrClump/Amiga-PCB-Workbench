@@ -20,11 +20,11 @@
  // coordinates of the artwork. ghostSides() are the other sides that "Show opposite" shows. show() takes the groups that go
  // under the holes and over everything.
  function create({rules,view,room,showAll}){
-  const {make:html}=window.PCBWindow,box=html('input'),legend=html('div','verified-legend');
+  const {make:html,iconButton}=window.PCBWindow,box=html('input'),legend=html('div','verified-legend');
   box.type='checkbox';box.checked=true;box.id='showVerified';
   const label=html('label','verified-switch',box,html('span','','Show verified'));
   const good=html('span'),bad=html('span');legend.hidden=true;legend.append(html('span','',html('i','is-verified'),good),html('span','is-failed',html('i','','\u00d7'),bad));
-  const all=html('button','','Show all again'),tools=html('div','verified-tools',legend,all);all.hidden=true;all.addEventListener('click',showAll);room.append(tools);
+  const all=iconButton('x','Show all again',showAll),tools=html('div','verified-tools',legend,all);all.hidden=true;room.append(tools);
   let rows=null,only=null,testing=null,found=null,sides=new Map(),shown='',given=null,marked=[],holes=null;
 
   // What is verified on the whole board, for each side: tracks by width, the IDs of shapes, and pads. Worked out once for
