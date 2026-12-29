@@ -19,10 +19,11 @@
 
  // project(): the open project's item, or null. edit(apply,tests): changes it and saves it. ask(opener,title,content,
  // actions): a window with a question; an action is [text, what it does, look]. wantProject(then): asks the user to open
- // a project. inView(): Connection details is showing, and showConnection() shows it. preference: {read(key), keep(key, value)}.
+ // a project. inView(): Connection details is showing, and showConnection() shows it.
+ // wayBack(): a function that shows the Project tab as it is now, or null if it is not showing. preference: {read(key), keep(key, value)}.
  // shown(rows,net,selected): called when anything has changed, with what the saved tests come to and the IDs of the net on
  // test and the one in view, or null.
- function create({view,project,edit,ask,wantProject,say,inView,showConnection,preference,shown}){
+ function create({view,project,edit,ask,wantProject,say,inView,showConnection,wayBack,preference,shown}){
   const {make,button,iconButton,count}=window.PCBWindow,S=window.PCBTestSteps,F=window.PCBBackupFormat,at=id=>document.getElementById(id);
   const panel=at('testPanel'),list=at('connectedPads'),layer=at('testMarks'),body=at('connectionBody'),boardArea=layer.parentElement;
   const OPEN_KEY=window.PCBStorage.OPEN_TEST,rules=window.PCBContinuity.create(view.board),L=window.PCBSupplySteps.create({board:view.board,rules,look:view}),rows=new Map(view.board.pads.map(pad=>[pad.id,pad]));
@@ -33,6 +34,7 @@
   // asked: the held pin, if its label is to offer Undo. lit: the pad of the row that the pointer is over.
   // quiet: more is about to change, so nothing is drawn yet.
   let quiet=false,open=false,chosen=null,place=null,notice=null,asked=null,lit=null,again=new Set(),picking=false,pointed=null,tapped=-Infinity,reviewed={tests:null,rows:[]};
+  let home=null;                                         // where a test was started from the Project tab: {net, go}
   let redo=new Set();                                    // the pins of a test that is being done again, which come first
   let turned='',followed='',slide=0;                     // what the board was last turned over and moved for
   let noteOpen=false,noteFor=null,filledFor=null,shownOpen=false,padRows=new Map();
@@ -125,8 +127,10 @@
    edit(without(net),made).then(problem=>{
     if(!problem)say(made.some(one=>one.scope==='net')?'Saved. The whole net passed.':bad?`Saved: ${bad} failed${good?`, ${good} checked`:''}.`:`Saved: ${good} checked.`);
    });
-   if(!goOn){refresh();if(inside)begin.focus({preventScroll:true});}
+   if(!goOn){refresh();if(!goHome(net)&&inside)begin.focus({preventScroll:true});}
   }
+  // A test that was started from the Project tab goes back there when it ends. Returns whether it did.
+  function goHome(net){const was=home;home=null;if(was?.net!==net.id)return false;was.go();return true;}
   // Nothing of the test that was open is left on screen.
   function finish(){chosen=place=notice=asked=null;redo=new Set();picking=false;again=new Set();note.value='';noteOpen=false;noteFor=null;}
   // Throws away what was given for this net since it was last saved, and closes the test. Saved tests are not touched.
@@ -135,7 +139,7 @@
    ask(dropButton,'Discard this test?',[make('p','',...(n?[`The ${n===1?'result':n+' results'} you have given on `,make('b','',view.title()),` will be lost${note.value.trim()?', with the note':''}. `]:['The note will be lost. ']),'Tests that you have already saved are kept.')],[
     ['Discard test',()=>{
      if(openTest()?.net!==test.net)return;
-     finish();open=false;edit(without(test.net)).then(problem=>{if(!problem)say('Test discarded. Nothing was saved.');});refresh();
+     finish();open=false;edit(without(test.net)).then(problem=>{if(!problem)say('Test discarded. Nothing was saved.');});refresh();goHome(test.net);
     },'is-danger']]);
   }
   function askForRest(){
@@ -159,7 +163,7 @@
   const chips=make('div','test-chips'),retest=make('div','test-info is-warning',make('b','','Board data changed: retest'),make('p','','The app\u2019s data for this net has changed since a test on it, for example because a mistake in it was corrected. The result may no longer be valid. Test it again to be sure.'));
   // showResult: on a large net, a pad that a saved test already has shows its result first.
   function openHere(showResult){
-   open=true;picking=false;const test=openTest();if(test?.net.large)put(L.begin(test,test.net.pinOf.get(view.selection().dot)??null,showResult));else refresh();
+   home=null;open=true;picking=false;const test=openTest();if(test?.net.large)put(L.begin(test,test.net.pinOf.get(view.selection().dot)??null,showResult));else refresh();
    (pass.disabled?saveButton.disabled?first:saveButton:pass).focus({preventScroll:true});
   }
   const begin=button('',()=>openHere(false),'is-primary test-begin');
@@ -185,7 +189,7 @@
    const test=openTest(),given=test?.given.size;open=picking=false;asked=notice=null;
    // With no result on a large net, the next test begins where the user begins it.
    again=new Set();if(test?.net.large&&!given){place=null;if(project().probes.some(one=>ownOf(test.net)(one)&&one.fixed))edit(({probes})=>({probes:without(test.net)({unsavedTests:[],probes}).probes}));}
-   refresh();begin.focus({preventScroll:true});if(given)say('Test closed. Your results are kept, so you can carry on later.');
+   refresh();if(!test||!goHome(test.net))begin.focus({preventScroll:true});if(given)say('Test closed. Your results are kept, so you can carry on later.');
   }));
   const box=make('div','test-box',testHead,make('label','test-field',make('span','',make('b','test-word is-first','HOLD'),'Keep one probe on'),first),
    next,moved,adrift,mapHome,bar,progress,back,noteField,make('div','test-row test-end',saveButton,addNote),rest);
@@ -378,10 +382,11 @@
   }
   // Opens the test of a net with the probe on a pad. A test that was part done goes on with the part that it was at.
   function holdPoint(net,pin,mouse){
+   const go=wayBack();
    const {unsavedTests,probes}=project(),own=ownOf(net),id=padOn(net,pin),was=probes.find(own),part=unsavedTests.find(own)?.results.length?was?.part??null:null;
    finish();place={id:net.id,net:id,held:id,next:null,part,input:was?.input??null,doubt:was?.doubt??null,fixed:true};open=true;
    view.select(id,true);showConnection();const test=openTest();if(test){put(test,test.entry?.note||'');if(nextOf(test)===null)showHeld(test);}
-   if(!mouse)(pass.disabled?first:pass).focus({preventScroll:true});
+   home=go&&{net:net.id,go};if(!mouse)(pass.disabled?first:pass).focus({preventScroll:true});
   }
   // Moves the board to these pads, all of them in view and clear of an undocked panel, on the side that it shows if one of them can be seen there.
   function showPads(ids){
@@ -395,11 +400,14 @@
   // Opens a test of the pads that a saved one had, which come first. Results that are not saved yet are kept.
   function testAgain({test,from}){
    const ids=test.padIds.filter(id=>rules.netOf(id)),net=ids.length&&rules.netOf(ids.at(-1));if(!net)return;
-   const own=ids.filter(id=>net.pinOf.has(id)),start=net.large?own.at(-1):own[0];
+   const own=ids.filter(id=>net.pinOf.has(id)),go=wayBack(),start=net.large?own.at(-1):own[0];
    finish();view.select(start,true);showConnection();if(!testWindow.on)view.showPanel();
    redo=new Set(own.map(id=>net.pinOf.get(id)));openHere(false);
-   // On ground and the main supplies that alone would go to the next pin of the part that has no result.
-   const pins=[...redo].filter(pin=>pin!==from),now=openTest();if(net.large&&now?.net===net&&pins.length)go(now,L.testAgain(now,pins));
+   // On ground and the main supplies that alone would go to the next pin of the part that has no result. On other nets, a
+   // pad of it that was skipped before is not left until last.
+   const pins=[...redo].filter(pin=>pin!==from),now=openTest();
+   if(now?.net===net&&net.large&&pins.length)put(L.testAgain(now,pins));else if(now?.net===net&&!net.large&&now.skipped.some(pin=>redo.has(pin)))put({...now,skipped:now.skipped.filter(pin=>!redo.has(pin))});
+   home=go&&{net:net.id,go};
   }
   const points=window.PCBPowerPoints.create({view,rules,steps:L,project,saved:results,pinName,sideName,show:pointAt,hold:holdPoint,preference,changed(){pointed=null;drawMarks(openTest());}});
 
@@ -500,7 +508,7 @@
    refresh,rules,points:points.el,showPads,testAgain,padName:id=>rows.has(id)?padName(id):id,saved:()=>project()?results():[],isOpen:()=>Boolean(openTest()),
    viewChanged(){if(layer.childElementCount)drawMarks(openTest());},
    resetWindows(){points.reset();testWindow.reset();mapWindow.reset();refresh();},
-   close(){open=false;lit=pointed=null;finish();refresh();},
+   close(){open=false;home=null;lit=pointed=null;finish();refresh();},
    // A click on a pad during a test: it is tested next, and a click on the next one takes back its result. These say
    // whether the click was used, so that it does nothing else.
    padClicked(id){

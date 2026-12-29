@@ -8,7 +8,7 @@
 // - ground: a pass that does not count now, and a long list; phone: that it all fits a small screen.
 const path=require('node:path');
 const {waitForApp,drawing}=require('./ui_helpers.js');
-const {assert,equal,openPage,done,project,seed,select,settle,press,next,held,saved,message}=require('./guided_test_helpers.js');
+const {key,assert,equal,openPage,done,project,seed,select,settle,press,next,held,saved,message}=require('./guided_test_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
@@ -120,19 +120,28 @@ async function checkRetest(browser){
  // Testing it again begins with its own pads, although others are closer.
  const wanted=text;await inCard(page,'10:02','Test it again');await settle(page);
  const pair=[await held(page),await next(page)];assert(pair.every(name=>wanted.includes(name)),'its pads come first',{pair,wanted});
- await press(page,'Pass');await page.locator('#testSave').click();await saved(page);await page.locator('#projectTab').click();
+ await press(page,'Pass');await page.locator('#testSave').click();await saved(page);assert(await page.locator('.test-list').isVisible(),'saving goes back to the list');
  equal(await chips(page),'2 verified 0 failed','nothing is left to test again');assert((await items(page)).some(one=>/Replaced by a later test/.test(one)),'the old one has been replaced',await items(page));
  await done(at);
 }
 
-// A failed test can be done again from its card. A pass then takes its place.
+// Any test can be done again from its card. The new result then takes its place.
 async function checkAgain(browser){
  const at=await start(browser,(rules,nets)=>{const [a,b]=nets.filter(pads=>pads.length>4);return [...rules.results({start:a[0],good:a.slice(1)}),...rules.results({start:b[0],bad:[b[3]]})];}),{page}=at;
- assert(!await marked(page,'Pass').getByRole('button',{name:'Test it again'}).count(),'a pass has no such button');const card=marked(page,'Fail');await card.hover({position:{x:6,y:6}});
- const wanted=(await items(page))[0];await card.getByRole('button',{name:'Test it again'}).click();await settle(page);
+ const icons=await page.locator('.test-list .test-actions').evaluateAll(all=>all.map(el=>[...el.children].map(one=>one.title).join()));equal(new Set(icons).size,1,'a pass and a fail have the same icons');
+ const card=marked(page,'Fail');await card.hover({position:{x:6,y:6}});
+ const wanted=(await items(page))[0],again=async()=>{await card.getByRole('button',{name:'Test it again'}).click();await settle(page);};
+ await again();await page.getByRole('button',{name:'Close test'}).click();assert(await page.locator('.test-list').isVisible(),'closing it goes back to the list too');
+ // A test that is started from Connection details stays there. A pad skipped in it comes first again after that.
+ await page.locator('#connectionTab').click();await page.locator('#testBegin').click();await settle(page);await press(page,'Skip');await page.getByRole('button',{name:'Close test'}).click();assert(await page.locator('#testBegin').isVisible(),'one started there ends there');
+ await page.locator('#projectTab').click();await again();
  const pair=[await held(page),await next(page)];assert(pair.every(name=>wanted.includes(name)),'its pads come first',{pair,wanted});
- await press(page,'Pass');await page.locator('#testSave').click();await saved(page);await page.locator('#projectTab').click();
- equal(await chips(page),'2 verified 0 failed','the pass counts now');assert(/Replaced by a later test \[Fail\]/.test((await items(page))[1]),'and the fail is kept, as replaced',await items(page));await done(at);
+ await press(page,'Pass');await page.locator('#testSave').click();await saved(page);assert(await page.locator('.test-list').isVisible(),'saving goes back to the list');
+ equal(await chips(page),'2 verified 0 failed','the pass counts now');assert(/Replaced by a later test \[Fail\]/.test((await items(page))[1]),'and the fail is kept, as replaced',await items(page));
+ // A whole net that passed, although it has nothing left to test.
+ const whole=item(page,'Whole net');await whole.hover({position:{x:6,y:6}});await whole.getByRole('button',{name:'Test it again'}).click();await settle(page);
+ assert(await next(page)!==null,'a net that has passed is tested from the start');for(let left=20;left&&await next(page)!==null;left--)await key(page,'p');
+ await page.locator('#testSave').click();await saved(page);equal([await chips(page),(await items(page)).filter(one=>/Whole net/.test(one)).map(one=>/Replaced/.test(one))],['2 verified 0 failed',[false,true]],'the new result takes the place of the old one');await done(at);
 }
 
 async function checkHistory(browser){

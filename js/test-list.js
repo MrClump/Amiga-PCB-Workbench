@@ -157,7 +157,7 @@
     el.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();no.click();}});return el;
    }
    const known=test.padIds.some(rules.netOf),shown=act('show','eye',alone?'Show all again':'Show it on the board',()=>showOne(alone?null:id));shown.classList.toggle('is-on',alone);
-   return make('div','test-actions',...(known?[shown]:[]),...(known&&(row.due||test.result==='fail'||hiddenBy(row)==='loose')?[act('again','continuity','Test it again',()=>testAgain(row))]:[]),
+   return make('div','test-actions',...(known?[shown,act('again','continuity','Test it again',()=>testAgain(row))]:[]),
     act('withdraw','bin','Withdraw this test',event=>turn(true,event,'keep')));
   }
   // Opens a test in the Project tab's list and brings it into view.

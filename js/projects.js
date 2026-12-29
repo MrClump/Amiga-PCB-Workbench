@@ -338,6 +338,11 @@
    for(const one of sections){const on=one.name===name;one.body.hidden=!on;one.tab.setAttribute('aria-selected',String(on));one.tab.tabIndex=on?0:-1;if(on&&focus)one.tab.focus();}
    if(name==='history')history?.show();
   }
+  // How the tab is now, to come back to after a test that is started from it.
+  function wayBack(){
+   if(tab!=='project')return null;const was=section,top=projectBody.scrollTop;
+   return ()=>{chooseTab('project');showSection(was);projectBody.scrollTop=top;projectTab.focus({preventScroll:true});};
+  }
   sectionTabs.addEventListener('keydown',event=>{
    const step={ArrowLeft:-1,ArrowRight:1}[event.key];if(!step)return;event.preventDefault();event.stopPropagation();
    showSection(sections[(sections.findIndex(one=>one.name===section)+step+sections.length)%sections.length].name,true);
@@ -376,7 +381,7 @@
     list?.update(rows||[],only,net===null?selected:null,rows!==null&&noteDue());
     if(rows)history?.update(project.item,rows,only);
    };
-   guide=window.PCBGuidedTest.create({shown:showVerified,view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,wantProject,say,inView:()=>tab==='connection',showConnection:()=>showTab('connection'),preference:windowPlaces});
+   guide=window.PCBGuidedTest.create({shown:showVerified,view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,wantProject,say,inView:()=>tab==='connection',showConnection:()=>showTab('connection'),wayBack,preference:windowPlaces});
    if(window.PCBTestList&&window.PCBProjectHistory){
     list=window.PCBTestList.create({rules:guide.rules,padName:guide.padName,titleOf:view.titleOf,amend,say,showOne,testAgain:guide.testAgain,goToBoard:()=>chooseTab('connection',true)});
     history=window.PCBProjectHistory.create({describe:list.describe,openCard(id){showSection('tests');list.openCard(id);},showOne});at('netTests')?.append(list.netEl);
