@@ -20,7 +20,8 @@
  // project(): the open project's item, or null. edit(apply,tests): changes it and saves it. ask(opener,title,content,
  // actions): a window with a question; an action is [text, what it does, look]. wantProject(then): asks the user to open
  // a project. inView(): Connection details is showing, and showConnection() shows it. preference: {read(key), keep(key, value)}.
- // shown(rows,net): called when anything has changed, with what the saved tests come to and the ID of the net on test.
+ // shown(rows,net,selected): called when anything has changed, with what the saved tests come to and the IDs of the net on
+ // test and the one in view, or null.
  function create({view,project,edit,ask,wantProject,say,inView,showConnection,preference,shown}){
   const {make,button,iconButton,count}=window.PCBWindow,S=window.PCBTestSteps,F=window.PCBBackupFormat,at=id=>document.getElementById(id);
   const panel=at('testPanel'),list=at('connectedPads'),layer=at('testMarks'),body=at('connectionBody'),boardArea=layer.parentElement;
@@ -32,6 +33,7 @@
   // asked: the held pin, if its label is to offer Undo. lit: the pad of the row that the pointer is over.
   // quiet: more is about to change, so nothing is drawn yet.
   let quiet=false,open=false,chosen=null,place=null,notice=null,asked=null,lit=null,again=new Set(),picking=false,pointed=null,tapped=-Infinity,reviewed={tests:null,rows:[]};
+  let redo=new Set();                                    // the pins of a test that is being done again, which come first
   let turned='',followed='',slide=0;                     // what the board was last turned over and moved for
   let noteOpen=false,noteFor=null,filledFor=null,shownOpen=false,padRows=new Map();
 
@@ -72,7 +74,7 @@
    for(const row of results())if(row.netId===net.id&&(row.state==='pass'||row.state==='fail')&&row.pins.has(home))for(const pin of row.pins)before.add(pin);
    return before;
   }
-  const nextOf=test=>test.net.large?L.nextPin(test):S.nextPin(test,view,testedBefore(test));
+  const nextOf=test=>test.net.large?L.nextPin(test):S.nextPin(test,view,testedBefore(test),redo);
 
   // --- What the user does ---
   // Shows a test as an action has made it, and puts it in the project in place of what that had of this net.
@@ -126,7 +128,7 @@
    if(!goOn){refresh();if(inside)begin.focus({preventScroll:true});}
   }
   // Nothing of the test that was open is left on screen.
-  function finish(){chosen=place=notice=asked=null;picking=false;again=new Set();note.value='';noteOpen=false;noteFor=null;}
+  function finish(){chosen=place=notice=asked=null;redo=new Set();picking=false;again=new Set();note.value='';noteOpen=false;noteFor=null;}
   // Throws away what was given for this net since it was last saved, and closes the test. Saved tests are not touched.
   function askToDiscard(){
    const test=openTest();if(!test)return;const n=test.given.size;
@@ -381,6 +383,22 @@
    view.select(id,true);showConnection();const test=openTest();if(test){put(test,test.entry?.note||'');if(nextOf(test)===null)showHeld(test);}
    if(!mouse)(pass.disabled?first:pass).focus({preventScroll:true});
   }
+  // Moves the board to these pads, all of them in view, on the side that it shows if one of them can be seen there.
+  function showPads(ids){
+   const known=ids.filter(id=>rows.has(id)),net=known.length&&rules.netOf(known.at(-1));if(!net)return;
+   if(!known.some(id=>S.idsOf(net,rules.startOf(net,id)).some(one=>view.sideOf(one)===view.side())))view.turnTo(view.sideOf(known[0]));
+   const boxes=known.map(view.box).filter(Boolean),f=view.frame();if(!boxes.length)return;
+   const [x0,x1]=[b=>b.x-b.width/2,b=>b.x+b.width/2].map((edge,n)=>(n?Math.max:Math.min)(...boxes.map(edge))),[y0,y1]=[b=>b.y-b.height/2,b=>b.y+b.height/2].map((edge,n)=>(n?Math.max:Math.min)(...boxes.map(edge)));
+   const w=Math.min(view.fullWidth(),Math.max(NEAR,(x1-x0)*1.5,(y1-y0)*1.5*f.width/f.height));
+   cancelAnimationFrame(slide);view.move({x:(x0+x1)/2,y:(y0+y1)/2,w,h:w*f.height/f.width});boardArea.scrollIntoView({block:'nearest'});
+  }
+  // Opens a test of the pads that a saved one had, which come first. Results that are not saved yet are kept.
+  function testAgain({test}){
+   const ids=test.padIds.filter(id=>rules.netOf(id)),net=ids.length&&rules.netOf(ids.at(-1));if(!net)return;
+   const own=ids.filter(id=>net.pinOf.has(id)),start=net.large?own.at(-1):own[0];
+   finish();view.select(start,true);showConnection();if(!testWindow.on)view.showPanel();
+   redo=new Set(own.map(id=>net.pinOf.get(id)));openHere(false);
+  }
   const points=window.PCBPowerPoints.create({view,rules,steps:L,project,saved:results,pinName,sideName,show:pointAt,hold:holdPoint,preference,changed(){pointed=null;drawMarks(openTest());}});
 
   // Turns the board over when the next pad is on the other side. Once for each next pad, so the user can turn it back.
@@ -440,7 +458,7 @@
    if(inView())pointed=null;else points.draw();
    panel.classList.toggle('is-behind',view.previewing());
    drawPanel(test);drawList(active);drawMarks(active);view.showOrigin(!active);follow(active);keepOpen(test);
-   shown(project()?results():null,active?.net.id??null);
+   shown(project()?results():null,active?.net.id??null,test?.net.id??null);
   }
   new ResizeObserver(()=>{if(windows.isMoving())return;if(openTest()&&testWindow.on!==(box.parentElement===testWindow.el))refresh();else windows.put();}).observe(boardArea);
   new MutationObserver(()=>{readList();panel.classList.toggle('is-behind',view.previewing());if(!view.previewing())drawList(openTest());}).observe(list,{childList:true});
@@ -477,7 +495,7 @@
   }});
 
   return Object.freeze({
-   refresh,rules,points:points.el,isOpen:()=>Boolean(openTest()),
+   refresh,rules,points:points.el,showPads,testAgain,padName:id=>rows.has(id)?padName(id):id,saved:()=>project()?results():[],isOpen:()=>Boolean(openTest()),
    viewChanged(){if(layer.childElementCount)drawMarks(openTest());},
    resetWindows(){points.reset();testWindow.reset();mapWindow.reset();refresh();},
    close(){open=false;lit=pointed=null;finish();refresh();},

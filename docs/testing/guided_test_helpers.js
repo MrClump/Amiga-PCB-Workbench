@@ -1,6 +1,7 @@
 'use strict';
 // What the browser tests of the guided continuity test share (issue #283): opening the app from disk, a project, and what
-// the test in the panel and the project has. Used by guided_test_browser_test.js and guided_supply_browser_test.js.
+// the test in the panel and the project has. Used by guided_test_browser_test.js, guided_supply_browser_test.js,
+// show_verified_browser_test.js and test_list_browser_test.js.
 const path=require('node:path');const {pathToFileURL}=require('node:url');
 const {boardContext,waitForApp,sendClick,showSide}=require('./ui_helpers.js');
 function assert(ok,message,detail){if(!ok)throw new Error(message+(detail===undefined?'':': '+JSON.stringify(detail)));}
@@ -17,6 +18,17 @@ async function project(page,name='No green'){
  await page.locator('#projects').click();await page.locator('#projectsDialog').getByRole('button',{name:'New project',exact:true}).click();
  await page.locator('#projectsDialog input').fill(name);await page.keyboard.press('Enter');await page.locator('#projectsDialog').waitFor({state:'hidden'});
  await page.locator('#connectionTab').click();
+}
+// Puts tests in the open project as if they had been saved, and loads the page again. In the page, make(rules, nets) gives
+// what js/continuity.js would save; nets are the ordinary ones, each as a list with one pad for each pin.
+async function seed(page,make){
+ const made=await page.evaluate(async make=>{
+  const rules=PCBContinuity.create(BOARD),nets=new Map();for(const {id} of BOARD.pads){const net=rules.netOf(id);if(net&&!net.large&&net.pins.size>1)nets.set(net.id,net);}
+  let at=Date.parse('2026-12-20T10:00:00Z');const lists=[...nets.values()].map(net=>[...net.pins.values()].map(ids=>ids[0]));
+  const tests=(0,eval)('('+make+')')(rules,lists).map((test,n)=>({id:'seed'+n,name:null,note:'',testedAt:new Date(at+=60000).toISOString(),withdrawnAt:null,...test}));
+  const record=(await PCBStorage.getAll('projects')).find(one=>one.kind==='repairProject');await PCBStorage.saveProject(record,{tests:PCBBackupFormat.storedParts(record,tests)});return tests;
+ },make.toString());
+ await page.reload({waitUntil:'load'});await waitForApp(page,90000);await page.locator('.project-name b',{hasText:'No green'}).waitFor();return made;
 }
 const select=(page,id)=>page.evaluate(id=>{if(selectedDot!==id){clearTrace();selectDot(id,false);}},id);
 // A second press within 400 ms of the last one being drawn is taken for a double click, so each one waits until that time has passed.
@@ -41,4 +53,4 @@ async function markOffset(page,kind,id){
  },[kind,id]);
 }
 
-module.exports={assert,equal,openPage,done,project,select,settle,press,clickPad,next,progress,held,saved,kept,stored,key,message,begin,markOffset};
+module.exports={assert,equal,openPage,done,project,seed,select,settle,press,clickPad,next,progress,held,saved,kept,stored,key,message,begin,markOffset};

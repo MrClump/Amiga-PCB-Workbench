@@ -99,6 +99,15 @@ const tests = {
     const later = PCBContinuity.create(makeBoard(b => { b.svg = b.svg.replace('M100 0L200 0', 'M100 0L200 1'); }));
     assert.deepEqual(later.review(all).map(row => row.state), ['retest', 'pass']); assert.deepEqual(later.count(later.review(all)), { verified: 1, failed: 0, retest: 1 });
   },
+  'a test to do again is done once all its pads have a later result'() {
+    const old = { netFingerprint: '1-0000000000000000' }, [first] = save('a', ['b', 'cT'], [], 0, old), due = list => C.review(list)[0].due;
+    assert.equal(due([first]), true); assert.equal(due([first, ...save('a', ['b'], [], 1)]), true, 'one pad is left');
+    assert.equal(due([first, ...save('a', ['b'], ['cT'], 1)]), false, 'a fail is a result too');
+    assert.equal(due([first, ...save('a', ['b', 'cT'], [], 1, old)]), true, 'not by a test that has to be done again itself');
+    assert.equal(due([first, ...save('a', ['b', 'cT'], [], 1, { withdrawnAt: '2026-12-28T11:00:00.000Z' })]), true, 'nor by a withdrawn one');
+    const after = C.review([first, ...save('a', ['b', 'cT'], [], 1)]); assert.equal(C.count(after).retest, 0); assert.equal(C.status(after, 'L1').retest, false);
+    assert.equal(due([{ ...first, padIds: ['a', 'gone'] }, ...save('a', ['b', 'cT', 'd', 'e'], [], 1)]), true, 'one whose pads have gone can only be withdrawn');
+  },
   'a test from a file whose pads do not fit is never shown as verified'() {
     const [good] = save('a', ['b'], [], 0);
     for (const wrong of [{ padIds: ['a', 'x'] }, { padIds: ['a', 'gone'] }, { padIds: ['cT', 'cB'] }, { scope: 'net' }]) assert.deepEqual(states([{ ...good, ...wrong }]), ['retest hidden'], JSON.stringify(wrong));

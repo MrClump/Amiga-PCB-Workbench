@@ -106,9 +106,12 @@ async function checkChanges(browser){
 
  await press(page,'Done');await closed(page);
 
- // The app's data for the board is not what it was when the project was made.
+ // The app's data for the board is not what it was when the project was made. That matters only to a net that was tested.
  await page.evaluate(async()=>{const r=(await PCBStorage.getAll('projects')).find(r=>r.kind==='repairProject');await PCBStorage.put('projects',{...r,boardFingerprint:'1-0123456789abcdef'});});
- await page.locator('#projectTab').click();const note=await page.locator('.project-note').innerText();
+ await reload(page);await opened(page,'Sound');assert(await page.locator('.project-note').count()===0,'with no test on a net that has changed, nothing should be said');
+ await page.evaluate(async()=>{const r=(await PCBStorage.getAll('projects')).find(r=>r.kind==='repairProject'),net=PCBContinuity.create(BOARD).netOf(BOARD.pads.find(p=>p.traceId).id),padIds=[...net.pins.values()].slice(0,2).map(ids=>ids[0]);
+  await PCBStorage.put('verifiedTraces',{id:r.id+':old',projectId:r.id,boardId:r.boardId,traceId:null,name:null,scope:'connection',padIds,result:'pass',note:'',testedAt:'2026-12-20T10:00:00.000Z',netFingerprint:'1-0123456789abcdef',withdrawnAt:null});});
+ await reload(page);await opened(page,'Sound');await page.locator('#projectTab').click();const note=await page.locator('.project-note').innerText();
  assert(/board data in the app has changed/.test(note)&&/may no longer be valid/.test(note)&&/Nothing in the project has been altered or deleted/.test(note),'it should say what has changed and what it means',note);
  // Dismiss closes the note until the app is closed: a reload does not bring it back, and nothing is stored.
  const noteThere=()=>page.locator('.project-note').count(),noted=async()=>(await stored(page,'projectEvents')).filter(e=>e.type==='boardDataNoted').map(e=>e.details.boardFingerprint),dismiss=()=>page.locator('.project-note').getByRole('button',{name:'Dismiss'}).click();

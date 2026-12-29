@@ -97,11 +97,12 @@
   }
 
   // --- Which tests count ---
-  // What became of each test, in order of time: {test, netId, state, shown, from, pins}. state is
+  // What became of each test, in order of time: {test, netId, state, shown, due, from, pins}. state is
   //  'withdrawn'  the user took it back;
   //  'retest'     the board's data for the net has changed since, or its pads do not fit the net, as in a file that
   //               someone has edited, so it cannot be relied on;
   //  'pass' or 'fail'.
+  // due says that a test to 'retest' still is: that its pads have not all been tested again since.
   // shown says whether it is marked on the board. A withdrawn test and one to retest never are, and change no other test.
   //  - A pass stops counting at a later test of the same pins, and at a later fail that contradicts it: for a whole net
   //    any fail on that net, and otherwise one between two of its pins. Only a new pass brings it back.
@@ -109,11 +110,18 @@
   //  - On a large net, a test is shown while one of its pins counts by it: see standing().
   function review(tests){
    const rows=[...tests].sort((a,b)=>a.testedAt<b.testedAt?-1:a.testedAt>b.testedAt?1:0).map(test=>{
-    const found=pinsOf(test.padIds),row={test,netId:found?.net.id??null,from:found?.from,pins:found?.pins??new Set(),state:test.result,shown:false};
+    const found=pinsOf(test.padIds),row={test,netId:found?.net.id??null,from:found?.from,pins:found?.pins??new Set(),state:test.result,shown:false,due:false};
     const fits=found&&found.net.fingerprint===test.netFingerprint&&(test.scope!=='net'||isWhole(found.net,found.pins));
     if(test.withdrawnAt)row.state='withdrawn';else if(!fits)row.state='retest';
     return row;
    });
+   const tested=new Map();                                // for each net, the pins with a result from a later test
+   for(const row of [...rows].reverse()){
+    if(row.netId===null){row.due=row.state==='retest';continue;}
+    if(!tested.has(row.netId))tested.set(row.netId,new Set());
+    const since=tested.get(row.netId),own=[...row.pins].filter(pin=>pin!==row.from||!known.get(row.netId).large);
+    if(row.state==='retest')row.due=!own.every(pin=>since.has(pin));else if(counts(row))for(const pin of own)since.add(pin);
+   }
    const later=new Map(),has=(row,pins)=>[...pins].every(pin=>row.pins.has(pin));
    // From the newest to the oldest, so that each test meets those that came after it.
    for(const row of [...rows].reverse()){
@@ -160,12 +168,12 @@
   // The newest saved result of a pin, on whichever net it is.
   const newest=(rows,pin)=>rows.filter(row=>counts(row)&&row.from!==pin&&row.pins.has(pin)).at(-1)?.state;
 
-  const count=rows=>({verified:rows.filter(row=>row.shown&&row.state==='pass').length,failed:rows.filter(row=>row.shown&&row.state==='fail').length,retest:rows.filter(row=>row.state==='retest').length});
+  const count=rows=>({verified:rows.filter(row=>row.shown&&row.state==='pass').length,failed:rows.filter(row=>row.shown&&row.state==='fail').length,retest:rows.filter(row=>row.due).length});
   // How things stand on one net, for its line in the connection details.
   function status(rows,netId){
    const own=rows.filter(row=>row.netId===netId&&row.state!=='withdrawn'),passes=own.filter(row=>row.shown&&row.state==='pass');
    const net=own.length?known.get(netId):null,sure=net?.large?standing(net,rows).sure:null;
-   return {tested:own.length>0,whole:sure?isWhole(net,sure):passes.some(row=>row.test.scope==='net'),part:passes.length>0,failed:own.some(row=>row.shown&&row.state==='fail'),retest:own.some(row=>row.state==='retest')};
+   return {tested:own.length>0,whole:sure?isWhole(net,sure):passes.some(row=>row.test.scope==='net'),part:passes.length>0,failed:own.some(row=>row.shown&&row.state==='fail'),retest:own.some(row=>row.due)};
   }
 
   // --- What a pass turns green ---

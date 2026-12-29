@@ -215,6 +215,16 @@ One probe is held on a pad that is joined to the first one, and the app says whi
 - **A failed test** has a cross on both its pads, because it does not say which one is at fault. On ground and the main supplies only the pad that failed has one.
 - Copper on inner layers that the app does not show is left out, as it is everywhere else.
 
+**The list of tests, retests and the history**
+
+The **Project** tab has three sections: the tests, the verified power points, and the history. `js/test-list.js` has the list, the window with a test's details, and **Tests on this net** in **Connection details**. `js/project-history.js` has the history.
+
+- **A result never changes.** Only two fields of a saved test do: `name`, which is only a label, and `withdrawnAt`. Both changes are made to the test as it is in the store at that time, so a change made in another tab is kept.
+- **The history** is worked out from the tests, and from the project's own entries for everything else. So a test has no entry of its own.
+- **Retest.** `review()` gives a test the state `retest` when its net's fingerprint has changed. It is `due` until every pad it tested has a later result. Only tests that are due are counted, and they are what the note in the **Project** tab and the message in the project's strip are about. A change to the board's data on other nets says nothing.
+- **One test by itself.** `showOne()` in `js/projects.js` keeps the ID of the test. `js/verified-copper.js` then draws only that one, also if a later test has replaced it. It ends when a test is opened, or when that test is withdrawn.
+- Both lists are written again only when something in them is different, so a button is never replaced between a press and its release.
+
 ## Persistent storage boundary
 
 `js/storage.js` is the only application layer that accesses IndexedDB or its preference fallbacks. The benchmark's results go straight to `sessionStorage`, as they are for one tab only. IndexedDB is the primary backend. The initial database has stores for preferences, board views, projects, project events, verified traces and attachments. Preferences, board views, saved traces, projects, their events and their tests are used by the interface; saved traces are in the projects store. The attachment store establishes the future data model but does not yet implement that feature.

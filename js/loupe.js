@@ -780,6 +780,8 @@ function testView(){
   board:BOARD,
   selection:()=>activeSelection&&{line:activeSelection.line,dot:activeSelection.dot},
   title:()=>activeSelection?cardText(activeSelection).signal:'',
+  // What the connection of a pad is called, as if that pad were selected.
+  titleOf(id){const line=canonicalLineId(DOT_MAP.get(id)?.traceId);return cardText({line,dot:id,isGround:BOARD.isGroundLine(line)}).signal;},
   hidePin:hideTracePin,showPin(){if(activeSelection)showTracePin(activeSelection);},
   // Selects a pad. On the connection that is already in view, only the pad changes.
   select(id,center=false){const same=canonicalLineId(DOT_MAP.get(id)?.traceId)===activeSelection?.line;selectDot(id,center&&!same,same);},

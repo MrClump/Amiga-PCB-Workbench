@@ -49,14 +49,15 @@
  const far=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;
  // The pins that need a result, the closest to the held one first: those on its side of the board, then the others. Pins
  // in before, which a saved test already has, go after those, then results that do not count, and the skipped ones last.
- function queue(test,look,before=new Set()){
+ // Pins in first, those of a test that is done again, go before all others.
+ function queue(test,look,before=new Set(),first=new Set()){
   const {net,held,marks,skipped}=test,from=padOn(net,held,look.side(),look),side=look.sideOf(from),a=look.box(from);
   return [...net.pins.keys()].filter(pin=>pin!==held&&!isDone(marks.get(pin))).map(pin=>{
    const id=padOn(net,pin,side,look);
-   return {pin,order:[skipped.indexOf(pin),marks.has(pin)?1:0,before.has(pin)?1:0,look.sideOf(id)===side?0:1,far(a,look.box(id))]};
+   return {pin,order:[skipped.indexOf(pin),marks.has(pin)?1:0,first.has(pin)?0:1,before.has(pin)?1:0,look.sideOf(id)===side?0:1,far(a,look.box(id))]};
   }).sort((a,b)=>{const n=a.order.findIndex((value,i)=>value!==b.order[i]);return n<0?0:a.order[n]-b.order[n];}).map(({pin})=>pin);
  }
- const nextPin=(test,look,before)=>test.next??queue(test,look,before)[0]??null;
+ const nextPin=(test,look,before,first)=>test.next??queue(test,look,before,first)[0]??null;
 
  // --- What the user does. Each gives the test as it is afterwards ---
  const without=(list,pin)=>list.filter(one=>one!==pin);

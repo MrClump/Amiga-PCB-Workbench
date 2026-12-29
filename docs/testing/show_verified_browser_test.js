@@ -11,24 +11,13 @@
 // With --drawing=svg it leaves out the last check, which has both drawings in it.
 const path=require('node:path');
 const {waitForApp,showSide,sendClick,drawing}=require('./ui_helpers.js');
-const {assert,equal,openPage,done,project,select,settle,press,next}=require('./guided_test_helpers.js');
+const {assert,equal,openPage,done,project,select,settle,press,next,seed}=require('./guided_test_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
 // The largest share of the picture, in per cent, that may clearly differ between the two drawings: the edges of tracks.
 const LIMIT=.5;
 
-// Puts tests in the open project as if they had been saved, and loads the page again. In the page, make(rules, nets) gives
-// what js/continuity.js would save; nets are the ordinary ones, each as a list with one pad for each pin.
-async function seed(page,make){
- const made=await page.evaluate(async make=>{
-  const rules=PCBContinuity.create(BOARD),nets=new Map();for(const {id} of BOARD.pads){const net=rules.netOf(id);if(net&&!net.large&&net.pins.size>1)nets.set(net.id,net);}
-  let at=Date.parse('2026-12-20T10:00:00Z');const lists=[...nets.values()].map(net=>[...net.pins.values()].map(ids=>ids[0]));
-  const tests=(0,eval)('('+make+')')(rules,lists).map((test,n)=>({id:'seed'+n,name:null,note:'',testedAt:new Date(at+=60000).toISOString(),withdrawnAt:null,...test}));
-  const record=(await PCBStorage.getAll('projects')).find(one=>one.kind==='repairProject');await PCBStorage.saveProject(record,{tests:PCBBackupFormat.storedParts(record,tests)});return tests;
- },make.toString());
- await page.reload({waitUntil:'load'});await waitForApp(page,90000);await page.locator('.project-name b',{hasText:'No green'}).waitFor();return made;
-}
 // One net in nine is verified whole, one in nine but for a pad, and one in sixty has a failed test.
 const MANY=(rules,nets)=>nets.flatMap((pads,n)=>n%9===0?rules.results({start:pads[0],good:pads.slice(1)}):n%9===4&&pads.length>2?rules.results({start:pads[0],good:pads.slice(1,-1)}):n%60===7?rules.results({start:pads[0],bad:[pads[1]]}):[]);
 const legend=async page=>(await page.locator('.verified-legend').isVisible())?(await page.locator('.verified-legend').innerText()).replace(/\s+/g,' ').trim():null;

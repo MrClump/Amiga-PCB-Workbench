@@ -25,6 +25,7 @@ const tests = {
     assert.deepEqual(S.queue(S.skip(begin(), 'b'), look), ['c', 'd', 'T', 'x', 'y', 'b']);
     assert.deepEqual(S.queue(S.skip(S.skip(begin(), 'b'), 'c'), look).slice(-2), ['b', 'c']);
     assert.deepEqual(S.queue(begin(), look, new Set(['b', 'x'])), ['c', 'd', 'T', 'y', 'b', 'x'], 'those that a saved test has go after the others');
+    assert.deepEqual(S.queue(begin(), look, new Set(['b', 'x']), new Set(['x', 'T'])).slice(0, 2), ['T', 'x'], 'those of a test that is done again go first');
     assert.equal(S.nextPin(S.choose(begin(), 'd'), look), 'd', 'the pad that the user chose');
     assert.equal(S.nextPin(play(begin(), 'b', 'c', 'd', 'T', 'x', '!y'), look), null);
   },

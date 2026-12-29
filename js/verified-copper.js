@@ -14,16 +14,18 @@
  const make=(tag,look,attributes={})=>{const el=document.createElementNS(SVG_NS,tag);el.setAttribute('class',look);for(const [name,value] of Object.entries(attributes))el.setAttribute(name,value);return el;};
  const number=(el,name)=>parseFloat(el.getAttribute(name))||0;
 
- // rules: js/continuity.js for this board. room: the element over which the count is shown. view: {sideOf(pad ID), sideOfLayer(layer),
+ // rules: js/continuity.js for this board. room: the element over which the count is shown. showAll(): one
+ // test is not to be shown by itself any more. view: {sideOf(pad ID), sideOfLayer(layer),
  // side(), ghostSides(), element(ID), middle(ID), holes(), show({under, over, dim})}: what is on the board, in the
  // coordinates of the artwork. ghostSides() are the other sides that "Show opposite" shows. show() takes the groups that go
  // under the holes and over everything.
- function create({rules,view,room}){
+ function create({rules,view,room,showAll}){
   const {make:html}=window.PCBWindow,box=html('input'),legend=html('div','verified-legend');
   box.type='checkbox';box.checked=true;box.id='showVerified';
   const label=html('label','verified-switch',box,html('span','','Show verified'));
-  const good=html('span'),bad=html('span');legend.hidden=true;legend.append(html('span','',html('i','is-verified'),good),html('span','is-failed',html('i','','\u00d7'),bad));room.append(legend);
-  let rows=null,testing=null,found=null,sides=new Map(),shown='',marked=[],holes=null;
+  const good=html('span'),bad=html('span');legend.hidden=true;legend.append(html('span','',html('i','is-verified'),good),html('span','is-failed',html('i','','\u00d7'),bad));
+  const all=html('button','','Show all again'),tools=html('div','verified-tools',legend,all);all.hidden=true;all.addEventListener('click',showAll);room.append(tools);
+  let rows=null,only=null,testing=null,found=null,sides=new Map(),shown='',given=null,marked=[],holes=null;
 
   // What is verified on the whole board, for each side: tracks by width, the IDs of shapes, and pads. Worked out once for
   // each set of tests, as it is the same from every side.
@@ -84,23 +86,27 @@
    return group;
   }
   function draw(){
-   const on=box.checked&&rows!==null,side=view.side(),others=on?view.ghostSides():[],key=on?[side,testing,...others].join('\n'):'';
+   const on=(box.checked||only!==null)&&rows!==null,side=view.side(),others=on?view.ghostSides():[],key=on?[side,testing,only,...others].join('\n'):'';
    if(key===shown&&(found||!on))return;shown=key;
-   if(!on){legend.hidden=true;markPads(null);view.show({under:[],over:[],dim:false});return;}
+   all.hidden=only===null;if(!on){legend.hidden=true;markPads(null);view.show({under:[],over:[],dim:false});return;}
    if(!found){found=collect();sides=new Map();}
    const {verified,failed}=rules.count(rows);
-   good.textContent=verified+' verified';bad.textContent=failed+' failed';bad.parentElement.hidden=!failed;legend.hidden=false;
+   good.textContent=only===null?verified+' verified':'One verified test';bad.textContent=only===null?failed+' failed':'One failed test';
+   good.parentElement.hidden=only!==null&&!verified;bad.parentElement.hidden=!failed;legend.hidden=false;
    // The board is dimmed only if there is something to see on it, and never during a test, so that the names can be read.
    // With "Show opposite" on, the other sides are there too, faded as a selected trace is there, and under this one.
    const from=make=>[...others,side].map(key=>{const group=make(key);group.classList.toggle('is-opposite',key!==side);return group;});
    markPads(side);view.show({under:from(greenOn),over:from(crosses),dim:verified>0&&testing===null});
   }
-  box.addEventListener('change',draw);
+  box.addEventListener('change',()=>{if(only!==null)showAll();draw();});
   return Object.freeze({
    label,
    // rows: what review() makes of the project's tests, the same list until they change, or null if no project is open.
-   // net: the ID of the net that is being tested, or null.
-   update(now,net){if(now!==rows){rows=now;found=null;}testing=net;draw();},
+   // net: the ID of the net that is being tested, or null. one: the ID of the only test to show, or null for all.
+   update(now,net,one=null){
+    if(now!==given||one!==only){given=now;only=one;rows=one===null?now:now.filter(row=>row.test.id===one).map(row=>({...row,shown:true}));found=null;shown=null;}
+    testing=net;draw();
+   },
    // "Show opposite" may have changed.
    sidesChanged:draw,
    // It is on whenever a project is opened.

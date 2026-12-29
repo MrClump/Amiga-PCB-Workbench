@@ -45,7 +45,7 @@ async function checkSupply(browser){
  await key(page,'Enter');await message(page,'Saved: 2 failed, 2 checked.');equal([(await stored(page)).map(t=>[t.scope,t.result,t.padIds.length]).sort(),await kept(page)],[[['connection','fail',2],['connection','fail',2],['connection','pass',2],['connection','pass',2]],{unsavedTests:[],probes:[]}],'each result is saved with the pad that it was tested from');
  equal(await page.locator('.test-chips').first().locator('.test-chip').allInnerTexts(),['\u00d7 2 pads failed','\u2713 2 pads checked'],'the panel says what is known');equal(await text(page,'#testBegin'),'Test U6\u2019s pins again','and what the button does');
  // The points in the Project tab, and on the board.
- await page.locator('#projectTab').click();const group=page.locator('.power-group',{hasText:'+5 V (1)'});assert((await group.innerText()).includes('Do not use'),'the pad that failed is listed as one not to use');
+ await page.locator('#projectTab').click();await page.locator('#project-power').click();const group=page.locator('.power-group',{hasText:'+5 V (1)'});assert((await group.innerText()).includes('Do not use'),'the pad that failed is listed as one not to use');
  assert(!await page.locator('#testMarks .is-point').count(),'the points are not on the board until they are asked for');await page.locator('#powerPointsShown').check();
  await page.evaluate(()=>{fitBoard();});equal(await page.locator('#testMarks .is-point').count(),8,'six ground points, one that passed and one that failed');equal(await page.locator('#testMarks .is-point.is-bad').textContent(),'\u00d7 +5V','the one that failed has a cross');
  await group.getByRole('button',{name:'C814 pin 1 (+)',exact:true}).click();assert(await page.locator('#testMarks .test-lit').isVisible()&&await page.locator('.power-points').isVisible(),'a click on its name shows it, and the tab stays');
@@ -89,7 +89,7 @@ async function checkGround(browser){
  // A verified point that fails is used no more. The list tests it; a click on the board would hold it.
  await row(page,mount.MT5).locator('.test-link').first().click();await settle(page);equal(await next(page),'MT5 pin 1 (PIN)','the list tests a verified point');await key(page,'x');
  assert(!(await page.locator('#testFirstPad option').allTextContents()).some(one=>one.startsWith('MT5')&&one.endsWith('\u2713')),'one that failed is not offered');await key(page,'Enter');await message(page,'Saved: 1 failed');
- await page.locator('#projectTab').click();const group=page.locator('.power-group',{hasText:'Ground ('});assert(/Do not use\s+MT5 pin 1/.test((await group.innerText()).replace(/\n+/g,' ')),'the Project tab says not to use it',await group.innerText());
+ await page.locator('#projectTab').click();await page.locator('#project-power').click();const group=page.locator('.power-group',{hasText:'Ground ('});assert(/Do not use\s+MT5 pin 1/.test((await group.innerText()).replace(/\n+/g,' ')),'the Project tab says not to use it',await group.innerText());
  // Held from the Project tab, on the connection that is in view: the board goes to it.
  await page.evaluate(()=>{vb={...vb,w:vb.w*.1,h:vb.h*.1};setViewBox();});await group.getByRole('button',{name:'Hold this: MT1 pin 1 (PIN)'}).click();await settle(page);
  equal([await held(page),await seen(page,mount.MT1)],['MT1 pin 1 (PIN) \u2713',true],'the probe is on that point, in view');await says(page,'.test-next','Your held probe is on this pad','and a part is asked for');
@@ -127,7 +127,7 @@ async function checkBoard(browser,board){
   await key(page,'p');const before=(await stored(page)).length;await page.locator('#testSave').click();await message(page,`Saved: ${verified?1:2} checked.`);
   const now=await stored(page);equal(now.length-before,verified?1:2,where+': each result is saved');assert(now.every(t=>t.result==='pass'),where+': as a pass');await settle(page);
  }
- await page.locator('#projectTab').click();const groups=await page.locator('.power-group').allInnerTexts();equal(groups.length,list.length,board+': each supply is listed');assert(!groups.some(one=>/undefined|null/.test(one)||one.includes('(0)')&&!one.startsWith('Audio')),board+': with a point to hold on ground and 5 V',groups);
+ await page.locator('#projectTab').click();await page.locator('#project-power').click();const groups=await page.locator('.power-group').allInnerTexts();equal(groups.length,list.length,board+': each supply is listed');assert(!groups.some(one=>/undefined|null/.test(one)||one.includes('(0)')&&!one.startsWith('Audio')),board+': with a point to hold on ground and 5 V',groups);
  await done(at);
 }
 
