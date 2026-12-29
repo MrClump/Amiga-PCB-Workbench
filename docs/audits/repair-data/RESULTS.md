@@ -88,6 +88,43 @@ If a board's fingerprint differs from the last release, some of its nets have ch
 | Amiga CD32 Rev 4.1 | 5,913 | none | 543 | `1-a6bf14b812834b2a` |
 | ReAmiga 4000CR | 20,982 | none | 901 | `1-6432e0765a51aa6d` |
 
+## Components
+
+The area to outline for a component is the one that its pads cover, widened to the outline printed on the board where one goes round that component and no other (issue [#284](https://github.com/MrClump/Amiga-PCB-Workbench/issues/284)). The others use their pads alone, which is reported, not failed. On most of them, the print lies between the pads.
+
+| Board | Components | With a printed outline | Pads alone | No pads | ICs |
+| --- | --- | --- | --- | --- | --- |
+| Amiga 500 Rev 8A | 370 | 120 (32.4%) | 249 | 1 | 34 |
+| Amiga 600 Rev 2A | 612 | 554 (90.5%) | 58 | none | 33 |
+| Amiga 1200 Rev 1D.1 | 658 | 624 (94.8%) | 34 | none | 32 |
+| Amiga 1200 Rev 2B | 728 | 672 (92.3%) | 56 | none | 32 |
+| Amiga 2000 EATX Rev 3.1 | 614 | 72 (11.7%) | 540 | 2 | 50 |
+| Amiga 2000 Remake Rev 1.7 | 544 | 191 (35.1%) | 351 | 2 | 48 |
+| Amiga 4000D Rev 2 | 784 | 717 (91.5%) | 64 | 3 | 72 |
+| Amiga 4000T Rev 4 | 767 | 705 (91.9%) | 56 | 6 | 51 |
+| Amiga CD32 Rev 3 | 615 | 576 (93.7%) | 39 | none | 31 |
+| Amiga CD32 Rev 4.1 | 639 | 596 (93.3%) | 42 | 1 | 31 |
+| ReAmiga 4000CR | 823 | 769 (93.4%) | 54 | none | 76 |
+
+ICs are the components with pads whose names start with U. Boards use a few of these names for other parts, such as clock oscillators.
+
+**No pads,** so they cannot be outlined: Amiga 500 Rev 8A: `P1B`; Amiga 2000 EATX Rev 3.1: `G***`, `REF**`; Amiga 2000 Remake Rev 1.7: `C1`, `R2`; Amiga 4000D Rev 2: `C211B`, `L500`, `U300`; Amiga 4000T Rev 4: `L460`, `RESETSW`, `SCSI_IDE_LED`, `SPKR`, `SPKR_LED`, `SPKR_SW`; Amiga CD32 Rev 4.1: `AG`.
+
+**Print set aside,** because it is far larger than the component's pads: Amiga 500 Rev 8A: V1; Amiga 600 Rev 2A: V1, V13, V16, V8; Amiga 1200 Rev 2B: V6.
+
+**ICs with a name that does not start with U:** Amiga 1200 Rev 1D.1: XU1 (14 pins), XU2 (74F02), XU3 (74F74), XU9 (16R4); Amiga 1200 Rev 2B: XU1 (16R4), XU33 (74LS74A); Amiga 4000T Rev 4: P155 (P16L8-10), P212 (P16L8-10), P213 (P16L8-10), P651 (P22V10-15), P652 (P22V10-15), P701 (P16R4-15), P702 (P16L8-10); Amiga CD32 Rev 3: XU1 (74F125); Amiga CD32 Rev 4.1: XU1 (14 pins).
+
+**IDs that the source gives to two components:**
+
+- Amiga 2000 Remake Rev 1.7: CN203 (internal video slot), 72 pad records, told apart by the value that each pad gives.
+- Amiga 2000 Remake Rev 1.7: CN203 (left audio), 6 pad records, told apart by the value that each pad gives.
+- Amiga 2000 Remake Rev 1.7: RP603 (1K Ω, left), 20 pad records, told apart by where the pads are, because both have the same value.
+- Amiga 2000 Remake Rev 1.7: RP603 (1K Ω, right), 20 pad records, told apart by where the pads are, because both have the same value.
+- Amiga 2000 Remake Rev 1.7: RP604 (1K Ω), 20 pad records, told apart by the value that each pad gives.
+- Amiga 2000 Remake Rev 1.7: RP604 (470 Ω), 20 pad records, told apart by the value that each pad gives.
+- Amiga 2000 Remake Rev 1.7: RP900 (XXK Ω), 20 pad records, told apart by the value that each pad gives.
+- Amiga 2000 Remake Rev 1.7: RP900 (1K Ω), 4 pad records, told apart by the value that each pad gives.
+
 ## Paths that are malformed in the source
 
 **Amiga 2000 Remake Rev 1.7:** `422bfc4c8b1d080fb9f5fcd8b1c19e1a`, `fc96fb11576afff9c0797c92ce8d4c58`. A browser draws nothing for them.

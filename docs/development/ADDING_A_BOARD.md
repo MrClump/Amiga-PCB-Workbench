@@ -241,7 +241,7 @@ A guided continuity test on ground or 5 V starts from points that the board's ad
 
 ## Repair data checks
 
-Users' repair records refer to a board's pads and nets, so its data must fit the [rules they rely on](../architecture/ARCHITECTURE.md#what-repair-records-rely-on). Once the board is registered, or whenever its data changes, run from the repository root:
+Users' repair records refer to a board's pads, nets and components, so its data must fit the [rules they rely on](../architecture/ARCHITECTURE.md#what-repair-records-rely-on). Once the board is registered, or whenever its data changes, run from the repository root:
 
 ```sh
 node scripts/audit_repair_data.js                       # all boards; writes docs/audits/repair-data/RESULTS.md and js/board-fingerprints.js
@@ -249,9 +249,9 @@ node scripts/check_copper_paths.js <id>                 # checks the routes on o
 node scripts/audit_repair_data.js --releases <id>       # a board already released: what changed since each release
 ```
 
-1. **Fix every FAIL line**, in the board's builder or adapter. It names the pads, nets or copper that break a rule.
-2. **Read the board's rows in RESULTS.md** and commit both files. Gaps, malformed paths, pads without artwork and copper left out of a whole net are reported, not failed. Record the ones that come from the source in the board's provenance document, and never draw copper to close a gap.
-3. **For a board already released,** no pad may be gone, and none renamed or moved unless that is the correction being made. If fingerprints changed, users' tests on those nets will ask to be done again: say how many nets in the pull request.
+1. **Fix every FAIL line**, in the board's builder or adapter. It names the pads, nets, components or copper that break a rule. If the source gives one ID to two components, ask the owner: do not change the source data.
+2. **Read the board's rows in RESULTS.md** and commit both files. Gaps, malformed paths, pads without artwork and copper left out of a whole net are reported, not failed. So are the figures under **Components**: how many can be outlined by the outline printed on the board, how many only by their pads, and which have no pads. Record the ones that come from the source in the board's provenance document, and never draw copper to close a gap.
+3. **For a board already released,** no pad or component ID may be gone, no component ID may be on other pads, and no pad renamed or moved unless that is the correction being made. If fingerprints changed, users' tests on those nets will ask to be done again: say how many nets in the pull request.
 
 The core tests run `node scripts/audit_repair_data.js --check`, which fails if a board breaks a rule or either file is out of date.
 
