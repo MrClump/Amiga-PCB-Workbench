@@ -164,6 +164,12 @@
    const {pad,ids}=run.log.pop(),now=new Date().toISOString(),back=project().tests.filter(one=>ids.includes(one.id)&&!one.withdrawnAt).map(one=>({...one,withdrawnAt:now}));
    quiet=true;try{edit(one=>({}),back);}finally{quiet=false;}openPin(pad);
   }
+  // Says when the app has turned the board over for the next pad, and where each probe goes. Not when the user turned it.
+  function sayTurned({net,held},pin){
+   const key=held+'\n'+pin,side=view.side(),turned=run.side!==side&&run.at!==key;Object.assign(run,{side,at:key});if(!turned||pin===null)return;
+   const other=view.sideOf(padOn(net,held))!==side?` Keep the first probe on ${pinName(net,held)}, on the ${sideName(padOn(net,held))}.`:'';
+   say(`Board turned over: now showing the ${view.sideName(side).toLowerCase()} side. Touch ${pinName(net,pin)}.${other}`);
+  }
   // Ends it, with all results kept, and goes back to where it was started.
   function endRun(){const was=run;run=null;finish();open=false;home=null;refresh();if(was.go)was.go();else begin.focus({preventScroll:true});}
   function stopRun(){
@@ -174,7 +180,7 @@
   // to come last. about(rows): how far it has got: {pin, done, total, last}.
   function testPins({id,...what}){
    const was=run,test=was&&openTest();if(test?.given.size&&!keepRun(test))return;
-   run={...what,pin:id,go:was?was.go:wayBack(),log:was?was.log:[]};openPin(id);
+   run={...what,pin:id,go:was?was.go:wayBack(),log:was?was.log:[],side:was?was.side:view.sideOf(what.own[0])};openPin(id);
   }
   function openPin(id){run.pin=id;run.now(id);const {go}=run;testPin({id,own:run.own});home=null;run.go=go;}
 
@@ -569,7 +575,7 @@
    if(turnToNext(active))return;
    if(inView())pointed=null;else points.draw();
    panel.classList.toggle('is-behind',view.previewing());
-   drawPanel(test);drawList(active);drawMarks(active);view.showOrigin(!active);follow(active);keepOpen(test);
+   drawPanel(test);drawList(active);drawMarks(active);view.showOrigin(!active);follow(active);keepOpen(test);if(run&&active)sayTurned(active,nextOf(active));
    shown(project()?results():null,active?.net.id??null,test?.net.id??null);
   }
   new ResizeObserver(()=>{if(windows.isMoving())return;if(openTest()&&testWindow.on!==(box.parentElement===testWindow.el))refresh();else windows.put();}).observe(boardArea);

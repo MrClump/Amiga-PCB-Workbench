@@ -146,8 +146,8 @@ async function checkPins(browser){
  const ic=await page.evaluate(()=>{
   const rules=PCBContinuity.create(BOARD),ics=PCBIcPins.create({board:BOARD,rules,parts:PCBComponentParts.create(BOARD)});
   for(const part of ics.all()){
-   const {pins,total}=ics.read(part,[]),signals=pins.filter(p=>p.state==='untested'&&!p.supply),supplies=pins.filter(p=>p.supply),none=pins.find(p=>p.state==='none'),big=signals.find(p=>p.others.size>1&&p.pins.size===1&&p.net.pins.size===p.others.size+1);
-   if(total<40&&signals.length>4&&supplies.length>1&&none&&big)return {label:part.label,total,pads:part.pads,supplies:supplies.map(p=>p.number),signals:signals.map(p=>p.number),none:[none.number,none.pads[0]],big:big.number,pad:Object.fromEntries(signals.map(p=>[p.number,p.pads[0]]))};
+   const {pins,total}=ics.read(part,[]),signals=pins.filter(p=>p.state==='untested'&&!p.supply).sort((a,b)=>a.across-b.across),supplies=pins.filter(p=>p.supply),none=pins.find(p=>p.state==='none'),big=signals.find(p=>p.others.size>1&&p.pins.size===1&&p.net.pins.size===p.others.size+1);
+   if(total<40&&signals.filter(p=>!p.across).length>4&&signals.at(-1).across&&supplies.length>1&&none&&big)return {label:part.label,total,pads:part.pads,supplies:supplies.map(p=>p.number),signals:signals.map(p=>p.number),none:[none.number,none.pads[0]],big:big.number,pad:Object.fromEntries(signals.map(p=>[p.number,p.pads[0]]))};
   }
  });assert(ic,'the board has such an IC');
  await section(page,'parts');await inTab(page,'Test the pins of an IC');await page.getByLabel('Search the ICs').fill('zzz');equal(await page.locator('.ic-list').innerText(),'No IC matches.','searching');
@@ -170,7 +170,9 @@ async function checkPins(browser){
  await inSight('the first signal');await T.press(page,/Pass/);await onPin(ic.signals[1]);await inSight('the pin that follows');await T.press(page,/Undo last test/);await onPin(ic.signals[0]);await T.press(page,/Pass/);await onPin(ic.signals[1]);
  await T.press(page,/Skip pin/);await onPin(ic.signals[2]);await T.press(page,/Fail/);await onPin(ic.signals[3]);
  // A click on another pin of the IC goes to that one.
- const last=ic.signals[ic.signals.length-1];await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),ic.pad[last]));await sendClick(page,ic.pad[last]);await onPin(last);await T.settle(page);await inSight('a pin that was clicked');
+ const last=ic.signals[ic.signals.length-1];await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),ic.pad[last]));await sendClick(page,ic.pad[last]);await onPin(last);await T.settle(page);
+ // That one can only be tested from the other side of the board, and the app says that it has turned it over.
+ await message(page,/^Board turned over: now showing the (top|bottom) side\. Touch .+\. Keep the first probe on .+, on the (top|bottom) side\.$/);
  // Stopping keeps every result, and goes back to the list.
  await stop.click();await list.waitFor();await message(page,/^Stopped\. Results for \d+ pins saved\.$/);await T.saved(page);
  for(const number of ic.supplies)equal(await pinState(page,number),'Fully verified','one pass is enough for pin '+number);
@@ -178,6 +180,8 @@ async function checkPins(browser){
  equal([await pinState(page,ic.signals[1]),await pinState(page,ic.signals[2]),await pinTip(page,ic.signals[2])],['Untested','Failed','A test of this pin failed, and it has not passed since.'],'the skipped pin and the failed one');assert(/ 1 failed /.test(await sums(page)),'and it is counted',await sums(page));
  equal((await T.stored(page)).filter(one=>one.padIds.some(id=>ic.pads.includes(id))).length,ic.supplies.length+3,'a test for each result, and the one that was undone');
  equal([await pinTip(page,ic.supplies[0]),await pinTip(page,ic.none[0]),await pinTip(page,last)],['This pin has passed. On ground and supply, one pass is enough.','The board data shows no other part to test this pin to, so it is not counted.','This pin has no result yet.'],'what a state means');
+ // The same from the list, where sendClick() has not put the view back.
+ await pinRow(page,last).click();await onPin(last);await T.settle(page);await inSight('a pin on the other side');await picture(page,'pins-turned');await stop.click();await list.waitFor();
  // To the end. The skipped pin comes last, and then the rest of a net can be tested.
  if(await pinState(page,ic.big)==='Untested'){await pinRow(page,ic.big).click();await onPin(ic.big);await T.settle(page);await T.press(page,/Pass/);}else{await nextButton.click();await T.settle(page);}
  let seen='';for(let i=0;i<ic.total+5&&await run.isVisible();i++){seen=await run.innerText();await T.press(page,/Pass/);}

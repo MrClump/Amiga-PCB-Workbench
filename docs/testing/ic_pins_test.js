@@ -63,6 +63,11 @@ const tests = {
     const most = [...ground, ...save('U1:3', ['U1:4', 'R3:1']), ...save('U1:21', [], ['R4:1'])]; assert.equal(next(most), '2', 'a failed pin has its result');
     const old = save('U1:2', ['R1:1'], [], { netFingerprint: 'old' }); assert.equal(next([...old]), '10'); assert.equal(next([...most, ...old]), '2'); assert.equal(next([...most, ...save('U1:2', ['R1:1'])]), null);
   },
+  'pins that need the other side of the board come together, after the others'() {
+    // R1 and R2 are on the bottom, so pin 2 can only be tested from there. With R2 on the top it can stay where it is.
+    const order = low => { const own = make(({ pads }) => { for (const pad of pads) if (low.includes(pad.id)) pad.layer = 'BOT'; }), rules = PCBContinuity.create(own), ics = PCBIcPins.create({ board: own, rules, parts: { all: () => all } }); const { pins } = ics.read(U1, []), out = [], skip = []; for (let i = 0; i < 7; i++) { const { number } = ics.next({ pins: pins.filter(one => !out.includes(one.number)) }, skip); out.push(number); } return out.join(); };
+    assert.deepEqual([order([]), order(['R1:1', 'R2:1']), order(['R1:1'])], ['10,11,20,2,3,4,21', '10,11,20,3,4,21,2', '10,11,20,2,3,4,21']);
+  },
   'every board: its ICs, and that each pin can be counted'() {
     for (const { id } of window.PCB_BOARD_REGISTRY) {
       const own = loadBoard(id), rules = PCBContinuity.create(own), parts = PCBComponentParts.create(own), ics = PCBIcPins.create({ board: own, rules, parts }), began = Date.now();

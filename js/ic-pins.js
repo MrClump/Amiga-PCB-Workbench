@@ -24,6 +24,7 @@
 
  // board: the board's adapter. rules: from js/continuity.js. parts: from js/component-parts.js.
  function create({board,rules,parts}){
+  const sideOf=id=>board.manifest?.layerToSide?.[rows.get(id)?.layer]??null;
   const others=new Set(board.icNames||[]),rows=new Map(board.pads.map(pad=>[pad.id,pad])),known=new Map();
   const isIc=part=>Boolean(part?.pads.length)&&(/^U/.test(part.id)||others.has(part.id));
   let list=null,sorted={of:null};
@@ -31,6 +32,7 @@
 
   // What does not change: {number, name, pads, net, pins, supply, others, joined}. pads that share a number are one pin of
   // the IC, even where the board data has them as two places. pins: those places in the net. others: those of other parts.
+  // across: every one of those is on the other side of the board from this pin.
   function pinsOf(part){
    if(known.has(part))return known.get(part);
    const own=new Set(part.pads),numbers=new Map();
@@ -39,6 +41,7 @@
     const net=one.pads.map(rules.netOf).find(Boolean)||null,pins=net?new Set(one.pads.filter(id=>net.pinOf.has(id)).map(id=>net.pinOf.get(id))):new Set();
     return {...one,net,pins,supply:Boolean(net?.large),others:net?new Set([...net.pins].filter(([,ids])=>!ids.some(id=>own.has(id))).map(([pin])=>pin)):new Set()};
    }).sort((a,b)=>byNumber(a.number,b.number));
+   for(const one of made){const own=new Set(one.pads.map(sideOf));one.across=!one.supply&&one.others.size>0&&![...one.others].some(pin=>one.net.pins.get(pin).some(id=>own.has(sideOf(id))));}
    for(const one of made)one.joined=one.net&&!one.others.size?made.filter(two=>two!==one&&two.net===one.net).map(two=>two.number):[];
    known.set(part,made);return made;
   }
@@ -80,10 +83,11 @@
    return {pins,total:n(one=>one.state!=='none'),full:n(one=>one.state==='full'),verified:n(one=>one.state==='full'||one.state==='part'||one.passed),
     failed:n(one=>one.state==='fail'),retest:n(one=>one.state==='retest'&&!one.passed),untested:n(one=>one.state==='untested')};
   }
-  // The pin to test next, or null: ground and supply, then the others in order of number, then those that were skipped,
+  // The pin to test next, or null: ground and supply, then the others in order of number, those
+  // that need the other side of the board together at the end, so that it is turned over once. After them come those that were skipped,
   // and last those to test again. skipped: the numbers of the pins that were, in order.
   function next({pins},skipped=[]){
-   const order=pin=>[pin.state==='retest'?1:0,skipped.indexOf(pin.number),pin.supply?0:1];
+   const order=pin=>[pin.state==='retest'?1:0,skipped.indexOf(pin.number),pin.supply?0:1,pin.across?1:0];
    return pins.filter(one=>one.state==='untested'||one.state==='retest').map((pin,n)=>({pin,order:[...order(pin),n]}))
     .sort((a,b)=>{const at=a.order.findIndex((value,i)=>value!==b.order[i]);return a.order[at]-b.order[at];})[0]?.pin??null;
   }
