@@ -393,11 +393,13 @@
    cancelAnimationFrame(slide);view.move({x:(x0+x1)/2-(free.x+free.w/2-f.width/2)*each,y:(y0+y1)/2-(free.y+free.h/2-f.height/2)*each,w:f.width*each,h:f.height*each});boardArea.scrollIntoView({block:'nearest'});
   }
   // Opens a test of the pads that a saved one had, which come first. Results that are not saved yet are kept.
-  function testAgain({test}){
+  function testAgain({test,from}){
    const ids=test.padIds.filter(id=>rules.netOf(id)),net=ids.length&&rules.netOf(ids.at(-1));if(!net)return;
    const own=ids.filter(id=>net.pinOf.has(id)),start=net.large?own.at(-1):own[0];
    finish();view.select(start,true);showConnection();if(!testWindow.on)view.showPanel();
    redo=new Set(own.map(id=>net.pinOf.get(id)));openHere(false);
+   // On ground and the main supplies that alone would go to the next pin of the part that has no result.
+   const pins=[...redo].filter(pin=>pin!==from),now=openTest();if(net.large&&now?.net===net&&pins.length)go(now,L.testAgain(now,pins));
   }
   const points=window.PCBPowerPoints.create({view,rules,steps:L,project,saved:results,pinName,sideName,show:pointAt,hold:holdPoint,preference,changed(){pointed=null;drawMarks(openTest());}});
 

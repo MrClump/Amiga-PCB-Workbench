@@ -108,13 +108,31 @@ async function checkRetest(browser){
  await strip.getByRole('button',{name:'Show',exact:true}).click();const note=await page.locator('.project-note').innerText();assert(/1 result may no longer be valid and is marked Retest/.test(note),'the note says how many',note);
  equal(await chips(page),'1 verified 0 failed 1 to retest','the counts');assert(!await page.locator('.test-list .test-info').count(),'it is explained once');
  await page.locator('.project-note').getByRole('button',{name:'Dismiss'}).click();assert(!/retest/.test(await strip.innerText())&&await page.locator('.test-list .test-info').isVisible(),'without the note, the strip is quiet and the list explains it');
- equal(await marked(page,'Retest').count(),1,'its square says retest');const text=await openCard(page,'10:02');assert(/Board data changed: retest The app’s data for this net has changed since this test, for example because a mistake in it was corrected\. The result may no longer be valid\. Test it again to be sure\./.test(text)&&!await item(page,'10:02').getByRole('button',{name:'Show it on the board'}).count(),'the owner’s explanation',text);
+ equal(await marked(page,'Retest').count(),1,'its square says retest');const text=await openCard(page,'10:02');assert(/Board data changed: retest The app’s data for this net has changed since this test, for example because a mistake in it was corrected\. The result may no longer be valid\. Test it again to be sure\./.test(text),'the owner’s explanation',text);
+ // It can be seen on the board, as amber squares and not in green.
+ // The board is drawn on a canvas, so its colours are read from a picture, in a page whose policy allows that.
+ const judge=await at.page.context().newPage(),near=(r,g,b)=>async()=>{
+  await settle(page);const png=(await page.locator('.boardarea').screenshot({style:'.boardarea>:not(#svgHost){visibility:hidden!important}'})).toString('base64');
+  return judge.evaluate(async([png,rgb])=>{const image=new Image();image.src='data:image/png;base64,'+png;await image.decode();const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const g=c.getContext('2d');g.drawImage(image,0,0);const {data}=g.getImageData(0,0,c.width,c.height);let n=0;for(let i=0;i<data.length;i+=4)if(rgb.every((v,k)=>Math.abs(data[i+k]-v)<12))n++;return n;},[png,[r,g,b]]);
+ },amber=near(0xf0,0xa9,0x2e),green=near(0x7d,0xff,0x5a);
+ assert(await amber()===0&&await green()>20,'with all tests shown, only the verified one is marked');await inCard(page,'10:02','Show it on the board');equal(await legend(page),'One test to retest','the legend says what it is');const seen=[await amber(),await green()];assert(seen[0]>100&&seen[1]===0,'its pads have amber squares, and nothing is green',seen);
+ await inCard(page,'10:02','Show all again');equal([await legend(page),await amber()],['1 verified',0],'and all are shown again');await judge.close();
  // Testing it again begins with its own pads, although others are closer.
  const wanted=text;await inCard(page,'10:02','Test it again');await settle(page);
  const pair=[await held(page),await next(page)];assert(pair.every(name=>wanted.includes(name)),'its pads come first',{pair,wanted});
  await press(page,'Pass');await page.locator('#testSave').click();await saved(page);await page.locator('#projectTab').click();
  equal(await chips(page),'2 verified 0 failed','nothing is left to test again');assert((await items(page)).some(one=>/Replaced by a later test/.test(one)),'the old one has been replaced',await items(page));
  await done(at);
+}
+
+// A failed test can be done again from its card. A pass then takes its place.
+async function checkAgain(browser){
+ const at=await start(browser,(rules,nets)=>{const [a,b]=nets.filter(pads=>pads.length>4);return [...rules.results({start:a[0],good:a.slice(1)}),...rules.results({start:b[0],bad:[b[3]]})];}),{page}=at;
+ assert(!await marked(page,'Pass').getByRole('button',{name:'Test it again'}).count(),'a pass has no such button');const card=marked(page,'Fail');await card.hover({position:{x:6,y:6}});
+ const wanted=(await items(page))[0];await card.getByRole('button',{name:'Test it again'}).click();await settle(page);
+ const pair=[await held(page),await next(page)];assert(pair.every(name=>wanted.includes(name)),'its pads come first',{pair,wanted});
+ await press(page,'Pass');await page.locator('#testSave').click();await saved(page);await page.locator('#projectTab').click();
+ equal(await chips(page),'2 verified 0 failed','the pass counts now');assert(/Replaced by a later test \[Fail\]/.test((await items(page))[1]),'and the fail is kept, as replaced',await items(page));await done(at);
 }
 
 async function checkHistory(browser){
@@ -147,7 +165,9 @@ async function checkGround(browser){
  equal([(await items(page)).length,await page.locator('.test-list .test-add').innerText()],[20,'Show 33 more'],'a long list is cut');await page.locator('.test-list .test-add').click();const all=await items(page);equal(all.length,53,'and shows the rest');
  assert(all.slice(-3).every(one=>one.startsWith('GROUND'))&&/\[Fail\]/.test(all[50])&&/Does not count now/.test(all[51])&&/Replaced by a later test/.test(all[52]),'what became of each on ground',all.slice(-3));
  let text=await openCard(page,'Does not count now');assert(/a pad that it was tested from has not passed/.test(text),'why it does not count',text);
- text=await openCard(page,/GROUND(?!.*(Does not count|Replaced))/s);assert(/Only the pad that failed is marked/.test(text),'the failed one',text);await done(at);
+ text=await openCard(page,/GROUND(?!.*(Does not count|Replaced))/s);assert(/Only the pad that failed is marked/.test(text),'the failed one',text);
+ await marked(page,'Fail').getByRole('button',{name:'Test it again'}).click();await settle(page);
+ assert(text.includes(await next(page)),'testing it again starts with the pad that failed',{text,next:await next(page)});await done(at);
 }
 
 async function checkPhone(browser){
@@ -159,7 +179,7 @@ async function checkPhone(browser){
 }
 
 (async()=>{
- const names=option('browsers','chromium').split(','),part=option('part',''),parts={list:checkList,retest:checkRetest,history:checkHistory,ground:checkGround,phone:checkPhone};
+ const names=option('browsers','chromium').split(','),part=option('part',''),parts={list:checkList,retest:checkRetest,again:checkAgain,history:checkHistory,ground:checkGround,phone:checkPhone};
  for(const name of names){
   const browser=await engines[name].launch();
   for(const [id,run] of Object.entries(parts)){

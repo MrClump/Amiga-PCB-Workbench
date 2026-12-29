@@ -734,7 +734,7 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .pcb-board-svg :is(.verified-copper,.verified-fails),.pcb-board-svg :is(.verified-copper,.verified-fails) *{pointer-events:none}
 .pcb-board-svg .verified-track{fill:none;stroke:var(--verified);stroke-linecap:round;stroke-linejoin:round}
 .pcb-board-svg .verified-shape{fill:var(--verified);stroke:none}.pcb-board-svg .verified-area{fill:var(--verified);fill-opacity:.45;stroke:none}
-.pcb-board-svg .verified-fail{fill:#d3122a;stroke:#fff;stroke-width:3}.pcb-board-svg .verified-cross{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:butt}
+.pcb-board-svg .verified-fail{fill:#d3122a;stroke:#fff;stroke-width:3}.pcb-board-svg .verified-fail.is-retest{fill:#f0a92e}.pcb-board-svg .verified-cross{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:butt}
 .pcb-board-svg :is(.verified-copper,.verified-fails).is-opposite>*{opacity:.45}
 .pcb-board-svg .hole.is-verified{stroke:var(--verified)}
 .pcb-board-svg .pads_click.net-selected.is-verified:not(.origin-pulse,.opposite-side-ghost){fill-opacity:0!important;stroke-width:1.5!important}
@@ -749,7 +749,7 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .verified-legend[hidden],.verified-legend [hidden]{display:none}
 :is(.verified-legend i,.result-mark){display:inline-block;box-sizing:border-box;width:14px;height:14px;margin-right:6px;border-radius:3px;background:#d3122a;color:#fff;font:700 14px/12px system-ui;text-align:center;vertical-align:-2px}
 :is(.verified-legend i,.result-mark).is-verified{background:var(--verified);border:2px solid var(--verified-edge)}
-.result-mark{position:relative;z-index:1;flex:none;margin:4px 0 0;cursor:pointer}.result-mark.is-retest{background:#f0a92e}
+.result-mark{position:relative;z-index:1;flex:none;margin:4px 0 0;cursor:pointer}:is(.verified-legend i,.result-mark).is-retest{background:#f0a92e}
 @media(pointer:coarse){.verified-switch{min-height:44px}}
 @media(max-width:520px){.project-strip{column-gap:8px}.verified-home{margin-left:0}.project-strip .verified-home:not(:empty)+.backup-icon{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){.verified-switch input,.verified-switch input::after{transition:none}}

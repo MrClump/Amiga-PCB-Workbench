@@ -1,5 +1,6 @@
 // "Show verified" (issue #283): dims the board and shows in bright green all the copper that the project's saved tests
-// support, with a red square and a cross on the pads of each failed test. It is only a picture: clicks and the pointer go
+// support, with a red square and a cross on the pads of each failed test. A test whose board data has changed says
+// nothing now, so its pads have an amber square, and only while that test is shown by itself. It is only a picture: clicks and the pointer go
 // through it to the board, and selected traces are as usual over it.
 //
 // js/continuity.js says which tests count and what they turn green. Here that becomes groups of SVG shapes for the side in
@@ -23,7 +24,7 @@
   const {make:html,iconButton}=window.PCBWindow,box=html('input'),legend=html('div','verified-legend');
   box.type='checkbox';box.checked=true;box.id='showVerified';
   const label=html('label','verified-switch',box,html('span','','Show verified'));
-  const good=html('span'),bad=html('span');legend.hidden=true;legend.append(html('span','',html('i','is-verified'),good),html('span','is-failed',html('i','','\u00d7'),bad));
+  const good=html('span'),bad=html('span'),old=html('span');legend.hidden=true;legend.append(html('span','',html('i','is-verified'),good),html('span','is-failed',html('i','','\u00d7'),bad),html('span','is-old',html('i','is-retest'),old));
   const all=iconButton('x','Show all again',showAll),tools=html('div','verified-tools',legend,all);all.hidden=true;room.append(tools);
   let rows=null,only=null,testing=null,found=null,sides=new Map(),shown='',given=null,marked=[],holes=null;
 
@@ -74,14 +75,17 @@
   // The pads of the failed tests. On a large net the other pad is only where the probe was held, so it has no cross. The
   // net that is being tested has marks of its own.
   function crosses(side){
-   const group=make('g','verified-fails'),pads=new Set();
+   const group=make('g','verified-fails'),pads=new Set(),dated=new Set();
    for(const {test,shown,state,netId,from,pins} of rows){
+    if(state==='retest'&&only!==null&&netId!==testing){for(const id of netId===null?test.padIds:[...pins].flatMap(pin=>rules.padsAt(rules.netOf(test.padIds.at(-1)),pin)||[]))if(view.sideOf(id)===side)dated.add(id);}
     if(!shown||state!=='fail'||netId===testing)continue;
     const net=rules.netOf(test.padIds.at(-1));for(const pin of pins)if(!net.large||pin!==from)for(const id of rules.padsAt(net,pin)||[])if(view.sideOf(id)===side)pads.add(id);
    }
+   const square=(look,{x,y})=>make('rect',look,{x:x-CROSS/2,y:y-CROSS/2,width:CROSS,height:CROSS,rx:4});
+   for(const id of dated){const at=view.middle(id);if(at)group.append(square('verified-fail is-retest',at));}
    for(const id of pads){
-    const at=view.middle(id);if(!at)continue;const {x,y}=at,half=CROSS/2,arm=7;
-    group.append(make('rect','verified-fail',{x:x-half,y:y-half,width:CROSS,height:CROSS,rx:4}),make('path','verified-cross',{d:`M${x-arm} ${y-arm}l${2*arm} ${2*arm}M${x+arm} ${y-arm}l${-2*arm} ${2*arm}`}));
+    const at=view.middle(id);if(!at)continue;const {x,y}=at,arm=7;
+    group.append(square('verified-fail',at),make('path','verified-cross',{d:`M${x-arm} ${y-arm}l${2*arm} ${2*arm}M${x+arm} ${y-arm}l${-2*arm} ${2*arm}`}));
    }
    return group;
   }
@@ -93,6 +97,7 @@
    const {verified,failed}=rules.count(rows);
    good.textContent=only===null?verified+' verified':'One verified test';bad.textContent=only===null?failed+' failed':'One failed test';
    good.parentElement.hidden=only!==null&&!verified;bad.parentElement.hidden=!failed;legend.hidden=false;
+   const dated=only===null?null:rows.find(row=>row.state==='retest');old.parentElement.hidden=!dated;old.textContent=dated?.due?'One test to retest':'One test from before the data changed';if(dated)bad.parentElement.hidden=true;
    // The board is dimmed only if there is something to see on it, and never during a test, so that the names can be read.
    // With "Show opposite" on, the other sides are there too, faded as a selected trace is there, and under this one.
    const from=make=>[...others,side].map(key=>{const group=make(key);group.classList.toggle('is-opposite',key!==side);return group;});
