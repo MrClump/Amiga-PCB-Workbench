@@ -18,7 +18,7 @@
  function create({forms,showPlace,knows,pins,partOf}){
   const {make,button,iconButton,day}=window.PCBWindow,{swap}=window.PCBTestList,{TONES}=window.PCBPartMarks,full=new Set();
   const repairs=make('div','record-list'),parts=make('div','record-list'),notes=make('div','record-list');
-  let records=null,shown=null,drawn=new Map();
+  let records=null,shown=null,rows=[],drawn=new Map();
   const chip=(text,look='')=>make('span','test-chip '+look,text);
   const wide=(text,action,key)=>{const one=button(text,action,'record-add');one.dataset.key=key;return one;};
 
@@ -30,7 +30,9 @@
    el.append(make('div','test-item-top',make('span','test-item-name',name||make('span','muted',when)),...chips,...tools,pencil),...(where?[make('div','',where)]:[]),make('div',one.type==='note'?'':'record-small',...long(text,id,full,draw)),...under);
    return el;
   }
-  function testPins(one){const part=partOf(one.refs);if(!pins.isIc(part))return [];const go=iconButton('continuity','Test connections',()=>pins.open(part));go.dataset.key='pins '+one.id;go.setAttribute('aria-label',`Test connections of ${one.label}`);go.classList.add('record-change');return [go];}
+  function testPins(one){const part=partOf(one.refs);if(!pins.isIc(part))return [];const go=iconButton('continuity','Test connections',()=>pins.open(part));go.dataset.key='pins '+one.id;go.setAttribute('aria-label',`Test connections of ${one.label}`);go.classList.add('record-change');
+   if(!pins.canClear(part,rows))return [go];
+   const wipe=iconButton('bin','Clear its test results',()=>pins.clear(wipe,part));wipe.dataset.key='clear '+one.id;wipe.setAttribute('aria-label',`Clear the test results of ${one.label}`);wipe.classList.add('record-change');return [go,wipe];}
   const list=(all,none)=>all.length?make('ul','',...all):make('p','muted',none);
   function put(el,key,nodes){
    key=JSON.stringify([key,shown,[...full]]);if(drawn.get(el)===key)return;drawn.set(el,key);swap(el,nodes());cut(el);
@@ -40,14 +42,15 @@
    put(repairs,[faults,made],()=>[make('div','project-buttons',wide('Add a fault',forms.addFault,'fault'),wide('Add a repair',forms.addRepair,'repair')),
     make('h3','','Faults'),list(faults.map(one=>{const fix=button('Record its repair',()=>forms.repairOf(one),'record-fix');fix.dataset.key='fix '+one.id;return card(one,one.kind,[chip(one.open?'Open':'\u2713 Fixed',one.open?'is-bad':'is-good')],one.where,{under:one.open?[fix]:[make('div','record-fixed','Fixed '+day(one.fixedAt,true))]});}),'No faults recorded.'),
     make('h3','','Repairs'),list(made.map(one=>card(one,one.kind,[],one.where)),'No repairs recorded.')]);
-   put(parts,components,()=>[make('div','project-buttons',wide('Set a component\u2019s status',forms.setComponent,'component'),wide('Test the pins of an IC',pins.choose,'pins')),make('p','record-hint','Components not listed are taken as original and not checked. Click one to see it on the board.'),
+   put(parts,[components,components.map(one=>{const part=partOf(one.refs);return pins.isIc(part)&&pins.canClear(part,rows);})],()=>[make('div','project-buttons',wide('Set a component\u2019s status',forms.setComponent,'component'),wide('Test the pins of an IC',pins.choose,'pins')),make('p','record-hint','Components not listed are taken as original and not checked. Click one to see it on the board.'),
     list(components.map(one=>card(one,one.label,[chip(one.fitted),chip((TONES[one.condition]?TONES[one.condition][1]+' ':'')+one.condition,{Good:'is-good',Suspect:'is-warning',Bad:'is-bad'}[one.condition])],'',{tools:testPins(one),change:()=>forms.changeComponent(one)})),'No components recorded.')]);
    put(notes,own,()=>[wide('Add a note',forms.addNote,'note'),list(own.map(one=>card(one,'',[],'')),'No notes yet.')]);
   }
   for(const el of [repairs,parts,notes])watch(el);
   return Object.freeze({repairs,parts,notes,
    // now: from js/repair-records.js. place: the key of the record that is shown on the board, or null.
-   update(now,place){if(records===now&&shown===place)return;records=now;shown=place;draw();},
+   // tests: from review() of js/continuity.js.
+   update(now,place,tests){if(records===now&&shown===place&&rows===tests)return;records=now;shown=place;rows=tests;draw();},
    reset(){full.clear();}
   });
  }

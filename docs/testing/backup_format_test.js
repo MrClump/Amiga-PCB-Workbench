@@ -200,7 +200,7 @@ alike(states(review([project('p','P',{schemaVersion:4,tests:[]}),project('q','Q'
 }
 
 // --- Continuity tests in a project (issue #283) ---
-const tested=(id,more={})=>({id,traceId:'LINE7',name:null,scope:'connection',padIds:['pad-1','pad-2'],result:'pass',note:'',testedAt:'2026-12-22T10:00:00.000Z',netFingerprint:PRINT,withdrawnAt:null,...more});
+const tested=(id,more={})=>({id,traceId:'LINE7',name:null,scope:'connection',padIds:['pad-1','pad-2'],result:'pass',note:'',testedAt:'2026-12-22T10:00:00.000Z',ic:null,netFingerprint:PRINT,withdrawnAt:null,...more});
 const given=(pad,from,result='pass')=>({pad,from,result}),unsaved=(start,more={})=>({start,results:[],skipped:[],note:'',...more});
 const probe=(net,more={})=>({net,held:null,next:null,part:null,input:null,doubt:null,fixed:false,...more});
 {
@@ -227,7 +227,7 @@ const probe=(net,more={})=>({net,held:null,next:null,part:null,input:null,doubt:
 const badTests={
  'not an object':7,'no ID':tested(undefined),'a colon in the ID':tested('p:t'),'no pads':tested('t',{padIds:undefined}),'one pad':tested('t',{padIds:['pad-1']}),'one pad twice':tested('t',{padIds:['pad-1','pad-1']}),'a pad as a number':tested('t',{padIds:['pad-1',2]}),
  'too many pads':tested('t',{padIds:Array.from({length:F.LIMITS.pads+1},(_,i)=>'p'+i)}),'an unknown result':tested('t',{result:'maybe'}),'an unknown scope':tested('t',{scope:'board'}),'a fail of three pads':tested('t',{result:'fail',padIds:['a','b','c']}),'a fail of a whole net':tested('t',{result:'fail',scope:'net'}),
- 'no date':tested('t',{testedAt:null}),'a withdrawal with no date':tested('t',{withdrawnAt:'yes'}),'no fingerprint':tested('t',{netFingerprint:undefined}),'a fingerprint of another form':tested('t',{netFingerprint:'<b>'}),'an object as net':tested('t',{traceId:{}})
+ 'no date':tested('t',{testedAt:null}),'a withdrawal with no date':tested('t',{withdrawnAt:'yes'}),'no fingerprint':tested('t',{netFingerprint:undefined}),'a fingerprint of another form':tested('t',{netFingerprint:'<b>'}),'an object as net':tested('t',{traceId:{}}),'an object as IC':tested('t',{ic:{}})
 };
 for(const [what,test] of Object.entries(badTests))alike(states(review([project('p','P',{tests:[test]})])),['bad damaged'],what);
 const badUnsaved={'not a list':{},'not an object':[7],'no first pad':[unsaved(undefined)],'a pad in both lists':[unsaved('a',{results:[given('b','a')],skipped:['b']})],'two results of a pad':[unsaved('a',{results:[given('b','a'),given('b','a','fail')]})],'a pad tested from itself':[unsaved('a',{results:[given('b','b')]})],
@@ -242,7 +242,7 @@ for(const [what,probes] of Object.entries(badProbes))alike(states(review([projec
 for(const tests of [{},'t',[tested('t'),tested('t')],Array.from({length:F.LIMITS.tests+1},(_,i)=>tested('t'+i))])alike(states(review([project('p','P',{tests})])),['bad damaged']);
 {
  const [test]=review([project('p','P',{tests:[{...tested('t',{name:'  \u202eReset\nline ',note:' <b>One</b>\u202e\r\ntwo\t \n'+'x'.repeat(3000)}),html:'<b>',projectId:'q'}]})])[0].item.tests;
- alike(Object.keys(test).sort(),['id','name','netFingerprint','note','padIds','result','scope','testedAt','traceId','withdrawnAt'],'no other field gets through');
+ alike(Object.keys(test).sort(),['ic','id','name','netFingerprint','note','padIds','result','scope','testedAt','traceId','withdrawnAt'],'no other field gets through');
  assert.equal(test.name,'Reset line');assert.ok(test.note.startsWith('<b>One</b>\ntwo\nxxx')&&test.note.length===F.LIMITS.note,test.note.slice(0,40));
 }
 

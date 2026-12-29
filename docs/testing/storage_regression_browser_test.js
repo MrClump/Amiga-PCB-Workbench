@@ -234,6 +234,10 @@ async function projectChecks(browser, url, storagePath) {
       assert(first.revision === 1 && first.schemaVersion === 1, 'A new project should have revision 1');
       const second = await storage.saveProject({ ...first, name: 'P2' }, { events: [part('e2', 'p')], tests: [part('t1', 'p')] });
       assert(second.revision === 2 && await all() === 'p@2 | p:e1 p:e2 | p:t1 | ', 'A save should write the project and its parts: ' + await all());
+      // Clearing tests: only those that are named, and only of the project itself.
+      const cleared = await storage.saveProject(project('c'), { tests: [part('t1', 'c'), part('t2', 'c')] });
+      await storage.saveProject(cleared, { cleared: ['c:t1', 'c:none', 'p:t1'] });
+      assert(await all() === 'c@2 p@2 | p:e1 p:e2 | c:t2 p:t1 | ', 'Clearing should delete the tests that are named, of that project: ' + await all()); await storage.deleteProject('c');
       let error = await failure(() => storage.saveProject({ ...first, name: 'Older' }, { events: [part('e3', 'p')] }));
       assert(error?.name === 'ProjectChangedError' && await all() === 'p@2 | p:e1 p:e2 | p:t1 | ' && (await storage.get('projects', 'p')).name === 'P2', 'A save from an older copy should change nothing: ' + error);
       error = await failure(() => storage.saveProject(project('p')));

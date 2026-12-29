@@ -63,6 +63,12 @@ const tests = {
     const most = [...ground, ...save('U1:3', ['U1:4', 'R3:1']), ...save('U1:21', [], ['R4:1'])]; assert.equal(next(most), '2', 'a failed pin has its result');
     const old = save('U1:2', ['R1:1'], [], { netFingerprint: 'old' }); assert.equal(next([...old]), '10'); assert.equal(next([...most, ...old]), '2'); assert.equal(next([...most, ...save('U1:2', ['R1:1'])]), null);
   },
+  'the pads to fill in, and the results that can be cleared'() {
+    const ic = { ic: 'U1' }, own = [...save('U1:2', ['R1:1'], [], ic), ...save('U1:21', [], ['R4:1'], ic), ...save('C0:2', ['U1:11'], [], ic)], other = [...save('U1:3', ['R3:1']), ...save('R1:1', ['U1:2'], [], { ic: 'R1' })], rows = rules.review([...own, ...other]);
+    assert.deepEqual(Array.from(P.padsOf(P.read(U1, rows)), one => one.id + ' ' + one.result).sort(), ['U1:11 pass', 'U1:11b pass', 'U1:2 pass', 'U1:21 fail', 'U1:3 pass']);
+    assert.deepEqual(Array.from(P.madeFor(U1, rows), one => one.id).sort(), own.map(one => one.id).sort(), 'not a test of its net, or one made for another part'); assert.equal(P.madeFor({ id: 'U1', pads: ['X1:1'] }, rows).length, 0, 'another part with the same ID');
+    assert.deepEqual(['2', '3', '11', '21'].map(n => state(other, n)), ['part', 'part', 'untested', 'untested'], 'what stays');
+  },
   'pins that need the other side of the board come together, after the others'() {
     // R1 and R2 are on the bottom, so pin 2 can only be tested from there. With R2 on the top it can stay where it is.
     const order = low => { const own = make(({ pads }) => { for (const pad of pads) if (low.includes(pad.id)) pad.layer = 'BOT'; }), rules = PCBContinuity.create(own), ics = PCBIcPins.create({ board: own, rules, parts: { all: () => all } }); const { pins } = ics.read(U1, []), out = [], skip = []; for (let i = 0; i < 7; i++) { const { number } = ics.next({ pins: pins.filter(one => !out.includes(one.number)) }, skip); out.push(number); } return out.join(); };
@@ -72,6 +78,7 @@ const tests = {
     for (const { id } of window.PCB_BOARD_REGISTRY) {
       const own = loadBoard(id), rules = PCBContinuity.create(own), parts = PCBComponentParts.create(own), ics = PCBIcPins.create({ board: own, rules, parts }), began = Date.now();
       for (const name of own.icNames || []) assert(ics.all().some(part => part.id === name), `${id}: ${name} is not a part with pads`);
+      assert(ics.all().every(part => !/null/i.test(part.detail)), `${id}: a part that is called null`);
       let total = 0; for (const part of ics.all()) { const found = ics.read(part, []); total += found.total; assert.equal(new Set(found.pins.map(one => one.number)).size, found.pins.length, `${id} ${part.id}: a pin is there twice`); assert(found.pins.every(one => !one.supply || one.net.points), `${id} ${part.id}: a supply pin with no point to test it from`); }
       assert(ics.all().length > 30 && total > 500, id); console.log(`  ${id}: ${ics.all().length} ICs, ${total} pins to test, ${Date.now() - began} ms`);
     }

@@ -310,7 +310,7 @@
   // project.revision is that of the project as this page last read or saved it, or 0 for a new one. If the stored one
   // has another, a different tab has saved it since: nothing is written, and the error's name is 'ProjectChangedError'.
   // If it is no longer there the name is 'ProjectGoneError'. Returns the project as saved, with its next revision.
-  async function saveProject(project, { events = [], tests = [] } = {}){
+  async function saveProject(project, { events = [], tests = [], cleared = [] } = {}){
     await init();
     requireProjects();
     requireWritable('projects', [project]);
@@ -326,6 +326,7 @@
         tx.store('projects').put(saved);
         for(const event of events) tx.store('projectEvents').add(withVersion(event)); // History is only added to.
         for(const test of tests) tx.store('verifiedTraces').put(withVersion(test));
+        for(const id of cleared) tx.then(tx.store('verifiedTraces').get(id), test => { if(test?.projectId === project.id) tx.store('verifiedTraces').delete(id); });
         tx.done(saved);
       });
     });

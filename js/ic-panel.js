@@ -42,9 +42,9 @@
   function back(){return button('\u2039 Components',()=>{leave();act.toList();},'ic-back');}
 
   // --- The pins of one IC ---
-  const head=make('div','test-row test-head ic-head'),body=make('div','ic-body'),box=make('div','ic-box',head,body),shut=iconButton('x','Close the list of pins',()=>leave());
+  const head=make('div','test-row test-head ic-head'),body=make('div','ic-body'),box=make('div','ic-box',head,body),shut=iconButton('x','Close the list of pins',()=>leave()),wipe=iconButton('bin','Clear the results of this IC',()=>act.clear(wipe,part,ics));wipe.id='pinClear';
   const win=addWindow({id:'pinWindow',key:'pinWindow',label:'Pins of an IC',handle:head,least:264,begin:()=>({x:8,y:8,w:310}),fits:(width,height)=>width>=460&&height>=400,changed(){},toggled:()=>{put();act.show(null);again();}}),toggle=win.toggleButton('pinUndock','pins');
-  head.append(back(),make('span','test-grow'),toggle,shut);
+  head.append(back(),make('span','test-grow'),wipe,toggle,shut);
   // Puts the list in the tab or in its window.
   function put(){
    const out=Boolean(part)&&win.on;win.show(out);shut.hidden=!out;
@@ -60,9 +60,8 @@
   // already is tested by itself, on its whole net.
   function start(pin){
    const one=part;on=pin.number;if(!pin.supply&&(pin.state==='part'||pin.state==='full')&&!act.isRunning()){act.test({id:padOf(pin),own:one.pads});return;}
-   act.run({id:padOf(pin),name:one.label,own:one.pads,skip:()=>skip(one,on),now(id){on=infoOf(one).pins.find(own=>own.pads.includes(id)).number;},
+   act.run({id:padOf(pin),ic:one.id,name:one.label,own:one.pads,skip:()=>skip(one,on),now(id){on=infoOf(one).pins.find(own=>own.pads.includes(id)).number;},
     next(rows){const next=ics.next(ics.read(one,rows),skipped.get(one));return next?padOf(next):null;},
-    results(rows){return ics.read(one,rows).pins.flatMap(({state,pads})=>state==='full'||state==='part'?pads.map(id=>({id,result:'pass'})):state==='fail'?pads.map(id=>({id,result:'fail'})):[]);},
     about(rows){const {pins,total,untested,retest}=ics.read(one,rows),now=pins.find(own=>own.number===on)||pin,left=pins.filter(own=>own.state==='untested'||own.state==='retest');return {pin:nameOf(now),done:total-untested-retest,total,last:!left.some(own=>own.number!==on)};}});
   }
   function row(pin,now){
@@ -75,6 +74,7 @@
   }
   function draw(){
    if(choosing)drawChoices();if(!part)return;
+   wipe.hidden=busy||!ics.madeFor(part,tests).length;
    const info=infoOf(part),{pins,total,verified,full,failed}=info,own=skipped.get(part)||[],next=ics.next(info,own),now=on??next?.number,condition=components.find(one=>one.part===part)?.condition;
    const key=JSON.stringify([part.label,condition,own,now,pins.map(one=>[one.state,one.passed])]);if(key===drawn)return;drawn=key;
    const wide=n=>{const bar=make('i');bar.style.width=(total?n/total*100:0)+'%';return bar;},bar=make('div','ic-bar',wide(full),wide(verified-full),wide(failed));bar.setAttribute('aria-hidden','true');
@@ -94,7 +94,15 @@
   function again(){requestAnimationFrame(()=>{if(part&&on===null&&!busy)act.show(part);});}
   function leave(){part=null;choosing=false;on=null;put();act.show(null);}
 
+  let painted={rows:null,part:null,pads:[]};
   return Object.freeze({el,isIc:ics.isIc,open,
+   // The pads of the IC whose pins are listed that have passed or failed, while it is shown on the board or on test.
+   pads(rows){
+    if(!part||on===null&&!act.isShown(part))return [];
+    if(painted.rows!==rows||painted.part!==part)painted={rows,part,pads:ics.padsOf(ics.read(part,rows))};return painted.pads;
+   },
+   // For the lists of components: whether an IC has results that can be cleared, and doing so.
+   canClear:(one,rows)=>ics.madeFor(one,rows).length>0,clear:(from,one)=>act.clear(from,one,ics),
    choose(){part=null;choosing=true;on=null;search.value='';put();drawChoices();search.focus({preventScroll:true});},
    // now: from review() of js/continuity.js, or null if no project is open. parts: the components of the project, as
    // {part, condition}. testing: a guided test is open.

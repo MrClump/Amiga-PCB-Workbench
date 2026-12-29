@@ -65,7 +65,9 @@
     return null;
   }
 
-  const words = text => String(text || '').replace(/_/g, ' ').trim();
+  const words = text => String(text || '').replace(/_/g, ' ').replace(/(^|\s)null(?=\s|$)/g, '').trim();
+  // What a part is. The sources say "null" for some, but then have it on other pads of the part, as "IC 74F04".
+  const valueOf = ({ value, type }, pads) => words(value) || words(pads.map(p => p.value).find(one => words(one).replace(/^IC$/, ''))).replace(/^IC\s+/, '') || words(type);
   function partsOf(board, shapes, prints = readPrints(board)) {
     const places = new Map(), at = p => places.get(p.id).c, onPart = { TOP: [], BOT: [] }, byName = new Map(), rows = new Map(), parts = [];
     for (const pad of board.pads) {
@@ -77,7 +79,7 @@
     for (const row of board.components) { if (!rows.has(row.id)) rows.set(row.id, []); rows.get(row.id).push(row); }
     for (const [id, own] of rows) {
       const pads = byName.get(id) || [];
-      if (own.length === 1) { parts.push({ id, label: id, detail: words(own[0].value || own[0].type), pads, repeated: false, apart: null }); continue; }
+      if (own.length === 1) { parts.push({ id, label: id, detail: valueOf(own[0], pads), pads, repeated: false, apart: null }); continue; }
       const found = split(own, pads, at);
       own.forEach((row, i) => {
         const same = own.filter(r => plain(r.value) === plain(row.value)).length > 1;

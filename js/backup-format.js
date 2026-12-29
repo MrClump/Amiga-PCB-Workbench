@@ -101,7 +101,8 @@
  }
  // One continuity test (issue #283). Whether its pads are on one net of the board is not checked here but in
  // js/continuity.js, each time it is used, because the board's data can change. padIds has every pad that was tested, the
- // first being the one that the others were tested back to. traceId is only a note of what the net was.
+ // first being the one that the others were tested back to. traceId is only a note of what the net was. ic is the ID of the
+ // part whose pins were being tested one after another, or null (issue #284). Those results can be cleared as one.
  const padList=(ids,least)=>Array.isArray(ids)&&ids.length>=least&&ids.length<=LIMITS.pads&&ids.every(isId)&&new Set(ids).size===ids.length?[...ids]:null;
  const optional=value=>value===undefined||value===null;
  function cleanTest(test){
@@ -109,8 +110,8 @@
   const {id,scope,result,netFingerprint}=test,padIds=padList(test.padIds,2),testedAt=cleanDate(test.testedAt),withdrawnAt=cleanDate(test.withdrawnAt);
   // A fail is always one pad against another.
   if(!padIds||!testedAt||(result==='fail'&&(scope!=='connection'||padIds.length!==2)))return null;
-  if(!(optional(test.withdrawnAt)||withdrawnAt)||!(optional(test.traceId)||isId(test.traceId)))return null;
-  return {id,traceId:test.traceId??null,name:cleanName(test.name)||null,scope,padIds,result,note:cleanNote(test.note),testedAt,netFingerprint,withdrawnAt};
+  if(!(optional(test.withdrawnAt)||withdrawnAt)||!(optional(test.traceId)||isId(test.traceId))||!(optional(test.ic)||isId(test.ic)))return null;
+  return {id,traceId:test.traceId??null,name:cleanName(test.name)||null,scope,padIds,result,note:cleanNote(test.note),testedAt,netFingerprint,withdrawnAt,ic:test.ic??null};
  }
  const byTime=(a,b)=>a.testedAt<b.testedAt?-1:a.testedAt>b.testedAt?1:a.id<b.id?-1:1;
  function cleanTests(tests){
@@ -199,6 +200,8 @@
  }
  // Records for those stores, from a project's own.
  const storedParts=(project,parts)=>parts.map(({id,...entry})=>({...entry,id:storedId(project.id,id),projectId:project.id,boardId:project.boardId}));
+
+ const storedIds=(project,ids)=>ids.map(id=>storedId(project.id,id));
 
  // Every project in the store, newest change first on each board. problem is why it cannot be opened: 'board', 'newer'
  // or 'damaged'. A project that has one still has what can be read of it, so that it can be listed and deleted.
@@ -340,5 +343,5 @@
   return {records:out,parts};
  }
 
- window.PCBBackupFormat=Object.freeze({FORMAT,FORMAT_VERSION,EXTENSION,LIMITS,SAVED_TRACES,REPAIR_PROJECT,PROJECT_VERSION,RECORDS,cleanName,cleanNote,cleanWhere,compareNames:names.compare,withParts,storedParts,listStored,listProjects,write,read,review,canTick,isWritten,finalNames,toStore});
+ window.PCBBackupFormat=Object.freeze({FORMAT,FORMAT_VERSION,EXTENSION,LIMITS,SAVED_TRACES,REPAIR_PROJECT,PROJECT_VERSION,RECORDS,cleanName,cleanNote,cleanWhere,compareNames:names.compare,withParts,storedParts,storedIds,listStored,listProjects,write,read,review,canTick,isWritten,finalNames,toStore});
 })();

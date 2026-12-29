@@ -20,10 +20,11 @@
  // project(): the open project's item, or null. edit(apply,tests): changes it and saves it. ask(opener,title,content,
  // actions): a window with a question; an action is [text, what it does, look]. wantProject(then): asks the user to open
  // a project. inView(): Connection details is showing, and showConnection() shows it.
- // wayBack(): a function that shows the Project tab as it is now, or null if it is not showing. preference: {read(key), keep(key, value)}.
+ // icPads(rows): the pads to fill in of the IC that is shown, as {id, result}.
+// wayBack(): a function that shows the Project tab as it is now, or null if it is not showing. preference: {read(key), keep(key, value)}.
  // shown(rows,net,selected): called when anything has changed, with what the saved tests come to and the IDs of the net on
  // test and the one in view, or null.
- function create({view,project,edit,ask,wantProject,say,inView,showConnection,wayBack,preference,shown}){
+ function create({view,project,edit,ask,wantProject,say,inView,showConnection,wayBack,preference,shown,icPads}){
   const {make,button,iconButton,count}=window.PCBWindow,S=window.PCBTestSteps,F=window.PCBBackupFormat,at=id=>document.getElementById(id);
   const panel=at('testPanel'),list=at('connectedPads'),layer=at('testMarks'),body=at('connectionBody'),boardArea=layer.parentElement;
   const OPEN_KEY=window.PCBStorage.OPEN_TEST,rules=window.PCBContinuity.create(view.board),L=window.PCBSupplySteps.create({board:view.board,rules,look:view}),rows=new Map(view.board.pads.map(pad=>[pad.id,pad]));
@@ -146,7 +147,7 @@
   const recordsOf=(test,text='')=>{const {net}=test,pad=keepAs(net),testedAt=new Date().toISOString();return stepsOf(net).groups(test,false).flatMap(({start,good,bad})=>rules.results({net,start:pad(start),good:good.map(pad),bad:bad.map(pad)})).map(one=>({id:view.newId(),...one,note:text,testedAt,withdrawnAt:null}));};
   // Saves what the test has. Returns whether there was room for it.
   function keepRun(test){
-   const made=recordsOf(test,F.cleanNote(note.value));if(project().tests.length+made.length>F.LIMITS.tests){say('This project has as many tests as it can hold. Create another project to go on.');return false;}
+   const made=recordsOf(test,F.cleanNote(note.value)).map(one=>one.padIds.some(id=>run.own.includes(id))?{...one,ic:run.ic}:one);if(project().tests.length+made.length>F.LIMITS.tests){say('This project has as many tests as it can hold. Create another project to go on.');return false;}
    quiet=true;try{finish();edit(without(test.net),made);}finally{quiet=false;}
    if(made.length)run.log.push({pad:run.pin,ids:made.map(one=>one.id)});return true;
   }
@@ -176,9 +177,8 @@
    const test=openTest(),n=run.log.length;if(test?.given.size&&!keepRun(test))return;
    endRun();say(n?`Stopped. Results for ${count(n,'pin')} saved.`:'Stopped. No pin had a result yet.');
   }
-  // own: the pads of the IC. now(id): the pin of this pad is on test. next(rows): the pad of the next pin by the saved tests, or null. skip(): the pin now on test is
-  // to come last. results(rows): {id, result} for
-  // each pad of a pin that has passed or failed. about(rows): how far it has got: {pin, done, total, last}.
+  // ic: the ID of the IC, which its results note. own: its pads. now(id): the pin of this pad is on test. next(rows): the pad of the next pin by the saved tests, or null. skip(): the pin now on test is
+  // to come last. about(rows): how far it has got: {pin, done, total, last}.
   function testPins({id,...what}){
    const was=run,test=was&&openTest();if(test?.given.size&&!keepRun(test))return;
    run={...what,pin:id,go:was?was.go:wayBack(),log:was?was.log:[],side:was?was.side:view.sideOf(what.own[0])};openPin(id);
@@ -449,14 +449,10 @@
 
   // --- The board ---
   const marksOn=window.PCBTestMarks.create({layer,view,pinName,padName,sideName,covered:windows.rects});
-  // The pads of the IC on test that have a result, which are filled in to show how far it has got.
-  function icPads(){
-   if(!run)return [];const saved=results();if(run.filled?.saved!==saved)run.filled={saved,pads:run.results(saved)};return run.filled.pads;
-  }
   function drawMarks(test){
    const own=lit&&project()&&current()?.net.pinOf.has(lit)?lit:null;
    const large=test?.net.large,switches=large&&!picking?test.verified.filter(pin=>L.canHold(test,pin)):[];
-   marksOn.show(test&&{...test,marks:marksOf(test),next:nextOf(test),moving:notice?.pin===test.held,asked,switches},own,project()?{points:points.marks(),pointed,ic:test?icPads():[]}:{});
+   marksOn.show(test&&{...test,marks:marksOf(test),next:nextOf(test),moving:notice?.pin===test.held,asked,switches},own,project()?{points:points.marks(),pointed,ic:project()?icPads(results()):[]}:{});
   }
   // Moves the view to the held pad.
   function showHeld({net,held}){

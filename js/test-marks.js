@@ -146,20 +146,20 @@
   }
 
   // The pads of an IC that have a result, in its colour. The two that the probes are on now have marks of their own.
-  function icPads(all,{net,held,next},frame,place,green){
+  function icPads(all,scene,frame,place,green){
    return all.flatMap(({id,result})=>{
-    const pin=net.pinOf.get(id),p=other(id)||pin!==undefined&&(pin===held||pin===next)?null:place(id);if(!inView(p,frame,60))return [];
+    const pin=scene?.net.pinOf.get(id),p=other(id)||pin!==undefined&&(pin===scene.held||pin===scene.next)?null:place(id);if(!inView(p,frame,60))return [];
     return [draw('rect',{class:'test-ic-pad is-'+result,'data-pad':id,x:p.x-p.w/2,y:p.y-p.h/2,width:p.w,height:p.h,rx:p.round?p.w/2:0,fill:result==='pass'?green:FAIL})];
    });
   }
   // scene: the test as js/test-steps.js gives it, with next the pin to touch, moving if the held probe has just moved, and
   // asked, the held pin if its label is to have an Undo button; or null. It can have switches too, the pins that the held
   // probe can be moved to. lit: a pad ID, or null. more: {points, pointed, ic}, with pointed a pad ID or
-  // null, and ic the pads of the IC on test that have a result: {id, result}.
+  // null, and ic the pads of the IC that is shown that have a result: {id, result}.
   function show(scene,lit,{points:all=[],pointed=null,ic=[]}={}){
-   const on=scene||lit||all.length||pointed;layer.style.display=on?'block':'none';if(!on){layer.replaceChildren();return;}
+   const on=scene||lit||all.length||pointed||ic.length;layer.style.display=on?'block':'none';if(!on){layer.replaceChildren();return;}
    const frame=view.frame(),place=placer(frame),green=PASS[view.theme()]||PASS.green;
-   layer.replaceChildren(...(scene?icPads(ic,scene,frame,place,green):[]),...(scene?switches(scene,frame,place,green):[]),...points(all,scene,frame,place,green),...(pointed?pointedPad(pointed,place):[]),...(scene?pads(scene,frame,place):[]),...(lit?litPad(lit,frame,place):[]));
+   layer.replaceChildren(...icPads(ic,scene,frame,place,green),...(scene?switches(scene,frame,place,green):[]),...points(all,scene,frame,place,green),...(pointed?pointedPad(pointed,place):[]),...(scene?pads(scene,frame,place):[]),...(lit?litPad(lit,frame,place):[]));
   }
   return {show};
  }

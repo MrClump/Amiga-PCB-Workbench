@@ -112,7 +112,7 @@ ICs are the components with pads whose names start with U. Boards use a few of t
 
 **Print set aside,** because it is far larger than the component's pads: Amiga 500 Rev 8A: V1; Amiga 600 Rev 2A: V1, V13, V16, V8; Amiga 1200 Rev 2B: V6.
 
-**ICs with a name that does not start with U:** Amiga 1200 Rev 1D.1: XU1 (14 pins), XU2 (74F02), XU3 (74F74), XU9 (16R4); Amiga 1200 Rev 2B: XU1 (16R4), XU33 (74LS74A); Amiga 4000T Rev 4: P155 (P16L8-10), P212 (P16L8-10), P213 (P16L8-10), P651 (P22V10-15), P652 (P22V10-15), P701 (P16R4-15), P702 (P16L8-10); Amiga CD32 Rev 3: XU1 (74F125); Amiga CD32 Rev 4.1: XU1 (14 pins).
+**ICs with a name that does not start with U:** Amiga 1200 Rev 1D.1: XU1 (74F74), XU2 (74F02), XU3 (74F74), XU9 (16R4); Amiga 1200 Rev 2B: XU1 (16R4), XU33 (74LS74A); Amiga 4000T Rev 4: P155 (P16L8-10), P212 (P16L8-10), P213 (P16L8-10), P651 (P22V10-15), P652 (P22V10-15), P701 (P16R4-15), P702 (P16L8-10); Amiga CD32 Rev 3: XU1 (74F125); Amiga CD32 Rev 4.1: XU1 (74F125).
 
 **IDs that the source gives to two components:**
 

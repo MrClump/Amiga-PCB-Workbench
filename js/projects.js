@@ -149,17 +149,17 @@
   function startAfresh(){only=null;marks?.stop();showNothing();list?.reset();history?.reset();lists?.reset();if(list)showSection('tests');}
   // The tests after these changes, and those of them that are to be written.
   function testsAfter(tests,changes){
-   const all=new Map(tests.map(test=>[test.id,test])),written=new Map();
-   for(const {tests:own} of changes)for(const test of typeof own==='function'?own([...all.values()]):own||[]){all.set(test.id,test);written.set(test.id,test);}
-   return {all:written.size?[...all.values()]:tests,written:[...written.values()]};
+   const all=new Map(tests.map(test=>[test.id,test])),written=new Map(),cleared=new Set();
+   for(const {tests:own,clear} of changes){for(const test of typeof own==='function'?own([...all.values()]):own||[]){all.set(test.id,test);written.set(test.id,test);}for(const id of clear||[])if(all.delete(id)){written.delete(id);cleared.add(id);}}
+   return {all:written.size||cleared.size?[...all.values()]:tests,written:[...written.values()],cleared:[...cleared]};
   }
   const parts=({savedTraceIds,unsavedTests,probes})=>({savedTraceIds,unsavedTests,probes});
   const withChanges=(one,changes)=>{const {name,savedTraceIds,unsavedTests,probes}=applied({...parts(one.item),name:one.name},changes);return {...one,name,item:{...one.item,name,savedTraceIds,unsavedTests,probes,tests:testsAfter(one.item.tests,changes).all,history:[...one.item.history,...changes.map(change=>change.entry).filter(Boolean)]}};};
-  // Makes a change and saves it. Returns '' or, if it is not saved, what the strip says.
-  async function edit(apply,entry,tests){
+  // Makes a change and saves it. clear: the IDs of tests to delete for good. Returns '' or, if it is not saved, what the strip says.
+  async function edit(apply,entry,tests,clear){
    if(!project)return 'This project has been deleted in another tab.';
    reading++;    // what is being read now would be older than this change
-   setUnsaved([...unsaved,{apply,entry:entry&&{id:random(),createdAt:new Date().toISOString(),...entry},tests}]);
+   setUnsaved([...unsaved,{apply,entry:entry&&{id:random(),createdAt:new Date().toISOString(),...entry},tests,clear}]);
    project=withChanges(kept,unsaved);draw();
    if(state==='saved'||state==='saving'||state==='failed')await save();
    return unsaved.length?STATES[state][0]:'';
@@ -173,8 +173,8 @@
    const slow=setTimeout(()=>{state='saving';drawState();},SLOW_MS);
    try{
     while(unsaved.length){
-     const changes=unsaved,next={...applied({...record,unsavedTests:kept.item.unsavedTests,probes:kept.item.probes},changes),schemaVersion:F.PROJECT_VERSION,updatedAt:new Date().toISOString()};
-     record=await storage.saveProject(next,{events:F.storedParts(next,changes.map(change=>change.entry).filter(Boolean)),tests:F.storedParts(next,testsAfter(kept.item.tests,changes).written)});
+     const changes=unsaved,made=testsAfter(kept.item.tests,changes),next={...applied({...record,unsavedTests:kept.item.unsavedTests,probes:kept.item.probes},changes),schemaVersion:F.PROJECT_VERSION,updatedAt:new Date().toISOString()};
+     record=await storage.saveProject(next,{events:F.storedParts(next,changes.map(change=>change.entry).filter(Boolean)),tests:F.storedParts(next,made.written),cleared:F.storedIds(next,made.cleared)});
      kept=withChanges(kept,changes);setUnsaved(unsaved.slice(changes.length));
     }
     state='saved';
@@ -403,9 +403,20 @@
    }
    const partOf=refs=>parts.byRef(refs.components[0]),refOf=({id,pads})=>({pads:[],nets:[],components:[{id,pads}]});
    pins=window.PCBIcPanel.create({ics:window.PCBIcPins.create({board:view.board,rules,parts}),titleOf:view.titleOf,addWindow:guide.addWindow,act:{test:guide.testPin,run:guide.testPins,isRunning:guide.isRunning,side:view.side,sideOf:view.sideOf,pick:done=>marks.pick(done),say,
-    show(part){if(part&&place!==partKey(part))showRecord(partKey(part),refOf(part));else if(!part&&String(place).startsWith('ic ')){showNothing();guide.refresh();}},
+    show(part){if(part&&place!==partKey(part))showRecord(partKey(part),refOf(part));else if(!part){if(String(place).startsWith('ic '))showNothing();guide.refresh();}},
+    isShown:part=>place===partKey(part),clear:clearIc,
     layout(){if(lists)lists.parts.hidden=pins.isShown();},toList(){if(tab!=='project')chooseTab('project');showSection('parts');}}});
    lists=window.PCBRepairLists.create({forms,showPlace:showRecord,knows,pins,partOf});componentsOf=()=>records().components.map(one=>({part:partOf(one.refs),condition:one.condition}));return {knows,showRecord};
+  }
+
+  // Deletes the results of testing the pins of an IC one after another. Tests that were made in any other way are kept, and
+  // so is what they say of its pins. from: the button. done(): called once they are gone.
+  function clearIc(from,part,ics){
+   const {count}=window.PCBWindow,made=ics.madeFor(part,guide.saved());if(!made.length)return;
+   const ids=new Set(made.map(({id})=>id)),{pins}=ics.read(part,guide.rules.review(project.item.tests.filter(({id})=>!ids.has(id)))),left=pins.filter(one=>one.state!=='none'&&one.state!=='untested').length;
+   ask(from,`Clear the results of ${part.label}?`,[make('p','',`This deletes ${count(made.length,'result')} from testing the pins of `,make('b','',part.label),', also from the history. You cannot undo this.'),
+    make('p','',left?`${count(left,'pin')} will still have a result, because other tests in the Tests tab cover ${left===1?'it':'them'}. Those tests are kept.`:'All its pins will be untested. Other tests in the Tests tab are kept.')],[
+    ['Clear results',()=>{if(project)edit(()=>({}),null,null,[...ids]).then(problem=>{if(!problem)say(`The results of ${part.label} have been cleared.`);});},'is-danger']]);
   }
 
   // --- The guided test ---
@@ -431,7 +442,7 @@
     // A test is not shown by itself during another one, or once it has been withdrawn.
     if(net!==null||!rows?.some(row=>row.test.id===only&&row.state!=='withdrawn'))only=null;
     if(rows===null||net!==null||only!==null)showNothing();
-    verified?.update(rows,net,only);marks?.update(rows?records().components:[],Boolean(rows)&&verified.isOn()&&only===null&&net===null);if(rows)lists?.update(records(),place);pins?.update(rows,rows?componentsOf():[],net!==null);view.markCards?.(line=>rows?guide?.rules.resultOf(rows,line)??null:null);
+    verified?.update(rows,net,only);marks?.update(rows?records().components:[],Boolean(rows)&&verified.isOn()&&only===null&&net===null);if(rows)lists?.update(records(),place,rows);pins?.update(rows,rows?componentsOf():[],net!==null);view.markCards?.(line=>rows?guide?.rules.resultOf(rows,line)??null:null);
     list?.update(rows||[],only,net===null?selected:null,rows!==null&&noteDue());
     if(rows)history?.update(project.item,rows,only,place);
    };
@@ -444,7 +455,7 @@
     for(const [name,icon,label,body] of [['tests','tests','Tests',list.el],['power','power','Verified Ground and Power',guide.points],['repairs','repairs','Faults and repairs',lists.repairs],['parts','parts','Components',make('div','',lists.parts,pins.el)],['notes','notes','Notes',lists.notes],['history','history','History',history.el]])addSection(name,icon,label,body);
     if(buttons.isConnected)buttons.after(sectionTabs,...sections.map(one=>one.body));showSection('tests');
    };
-   guide=window.PCBGuidedTest.create({shown:showVerified,view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,wantProject,say,inView:()=>tab==='connection',showConnection:()=>showTab('connection'),wayBack,preference:windowPlaces});
+   guide=window.PCBGuidedTest.create({shown:showVerified,view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,wantProject,say,inView:()=>tab==='connection',showConnection:()=>showTab('connection'),wayBack,preference:windowPlaces,icPads:rows=>pins?.pads(rows)||[]});
   }
 
   opener.addEventListener('click',()=>{if(dialog.open)return;beforeOpen();openWindow(opener,showList);});
