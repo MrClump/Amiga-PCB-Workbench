@@ -237,11 +237,12 @@ const colourAt=(page,id)=>page.evaluate(id=>{
  const canvas=document.querySelector('.report-preview').shadowRoot.querySelectorAll('canvas')[BOARD.pads.find(p=>p.id===id).layer==='TOP'?0:1],{x,y,width:w,height:h}=BOARD.manifest.viewBox,b=artworkBounds(artworkElement(id)),s=canvas.width/w,at=b.x+b.width/2-x,mirrored=BOARD.pads.find(p=>p.id===id).layer==='BOT';
  return [...canvas.getContext('2d').getImageData(Math.round((mirrored?w-at:at)*s),Math.round((b.y+b.height/2-y)*s),1,1).data].slice(0,3);
 },id);
+const zoomTo=async(page,id)=>{await page.evaluate(id=>{const b=artworkBounds(artworkElement(id)),w=Math.max(b.width,b.height)*30,h=w*vb.h/vb.w;vb={x:b.x+b.width/2-w/2,y:b.y+b.height/2-h/2,w,h};writeViewBox();},id);await viewDrawn(page);};
 // What the pointer says over a pad: green with "Net verified" once its whole net has passed, and as ever over any other.
 async function checkHover(page){
  const ids=await page.evaluate(async()=>{const rules=PCBContinuity.create(BOARD),tests=await PCBStorage.getAll('verifiedTraces'),of=new Set(tests.map(t=>rules.netOf(t.padIds[0]).id)),side=getElementSide(artworkElement(tests[0].padIds[0])),other=BOARD.pads.find(p=>{const net=rules.netOf(p.id);return net&&p.name!=='Via'&&!of.has(net.id)&&getElementSide(artworkElement(p.id))===side;});return [tests[0].padIds[0],other.id];});
  await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),ids[0]));const tip=page.locator('#padTooltip'),say=async id=>{
-  await page.evaluate(id=>{const b=artworkBounds(artworkElement(id)),w=Math.max(b.width,b.height)*30,h=w*vb.h/vb.w;vb={x:b.x+b.width/2-w/2,y:b.y+b.height/2-h/2,w,h};writeViewBox();},id);await viewDrawn(page);await hoverShape(page,id);await page.waitForFunction(()=>!document.querySelector('#padTooltip').hidden);return [(await tip.innerText()).split('\n').at(-1)==='Net verified',await tip.evaluate(el=>getComputedStyle(el).backgroundColor)];};
+  await zoomTo(page,id);await hoverShape(page,id);await page.waitForFunction(()=>!document.querySelector('#padTooltip').hidden);return [(await tip.innerText()).split('\n').at(-1)==='Net verified',await tip.evaluate(el=>getComputedStyle(el).backgroundColor)];};
  equal(await say(ids[0]),[true,'rgb(11, 90, 43)'],'the net of this pad is verified');await picture(page,'tooltip-verified');equal(await say(ids[1]),[false,'rgb(16, 24, 32)'],'and that of this one is not');
 }
 // A part that was not tested by itself is listed once separate tests have given every one of its pins a result.
@@ -284,10 +285,24 @@ async function checkReport(browser){
  if(shots){await own.setViewportSize({width:1000,height:1300});await own.screenshot({path:path.join(shots,'report-file.png'),fullPage:true});}
  fs.rmSync(dir,{recursive:true,force:true});await done(at);
 }
+// A phone has no projects, whatever is stored: nothing leads to them, and Settings says where they are. On its desktop site,
+// where it does not say that it is a phone, they are there again. Both pages have the same storage.
+async function checkHidden(browser){
+ const at=await start(browser,(rules,nets)=>{const [first,...rest]=nets.find(net=>net.length===3&&net.every(id=>BOARD.pads.find(p=>p.id===id).layer==='TOP'));return rules.results({start:first,good:rest});}),{context,page,errors}=at,stored=await page.evaluate(async()=>JSON.stringify([await PCBStorage.getAll('projects'),await PCBStorage.getAll('verifiedTraces')]));
+ const pad=await page.evaluate(async()=>(await PCBStorage.getAll('verifiedTraces'))[0].padIds[0]),phone=await context.newPage();phone.on('pageerror',e=>errors.push(e.message));
+ await phone.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Mobile Safari/537.36'}));
+ await phone.setViewportSize({width:1000,height:700});await phone.goto(page.url(),{waitUntil:'load'});await waitForApp(phone,90000);
+ await showSide(phone,await phone.evaluate(id=>getElementSide(artworkElement(id)),pad));await zoomTo(phone,pad);await hoverShape(phone,pad);await phone.waitForFunction(()=>!document.querySelector('#padTooltip').hidden);
+ assert(!/verified/i.test(await phone.locator('#padTooltip').innerText()),'the tooltip is the ordinary one');await sendClick(phone,pad);await phone.locator('#connectedPads table').waitFor();
+ const shown=()=>['#projects','#projectStrip','#panelTabs','#projectBody','#testBegin','.verified-switch','#testMarks *','#projectsNote'].filter(what=>[...document.querySelectorAll(what)].some(el=>el.getClientRects().length));
+ await phone.locator('#settingsToggle').click();equal(await phone.evaluate(shown),['#projectsNote'],'nothing leads to projects, and Settings says why');await picture(phone,'phone-settings');
+ equal(await phone.evaluate(async()=>JSON.stringify([await PCBStorage.getAll('projects'),await PCBStorage.getAll('verifiedTraces')])),stored,'what is stored is as it was');await phone.close();
+ await page.reload({waitUntil:'load'});await waitForApp(page,90000);await page.locator('.project-name b',{hasText:'No green'}).waitFor();await page.locator('#settingsToggle').click();assert(await page.locator('#projectsNote').isHidden()&&await page.locator('#projects').isVisible(),'the desktop site has them');await done(at);
+}
 const checkPhone=browser=>checkHistory(browser,{viewport:{width:360,height:740},hasTouch:true,...(browser.browserType().name()==='chromium'?{isMobile:true}:{})});
 
 (async()=>{
- const names=option('browsers','chromium').split(','),part=option('part',''),parts={records:checkRecords,board:checkBoard,pins:checkPins,covered:checkCovered,report:checkReport,history:checkHistory,phone:checkPhone};
+ const names=option('browsers','chromium').split(','),part=option('part',''),parts={records:checkRecords,board:checkBoard,pins:checkPins,covered:checkCovered,report:checkReport,history:checkHistory,phone:checkPhone,hidden:checkHidden};
  for(const name of names){
   const browser=await engines[name].launch();
   for(const [id,run] of Object.entries(parts)){

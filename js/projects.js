@@ -26,6 +26,9 @@
   const at=id=>document.getElementById(id),dialog=at('projectsDialog'),opener=at('projects'),strip=at('projectStrip');
   const nothing={showConnection(){},mayLeave:async()=>true,drop(){},selectionChanged(){},oppositeChanged(){},viewChanged(){},resetWindows(){},isNetVerified:()=>false,isTesting:()=>false,boardClicked:()=>false,padClicked:()=>false,lineClicked:()=>false,listClicked:()=>false};
   if(!opener)return nothing;
+  // Not on a phone, whose screen is too small for it, unless it asks for the desktop site. What is stored is left alone, and
+  // the Settings menu says where projects can be used.
+  if(window.PCBBoardMenu?.isPhone(navigator.userAgent)){opener.hidden=true;const note=at('projectsNote');if(note)note.hidden=false;return nothing;}
   if(!F||!W||!dialog||!strip||typeof dialog.showModal!=='function'){opener.hidden=true;return nothing;}
   const {make,iconButton,button,count,quoted,day,info,statusLine,notStoring}=W;
   const {show,whileBusy,openPage,isCurrent,open:openWindow,close}=W.create(dialog,{titleId:'projectsTitle',name:'Projects',onClose:()=>{after=null;answer?.(false);}});
