@@ -12,7 +12,7 @@ const HOSTILE = '</td></table><script>alert(1)</script><img src=x onerror=alert(
 const U1 = { id: 'U1', pads: ['p1'] }, refs = { pads: [], nets: [], components: [] };
 const entry = (id, type, n, details, note = '', own = refs) => ({ id, type, createdAt: at(n), refs: own, note, details: { updates: null, withdrawn: false, ...details } });
 
-function made({ text = 'plain', chosen = {}, history, tests, name = text } = {}) {
+function made({ text = 'plain', chosen = {}, history, tests, name = text, ics } = {}) {
   history = history || [
     entry('f1', 'fault', 1, { kind: 'Open circuit', where: text, open: true }, text), entry('f2', 'fault', 2, { kind: 'Lifted pad', where: 'U7', open: true }),
     entry('r1', 'repair', 3, { kind: 'Wire link', where: text, fixes: 'f1' }, text), entry('c1', 'component', 4, { label: text, condition: 'Bad', fitted: 'Replaced' }, text, { ...refs, components: [U1] }),
@@ -20,7 +20,8 @@ function made({ text = 'plain', chosen = {}, history, tests, name = text } = {})
   tests = tests || [
     { at: at(8), name: text, what: text, result: 'pass', retest: false, remark: '', note: text, withdrawnAt: null }, { at: at(9), name: 'B', what: 'U1 pin 1 to U2 pin 1', result: 'fail', retest: false, remark: '', note: '', withdrawnAt: null },
     { at: at(10), name: 'C', what: 'Whole net, 3 pads', result: 'pass', retest: true, remark: '', note: '', withdrawnAt: null }, { at: at(11), name: 'Taken back', what: 'x', result: 'pass', retest: false, remark: '', note: '', withdrawnAt: at(12) }];
-  const of = { name, board: 'Amiga 600', credit: 'Artwork: someone', createdAt: at(0), madeAt: at(20), version: 'v9.9', counts: { verified: 1, failed: 1, retest: 1 }, tests, events: [{ at: at(0), text: 'Project created' }], records: window.PCBRepairRecords.current(history), lines: window.PCBRepairRecords.lines(history) };
+  ics = ics || [{ name: text, total: 14, verified: 12, full: 7, failed: ['4 (' + text + ')', '5'], untested: 1, retest: 0, at: at(13) }, { name: 'U9', total: 2, verified: 2, full: 2, failed: [], untested: 0, retest: 0, at: at(14) }];
+  const of = { ics, name, board: 'Amiga 600', credit: 'Artwork: someone', createdAt: at(0), madeAt: at(20), version: 'v9.9', counts: { verified: 1, failed: 1, retest: 1 }, tests, events: [{ at: at(0), text: 'Project created' }], records: window.PCBRepairRecords.current(history), lines: window.PCBRepairRecords.lines(history) };
   const all = Object.fromEntries(Object.keys(R.SECTIONS).map(one => [one, true]));
   return R.toHtml(R.build(of, { ...all, ...chosen }, day), `${name}: repair report`, { TOP: 'data:image/png;base64,AA', BOT: 'data:image/png;base64,BB' });
 }
@@ -45,7 +46,7 @@ const tests = {
   },
   'what each section says'() {
     const text = words(made());
-    for (const part of ['1|test passed|1|failed|1|to retest|1|open fault|1|fixed', 'Open faults|Fault|Where|Found|Note|Lifted pad|U7|2026-12-20,|10:02|', 'Repairs|Date|Repair|Done to|Note|2026-12-20,|10:03|Wire link|Fixed open circuit|plain|plain|', '|plain|Bad|Replaced|2026-12-20,|10:04|plain|',
+    for (const part of ['ICs tested pin by pin|IC|Pins verified|Failed pins|Still to test|Last test|plain|12 of 14, 7 on the whole net|4 (plain), 5|1 untested|2026-12-20,|10:13|U9|2 of 2, all on the whole net|None|None|2026-12-20,|10:14|', '1|test passed|1|failed|1|to retest|1|open fault|1|fixed', 'Open faults|Fault|Where|Found|Note|Lifted pad|U7|2026-12-20,|10:02|', 'Repairs|Date|Repair|Done to|Note|2026-12-20,|10:03|Wire link|Fixed open circuit|plain|plain|', '|plain|Bad|Replaced|2026-12-20,|10:04|plain|',
       'B|U1 pin 1 to U2 pin 1|FAIL|', 'C|Whole net, 3 pads|Retest|', 'Notes|2026-12-20,|10:07|kept note plain|History', 'Test withdrawn: Taken back, x|', 'Note withdrawn: plain|', 'Repair (fixed open circuit): Wire link, plain|', 'Component (bad): plain, Replaced|', 'Project created|', 'Artwork: someone', 'The app does not measure anything', 'Amiga PCB Workbench v9.9', 'cannot be imported']) assert(text.includes(part), part + '\n' + text);
     assert(!/Taken back/.test(text.slice(text.indexOf('Continuity tests'), text.indexOf('Notes|'))), 'a withdrawn test is only in the history');
     const history = [...text.slice(text.indexOf('History|')).matchAll(/10:(\d\d)/g)].map(m => +m[1]); assert.deepEqual(history, [...history].sort((a, b) => b - a), 'the newest first');
@@ -54,7 +55,7 @@ const tests = {
     const heads = { faults: 'Open faults', parts: 'Components checked', tests: 'Continuity tests', notes: 'Notes', history: 'History', pictures: 'Verified copper' };
     for (const [name, head] of Object.entries(heads)) { const html = made({ chosen: { [name]: false } }); for (const [other, own] of Object.entries(heads)) assert.equal(new RegExp('<h2>' + own).test(html), other !== name, name + ' ' + own); assert.equal(/<img/.test(html), name !== 'pictures'); }
   },
-  'an empty project makes a report too'() { const text = words(made({ history: [], tests: [] })); assert.equal(text.split('None.').length, 6); assert(text.includes('0|open faults')); },
+  'an empty project makes a report too'() { const text = words(made({ history: [], tests: [], ics: [] })); assert.equal(text.split('None.').length, 6); assert(!text.includes('ICs tested'), 'no table of ICs without any'); assert(text.includes('0|open faults')); },
   'the file is named after the project'() {
     assert.deepEqual(['No green on screen', '../../<b>x</b>:*?', '\u202e...', 'Amiga \u00c9t\u00e9', 'x'.repeat(200)].map(name => R.fileName(name).length > 70 ? 'long' : R.fileName(name)), ['no-green-on-screen-report.html', 'b-x-b-report.html', 'repair-report.html', 'amiga-\u00e9t\u00e9-report.html', 'long'].map((n, i) => i === 4 ? R.fileName('x'.repeat(200)).length > 70 ? 'long' : 'x'.repeat(60) + '-report.html' : n));
   },
