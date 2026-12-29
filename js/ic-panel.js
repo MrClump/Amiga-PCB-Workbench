@@ -7,6 +7,11 @@
  'use strict';
  const WORDS={full:['\u2713 Fully verified','is-full'],part:['\u2713 Part verified','is-part'],fail:['\u00d7 Failed','is-fail'],retest:['Retest','is-retest'],untested:['Untested',''],none:['Not connected','is-none']};
 
+ // What each state means, in words that the owner approved.
+ const MEANS={full:'Every pad on this pin\u2019s net has passed.',supply:'This pin has passed. On ground and supply, one pass is enough.',part:'This pin has passed to at least one other part, but not to every pad on its net.',fail:'A test of this pin failed, and it has not passed since.',
+  passed:'The board data for this net has changed since this pin passed. It still counts as verified, but test it again to be sure.',retest:'The board data for this net has changed since this pin failed. Test it again.',untested:'This pin has no result yet.',none:'The board data shows no other part to test this pin to, so it is not counted.'};
+ const meaning=({state,supply,passed})=>MEANS[state==='full'&&supply?'supply':state==='retest'&&passed?'passed':state];
+
  // ics: js/ic-pins.js for this board. titleOf(padId): the name of its net. addWindow: from js/guided-test.js.
  // act: {test({id, own}): tests the pin of a pad; show(part): shows the IC on the board, or nothing for null;
  // side(): the side in view, and sideOf(padId); pick(done): the user clicks a component on the board; say(text);
@@ -54,7 +59,7 @@
   function row(pin,now){
    const {number,name,state,pads,net,joined}=pin,[text,look]=WORDS[state],none=state==='none',title=net&&!none?titleOf([...pads].find(id=>net.pinOf.has(id))):'';
    const under=none?joined.length?`Joined only to pin${joined.length>1?'s':''} ${joined.join(', ')} of this IC`:'Nothing on its net':title;
-   const parts=[make('b','',number),make('span','',name||(none?'':title)||'\u2013',...(under&&(name||none)?[make('small','',under)]:[])),make('span','ic-state '+look,text)];
+   const parts=[make('b','',number),make('span','',name||(none?'':title)||'\u2013',...(under&&(name||none)?[make('small','',under)]:[])),make('span','ic-state '+look,text)];parts[2].title=meaning(pin);
    if(none)return make('li','',make('div','ic-pin is-off',...parts));
    const go=button('',()=>start(pin),'ic-pin');go.append(...parts);go.dataset.key='pin '+number;
    if(now)go.setAttribute('aria-current','true');return make('li','',go);
@@ -62,7 +67,7 @@
   function draw(){
    if(choosing)drawChoices();if(!part)return;
    const info=infoOf(part),{pins,total,verified,full,failed}=info,own=skipped.get(part)||[],next=ics.next(info,own),now=on??next?.number,condition=components.find(one=>one.part===part)?.condition;
-   const key=JSON.stringify([part.label,condition,own,now,pins.map(one=>one.state)]);if(key===drawn)return;drawn=key;
+   const key=JSON.stringify([part.label,condition,own,now,pins.map(one=>[one.state,one.passed])]);if(key===drawn)return;drawn=key;
    const wide=n=>{const bar=make('i');bar.style.width=(total?n/total*100:0)+'%';return bar;},bar=make('div','ic-bar',wide(full),wide(verified-full),wide(failed));bar.setAttribute('aria-hidden','true');
    const chip=condition&&TONES[condition]?[make('span','test-chip '+{Good:'is-good',Suspect:'is-warning',Bad:'is-bad'}[condition],TONES[condition][1]+' '+condition)]:[];
    const go=next&&button(`Test ${next.state==='retest'?'again':'the next pin'}: ${nameOf(next)}`,()=>start(next),'is-primary test-grow');if(go)go.dataset.key='next';

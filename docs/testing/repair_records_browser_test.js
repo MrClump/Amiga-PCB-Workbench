@@ -138,6 +138,7 @@ async function checkHistory(browser,options){
 // How the list of pins has a pin, by its number: [its state, whether it is the one that is next].
 const pinRow=(page,number)=>page.locator('.ic-body .ic-pin').filter({has:page.locator('b',{hasText:new RegExp('^'+number+'$')})});
 const pinState=async(page,number)=>flat(await pinRow(page,number).locator('.ic-state').innerText()).replace(/^\W+/,'');
+const pinTip=(page,number)=>pinRow(page,number).locator('.ic-state').getAttribute('title');
 const sums=async page=>flat(await page.locator('.ic-sum').innerText());
 async function checkPins(browser){
  const at=await start(browser),{page}=at,list=page.locator('.ic-box'),nextButton=page.locator('.ic-body .is-primary');
@@ -160,15 +161,16 @@ async function checkPins(browser){
   await T.save(page);await list.waitFor();await T.saved(page);
  }
  for(const number of ic.supplies)equal(await pinState(page,number),'Fully verified','one pass is enough for pin '+number);
+ equal([await pinTip(page,ic.supplies[0]),await pinTip(page,ic.none[0]),await pinTip(page,ic.big)],['This pin has passed. On ground and supply, one pass is enough.','The board data shows no other part to test this pin to, so it is not counted.','This pin has no result yet.'],'what a state means');
  // A signal pin, chosen in the list: one pad of another part, and then the whole net.
  await pinRow(page,ic.big).click();await page.locator('.test-box').waitFor();await T.settle(page);
  assert((await T.held(page)).startsWith(ic.label+' pin '+ic.big),'the probe is on the pin',await T.held(page));
- assert(!(await T.next(page)).startsWith(ic.label+' '),'and another part comes next');await T.press(page,/Pass/);await T.save(page);await list.waitFor();await T.saved(page);equal(await pinState(page,ic.big),'Part verified','a pass to one pad');
- await pinRow(page,ic.big).click();await page.locator('.test-box').waitFor();await T.settle(page);for(let i=0;i<40&&await T.next(page)!==null;i++)await T.press(page,/Pass/);await T.save(page);await list.waitFor();await T.saved(page);equal(await pinState(page,ic.big),'Fully verified','the whole net');
+ assert(!(await T.next(page)).startsWith(ic.label+' '),'and another part comes next');await T.press(page,/Pass/);await T.save(page);await list.waitFor();await T.saved(page);equal(await pinState(page,ic.big),'Part verified','a pass to one pad');equal(await pinTip(page,ic.big),'This pin has passed to at least one other part, but not to every pad on its net.','and what that means');
+ await pinRow(page,ic.big).click();await page.locator('.test-box').waitFor();await T.settle(page);for(let i=0;i<40&&await T.next(page)!==null;i++)await T.press(page,/Pass/);await T.save(page);await list.waitFor();await T.saved(page);equal(await pinState(page,ic.big),'Fully verified','the whole net');equal(await pinTip(page,ic.big),'Every pad on this pin\u2019s net has passed.','and what that means');
  // Skip leaves the next one until last. Then a fail, from a click on the board.
  const left=ic.signals.filter(one=>one!==ic.big);assert((await nextButton.innerText()).includes(': '+left[0]),'then the signals in order',await nextButton.innerText());await page.locator('.ic-body').getByRole('button',{name:'Skip'}).click();assert((await nextButton.innerText()).includes(': '+left[1]),'the skipped pin waits',await nextButton.innerText());
  await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),ic.pad[left[1]]));await sendClick(page,ic.pad[left[1]]);await page.locator('.test-box').waitFor();await T.settle(page);assert((await T.held(page)).startsWith(ic.label+' pin '+left[1]),'a click on the board tests that pin',await T.held(page));
- await T.press(page,/Fail/);await T.save(page);await list.waitFor();await T.saved(page);equal(await pinState(page,left[1]),'Failed','a fail');assert(/ 1 failed /.test(await sums(page)),'and it is counted',await sums(page));await picture(page,'pins-list');
+ await T.press(page,/Fail/);await T.save(page);await list.waitFor();await T.saved(page);equal(await pinState(page,left[1]),'Failed','a fail');equal(await pinTip(page,left[1]),'A test of this pin failed, and it has not passed since.','and what that means');assert(/ 1 failed /.test(await sums(page)),'and it is counted',await sums(page));await picture(page,'pins-list');
  await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),ic.none[1]));await sendClick(page,ic.none[1]);await message(page,'has no other part to test to');
  // The window over the board.
  await page.getByRole('button',{name:'Undock pins'}).click();const own2=page.locator('#pinWindow');await own2.locator('.ic-box').waitFor();equal([await page.locator('#project-parts-section .record-list').isVisible(),await page.getByRole('button',{name:'Undock pins'}).getAttribute('aria-pressed')],[true,'true'],'the list of components is back in the tab');await page.locator('#partMarks .is-place').waitFor({state:'attached'});

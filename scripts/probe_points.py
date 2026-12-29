@@ -40,6 +40,16 @@ POINTS = {
 for cd32 in ("cd32-rev3", "cd32-rev4-1"):
     POINTS[cd32]["joined"] = {"net": "PLANE:AUDIO", "through": ["FB301", "FB301A", "FB301B"]}
 
+# The ICs whose names do not start with U, for the test of every pin of an IC (issue #284). The owner chose these on
+# 29 December 2026. XU2 on the CD32 is a voltage regulator, so it is not one of them.
+ICS = {
+    "a1200-rev1d1": ["XU1", "XU2", "XU3", "XU9"],
+    "a1200-rev2b": ["XU1", "XU33"],
+    "a4000t-rev4": ["P155", "P212", "P213", "P651", "P652", "P701", "P702"],
+    "cd32-rev3": ["XU1"],
+    "cd32-rev4-1": ["XU1"],
+}
+
 START = " // Probe points for continuity tests, written by scripts/probe_points.py: change them there.\n"
 BLOCK = START + r""" {
   const PROBE_POINTS=__POINTS__;
@@ -57,7 +67,7 @@ BLOCK = START + r""" {
    if(name==='Via'||/^FB/.test(name)||/^FB\b|bead/i.test(type))return 'tested';
    return !/pack|vari|filter/i.test(what)&&!/^(RP|RN)/.test(name)&&(/capacitor|electrolytic|resistor|mounting ?hole/i.test(what)||/^(C|CE|EC|XC|R)\d/.test(name));
   };
- }
+__ICS__ }
 """
 
 
@@ -67,7 +77,9 @@ def add(adapter, board):
         raise ValueError(board + ": the adapter has no port pin names")
     body, ports = adapter.split(port_pins.START)
     points = json.dumps(POINTS[board], ensure_ascii=False, separators=(",", ":"))
-    return body.split(START)[0] + BLOCK.replace("__POINTS__", points) + port_pins.START + ports
+    names = ",".join("'" + name + "'" for name in ICS.get(board, []))
+    ics = "  // The ICs whose names do not start with U.\n  board.icNames=[" + names + "];\n" if names else ""
+    return body.split(START)[0] + BLOCK.replace("__POINTS__", points).replace("__ICS__", ics) + port_pins.START + ports
 
 
 def main():
