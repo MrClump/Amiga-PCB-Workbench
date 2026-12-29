@@ -13,7 +13,8 @@
  const meaning=({state,supply,passed})=>MEANS[state==='full'&&supply?'supply':state==='retest'&&passed?'passed':state];
 
  // ics: js/ic-pins.js for this board. titleOf(padId): the name of its net. addWindow: from js/guided-test.js.
- // act: {test({id, own}): tests the pin of a pad; show(part): shows the IC on the board, or nothing for null;
+ // act: {run(what): tests one pin after another, from js/guided-test.js, and isRunning() whether it does; test({id, own}):
+ // tests the whole net of a pin; show(part): shows the IC on the board, or nothing for null;
  // side(): the side in view, and sideOf(padId); pick(done): the user clicks a component on the board; say(text);
  // toList(): shows the Components section of the tab}.
  function create({ics,titleOf,addWindow,act}){
@@ -52,9 +53,15 @@
   el.append(chooser,box);
   new ResizeObserver(()=>{if(part&&!win.isMoving()&&win.on!==(box.parentElement===win.el))put();}).observe(win.el.parentElement);
 
+  const padOf=pin=>pin.pads.find(one=>pin.net.pinOf.has(one)&&act.sideOf(one)===act.side())||pin.pads.find(one=>pin.net.pinOf.has(one));
+  const skip=(one,number)=>skipped.set(one,[...(skipped.get(one)||[]).filter(own=>own!==number),number]);
+  // Tests a pin to its first connection, and then each of those that have no result yet. A signal pin that has passed that
+  // already is tested by itself, on its whole net.
   function start(pin){
-   const id=pin.pads.find(one=>pin.net.pinOf.has(one)&&act.sideOf(one)===act.side())||pin.pads.find(one=>pin.net.pinOf.has(one));
-   on=pin.number;act.test({id,own:part.pads});
+   const one=part;on=pin.number;if(!pin.supply&&(pin.state==='part'||pin.state==='full')&&!act.isRunning()){act.test({id:padOf(pin),own:one.pads});return;}
+   act.run({id:padOf(pin),name:one.label,own:one.pads,skip:()=>skip(one,on),now(id){on=infoOf(one).pins.find(own=>own.pads.includes(id)).number;},
+    next(rows){const next=ics.next(ics.read(one,rows),skipped.get(one));return next?padOf(next):null;},
+    about(rows){const {pins,total,untested,retest}=ics.read(one,rows),now=pins.find(own=>own.number===on)||pin,left=pins.filter(own=>own.state==='untested'||own.state==='retest');return {pin:nameOf(now),done:total-untested-retest,total,last:!left.some(own=>own.number!==on)};}});
   }
   function row(pin,now){
    const {number,name,state,pads,net,joined}=pin,[text,look]=WORDS[state],none=state==='none',title=net&&!none?titleOf([...pads].find(id=>net.pinOf.has(id))):'';
@@ -71,10 +78,12 @@
    const wide=n=>{const bar=make('i');bar.style.width=(total?n/total*100:0)+'%';return bar;},bar=make('div','ic-bar',wide(full),wide(verified-full),wide(failed));bar.setAttribute('aria-hidden','true');
    const chip=condition&&TONES[condition]?[make('span','test-chip '+{Good:'is-good',Suspect:'is-warning',Bad:'is-bad'}[condition],TONES[condition][1]+' '+condition)]:[];
    const go=next&&button(`Test ${next.state==='retest'?'again':'the next pin'}: ${nameOf(next)}`,()=>start(next),'is-primary test-grow');if(go)go.dataset.key='next';
-   const skip=next&&button('Skip',()=>{skipped.set(part,[...own.filter(one=>one!==next.number),next.number]);draw();});if(skip){skip.dataset.key='skip';skip.title='Leave this pin until last';}
+   const later=next&&button('Skip',()=>{skip(part,next.number);draw();});if(later){later.dataset.key='skip';later.title='Leave this pin until last';}
+   // Once each pin has its first connection, the rest of the nets can follow.
+   const partly=pins.find(one=>one.state==='part'),whole=partly&&button(`Test the whole net of pin ${nameOf(partly)}`,()=>start(partly),'is-primary test-grow');if(whole)whole.dataset.key='next';
    const list=(title,all)=>all.length?[make('h4','',title),make('ul','',...all.map(one=>row(one,one.number===now)))]:[];
    swap(body,[make('div','ic-name',make('div','',make('b','',part.label+(part.detail?' \u00b7 '+part.detail:'')),make('div','muted','Pins of this IC')),...chip),bar,make('p','ic-sum',...sums(info,full?`, ${full} of them fully`:'')),
-    ...(next?[make('div','test-row',go,skip)]:total?[make('p','ic-done','Every pin has a result.')]:[]),...(total?[make('p','muted ic-hint','Click a pin here or on the board to test that one.')]:[]),
+    ...(next?[make('div','test-row',go,later)]:total?[make('p','ic-done','Every pin has a result.'),...(whole?[make('div','test-row',whole)]:[])]:[]),...(total?[make('p','muted ic-hint','Each pin is tested to its first connection, and then the next one follows. Click a pin here or on the board to go to that one.')]:[]),
     ...list('Ground and supply',pins.filter(one=>one.supply)),...list('Signals',pins.filter(one=>!one.supply))]);
    win.put();
   }
@@ -96,8 +105,8 @@
    isShown:()=>!el.hidden,
    // Whether a click on a pad was used: a pin of the IC whose list is in view is tested.
    padClicked(id){
-    if(!part||!part.pads.includes(id)||!box.offsetParent)return false;
-    const pin=infoOf(part).pins.find(one=>one.pads.includes(id));
+    if(!part||!part.pads.includes(id)||!act.isRunning()&&!box.offsetParent)return false;
+    const pin=infoOf(part).pins.find(one=>one.pads.includes(id));if(act.isRunning()&&pin.number===on)return false;
     if(pin.state==='none')act.say(`Pin ${pin.number} of ${part.label} has no other part to test to.`);else start(pin);return true;
    },
    resetWindow(){win.reset();put();}

@@ -22,7 +22,7 @@
  // What a record can say. Records keep these words, so one can be added here but never changed or removed.
  const RECORDS=Object.freeze({
   faults:['Broken track','Corrosion','Damage','Damaged connector','Damaged via','Dry or cracked joint','Failed component','High resistance','Intermittent connection','Leaking capacitor','Lifted pad','Missing component','Missing signal','Open circuit','Overheating','Short circuit','Wrong component fitted','Wrong voltage','Other'],
-  repairs:['Wire link','Replaced part','Repaired track','Other'],conditions:['Not checked','Good','Suspect','Bad'],fitted:['Original','Replaced','Removed']});
+  repairs:['Cleaned contacts','Cleaned corrosion','Fitted socket','Modification','Reflowed joint','Removed part','Removed short','Repaired connector','Repaired pad','Repaired track','Repaired via','Replaced battery','Replaced capacitor','Replaced connector','Replaced part','Replaced socket','Reseated part','Wire link','Other'],conditions:['Not checked','Good','Suspect','Bad'],fitted:['Original','Replaced','Removed']});
  // The same rule as the saved traces menu, which finds the set to replace by its name.
  const names=new Intl.Collator('en-GB',{sensitivity:'base',numeric:true});
  const sameName=(a,b)=>names.compare(a,b)===0;

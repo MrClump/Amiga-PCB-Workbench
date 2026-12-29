@@ -930,3 +930,4 @@ button:is(.ic-choice,.ic-pin):hover{background:#ffffff0d}.ic-pin{display:grid;gr
 :is(.ic-pins,.ic-box) :is(button,input):focus-visible{outline:2px solid #8dc5ff;outline-offset:-2px}
 #pinWindow{background:#141b23fa}#pinWindow .ic-box{display:flex;flex-direction:column;min-height:0;max-height:560px}#pinWindow .ic-head{flex:none;margin:0;padding:4px 5px 4px 8px;background:#1c2631}#pinWindow .ic-body{min-height:0;padding:8px 11px 14px;overflow-y:auto;overscroll-behavior:contain}#pinWindow .test-corner{cursor:ew-resize}
 @media(pointer:coarse){.ic-choice,.ic-pin,.ic-back,.ic-body .test-row button{min-height:44px}.ic-pins input{min-height:44px;font-size:16px}.ic-head .backup-icon{width:40px;height:40px}}
+.test-run{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 6px;font-size:13px}.test-panel button.test-stop{margin:8px 0 0}

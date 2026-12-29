@@ -402,7 +402,7 @@
     report.hidden=false;
    }
    const partOf=refs=>parts.byRef(refs.components[0]),refOf=({id,pads})=>({pads:[],nets:[],components:[{id,pads}]});
-   pins=window.PCBIcPanel.create({ics:window.PCBIcPins.create({board:view.board,rules,parts}),titleOf:view.titleOf,addWindow:guide.addWindow,act:{test:guide.testPin,side:view.side,sideOf:view.sideOf,pick:done=>marks.pick(done),say,
+   pins=window.PCBIcPanel.create({ics:window.PCBIcPins.create({board:view.board,rules,parts}),titleOf:view.titleOf,addWindow:guide.addWindow,act:{test:guide.testPin,run:guide.testPins,isRunning:guide.isRunning,side:view.side,sideOf:view.sideOf,pick:done=>marks.pick(done),say,
     show(part){if(part&&place!==partKey(part))showRecord(partKey(part),refOf(part));else if(!part&&String(place).startsWith('ic ')){showNothing();guide.refresh();}},
     layout(){if(lists)lists.parts.hidden=pins.isShown();},toList(){if(tab!=='project')chooseTab('project');showSection('parts');}}});
    lists=window.PCBRepairLists.create({forms,showPlace:showRecord,knows,pins,partOf});componentsOf=()=>records().components.map(one=>({part:partOf(one.refs),condition:one.condition}));return {knows,showRecord};
@@ -458,7 +458,7 @@
   // The rest are for the guided test: the selected trace or the view has changed, and clicks that it may use.
   return {showConnection(){if(project&&tab==='project')showTab('connection');},mayLeave,drop(){setUnsaved([]);},
    selectionChanged(){guide?.refresh();},oppositeChanged(){verified?.sidesChanged();},viewChanged(){guide?.viewChanged();marks?.draw();},boardClicked:event=>Boolean(marks?.clicked(event)),resetWindows(){verified?.reset();pins?.resetWindow();guide?.resetWindows();},isTesting:()=>Boolean(guide?.isOpen()||marks?.isPicking()),
-   padClicked:id=>Boolean(!guide?.isOpen()&&pins?.padClicked(id)||guide?.padClicked(id)),lineClicked:line=>Boolean(guide?.lineClicked(line)),listClicked:id=>Boolean(guide?.listClicked(id))};
+   padClicked:id=>Boolean((!guide?.isOpen()||guide.isRunning())&&pins?.padClicked(id)||guide?.padClicked(id)),lineClicked:line=>Boolean(guide?.lineClicked(line)),listClicked:id=>Boolean(guide?.listClicked(id))};
  }
  window.PCBProjects=Object.freeze({attach});
 })();
