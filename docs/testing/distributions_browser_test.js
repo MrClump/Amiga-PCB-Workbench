@@ -535,7 +535,7 @@ async function feedbackForm(browser,folder){
   await page.keyboard.press('Escape');await page.locator('#privacyDialog[open]').waitFor({state:'detached'});
   assert.equal(await page.locator('#feedbackDialog').evaluate(dialog=>dialog.open),true);
   await page.keyboard.press('Escape');await page.locator('#feedbackDialog[open]').waitFor({state:'detached'});
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'settingsToggle',origin+': focus returns');
+  await page.waitForFunction(()=>document.activeElement.id==='settingsToggle'); // focus returns, after the close event
   await openFrom('sendFeedback');
   assert.equal(await message.inputValue(),'A message\nof two lines',origin+': kept after closing');
   sent.length=0;reply={status:200,body:{ok:true}};
