@@ -874,21 +874,15 @@ function makeTraceCard(item){
  open.addEventListener('blur',stopTracePulse);
  card.append(open,close);return card;
 }
-// The square on the card of a net that the open project has tests on, as in the project's list of tests.
+// The card of a net that the open project has tests on has the colour of its result, which its title says in words.
 // resultOf(line): 'pass', 'fail', 'retest' or null.
-const CARD_RESULTS={pass:['Pass','is-verified',''],fail:['Fail','','×'],retest:['Retest','is-retest','']};
+const CARD_RESULTS={pass:'Pass',fail:'Fail',retest:'Retest'};
 function markCards(resultOf){
- let changed=false;
  for(const {card,line} of selections){
   if(!card)continue;
   const result=resultOf(line);if((card.dataset.result||null)===result)continue;
-  card.querySelector('.result-mark')?.remove();changed=true;
-  if(!result){delete card.dataset.result;continue;}
-  const [label,look,text]=CARD_RESULTS[result],mark=document.createElement('i');
-  mark.className='result-mark '+look;mark.textContent=text;mark.title=label;mark.setAttribute('role','img');mark.setAttribute('aria-label',label);
-  card.dataset.result=result;card.insertBefore(mark,card.lastChild);
+  if(result){card.dataset.result=result;card.firstChild.title=CARD_RESULTS[result];}else{delete card.dataset.result;card.firstChild.removeAttribute('title');}
  }
- if(changed)keepCardsClear();   // they are wider now, or narrower
 }
 function showTraceCards(){
  const box=$('traceCards'),clear=$('clearAllTraces');

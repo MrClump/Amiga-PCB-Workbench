@@ -512,7 +512,7 @@ main{height:auto;flex:1 1 0;min-height:0}
 .trace-card-signal{margin-top:4px;font-weight:500}
 .trace-card .trace-card-close{padding:0 9px 0 6px;font-size:16px;font-weight:400}
 .trace-card .trace-card-close:hover{background:#ffffff26}
-.trace-card .result-mark{align-self:center;margin:0 1px 0 5px}
+.trace-card[data-result=pass]{background:#1f8a3ae0}.trace-card[data-result=fail]{background:#c0182ce0}.trace-card[data-result=retest]{background:#b87408e0}
 .trace-card-clear{align-items:center;padding:0 9px;cursor:pointer}
 .trace-card-clear:hover{background:#293746}
 .trace-card button:focus-visible,.trace-card-clear:focus-visible,.trace-pin:focus-visible{outline:2px solid #8dc5ff;outline-offset:-2px}
