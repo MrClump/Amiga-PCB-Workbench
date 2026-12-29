@@ -36,6 +36,8 @@ const settle=async page=>{const after=await page.evaluate(()=>new Promise(drawn=
 const press=async(page,name)=>{await page.locator('.test-box').getByRole('button',{name}).click();await settle(page);};
 // Clicks a pad on the board, with the board turned over first if the pad is on the other side.
 const clickPad=async(page,id)=>{await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),id));await sendClick(page,id);await settle(page);};
+// Saves the test: with Save test once nothing is left to test, and with the link under the map before that.
+const save=page=>page.locator('#testSave:visible,#testSavePart:visible').click();
 const next=page=>page.evaluate(()=>document.querySelector('.test-next').classList.contains('is-done')?null:document.querySelector('.test-next-name b').textContent);
 const progress=page=>page.locator('.test-progress').textContent();
 const held=page=>page.locator('#testFirstPad option:checked').textContent();
@@ -60,4 +62,4 @@ const boardPicture=async page=>{
  await only(true);assert(await page.locator('.boardarea>:not(#svgHost)').evaluateAll(all=>all.length>0&&all.every(el=>getComputedStyle(el).visibility==='hidden')),'nothing lies over the board');
  try{return await page.locator('.boardarea').screenshot();}finally{await only(false);}
 };
-module.exports={boardPicture,assert,equal,openPage,done,project,seed,select,settle,press,clickPad,next,progress,held,saved,kept,stored,key,message,begin,markOffset};
+module.exports={boardPicture,assert,equal,openPage,done,project,seed,select,settle,press,clickPad,next,progress,held,saved,kept,stored,key,message,begin,save,markOffset};

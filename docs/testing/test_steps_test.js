@@ -66,6 +66,10 @@ const tests = {
     assert.equal(S.betterHold(play(begin(), 'T', 'x', 'b'), look, 'y'), 'x', 'the closest'); assert.equal(S.betterHold(play(begin(), 'x', 'T'), look, 'y'), 'T', 'the last one tested is under the probe already');
     assert.equal(S.betterHold(play(begin(), 'T', 'y'), look, 'y'), null, 'it has its result'); assert.equal(S.betterHold(begin(), look, null), null);
   },
+  'starting again clears every result, and goes back to the first pad'() {
+    const test = S.restart(S.skip(play(S.hold(play(begin(), 'b'), 'b'), '!c'), 'd'));
+    assert.deepEqual([test.home, test.held, test.given.size, marks(test), test.skipped, test.next], ['a', 'a', 0, {}, [], null]);
+  },
   'what is saved: one pass, and each fail back to the pad it was tested from'() {
     assert.deepEqual(groups(play(S.hold(play(begin(), 'b'), 'b'), 'c', '!d')), ['a:bc', 'b:!d']);
     assert.deepEqual(groups(begin()), []); assert.deepEqual(groups(play(begin(), '!b')), ['a:!b']);

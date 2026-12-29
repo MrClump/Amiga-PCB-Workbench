@@ -91,8 +91,9 @@
   const without=net=>({unsavedTests,probes})=>{const own=ownOf(net),rest=net.large?L.atRest(probes.find(own)):null;return {unsavedTests:unsavedTests.filter(one=>!own(one)),probes:[...probes.filter(one=>!own(one)),...(rest?[rest]:[])]};};
   // The time counts from when what the last press did is on the screen: on a slow computer that alone can take longer than a
   // double click, and the second press would then be a result for the next pad, which nobody has touched.
+  const justPressed=()=>performance.now()-tapped<DOUBLE_MS;
   const tooSoon=()=>{
-   if(performance.now()-tapped<DOUBLE_MS)return true;
+   if(justPressed())return true;
    tapped=Infinity;requestAnimationFrame(()=>setTimeout(()=>{tapped=performance.now();}));return false;
   };
   function mark(result){
@@ -142,6 +143,15 @@
      finish();open=false;edit(without(test.net)).then(problem=>{if(!problem)say('Test discarded. Nothing was saved.');});refresh();goHome(test.net);
     },'is-danger']]);
   }
+  // Clears what was given for this net since it was last saved, and begins again. The note stays.
+  function askToRestart(event){
+   const test=openTest();if(!test||justPressed())return;const n=test.given.size,byKey=event.detail===0;
+   ask(restart,'Start this test again?',[make('p','',`The ${n===1?'result':n+' results'} you have given on `,make('b','',view.title()),' will be cleared. Tests that you have already saved are kept.')],[
+    ['Start again',()=>{
+     const now=openTest();if(now?.net!==test.net)return;
+     asked=notice=null;picking=false;put(stepsOf(now.net).restart(now));if(byKey)pass.focus({preventScroll:true});else document.activeElement?.blur();
+    },'is-danger']]);
+  }
   function askForRest(){
    const test=openTest();if(!test)return;const left=S.queue(test,view).length;
    ask(rest,'Mark the rest as checked?',[make('p','',`This says that you tested the other ${count(left,'pad')} on `,make('b','',view.title()),` on the real board and that ${left===1?'it':'each one'} checked out. Pads you marked as failed stay failed.`)],[
@@ -171,11 +181,14 @@
   const pass=button('\u2713 Pass',()=>mark('pass'),'is-pass test-grow'),fail=button('\u00d7 Fail',()=>mark('fail'),'is-danger test-grow'),skipButton=button('Skip',skip),back=button('Undo last test',undo,'test-link test-undo');
   const turn=button('Turn the board over',()=>{const test=openTest(),pin=test&&nextOf(test);if(test&&pin!==null)view.turnTo(view.sideOf(padOn(test.net,pin)));},'test-wide');
   const apart=make('div','test-info is-apart'),moved=make('div','test-info is-move'),adrift=make('div','test-info is-adrift');
-  const next=make('div','test-next',make('div','muted',touchWord,touchText),nextLine,make('div','test-row test-give',pass,fail,skipButton),apart,turn);
   const map=window.PCBTestMap.create({view,rules}),mapNote=make('p','muted test-map-note');
-  const fill=make('i'),bar=make('div','test-bar',fill),progress=make('p','muted test-progress'),saveButton=button('',()=>save(),'test-grow'),rest=button('Mark the rest as checked',askForRest,'test-link'),dropButton=iconButton('bin','Discard test',askToDiscard);
+  const fill=make('i'),bar=make('div','test-bar',fill),progress=make('p','muted test-progress'),saveButton=button('',()=>{if(!justPressed())save();},'test-grow'),savePart=button('Save what you have so far',()=>save(),'test-link'),rest=button('Mark the rest as checked',askForRest,'test-link'),dropButton=iconButton('bin','Discard test',askToDiscard);
   const note=make('input'),noteLabel=make('label','test-grow','Note (optional)'),shutNote=iconButton('x','Close note',()=>closeNote()),noteField=make('div','test-field',make('div','test-row test-note-head',noteLabel,shutNote),note);
-  const addNote=button('',()=>{noteOpen=true;refresh();note.focus({preventScroll:true});noteField.scrollIntoView({block:'nearest'});},'test-note-add');
+  const addNote=iconButton('pencil','Add note',()=>{if(justPressed())return;noteOpen=true;refresh();note.focus({preventScroll:true});noteField.scrollIntoView({block:'nearest'});}),restart=iconButton('restart','Start this test again',askToRestart);
+  // Once nothing is left to test, what can be done with the test takes the place of Pass, Fail and Skip. The second press of
+  // a double click on Pass is then on Save test, so those buttons ask justPressed().
+  const give=make('div','test-row test-give',pass,fail,skipButton),end=make('div','test-row test-end',saveButton,addNote,restart);
+  const next=make('div','test-next',make('div','muted',touchWord,touchText),nextLine,give,end,noteField,apart,turn);
   const testHead=make('div','test-row test-head'),mapCount=make('span','muted'),mapBar=make('div','test-map-bar',make('b','','Net map'),mapCount);
 
   // The test and its map can each be in a window over the board.
@@ -192,11 +205,10 @@
    refresh();if(!test||!goHome(test.net))begin.focus({preventScroll:true});if(given)say('Test closed. Your results are kept, so you can carry on later.');
   }));
   const box=make('div','test-box',testHead,make('label','test-field',make('span','',make('b','test-word is-first','HOLD'),'Keep one probe on'),first),
-   next,moved,adrift,mapHome,bar,progress,back,noteField,make('div','test-row test-end',saveButton,addNote),rest);
+   next,moved,adrift,make('div','test-count',bar,progress),mapHome,back,make('div','test-row test-part',rest,savePart));
   for(const el of [nextLine,moved,adrift])el.setAttribute('role','status');
-  for(const [el,id] of [[first,'testFirstPad'],[note,'testNote'],[begin,'testBegin'],[saveButton,'testSave'],[rest,'testRest'],[dropButton,'testDiscard'],[addNote,'testAddNote'],[shutNote,'testNoteClose']])el.id=id;
+  for(const [el,id] of [[first,'testFirstPad'],[note,'testNote'],[begin,'testBegin'],[saveButton,'testSave'],[savePart,'testSavePart'],[restart,'testRestart'],[rest,'testRest'],[dropButton,'testDiscard'],[addNote,'testAddNote'],[shutNote,'testNoteClose']])el.id=id;
   bar.setAttribute('aria-hidden','true');note.type='text';note.maxLength=F.LIMITS.note;note.autocomplete='off';noteLabel.htmlFor='testNote';shutNote.className='test-note-close';
-  addNote.append(window.PCBWindow.drawing('pencil'),'Add note');
   const key=(el,name)=>{const cap=make('kbd','',name);cap.setAttribute('aria-hidden','true');el.append(cap);el.setAttribute('aria-keyshortcuts',name);};
   key(pass,'P');key(fail,'X');key(back,'U');
   panel.replaceChildren(chips,retest,begin,box);
@@ -282,8 +294,8 @@
    shownOpen=on;if(!on)return;
    if(noteFor!==net.id){noteFor=net.id;noteOpen=false;note.value=test.entry?.note||'';}
    else if(document.activeElement!==note&&test.entry)note.value=test.entry.note;
-   noteField.hidden=!noteOpen&&!note.value;addNote.hidden=!noteField.hidden;nameClose();
-   const pin=nextOf(test);
+   const pin=nextOf(test),ready=pin===null&&given.size>0,focus=document.activeElement;
+   noteField.hidden=!(noteOpen&&ready)&&!note.value;addNote.hidden=!noteField.hidden;nameClose();
    moved.hidden=notice?.pin!==held;
    if(!moved.hidden){
     const both=pin!==null&&S.together(net,held,pin,view),where=sideName(padOn(net,held));
@@ -294,17 +306,23 @@
    const choices=net.large?supply.choices(test):[...net.pins.keys()].map(one=>[one,pinName(net,one)]),choicesAre=JSON.stringify(choices);
    if(filledFor!==choicesAre){filledFor=choicesAre;first.replaceChildren(...choices.map(([value,text])=>{const option=make('option','',text);option.value=value;return option;}));}
    first.value=picking===true?'':held;
-   const within=next.contains(document.activeElement);if(!net.large||pin!==null)drawNext(test,pin,total-done);
+   if(!net.large||pin!==null)drawNext(test,pin,total-done);
    if(net.large)supply.draw(test,pin,picking);else supply.hide();
-   if(pin===null&&within&&document.activeElement.disabled)(saveButton.disabled?first:saveButton).focus({preventScroll:true});
    putParts(true);drawMap(test);windows.put();rest.hidden=net.large||done>=total;dropButton.hidden=!test.entry;back.hidden=S.last(test)===undefined;
-   if(pin===null&&given.size)key(saveButton,'Enter');else saveButton.removeAttribute('aria-keyshortcuts');
-   if(net.large)return;
+   if(!net.large)drawTotals(test,{done,total,failed,loose});
+   if(ready)key(saveButton,'Enter');else saveButton.removeAttribute('aria-keyshortcuts');
+   savePart.hidden=ready||saveButton.disabled;
+   // The focus goes with the buttons, before those that had it are gone.
+   end.hidden=!ready;if(!ready)give.hidden=false;
+   if(give.contains(focus)&&pin===null)(ready&&!saveButton.disabled?saveButton:first).focus({preventScroll:true});
+   else if(end.contains(focus)&&!ready)(pass.disabled?first:pass).focus({preventScroll:true});
+   give.hidden=ready;
+  }
+  function drawTotals({given},{done,total,failed,loose}){
    mapCount.textContent=`${done} of ${count(total,'pad')}`+(failed?`, ${failed} failed`:'');fill.style.width=done/total*100+'%';
    progress.replaceChildren(`${done} of ${count(total,'pad')}`,...(failed?[', ',make('span','is-bad',`${failed} failed`)]:[]),...(loose?[', ',make('span','is-loose',`${loose} not joined`)]:[]));
    saveButton.disabled=!given.size;saveButton.classList.toggle('is-danger',failed>0);saveButton.classList.toggle('is-pass',!failed&&!loose);
    saveButton.textContent=!given.size?'Save test':failed||loose?`Save test: ${[...(failed?[`\u00d7 ${failed} failed`]:[]),`${done-1-failed} checked`,...(loose?[`${loose} not joined`]:[])].join(', ')}`:'Save test: \u2713 Pass';
-   if(pin===null&&given.size)key(saveButton,'Enter');
   }
   // The pads whose results do not count, and what would make them count again.
   function drawAdrift({net,home,given},pins){

@@ -123,6 +123,10 @@ const tests = {
     const chosen = S.read(GND, { probe: { net: 'mt1', held: 'mt2', next: null, part: null, input: null, doubt: null, fixed: true }, saved: [] }); assert.deepEqual([id(GND, chosen.held), chosen.part], ['mt2', null]);
     const test = play(chosen, 'u1a'); assert.deepEqual([at(test), test.fixed], [['mt2', 'u1a', true], false]); assert.equal(id(GND, play(test, 'c1').held), 'mt1');
   },
+  'starting again goes back to the first part, and tests its pads although a saved test has them'() {
+    const test = play(open(GND, 'u1a'), 'p', 'c1', 'p'), fresh = S.restart(test); assert.deepEqual([at(fresh), fresh.given.size, fresh.part], [['mt1', 'u1a', true], 0, 'part:U1']);
+    const begun = open(V5, 's1'), supply = S.restart(play(begun, 'p', 'x')); assert.deepEqual([at(supply), supply.proved], [at(begun), false], 'the held pad is checked first again');
+  },
   'moving the probe does not change the pad to touch'() {
     const test = play(open(GND, 'u1c'), 'u1c'), moved = S.hold(test, pin(GND, 'mt2')); assert.deepEqual([at(test), at(moved)], [['mt1', 'u1c', true], ['mt2', 'u1c', true]]);
   },

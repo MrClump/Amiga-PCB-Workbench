@@ -153,6 +153,12 @@
   const checkHeld=test=>test.given.has(test.held)?takeBack(test,test.held):judge({...test,doubt:test.held});
   const setInput=(test,pin)=>judge({...test,input:pin,held:test.held===pin?null:test.held});
   const testAgain=(test,pins)=>judge({...test,again:new Set([...test.again,...pins]),next:pins.length===1?pins[0]:null});
+  // The same test from the beginning: the part that its first result was for. What a saved test says of those pads is put aside.
+  function restart(test){
+   const {given,held}=test,pins=[...given.keys()],first=pins.find(pin=>pin!==held);
+   const now={...test,given:new Map(),skipped:[],next:null,doubt:null,again:new Set([...test.again,...pins])};
+   return toPart(now,first===undefined?test.part:partOf(test.net,first));
+  }
   // Opens the test for the pad that is selected, or null. A test that was part done goes on where it was, unless that pad
   // still needs its result. result: show a result that the pad already has, instead of testing the part again.
   function begin(test,pin,result=false){
@@ -188,7 +194,7 @@
   }
   // What is left of a place when its test is over, or null.
   const atRest=place=>place&&(place.input||place.doubt)?{...place,held:null,next:null,part:null,fixed:false}:null;
-  return Object.freeze({read,isDone,partsOf,partOf,partName,ownName,easy,canRest,keepsToPoints,suggest,pinsOf,queue,nextPin,seen,give,takeBack,last,skip,choose,canHold,hold,checkHeld,setInput,testAgain,begin,betterHold:()=>null,groups,waiting,toKeep,atRest});
+  return Object.freeze({read,isDone,partsOf,partOf,partName,ownName,easy,canRest,keepsToPoints,suggest,pinsOf,queue,nextPin,seen,give,takeBack,last,skip,choose,canHold,hold,checkHeld,setInput,testAgain,restart,begin,betterHold:()=>null,groups,waiting,toKeep,atRest});
  }
  window.PCBSupplySteps=Object.freeze({create});
 })();

@@ -11,7 +11,7 @@
 // With --drawing=svg it leaves out the last check, which has both drawings in it.
 const path=require('node:path');
 const {waitForApp,showSide,sendClick,preferencesSaved,drawing}=require('./ui_helpers.js');
-const {boardPicture,assert,equal,openPage,done,project,select,settle,press,next,seed}=require('./guided_test_helpers.js');
+const {boardPicture,assert,equal,openPage,done,project,select,settle,press,next,seed,save}=require('./guided_test_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
@@ -54,7 +54,7 @@ async function checkUse(browser){
  const pads=await page.evaluate(()=>{const rules=PCBContinuity.create(BOARD);for(const {id} of BOARD.pads){const net=rules.netOf(id);if(net&&!net.large&&net.pins.size===2)return [...net.pins.values()].map(ids=>ids[0]);}});
  await select(page,pads[0]);await page.locator('#testBegin').click();await settle(page);await press(page,'Pass');assert(await next(page)===null,'both pads have been tested');
  equal([await surface(page),await legend(page)],[bright,'0 verified'],'nothing changes on the board during a test');
- await page.locator('#testSave').click();await counts(page,'1 verified');assert(await surface(page)!==bright,'the board is dimmed once a test is saved');
+ await save(page);await counts(page,'1 verified');assert(await surface(page)!==bright,'the board is dimmed once a test is saved');
  await page.getByRole('button',{name:'Test this net again'}).click();await settle(page);equal([await surface(page),await legend(page)],[bright,'1 verified'],'the board is at full brightness during a test');
  // The switch stays as the user left it: when the drawing is changed, which loads the page again, and in the next project.
  await page.getByRole('button',{name:'Close test'}).click();await box.uncheck();

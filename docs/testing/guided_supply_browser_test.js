@@ -9,7 +9,7 @@
 // - on every board, a part on each of its supplies can be tested and saved, with the marks over their pads.
 const path=require('node:path');
 const {waitForApp,sendClick,showSide,drawing}=require('./ui_helpers.js');
-const {equal,assert,openPage,done,project,select,settle,press,clickPad,next,progress,held,kept,stored,key,message,begin,markOffset}=require('./guided_test_helpers.js');
+const {equal,assert,openPage,done,project,select,settle,press,clickPad,next,progress,held,kept,stored,key,message,begin,markOffset,save}=require('./guided_test_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
@@ -34,7 +34,7 @@ async function checkSupply(browser){
  await says(page,'.is-apart','from the power socket, CN8, reaches the board here','and it says where the supply comes from');assert(await page.getByRole('button',{name:'Skip'}).isDisabled(),'which cannot be skipped');
  await clickPad(page,lf1);equal(await next(page),'LF1 pin 7 (OUT1)','a click on the power input changes nothing');
  // It fails: nothing may be tested from it.
- await key(page,'x');await says(page,'.test-next','C814 pin 1 (+) is not joined to the power input','a held pad that fails is a fault');assert(await page.locator('.test-give .is-pass').isDisabled(),'nothing can be passed from it');
+ await key(page,'x');await says(page,'.test-next','C814 pin 1 (+) is not joined to the power input','a held pad that fails is a fault');assert(await page.locator('.test-give').isHidden(),'nothing can be passed from it');
  await key(page,'p');equal(await text(page,'#testSave'),'Save test: \u00d7 1 failedEnter','P gives no result');equal(await text(page,'#testSwap'),'Hold C6 pin 2 (POS) instead','another pad is offered');
  await press(page,/^Hold C6/);equal([await held(page),await next(page)],['C6 pin 2 (POS)','LF1 pin 7 (OUT1)'],'which is checked first as well');await key(page,'p');
  await says(page,'#testHeld','\u2713 Verified back to the power input, LF1 pin 7 (OUT1).','then it is proved');assert((await next(page)).startsWith('U6 pin'),'and the part is tested');
@@ -106,7 +106,7 @@ async function checkAudio(browser){
  await says(page,'#testHeld','\u2713 Verified ground point.','a point on the main ground is held');const at0=await held(page);
  await key(page,'x');await says(page,'#testSuspect','FB301, FB301A and FB301B','a fail can be a bead');await key(page,'u');assert(await page.locator('#testSuspect').isHidden(),'which is not said without a fail');
  await key(page,'p');equal((await text(page,'.test-sum')),'This test: 1 pad checked','a pass counts');await clickPad(page,outside);assert((await held(page)).endsWith('\u2713')&&at0.endsWith('\u2713'),'a click on a point of the main ground is for the held probe');
- await page.locator('#testSave').click();await message(page,'Saved: 1 checked.');equal((await stored(page)).map(t=>[t.result,t.padIds.length]),[['pass',2]],'with the pad on the main ground that it was tested from');
+ await save(page);await message(page,'Saved: 1 checked.');equal((await stored(page)).map(t=>[t.result,t.padIds.length]),[['pass',2]],'with the pad on the main ground that it was tested from');
  await done(at);
 }
 
@@ -126,7 +126,7 @@ async function checkBoard(browser,board){
   for(const [i,kind] of ['held','next'].entries())if(over[i].length)assert(Math.min(...await Promise.all(over[i].map(id=>markOffset(page,kind,id))))<1.5,where+': the '+kind+' mark is over its pad');
   if(!verified){await key(page,'p');await says(page,'#testHeld','\u2713 Verified back to the power input',where+': the held pad is proved');}
   assert(!/undefined|null|NaN|pin pin/.test(await text(page,'.test-box')),where+': the panel reads well',await text(page,'.test-box'));
-  await key(page,'p');const before=(await stored(page)).length;await page.locator('#testSave').click();await message(page,`Saved: ${verified?1:2} checked.`);
+  await key(page,'p');const before=(await stored(page)).length;await save(page);await message(page,`Saved: ${verified?1:2} checked.`);
   const now=await stored(page);equal(now.length-before,verified?1:2,where+': each result is saved');assert(now.every(t=>t.result==='pass'),where+': as a pass');await settle(page);
  }
  await page.locator('#projectTab').click();await page.locator('#project-power').click();const groups=await page.locator('.power-group').allInnerTexts();equal(groups.length,list.length,board+': each supply is listed');assert(!groups.some(one=>/undefined|null/.test(one)||one.includes('(0)')&&!one.startsWith('Audio')),board+': with a point to hold on ground and 5 V',groups);

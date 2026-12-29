@@ -116,7 +116,7 @@ A project groups the work for one Amiga, and belongs to one board type. You can 
 With a project open, you can record the continuity tests that you make on your own board with a multimeter. The app measures nothing: it guides you, and keeps what you tell it.
 
 - Select a net and choose **Test this net** in **Connection details**, or click the continuity button beside a clicked pad.
-- A black **HOLD** probe and a red **TOUCH** probe are drawn on the board. Keep the black one where it is, touch the red one, and press **Pass**, **Fail** or **Skip**. **Undo** takes a result back. Save the test at any point, with a note if you like.
+- A black **HOLD** probe and a red **TOUCH** probe are drawn on the board. Keep the black one where it is, touch the red one, and press **Pass**, **Fail** or **Skip**. **Undo** takes a result back. When nothing is left to test, save the test, with a note if you like, or start it again. **Save what you have so far** saves it before that.
 - Ground and 5 V are too large to test as one net, so they are tested one part at a time, from points that the app already treats as verified. Copper turns green on a map as parts pass.
 - **Show verified**, in the strip, dims the board and shows what you have tested in green. A failed pad has a red square with a cross. It stays on or off as you leave it.
 - The **Project** tab lists your tests. Click one to see its note, show it on the board, test it again, rename it or withdraw it. The counts at the top filter the list. It also has **Verified Ground and Power** and a history.

@@ -786,12 +786,13 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .test-next{margin:8px 0;padding:8px 9px;border:1px solid #e3202f;border-radius:7px;background:#e3202f14}.test-next .test-wide{margin:8px 0 6px}
 .test-next.is-done{border-color:#2fae63;background:#0f3823}.test-next.is-done .test-word{background:#2fae63;color:#04140a}
 .test-next-name{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:2px 0 7px;font-size:14px;overflow-wrap:anywhere}
-.test-bar{height:8px;margin:8px 0;overflow:hidden;border-radius:4px;background:#2a3744}.test-bar i{display:block;height:100%;background:#2fae63}
+.test-count{display:flex;align-items:flex-start;gap:10px;margin:9px 0}.test-panel .test-progress{flex:0 1 auto;margin:0}
+.test-bar{flex:1 1 70px;min-width:70px;height:12px;margin-top:3px;overflow:hidden;border-radius:6px;background:#2a3744}.test-bar i{display:block;height:100%;background:#2fae63}
 .test-panel p .is-bad,.test-state.is-bad{color:#ff8f8f}
 .test-link{min-height:24px;padding:0;background:none;border:0;color:#8dc5ff;font-weight:inherit;text-align:left;text-decoration:underline}.test-link:hover{background:none}
-#testRest{margin-top:8px}
-.test-end{margin-top:10px;flex-wrap:nowrap;align-items:stretch}.test-end .test-grow{flex:1 1 0;min-width:0}
-.test-panel button.test-note-add{display:inline-flex;align-items:center;gap:6px;flex:none}.test-note-add svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.test-part{margin-top:8px;gap:4px 16px}
+.test-end{flex-wrap:nowrap;align-items:stretch}.test-end .test-grow{flex:1 1 0;min-width:0}
+.test-panel .test-end button.backup-icon{height:auto}.test-next .test-field{margin-bottom:0}
 .test-note-head{flex-wrap:nowrap;margin-bottom:4px}.test-note-head label{color:var(--muted)}
 .test-panel button.test-note-close{display:inline-grid;place-items:center;width:20px;height:20px;min-height:20px;padding:0;border:0;background:none;color:var(--muted);border-radius:4px}.test-panel button.test-note-close:hover{background:#293746;color:#fff}
 .test-note-close svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}

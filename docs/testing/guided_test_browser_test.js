@@ -12,7 +12,7 @@
 // - notes are never read as HTML, and it works on a phone.
 const path=require('node:path');
 const {waitForApp,sendClick,showSide,drawing}=require('./ui_helpers.js');
-const {equal,assert,openPage,done,project,select,settle,press,clickPad,next,progress,held,saved,kept,stored,key,message,begin,markOffset}=require('./guided_test_helpers.js');
+const {equal,assert,openPage,done,project,select,settle,press,clickPad,next,progress,held,saved,kept,stored,key,message,begin,save,markOffset}=require('./guided_test_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
@@ -27,6 +27,8 @@ async function open(browser,options){
 const inView=page=>page.evaluate(()=>side);
 const reload=async page=>{await page.reload({waitUntil:'load'});await waitForApp(page,90000);await page.locator('.project-name b',{hasText:'No green'}).waitFor();};
 const nameOf=(page,id)=>page.evaluate(id=>{const p=BOARD.pads.find(p=>p.id===id);return p.name+' pin '+p.pinInfo.replace(/\s*\(/,' (');},id);
+// What can be done with the test, in the place of the big buttons and in the links under the map.
+const actions=page=>page.evaluate(()=>[...document.querySelectorAll('.test-give button,.test-end button,#testSavePart')].filter(el=>el.getClientRects().length).map(el=>el.title||el.textContent.replace(/^\W+|[PX]$/g,'').replace(/^Save test.*/,'Save test')));
 const marks=page=>page.evaluate(()=>[...document.querySelectorAll('#testMarks .test-mark')].map(g=>g.classList[1]+(g.querySelector(':scope>[stroke-dasharray]')?' dashed':'')).sort());
 
 // Starting, giving results in every way, a reload, and saving.
@@ -64,8 +66,11 @@ async function checkTest(browser){
  for(const act of [()=>page.keyboard.press('Escape'),...(other?[()=>sendClick(page,other)]:[])]){await act();await message(page,'You are testing a net. Close the test to choose another one.');await settle(page);}
  await page.evaluate(()=>projectPanel.lineClicked(null));equal([await page.evaluate(()=>[selections.length,selectedDot]),await progress(page)],[[1,u43],'3 of 4 pads, 1 failed'],'the connection stays selected');
  // A reload in the middle.
+ equal(await actions(page),['Pass','Fail','Skip','Save what you have so far'],'there is no Save test while a pad is left');await key(page,'p');
+ equal(await actions(page),['Save test','Add note','Start this test again'],'and then it takes the place of Pass, Fail and Skip');
  await page.locator('#testAddNote').click();await page.keyboard.type('<img src=x onerror=alert(1)> px');await page.keyboard.press('Enter');
- equal([(await kept(page)).unsavedTests[0].note,await progress(page)],['<img src=x onerror=alert(1)> px','3 of 4 pads, 1 failed'],'the note is kept, and typing it gives no result');
+ equal([(await kept(page)).unsavedTests[0].note,await progress(page)],['<img src=x onerror=alert(1)> px','4 of 4 pads, 1 failed'],'the note is kept, and typing it gives no result');
+ await key(page,'u');assert(await page.locator('#testNote').isVisible(),'a note stays in view when a pad is tested again');
  await reload(page);await page.locator('.test-box').waitFor();await settle(page);
  equal([await next(page),await progress(page),await page.locator('#testNote').inputValue()],[three,'3 of 4 pads, 1 failed','<img src=x onerror=alert(1)> px'],'the test is open again where it was');equal(await page.locator('.test-box img').count(),0,'a note is only text');
  // A pad with a result: its Undo in the list, a click on it, and a second click.
@@ -74,7 +79,7 @@ async function checkTest(browser){
  await page.locator('#connectedPads tr[data-dot="'+id(one)+'"] .test-take').click();await settle(page);equal([await next(page),await progress(page)],[one,'2 of 4 pads, 1 failed'],'Undo in the list is for that pad');await key(page,'p');
  // Every pad has its result: Enter saves, and closes the test.
  await key(page,'P');await page.mouse.move(5,5);equal([await next(page),await page.locator('#testSave').innerText()],[null,'Save test: \u00d7 1 failed, 2 checkedEnter'],'the button says what will be saved');
- assert(await page.locator('.test-give .is-pass').isDisabled(),'there is nothing left to pass');await page.keyboard.press('Enter');await message(page,'Saved: 1 failed, 2 checked.');
+ assert(await page.locator('.test-give').isHidden(),'there is nothing left to pass');await page.keyboard.press('Enter');await message(page,'Saved: 1 failed, 2 checked.');
  assert(await page.locator('.test-box').isHidden()&&!await page.locator('#testMarks').isVisible(),'saving closes the test');equal(await kept(page),{unsavedTests:[],probes:[]},'nothing is left unsaved');
  let tests=await stored(page);const failed=tests.find(t=>t.result==='fail'),good=tests.find(t=>t.result==='pass');
  equal([tests.length,failed.padIds.length,pinOf(failed.padIds[1]),good.scope,pins(good.padIds).sort(),good.note],[2,2,names.indexOf(two),'connection',[0,1,2,3].filter(n=>n!==names.indexOf(two)),'<img src=x onerror=alert(1)> px'],'one fail and one pass');
@@ -88,6 +93,13 @@ async function checkTest(browser){
  // Discard asks first, and leaves saved tests alone.
  await begin(page);assert(await page.locator('#testDiscard').isHidden(),'there is nothing to discard yet');await key(page,'x');await page.locator('#testDiscard').click();await dialog.getByRole('button',{name:'Cancel'}).click();equal(await progress(page),'2 of 4 pads, 1 failed','Cancel keeps it');
  await page.locator('#testDiscard').click();await dialog.getByRole('button',{name:'Discard test'}).click();await message(page,'Test discarded. Nothing was saved.');equal([await kept(page),(await stored(page)).length],[{unsavedTests:[],probes:[]},3],'only the results that were not saved are gone');
+ // Start again asks first, clears the results and keeps the note. A double click on the last Pass does not save.
+ await begin(page);await key(page,'x');await key(page,'p');await page.locator('.test-give .is-pass').dblclick();await settle(page);equal([await next(page),(await stored(page)).length],[null,3],'the second press is not for Save test');
+ await page.locator('#testAddNote').click();await page.keyboard.type('Kept');await page.keyboard.press('Enter');
+ await page.locator('#testRestart').click();assert(/The 3 results you have given on/.test(await dialog.innerText()),'it says what is cleared',await dialog.innerText());await dialog.getByRole('button',{name:'Cancel'}).click();equal(await progress(page),'4 of 4 pads, 1 failed','Cancel keeps it');await settle(page); equal(await page.evaluate(()=>{const [count,map]=['.test-count','#testMap'].map(s=>document.querySelector(s).getBoundingClientRect()),[bar,text]=['.test-bar','.test-progress'].map(s=>document.querySelector(s).getBoundingClientRect()),big=document.querySelector('.test-end').getBoundingClientRect();return [big.bottom<count.top&&count.bottom<=map.top,text.left>bar.right&&Math.abs(bar.top+bar.height/2-text.top-text.height/2)<2];}),[true,true],'the bar is between the buttons and the map, on one line with its text');
+ await page.locator('#testRestart').press('Enter');await dialog.getByRole('button',{name:'Start again'}).click();await settle(page);
+ equal([await progress(page),(await kept(page)).unsavedTests.map(one=>[one.results,one.note]),(await stored(page)).length,await page.evaluate(()=>document.activeElement.textContent)],['1 of 4 pads',[[[],'Kept']],3,'\u2713 PassP'],'the test begins again, and saved tests stay');
+ await page.locator('#testDiscard').click();await dialog.getByRole('button',{name:'Discard test'}).click();await message(page,'Test discarded');
  // Closed with a result, the project tab, and no project.
  await begin(page);await key(page,'p');await page.getByRole('button',{name:'Close test'}).click();await message(page,'Your results are kept');equal(await page.locator('#testBegin').textContent(),'Carry on testing this net: 2 of 4 pads','the results are kept');
  assert(!await page.locator('#connectedPads .test-link,#connectedPads .is-tested').count(),'the list is as it was');await begin(page);
@@ -128,7 +140,7 @@ async function checkHeld(browser){
  // A save that the browser refuses stays on screen, and is not lost.
  await page.evaluate(()=>{window.refuse=true;window.refused=0;const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...a){if(window.refuse&&this.name==='projects'&&++window.refused)throw new DOMException('full','QuotaExceededError');return put.apply(this,a);};});
  await key(page,'p');await page.locator('.project-state',{hasText:'Not saved'}).waitFor();equal(await progress(page),'2 of 4 pads','the result is still on screen');
- await page.locator('#testSave').click();await page.waitForFunction(()=>window.refused>1);await page.locator('.project-state',{hasText:'Not saved'}).waitFor();await page.evaluate(()=>{window.refuse=false;});
+ await save(page);await page.waitForFunction(()=>window.refused>1);await page.locator('.project-state',{hasText:'Not saved'}).waitFor();await page.evaluate(()=>{window.refuse=false;});
  await page.locator('.project-strip').getByRole('button',{name:'Try again'}).click();tests=await stored(page);equal([tests.length,(await kept(page)).unsavedTests],[3,[]],'and both are stored once it can be');
  await done(at);
 }
@@ -197,12 +209,13 @@ async function checkBoard(browser){
 
 async function checkPhone(browser,engine){
  const at=await open(browser,{viewport:{width:360,height:740},hasTouch:true,...(engine==='chromium'?{isMobile:true}:{})}),{page,ids}=at;
- await project(page);await select(page,ids[2][0]);await page.locator('#testBegin').tap();await settle(page);await page.locator('#testAddNote').tap();
- const small=await page.evaluate(()=>[...document.querySelectorAll('#testPanel button:not(.test-link),#testPanel select,#testPanel input')].filter(el=>el.getClientRects().length).map(el=>{const r=el.getBoundingClientRect();return [el.id||el.textContent.slice(0,20),Math.round(r.height),r.left>=0&&r.right<=innerWidth];}).filter(([,height,inside])=>!inside||(matchMedia('(pointer:coarse)').matches&&height<40)));
- equal(small,[],'every control should fit, and be large enough for a finger');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'nothing should be wider than the phone');
- assert(await page.locator('#testUndock').isHidden(),'there is no room for the test over the board');await page.locator('#testNoteClose').tap();
+ await project(page);await select(page,ids[2][0]);await page.locator('#testBegin').tap();await settle(page);
+ const small=()=>page.evaluate(()=>[...document.querySelectorAll('#testPanel button:not(.test-link),#testPanel select,#testPanel input')].filter(el=>el.getClientRects().length).map(el=>{const r=el.getBoundingClientRect();return [el.id||el.textContent.slice(0,20),Math.round(r.height),r.left>=0&&r.right<=innerWidth];}).filter(([,height,inside])=>!inside||(matchMedia('(pointer:coarse)').matches&&height<40)));
+ equal(await small(),[],'every control should fit, and be large enough for a finger');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'nothing should be wider than the phone');
+ assert(await page.locator('#testUndock').isHidden(),'there is no room for the test over the board');
  const pass=page.locator('.test-give .is-pass');await pass.scrollIntoViewIfNeeded();await pass.tap();equal(await progress(page),'2 of 4 pads','and it works by touch');
  await settle(page);await page.locator('.test-choice.is-pass').tap();equal(await progress(page),'3 of 4 pads','on the board too');
+ await settle(page);await pass.tap();await settle(page);await page.locator('#testAddNote').tap();equal(await small(),[],'and so should those at the end');await page.locator('#testNoteClose').tap();assert(await page.locator('#testAddNote').isVisible(),'the note closes');
  await done(at);
 }
 

@@ -81,6 +81,8 @@
  // the test begins again from there.
  const canHold=(test,pin)=>test.marks.get(pin)==='pass';
  const hold=(test,pin)=>canHold(test,pin)?judge({...test,held:pin}):judge({...test,home:pin,held:pin,given:new Map(),skipped:without(test.skipped,pin),next:null});
+ // The same test from the beginning, back to the same first pad.
+ const restart=test=>judge({...test,held:test.home,given:new Map(),skipped:[],next:null});
  // When the next pin cannot be reached from the side that the held probe is on, one on the other side that has passed
  // takes its place: the last one tested if it can, and otherwise the closest to the next pin. Null if there is no need or
  // no such pin.
@@ -111,5 +113,5 @@
   const place={net:start,held:held!==home?pad(held):null,next:next!==null?pad(next):null,part:null,input:null,doubt:null,fixed:false};
   return {entry,place,probe:entry&&(place.held||place.next)?place:null};
  }
- window.PCBTestSteps=Object.freeze({read,isJoined,isDone,idsOf,padOn,reaches,together,queue,nextPin,give,takeBack,last,skip,choose,canHold,hold,betterHold,groups,toKeep});
+ window.PCBTestSteps=Object.freeze({read,isJoined,isDone,idsOf,padOn,reaches,together,queue,nextPin,give,takeBack,last,skip,choose,canHold,hold,restart,betterHold,groups,toKeep});
 })();
