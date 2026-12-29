@@ -111,6 +111,18 @@ A project groups the work for one Amiga, and belongs to one board type. You can 
 - If the app's data for the board has changed since you made the project, the **Project** tab says so. **Dismiss** closes that note until you next open the app, or, with the box ticked, until the data changes again.
 - Projects stay in this browser until you delete them. **Export first**, in the window that asks before deleting, keeps a copy in a file.
 
+| Your projects, by board | A new project |
+|---|---|
+| ![The Projects window, listing four made-up projects under their boards, each with open, rename and delete icons](assets/readme/projects-list.png) | ![The New project window, with a name and the board to choose](assets/readme/projects-new.png) |
+
+An open project has its own strip under the toolbar and a **Project** tab:
+
+![An open project on the Amiga 600, with its name in the strip under the toolbar and the Project tab in the panel](assets/readme/projects-tab.png)
+
+Choose which of your saved circuits belong to it:
+
+![The window of saved circuits in a project, with two of three sets ticked](assets/readme/projects-circuits.png)
+
 ### Continuity tests
 
 With a project open, you can record the continuity tests that you make on your own board with a multimeter. The app measures nothing: it guides you, and keeps what you tell it.
@@ -123,6 +135,38 @@ With a project open, you can record the continuity tests that you make on your o
 - A net with tests has a card over the board in green (passed), red (failed) or amber (to be tested again, because the app's data for it has changed).
 - A test only says what you checked. It is not proof that the whole board is good.
 
+**Starting a test.** Click a pad, then the continuity button beside it:
+
+![The continuity button beside a clicked pad, next to the pin button](assets/readme/test-button.png)
+
+**Testing.** The black probe shows where to hold one end, and the red one which pad to touch next. The panel has a map of the net:
+
+![A continuity test on the Amiga 600, with the HOLD and TOUCH probes on the board and the test in the panel](assets/readme/test-running.png)
+
+| Part way through | Every pad tested |
+|---|---|
+| ![The test panel with one pad failed, a message to move the fixed probe, the progress bar and the map of the net](assets/readme/test-panel.png) | ![The finished test, with Save test where Pass and Fail were, a restart icon, a note of two lines and an all-green map](assets/readme/test-done.png) |
+
+**Ground and 5 V** are tested one part at a time:
+
+![A test of the ground pins of one chip, with a map of the board's ground copper](assets/readme/test-ground.png)
+
+**Show verified** dims the board and leaves what you have tested in green:
+
+![The Amiga 600 dimmed, with the tested copper in bright green, a red cross on a failed pad and the list of tests in the panel](assets/readme/verified-board.png)
+
+A net with tests has a coloured card:
+
+![Cards over the board for three selected nets, coloured green for passed and red for failed](assets/readme/verified-cards.png)
+
+**The Project tab** keeps your tests, the history and the points that a probe can be held on:
+
+| Your tests | History |
+|---|---|
+| ![The list of tests, with counts that filter it and one failed test open to show its note and icons](assets/readme/test-list.png) | ![The history of tests by day, with a filter for passes and fails](assets/readme/test-history.png) |
+
+![Verified Ground and Power, listing the ground points and the 5 volt supply of the Amiga 600](assets/readme/test-points.png)
+
 ### Backing up and moving to another computer
 
 **Settings → Save and Import** copies your projects and saved circuits between browsers, computers, and the website and offline copies. Nothing is uploaded: the file goes only where you put it.
@@ -132,6 +176,22 @@ With a project open, you can record the continuity tests that you make on your o
 - **Import a file** checks the file first and shows what is new, already on the board, in conflict with what you have, or not usable. Nothing changes until you confirm. Untick anything you do not want. For a conflict, where the set in the file differs from yours, choose **Keep both** or **Replace board version**, or untick it to leave yours as it is. A set whose name is already used on its board gets a new one, which you can change.
 - A file from a newer version of the app cannot be imported until you update.
 - **Delete saved data** lets you choose what to remove: your saved circuits, your repair projects, your settings, the view remembered for each board, or all of them. It cannot be undone, so export first. Offline copies of the app opened in the same browser can share their storage, and would lose the same data.
+
+Open it from the **Settings** menu:
+
+![The Settings menu with Save and Import highlighted](assets/readme/backup-menu.png)
+
+**Saving to a file.** Tick what to export:
+
+![The Save and Import window, listing projects and saved circuits by board with all of them ticked](assets/readme/backup-export.png)
+
+**Bringing a file in.** Nothing changes until you confirm, and a set that differs from yours is shown as a conflict:
+
+![The check before an import, with one set in conflict, one new and one already on the board](assets/readme/backup-import.png)
+
+**Deleting what is stored.** Export first if you want to keep it:
+
+![The Delete saved data window, with a choice of saved circuits, repair projects, settings and board views](assets/readme/backup-delete.png)
 
 ### Settings
 
