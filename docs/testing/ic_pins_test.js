@@ -27,6 +27,12 @@ const counts = tests => { const { total, verified, full, failed, retest, unteste
 
 const tests = {
   'an IC is a part with pads that is named U, or that the board lists'() { assert.deepEqual(Array.from(P.all(), one => one.id), ['U1', 'U2', 'U10', 'XU9']); },
+  'a transistor and a diode package with three pins or more are treated as ICs'() {
+    // D1 is a through-hole diode: two pins, with a pad on each side.
+    const of = { D1: ['1', '1', '2', '2'], D2: ['1', '2', '3'], D3: ['1', '2', '3', '4'], Q1: ['1', '2', '3'], QA: ['1'] }, pads = Object.entries(of).flatMap(([name, pins]) => pins.map((pin, n) => ({ id: name + n, name, pinInfo: pin })));
+    const own = PCBIcPins.create({ board: { pads }, rules, parts: { all: () => Object.keys(of).map(id => ({ id, label: id, pads: pads.filter(p => p.name === id).map(p => p.id) })) } });
+    assert.deepEqual(Array.from(own.all(), one => one.id), ['D2', 'D3', 'Q1']);
+  },
   'the number and the name of a pin'() {
     assert.deepEqual(['5 (I3)', 'pin53 (53)', '7', '1 (/OE)', '', 'A1 (D(0))'].map(text => Object.values(PCBIcPins.readPin(text))), [['5', 'I3'], ['53', ''], ['7', ''], ['1', '/OE'], ['', ''], ['A1', 'D(0)']]);
   },
@@ -78,6 +84,8 @@ const tests = {
     const order = low => { const own = make(({ pads }) => { for (const pad of pads) if (low.includes(pad.id)) pad.layer = 'BOT'; }), rules = PCBContinuity.create(own), ics = PCBIcPins.create({ board: own, rules, parts: { all: () => all } }); const { pins } = ics.read(U1, []), out = [], skip = []; for (let i = 0; i < 7; i++) { const { number } = ics.next({ pins: pins.filter(one => !out.includes(one.number)) }, skip); out.push(number); } return out.join(); };
     assert.deepEqual([order([]), order(['R1:1', 'R2:1']), order(['R1:1'])], ['10,11,20,2,3,4,21', '10,11,20,3,4,21,2', '10,11,20,2,3,4,21']);
   },
+  'the diode packages of every board'() { const found = []; for (const { id } of window.PCB_BOARD_REGISTRY) { const own = loadBoard(id); for (const part of PCBIcPins.create({ board: own, rules, parts: PCBComponentParts.create(own) }).all()) if (/^D/.test(part.id)) found.push(id + ' ' + part.id); }
+    assert.deepEqual(found, ['a1200-rev1d1 D215A', 'a1200-rev2b D215A', 'a2000-eatx-r31 D800', 'a4000d-rev2 D507', 'cd32-rev3 D215A', 'cd32-rev4-1 D215A', ...['D177', 'D178', 'D180', 'D181', 'D300', 'D507'].map(one => 'reamiga-4000cr ' + one)]); },
   'every board: its ICs, and that each pin can be counted'() {
     for (const { id } of window.PCB_BOARD_REGISTRY) {
       const own = loadBoard(id), rules = PCBContinuity.create(own), parts = PCBComponentParts.create(own), ics = PCBIcPins.create({ board: own, rules, parts }), began = Date.now();

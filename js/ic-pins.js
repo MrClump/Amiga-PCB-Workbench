@@ -2,7 +2,9 @@
 // record says it: js/continuity.js has the rules for what a test is worth, and this only asks them about one part. It has
 // no page or storage access, so it is checked in Node (docs/testing/ic_pins_test.js).
 //
-// An IC is a part whose name starts with U, or one that the board's adapter lists in icNames.
+// An IC is a part whose name starts with U, or one that the board's adapter lists in icNames. Two other kinds are treated as
+// ICs, by the owner's decision: every Q part, and a D part with three pins or more. Pins are counted and not pads, as a
+// through-hole diode has two pads for each of its two pins.
 //
 // The state of a pin:
 //  'none'      nothing to test to: no other part is on its net. It is not counted. joined has the numbers of the pins of
@@ -26,7 +28,8 @@
  function create({board,rules,parts}){
   const sideOf=id=>board.manifest?.layerToSide?.[rows.get(id)?.layer]??null;
   const others=new Set(board.icNames||[]),rows=new Map(board.pads.map(pad=>[pad.id,pad])),known=new Map();
-  const isIc=part=>Boolean(part?.pads.length)&&(/^U/.test(part.id)||others.has(part.id));
+  const pinCount=part=>new Set(part.pads.map(id=>readPin(rows.get(id).pinInfo).number||id)).size;
+  const isIc=part=>Boolean(part?.pads.length)&&(/^U|^Q\d/.test(part.id)||others.has(part.id)||/^D\d/.test(part.id)&&pinCount(part)>2);
   let list=null,sorted={of:null};
   const all=()=>list||(list=parts.all().filter(isIc).sort((a,b)=>byNumber(a.label,b.label)));
 

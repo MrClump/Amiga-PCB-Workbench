@@ -30,7 +30,7 @@
 
   // --- Choosing an IC ---
   const search=make('input'),found=make('ul','ic-list');search.type='search';search.placeholder='Search the ICs\u2026';search.autocomplete='off';search.spellcheck=false;search.setAttribute('aria-label','Search the ICs');
-  const chooser=make('div','',make('div','test-row',back()),make('h3','','Choose an IC'),button('Pick one on the board',()=>act.pick(one=>{if(!one)return;if(ics.isIc(one))open(one);else act.say(`${one.label} is not an IC. Pick an IC to test its pins.`);}),'record-add'),search,found);
+  const chooser=make('div','',make('div','test-row',back()),make('h3','','Choose an IC'),button('Pick one on the board',()=>act.pick(one=>{if(!one)return;if(ics.isIc(one))open(one);else act.say(`${one.label} is not an IC or a transistor. Pick one of those to test its pins.`);}),'record-add'),search,found);
   search.addEventListener('input',drawChoices);
   function drawChoices(){
    const wanted=search.value.trim().toLowerCase(),all=ics.all().filter(one=>(one.label+' '+one.detail).toLowerCase().includes(wanted));

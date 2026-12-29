@@ -501,12 +501,22 @@
    if(now?.net===net&&net.large&&pins.length)put(L.testAgain(now,pins));else if(now?.net===net&&!net.large&&now.skipped.some(pin=>redo.has(pin)))put({...now,skipped:now.skipped.filter(pin=>!redo.has(pin))});
    home=go&&{net:net.id,go};
   }
+  // Saves what a test that was left part done from another pad has, as its own test. Returns whether there was room for it.
+  function putAside(net,pin){
+   const was=current(),entry=was?.net===net?was.entry:null;if(!entry||was.home===pin)return true;
+   const text=F.cleanNote(entry.note),made=recordsOf(was,text);if(project().tests.length+made.length>F.LIMITS.tests){say('This project has as many tests as it can hold. Create another project to go on.');return false;}
+   const drop=without(net),pad=keepAs(net)(pin);
+   quiet=true;try{edit(one=>{const rest=drop(one);return made.length||!text?rest:{...rest,unsavedTests:[...rest.unsavedTests,{...entry,start:pad,results:[],skipped:[]}]};},made);}finally{quiet=false;}
+   if(made.length)say(`The ${made.length===1?'result':'results'} you had not saved from ${pinName(net,was.held)} ${made.length===1?'is':'are'} now saved. This test begins at ${pinName(net,pin)}.`);return true;
+  }
   // Tests one pin of an IC, by a pad of it: own has the pads of the IC. Pads of other parts come first, as a pass between two
-  // pins of the IC says nothing of either. Results that are not saved yet are kept.
+  // pins of the IC says nothing of either. The probe is held on this pin, but on a large net. So a test of the net that was
+  // left part done from another pad is not gone on with: its results are saved, and this one begins.
   function testPin({id,own}){
    const net=rules.netOf(id);if(!net)return;const go=wayBack(),pin=net.pinOf.get(id);
    // Nothing is told of this until the test is open, or the pin list would take the one before as over and move the view.
    quiet=true;try{finish();view.select(id,true);showConnection();if(!testWindow.on)view.showPanel();}finally{quiet=false;}
+   if(!net.large&&!putAside(net,pin)){run=null;return;}
    if(!net.large){
     const failed=run?failedFrom(net,pin):new Set();
     redo=failed.size?failed:new Set([...net.pins].filter(([,ids])=>!ids.some(one=>own.includes(one))).map(([one])=>one));
