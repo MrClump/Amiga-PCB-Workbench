@@ -11,7 +11,7 @@ const path = require('path');
 const { execFile, execFileSync } = require('child_process');
 const { loadBoard, readShapes, analyseNet, judge, certainRoute, wholeNet, netsOf } = require('./copper_paths.js');
 const { netFingerprint, boardFingerprint } = require('./net_fingerprint.js');
-const { partsOf } = require('./app_script.js')('scripts/component_outlines.js', require('./app_script.js')('js/copper-paths.js')).PCBComponentParts;
+const { partsOf } = require('./app_script.js')('js/component-parts.js', require('./app_script.js')('js/copper-paths.js')).PCBComponentParts;
 
 const root = path.join(__dirname, '..');
 // Power, ground and shared nets by their source label, or with more pads than anyone tests one by one.

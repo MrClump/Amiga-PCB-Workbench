@@ -82,12 +82,12 @@ async function checkList(browser){
  await openCard(page,'Whole net');await inCard(page,'Whole net','Show it on the board');equal(await legend(page),'One verified test','another takes its place');
  const inView=await page.evaluate(async()=>{const {padIds}=(await PCBStorage.getAll('verifiedTraces')).find(one=>one.id.endsWith(':seed0'));return padIds.every(id=>{const b=viewBounds(artworkBounds(artworkElement(id)));return b.x>vb.x&&b.x<vb.x+vb.w&&b.y>vb.y&&b.y<vb.y+vb.h;});});assert(inView,'all its pads are in view');
  // With the panel undocked, none of them is under it.
- await page.locator('.verified-tools button').click();await page.locator('#panelUndock').click();await inCard(page,'Whole net','Show it on the board');
+ await page.locator('.verified-tools>.backup-icon').click();await page.locator('#panelUndock').click();await inCard(page,'Whole net','Show it on the board');
  const clear=await page.evaluate(async()=>{const {padIds}=(await PCBStorage.getAll('verifiedTraces')).find(one=>one.id.endsWith(':seed0')),r=svg.getBoundingClientRect(),p=infoPanel.getBoundingClientRect(),s=viewScale(vb,r);return document.querySelector('main').classList.contains('panel-floating')&&padIds.every(id=>{const b=viewBounds(artworkBounds(artworkElement(id))),x=r.x+r.width/2+(b.x-vb.x-vb.w/2)*s,y=r.y+r.height/2+(b.y-vb.y-vb.h/2)*s;return x>r.left&&x<r.right&&y>r.top&&y<r.bottom&&!(x>p.left&&x<p.right&&y>p.top&&y<p.bottom);});});assert(clear,'the undocked panel hides none of its pads');
  await page.locator('#panelUndock').click();
- await page.locator('.verified-tools button').click();equal([await legend(page),await page.locator('.test-item[aria-current]').count()],['4 verified 1 failed',0],'all are shown again');
+ await page.locator('.verified-tools>.backup-icon').click();equal([await legend(page),await page.locator('.test-item[aria-current]').count()],['4 verified 1 failed',0],'all are shown again');
  await page.locator('#showVerified').uncheck();await inCard(page,'Whole net','Show it on the board');assert(await page.locator('.verified-legend').isVisible(),'it can be shown with the switch off');
- await page.locator('.verified-tools button').click();assert(!await page.locator('.verified-legend').isVisible(),'which stays off');await page.locator('#showVerified').check();
+ await page.locator('.verified-tools>.backup-icon').click();assert(!await page.locator('.verified-legend').isVisible(),'which stays off');await page.locator('#showVerified').check();
  // Withdrawing the later of the two brings the earlier one back.
  const later=marked(page,'Pass').nth(1);await later.click({position:{x:6,y:6}});const bin=()=>later.getByRole('button',{name:'Withdraw this test'});
  await bin().dblclick();assert(await later.locator('.test-info').count()===1&&!(await records(page)).seed4.withdrawnAt,'a double press withdraws nothing, and leaves the card open');

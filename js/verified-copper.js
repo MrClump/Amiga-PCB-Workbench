@@ -22,7 +22,8 @@
  // coordinates of the artwork. ghostSides() are the other sides that "Show opposite" shows. show() takes the groups that go
  // under the holes and over everything.
  // preference: {read(key), keep(key, value)}, where the switch is kept.
- function create({rules,view,room,showAll,preference}){
+ // changed(): the switch was used.
+ function create({rules,view,room,showAll,preference,changed}){
   const {make:html,iconButton}=window.PCBWindow,box=html('input'),legend=html('div','verified-legend');
   box.type='checkbox';box.checked=preference.read(SHOWN)!==false;box.id='showVerified';
   const label=html('label','verified-switch',box,html('span','','Show verified'));
@@ -105,9 +106,9 @@
    const from=make=>[...others,side].map(key=>{const group=make(key);group.classList.toggle('is-opposite',key!==side);return group;});
    markPads(side);view.show({under:from(greenOn),over:from(crosses),dim:verified>0&&testing===null});
   }
-  box.addEventListener('change',()=>{preference.keep(SHOWN,box.checked);if(only!==null)showAll();draw();});
+  box.addEventListener('change',()=>{preference.keep(SHOWN,box.checked);if(only!==null)showAll();draw();changed();});
   return Object.freeze({
-   label,
+   label,tools,isOn:()=>box.checked,
    // rows: what review() makes of the project's tests, the same list until they change, or null if no project is open.
    // net: the ID of the net that is being tested, or null. one: the ID of the only test to show, or null for all.
    update(now,net,one=null){

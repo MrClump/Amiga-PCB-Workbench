@@ -416,7 +416,11 @@
   function showPads(ids){
    const known=ids.filter(id=>rows.has(id)),net=known.length&&rules.netOf(known.at(-1));if(!net)return;
    if(!known.some(id=>S.idsOf(net,rules.startOf(net,id)).some(one=>view.sideOf(one)===view.side())))view.turnTo(view.sideOf(known[0]));
-   const boxes=known.map(view.box).filter(Boolean),f=view.frame();if(!boxes.length)return;
+   showBoxes(known.map(view.box).filter(Boolean));
+  }
+  // Moves the board to these places, as boxes of the view.
+  function showBoxes(boxes){
+   const f=view.frame();if(!boxes.length)return;
    const [x0,x1]=[b=>b.x-b.width/2,b=>b.x+b.width/2].map((edge,n)=>(n?Math.max:Math.min)(...boxes.map(edge))),[y0,y1]=[b=>b.y-b.height/2,b=>b.y+b.height/2].map((edge,n)=>(n?Math.max:Math.min)(...boxes.map(edge)));
    const over=view.panelRect(),free=windows.freeArea(f.width,f.height,over?[over]:[]),each=Math.min(view.fullWidth(),Math.max(NEAR,(x1-x0)*1.5,(y1-y0)*1.5*free.w/free.h))/free.w;
    cancelAnimationFrame(slide);view.move({x:(x0+x1)/2-(free.x+free.w/2-f.width/2)*each,y:(y0+y1)/2-(free.y+free.h/2-f.height/2)*each,w:f.width*each,h:f.height*each});boardArea.scrollIntoView({block:'nearest'});
@@ -529,7 +533,7 @@
   }});
 
   return Object.freeze({
-   refresh,rules,points:points.el,showPads,testAgain,padName:id=>rows.has(id)?padName(id):id,saved:()=>project()?results():[],isOpen:()=>Boolean(openTest()),
+   refresh,rules,points:points.el,showPads,showBoxes,testAgain,padName:id=>rows.has(id)?padName(id):id,saved:()=>project()?results():[],isOpen:()=>Boolean(openTest()),
    viewChanged(){if(layer.childElementCount)drawMarks(openTest());},
    resetWindows(){points.reset();testWindow.reset();mapWindow.reset();refresh();},
    close(){open=false;home=null;lit=pointed=null;finish();refresh();},

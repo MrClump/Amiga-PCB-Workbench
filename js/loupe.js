@@ -807,6 +807,7 @@ function testView(){
   theme:()=>document.body.getAttribute('data-pcb-colour'),
   // For "Show verified" (js/verified-copper.js): the artwork's own shapes, in its own coordinates.
   element:artworkElement,holes:()=>[...artworkElement(overlayAnchorId())?.querySelectorAll('.hole')||[]].map(el=>el.id),ghostSides:()=>Object.keys(BOARD.manifest.sides).filter(isGhostSide),sideOfLayer:layer=>BOARD.manifest.layerToSide[layer]||null,show:showExtras,
+  size:id=>{const el=artworkElement(id);return el&&artworkBounds(el);},
   middle(id){const el=artworkElement(id),b=el&&artworkBounds(el);return b?{x:b.x+b.width/2,y:b.y+b.height/2}:null;},
   showOrigin(on){selectedOriginElement?.classList.toggle('origin-pulse',on);}
  };
@@ -1352,6 +1353,7 @@ function loadSvg(){
  svg.addEventListener('click',ev=>{
   // Do not let a drag gesture turn into a pad/track selection.
   if(suppressNextClick){suppressNextClick=false;return;}
+  if(projectPanel?.boardClicked(ev))return;
   const target=identifiedTarget(ev);
   if(!target)return;
   const id=target.id,at={x:ev.clientX,y:ev.clientY};
@@ -1414,7 +1416,7 @@ function loadSvg(){
   else showPadTooltip(row,ev);
   if(hoverPad?.id===hoverTargetId)return;
   if(hoverPad||hoverElements.length)clearHover();
-  if(projectPanel?.isTesting())return;    // the panel has the test, so another net does not take its place
+  if(projectPanel?.isTesting())return;    // the panel has the test, or a component is being chosen, so another net does not take its place
   if(padId&&padId!==selectedDot&&row){
    hoverPad=t;hoverPad.classList.add('pad-hover');traceLine(row.traceId,padId,false,'hover');
   }else if(geometryLineId&&!isLockedNet(geometryLineId)){

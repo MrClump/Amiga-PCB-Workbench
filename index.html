@@ -56,6 +56,7 @@
 <main>
  <section class="boardarea"><div id="svgHost" aria-label="PCB artwork"></div>
   <svg id="tracePulse" class="pcb-board-svg trace-pulse" aria-hidden="true"></svg>
+  <svg id="partMarks" class="part-marks" aria-hidden="true"></svg>
   <svg id="testMarks" class="test-marks" aria-hidden="true"></svg>
   <div id="traceCards" class="trace-cards" role="group" aria-label="Selected traces"><button id="clearAllTraces" class="trace-card trace-card-clear" type="button" title="Clear all" aria-label="Clear all" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 19.5L3.6 14.6a1.6 1.6 0 0 1 0-2.3l8.2-8.2a1.6 1.6 0 0 1 2.3 0l5.8 5.8a1.6 1.6 0 0 1 0 2.3l-7.3 7.3zM8 8l7.7 7.7M8.5 19.5H21"/></svg></button></div>
   <button id="tracePin" class="trace-pin" type="button" title="Keep this trace" aria-label="Keep this trace" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4-1-6zM12 13v8"/></svg></button>
@@ -116,7 +117,10 @@
 <script src="js/backup-format.js"></script>
 <script src="js/net-fingerprint.js"></script>
 <script src="js/copper-paths.js"></script>
+<script src="js/component-parts.js"></script>
 <script src="js/continuity.js"></script>
+<script src="js/repair-records.js"></script>
+<script src="js/repair-places.js"></script>
 <script src="js/app-window.js"></script>
 <script src="js/backup.js"></script>
 <script src="js/test-steps.js"></script>
@@ -130,6 +134,9 @@
 <script src="js/guided-test.js"></script>
 <script src="js/verified-copper.js"></script>
 <script src="js/test-list.js"></script>
+<script src="js/part-marks.js"></script>
+<script src="js/repair-forms.js"></script>
+<script src="js/repair-lists.js"></script>
 <script src="js/project-history.js"></script>
 <script src="js/projects.js"></script>
 <script src="js/canvas-renderer.js"></script>

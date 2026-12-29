@@ -145,7 +145,7 @@ const split=items=>{
  alike(states(F.review(items,all,BOARDS)),['same','same']);
  const fresh=F.review(items,[],BOARDS);alike(states(fresh),['new','new']);
  const made=storeAll(fresh,[]),back=made.records.find(r=>r.id==='p');
- alike([back.revision,back.savedTraceIds,back.boardFingerprint,back.schemaVersion,'history' in back,'tests' in back],[1,['s'],PRINT,2,false,false],'a project of version 1 is read into the form of this version');
+ alike([back.revision,back.savedTraceIds,back.boardFingerprint,back.schemaVersion,'history' in back,'tests' in back],[1,['s'],PRINT,3,false,false],'a project of version 1 is read into the form of this version');
  alike(byId(made.parts.projectEvents),byId(events).map(({schemaVersion,...rest})=>rest),'export then import gives the same history');
 
  // Kept beside the one here: the copy has its own ID, and so does its history.
@@ -178,14 +178,14 @@ const badProjects={
  'an entry named like a built-in property':{history:[entry('e1','constructor')]},'an entry with no date':{history:[entry('e1','created',{createdAt:'soon'})]},'a colon in the ID of an entry':{history:[entry('x:e1')]},'a note of no board data':{history:[entry('e1','boardDataNoted',{details:{boardFingerprint:'<b>'}})]},'an empty new name':{history:[entry('e1','renamed',{details:{name:' '}})]},'no details':{history:[entry('e1','renamed')]},'no name':{name:'\u202e'}
 };
 for(const [what,change] of Object.entries(badProjects))alike(states(review([project('p','P',change)])),['bad damaged'],what);
-alike(states(review([project('p','P',{schemaVersion:3,tests:[]}),project('q','Q',{boardId:'a3000'})])),['bad newer','bad board']);
+alike(states(review([project('p','P',{schemaVersion:4,tests:[]}),project('q','Q',{boardId:'a3000'})])),['bad newer','bad board']);
 {
  const [row]=review([JSON.parse(JSON.stringify(project('p','P',{extra:1,revision:99})).replace('{','{"__proto__":{"polluted":1},'))]);
  alike(Object.keys(row.item).sort(),['boardFingerprint','boardId','createdAt','history','id','kind','name','probes','savedTraceIds','schemaVersion','tests','unsavedTests','updatedAt']);
  alike(plain(review([project('p','P',{history:[entry('e1','renamed',{details:{name:'<b>N</b>',html:'<b>'},projectId:'q'})]})])[0].item.history[0]),entry('e1','renamed',{details:{name:'<b>N</b>'}}));
 }
 { // Every project is listed, also one that cannot be opened, with the reason.
- const {records,events}=split([project('old','Old',{updatedAt:'2026-11-01T10:00:00Z'}),project('new','New'),project('a5','Other',{boardId:'a500-rev8a'}),project('far','Far',{boardId:'a3000'}),project('next','Next',{schemaVersion:3}),project('bad','Bad',{savedTraceIds:null}),record('s','Video')]);
+ const {records,events}=split([project('old','Old',{updatedAt:'2026-11-01T10:00:00Z'}),project('new','New'),project('a5','Other',{boardId:'a500-rev8a'}),project('far','Far',{boardId:'a3000'}),project('next','Next',{schemaVersion:4}),project('bad','Bad',{savedTraceIds:null}),record('s','Video')]);
  records.push({id:'x',kind:'repairProject'},{id:'y',kind:'mystery'});
  const got=F.listProjects(F.withParts(records,events),BOARDS);
  alike(plain(got.map(p=>p.id+(p.problem?' '+p.problem:''))),['a5','bad damaged','new','next newer','old','x damaged','far board']);

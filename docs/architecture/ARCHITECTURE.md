@@ -140,7 +140,7 @@ Repair projects (#26) will keep users' tests and notes about pads and nets for y
 **What each board package must provide**
 
 - Every pad has an ID that is unique on the board, and keeps it in every later release. A pad record that is corrected keeps its ID; a new pad gets a new one, and an ID is never used again for another pad.
-- Every component in `components` has an ID that is unique on the board, keeps it in every later release, and is never used again for another component. The Amiga 2000 Remake Rev 1.7 gives four IDs to two parts each. `scripts/component_outlines.js` tells those parts apart by their pads and gives each one a description, and the audit allows no other repeats.
+- Every component in `components` has an ID that is unique on the board, keeps it in every later release, and is never used again for another component. The Amiga 2000 Remake Rev 1.7 gives four IDs to two parts each. `js/component-parts.js` tells those parts apart by their pads and gives each one a description, and the audit allows no other repeats.
 - Every pad's `layer` is a key of `manifest.layerToSide`.
 - Every pad's `traceId` leads, through `canonicalTraceId`, to a net in `traces` or to one that `isUnconnectedTrace` covers.
 - `canonicalTraceId` gives the same answer when asked again about its own answer, and `relatedTraceIds` gives exactly the trace IDs that it joins.

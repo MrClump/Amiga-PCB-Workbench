@@ -1,4 +1,3 @@
-'use strict';
 // The parts of a board and the area to outline for each one (issue #284): the area that its pads cover, widened to the
 // outline printed on the board where one goes round that part and no other. No page or storage access.
 //
@@ -8,7 +7,9 @@
 // `label` is unique on the board: a board can list one ID for two parts, and then each has a description, such as
 // "CN203 (left audio)". `apart` is how the pads of such a part were told from the other's: 'value', 'place', or null when
 // the data does not show it. A part with no pads has no box.
-(window => {
+// Classic script: defines window.PCBComponentParts.
+(function () {
+  'use strict';
   const { readPath } = window.PCBCopperPaths;
   // A print this many times larger than a part's pads is something else that is drawn round it, such as a label or a panel.
   const TOO_LARGE = 20;
@@ -82,7 +83,7 @@
         const same = own.filter(r => plain(r.value) === plain(row.value)).length > 1;
         const place = found && found.how === 'place' ? (found.axis ? ['upper', 'lower'] : ['left', 'right'])[i] : '';
         const text = words(row.value).toLowerCase() === words(row.value) || !/^[A-Z ]+$/.test(words(row.value)) ? words(row.value) : words(row.value).toLowerCase();
-        parts.push({ id, label: `${id} (${[text, same && (place || 'number ' + (i + 1))].filter(Boolean).join(', ')})`, detail: words(row.type), pads: found ? found.groups[i] : pads, repeated: true, apart: found && found.how });
+        parts.push({ id, label: `${id} (${[same && (place || 'number ' + (i + 1)), text].filter(Boolean).join(' ')})`, detail: words(row.type), pads: found ? found.groups[i] : pads, repeated: true, apart: found && found.how });
       });
     }
     for (const part of parts) for (const p of part.pads) onPart[p.layer].push({ part, c: at(p) });
@@ -103,5 +104,23 @@
     return parts;
   }
 
-  window.PCBComponentParts = { readPrints, partsOf };
-})(window);
+  // For the app: the parts of the board in view, worked out the first time that they are needed.
+  // byRef({id, pads}): the part that a record is about. Two parts can share an ID, so its pads decide. at(x, y, side): the
+  // smallest part there, in the coordinates of the artwork.
+  function create(board) {
+    let list = null, ids = null;
+    const all = () => {
+      if (!list) {
+        // A name with an asterisk is a drawing, such as a logo.
+        list = partsOf(board, window.PCBCopperPaths.readShapes(board.svg).shapes).filter(p => !p.id.includes('*')); ids = new Map();
+        for (const part of list) { if (!ids.has(part.id)) ids.set(part.id, []); ids.get(part.id).push(part); }
+      }
+      return list;
+    };
+    const byRef = ({ id, pads = [] }) => { all(); const own = ids.get(id) || []; return own.find(p => pads.some(pad => p.pads.includes(pad))) || (own.length === 1 && !(pads.length && own[0].pads.length) ? own[0] : null); };
+    const at = (x, y, side) => all().filter(p => p.box && p.sides.includes(side) && inside(p.box, x, y)).sort((a, b) => size(a.box) - size(b.box))[0] || null;
+    return Object.freeze({ all, byRef, at });
+  }
+
+  window.PCBComponentParts = Object.freeze({ readPrints, partsOf, create });
+})();

@@ -20,9 +20,9 @@
  }
 
  // rules, padName and titleOf(padId): the board's. amend(id,changes): changes one test and saves it; '' or the problem.
- // showOne(id): shows one test by itself on the
+ // startFault({where, refs, note}): opens the window for a fault, filled in from a failed test. showOne(id): shows one test by itself on the
  // board, or all again for null. testAgain(row): opens a test of its pads. goToBoard(): Connection details.
- function create({rules,padName,titleOf,amend,say,showOne,testAgain,goToBoard}){
+ function create({rules,padName,titleOf,amend,say,showOne,testAgain,goToBoard,startFault}){
   const {make,button,iconButton,count,day}=window.PCBWindow,F=window.PCBBackupFormat;
   const titles=new Map();let opened=null,asking=false,filter=null;
   let rows=[],only=null,renaming=null;
@@ -71,9 +71,14 @@
    cover.dataset.key='open '+id;cover.setAttribute('aria-expanded',String(isOpen));cover.setAttribute('aria-label',`${name}, ${what}, ${row.due?'retest':test.result}`);
    rename.className='test-rename';rename.dataset.key='name '+id;rename.setAttribute('aria-label','Rename '+name);
    const el=make('li','test-item',cover,make('div','test-item-top',make('span','test-item-name',title,rename),actions(row,isOpen),resultMark(row,cover)),make('div','',isOpen&&test.scope!=='net'?(test.name?describe(row).title+' \u00b7 ':'')+pads.map(padName).join(' to '):what),
-    make('span','test-item-small',[day(test.testedAt,true),{later:'Replaced by a later test',loose:'Does not count now'}[why],test.note].filter(Boolean).join(' \u00b7 ')),...(isOpen?[words(row)]:[]));
+    make('span','test-item-small',[day(test.testedAt,true),{later:'Replaced by a later test',loose:'Does not count now'}[why],test.note].filter(Boolean).join(' \u00b7 ')),...(isOpen?[words(row),...(test.result==='fail'&&!asking&&startFault?[faultButton(row)]:[])]:[]));
    el.classList.toggle('is-open',isOpen);el.dataset.test=id;if(only===id)el.setAttribute('aria-current','true');
    return el;
+  }
+
+  function faultButton(row){
+   const {test}=row,{title,pads}=describe(row),one=button('Start a fault from this',()=>startFault({where:title+': '+pads.map(padName).join(' to '),refs:{pads,nets:[],components:[]},note:test.note}),'record-fix');
+   one.dataset.key='fault '+test.id;return one;
   }
 
   // --- The lists ---

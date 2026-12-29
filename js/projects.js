@@ -24,7 +24,7 @@
  function attach({board,preferences,beforeOpen,switchBoard,layoutChanged,say,view}){
   const F=window.PCBBackupFormat,W=window.PCBWindow,storage=window.PCBStorage,boards=window.PCB_BOARD_REGISTRY;
   const at=id=>document.getElementById(id),dialog=at('projectsDialog'),opener=at('projects'),strip=at('projectStrip');
-  const nothing={showConnection(){},mayLeave:async()=>true,drop(){},selectionChanged(){},oppositeChanged(){},viewChanged(){},resetWindows(){},isTesting:()=>false,padClicked:()=>false,lineClicked:()=>false,listClicked:()=>false};
+  const nothing={showConnection(){},mayLeave:async()=>true,drop(){},selectionChanged(){},oppositeChanged(){},viewChanged(){},resetWindows(){},isTesting:()=>false,boardClicked:()=>false,padClicked:()=>false,lineClicked:()=>false,listClicked:()=>false};
   if(!opener)return nothing;
   if(!F||!W||!dialog||!strip||typeof dialog.showModal!=='function'){opener.hidden=true;return nothing;}
   const {make,iconButton,button,count,quoted,day,info,statusLine,notStoring}=W;
@@ -37,6 +37,9 @@
   let project=null,kept=null,record=null,unsaved=[],state='saved',reading=0,saving=null,answer=null,dropped=false,guide=null,verified=null,after=null;
   // list, history: the project's tests and its history. only: the ID of the test that is shown by itself, or null.
   let list=null,history=null,only=null;
+  // marks, forms, lists: the project's records (issue #284). amounts: what they come to, for the history of. place: the key of
+  // the record whose place is shown on the board, or null.
+  let marks=null,forms=null,lists=null,amounts={of:null,now:null},place=null;
 
   async function read(){
    const [records,events,tests]=await Promise.all(['projects','projectEvents','verifiedTraces'].map(store=>storage.getAll(store)));
@@ -63,6 +66,7 @@
   // button that was replaced between the press and the release would never get that click.
   const bodyName=make('h2'),bodyBoard=make('p','muted'),traces=button('',()=>openWindow(traces,showTraces));
   const noteText=make('p'),note=make('div','project-note',make('b','','The board data in the app has changed'),noteText);
+  const buttons=make('div','project-buttons',traces);
   traces.id='projectTraces';traces.setAttribute('aria-haspopup','dialog');
   // Dismiss closes the note until the app is closed: that is kept for this tab only, by the ID of the project. With the
   // box ticked it goes in the project's history, with the fingerprint of the data, so it lasts until that changes again.
@@ -100,14 +104,14 @@
    }
    if(!on)projectBody.replaceChildren();
    else{
-    if(!traces.isConnected)projectBody.replaceChildren(bodyName,bodyBoard,traces,...(list?[sectionTabs,...sections.map(one=>one.body)]:[]));
+    if(!traces.isConnected)projectBody.replaceChildren(bodyName,bodyBoard,buttons,...(list?[sectionTabs,...sections.map(one=>one.body)]:[]));
     stripName.textContent=project.name;
     bodyName.textContent=project.name;bodyBoard.textContent=boardLabel(project.boardId);
     if(noteOf!==project.id){noteOf=project.id;noMore.checked=false;}
     if(!noteDue())note.remove();
     else{
      const n=retests(),words=`The app\u2019s data has changed for ${n===1?'a net that you tested':'nets that you tested'}, for example because a mistake in it was corrected. ${count(n,'result')} may no longer be valid and ${n===1?'is':'are'} marked Retest. Nothing in the project has been altered or deleted.`;
-     if(noteText.textContent!==words)noteText.textContent=words;if(!note.isConnected)traces.before(note);
+     if(noteText.textContent!==words)noteText.textContent=words;if(!note.isConnected)buttons.before(note);
     }
     traces.textContent=`Saved circuits (${project.item.savedTraceIds.length})`;
    }
@@ -122,7 +126,7 @@
    if(!project)await storage.remove('preferences',OPEN_KEY);
   }
   const refresh=async()=>{if(project&&!unsaved.length)try{await load(project.id);}catch(error){console.warn('Unable to read the project.',error);}};
-  function forget(){reading++;project=kept=record=null;setUnsaved([]);state='saved';tab='connection';draw();guide?.close();}
+  function forget(){marks?.stop();showNothing();reading++;project=kept=record=null;setUnsaved([]);state='saved';tab='connection';draw();guide?.close();}
   async function exit(){
    const lost=unsaved.length>0;if(!await mayLeave())return;
    try{await storage.remove('preferences',OPEN_KEY);}catch(error){console.warn('Unable to close the project.',error);say('The project could not be closed.');return;}
@@ -141,7 +145,7 @@
   }
   const applied=(to,changes)=>changes.reduce((now,change)=>({...now,...change.apply(now)}),to);
   // Nothing of how the last project was looked at is left.
-  function startAfresh(){only=null;list?.reset();history?.reset();if(list)showSection('tests');}
+  function startAfresh(){only=null;marks?.stop();showNothing();list?.reset();history?.reset();lists?.reset();if(list)showSection('tests');}
   // The tests after these changes, and those of them that are to be written.
   function testsAfter(tests,changes){
    const all=new Map(tests.map(test=>[test.id,test])),written=new Map();
@@ -355,6 +359,38 @@
    guide.refresh();
   }
 
+  // --- Faults, repairs, components and notes ---
+  function records(){const own=project.item.history;if(amounts.of!==own)amounts={of:own,now:window.PCBRepairRecords.current(own)};return amounts.now;}
+  // The places of a record that the board in the app has: {box, sides, look}, in the coordinates of the artwork. On ground
+  // and the main supplies a net is only the pad that it was named by.
+  function placesOf({pads,nets,components},parts){
+   const {rules}=guide,own=new Set(pads.filter(id=>view.sideOf(id)&&view.element(id)));
+   for(const {pad} of nets){const net=rules.netOf(pad);if(!net)continue;for(const id of net.large?[pad]:[...net.pins.values()].flat())own.add(id);}
+   const all=[...own].map(id=>{const at=view.middle(id),size=view.size(id);return at&&{box:[at.x-size.width/2,at.y-size.height/2,at.x+size.width/2,at.y+size.height/2],sides:[view.sideOf(id)],look:''};});
+   for(const ref of components){const part=parts.byRef(ref);if(part?.box)all.push({box:part.box,sides:part.sides.map(view.sideOfLayer),look:window.PCBPartMarks.TONES[records().components.find(one=>parts.byRef(one.refs.components[0])===part)?.condition]?.[0]||''});}
+   return all.filter(Boolean);
+  }
+  function showNothing(){if(place===null)return;place=null;marks?.point([]);}
+  // Shows the place of a record, or nothing if it is already shown. The board turns over if there is nothing of it on this side.
+  function showPlace(key,refs,parts){
+   if(place===key){showNothing();guide.refresh();return;}
+   const all=placesOf(refs,parts);if(!all.length)return;if(only!==null)only=null;place=key;
+   if(!all.some(({sides})=>sides.includes(view.side())))view.turnTo(all[0].sides[0]);
+   marks.point(all);guide.showBoxes(all.filter(({sides})=>sides.includes(view.side())).map(({box:[x0,y0,x1,y1]})=>view.shown({x:x0,y:y0,width:x1-x0,height:y1-y0})));guide.refresh();
+  }
+  function addRecords(){
+   const {rules}=guide,parts=window.PCBComponentParts.create(view.board),places=window.PCBRepairPlaces.create({parts,rules,pads:view.board.pads,padName:guide.padName,titleOf:view.titleOf});
+   const knows=refs=>refs.pads.some(id=>view.sideOf(id)&&rules.netOf(id))||refs.nets.some(({pad})=>rules.netOf(pad))||refs.components.some(ref=>parts.byRef(ref)?.box),showRecord=(key,refs)=>showPlace(key,refs,parts);
+   marks=window.PCBPartMarks.create({parts,view,layer:at('partMarks'),tools:verified.tools});
+   // The pads to test after a repair: those of one net that the record names, or the first pad of the net.
+   const padsToTest=({pads,nets})=>{const all=[...pads,...nets.map(({pad})=>pad)].filter(rules.netOf),net=all.length&&rules.netOf(all[0]);return all.filter(id=>rules.netOf(id)===net);};
+   forms=window.PCBRepairForms.create({win:{show,openPage,open:openWindow,close,whileBusy},from:()=>projectTab,places,parts,records,padsToTest,say,
+    save:entry=>edit(()=>({}),entry),// Once the window has closed, as its content goes then.
+    pick:done=>dialog.addEventListener('close',()=>marks.pick(done),{once:true}),test:pads=>guide.testAgain({test:{padIds:pads},from:null}),
+    done(type,refs){showSection({fault:'repairs',repair:'repairs',component:'parts',note:'notes'}[type]);if(type==='component'&&place===null)showRecord('new',refs);}});
+   lists=window.PCBRepairLists.create({forms,showPlace:showRecord,knows});return {knows,showRecord};
+  }
+
   // --- The guided test ---
   function ask(from,title,content,actions){
    openWindow(from,()=>show(title,'',content,[button('Cancel',close),...actions.map(([text,act,look])=>button(text,()=>{close();act();},look))],{closesOutside:true}));
@@ -374,19 +410,24 @@
   if(view&&window.PCBGuidedTest&&window.PCBContinuity&&at('testPanel')){
    // The saved tests in green on the board, with a switch for it in the strip. It needs the rules that the test has.
    const showVerified=(rows,net,selected)=>{
-    if(!verified&&rows&&guide&&window.PCBVerifiedCopper){verified=window.PCBVerifiedCopper.create({rules:guide.rules,view,room:strip.ownerDocument.querySelector('.boardarea'),showAll:()=>showOne(null),preference:windowPlaces});switchHome.append(verified.label);}
+    if(!verified&&rows&&guide&&window.PCBVerifiedCopper){verified=window.PCBVerifiedCopper.create({rules:guide.rules,view,room:strip.ownerDocument.querySelector('.boardarea'),showAll:()=>showOne(null),preference:windowPlaces,changed:()=>guide.refresh()});switchHome.append(verified.label);addSections();}
     // A test is not shown by itself during another one, or once it has been withdrawn.
     if(net!==null||!rows?.some(row=>row.test.id===only&&row.state!=='withdrawn'))only=null;
-    verified?.update(rows,net,only);view.markCards?.(line=>rows?guide?.rules.resultOf(rows,line)??null:null);
+    if(rows===null||net!==null||only!==null)showNothing();
+    verified?.update(rows,net,only);marks?.update(rows?records().components:[],Boolean(rows)&&verified.isOn()&&only===null&&net===null);if(rows)lists?.update(records(),place);view.markCards?.(line=>rows?guide?.rules.resultOf(rows,line)??null:null);
     list?.update(rows||[],only,net===null?selected:null,rows!==null&&noteDue());
-    if(rows)history?.update(project.item,rows,only);
+    if(rows)history?.update(project.item,rows,only,place);
+   };
+   // The sections of the tab, once the first project is open. They need the rules of the test and what is over the board.
+   const addSections=()=>{
+    if(list||!window.PCBTestList||!window.PCBProjectHistory||!window.PCBRepairLists)return;
+    const {knows,showRecord}=addRecords();
+    list=window.PCBTestList.create({rules:guide.rules,padName:guide.padName,titleOf:view.titleOf,amend,say,showOne,testAgain:guide.testAgain,goToBoard:()=>chooseTab('connection',true),startFault:one=>{chooseTab('project');forms.faultFrom(one);}});
+    history=window.PCBProjectHistory.create({describe:list.describe,openCard(id){showSection('tests');list.openCard(id);},showOne,showPlace:showRecord,knows});at('netTests')?.append(list.netEl);
+    for(const [name,icon,label,body] of [['tests','tests','Tests',list.el],['power','power','Verified Ground and Power',guide.points],['repairs','repairs','Faults and repairs',lists.repairs],['parts','parts','Components',lists.parts],['notes','notes','Notes',lists.notes],['history','history','History',history.el]])addSection(name,icon,label,body);
+    if(buttons.isConnected)buttons.after(sectionTabs,...sections.map(one=>one.body));showSection('tests');
    };
    guide=window.PCBGuidedTest.create({shown:showVerified,view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,wantProject,say,inView:()=>tab==='connection',showConnection:()=>showTab('connection'),wayBack,preference:windowPlaces});
-   if(window.PCBTestList&&window.PCBProjectHistory){
-    list=window.PCBTestList.create({rules:guide.rules,padName:guide.padName,titleOf:view.titleOf,amend,say,showOne,testAgain:guide.testAgain,goToBoard:()=>chooseTab('connection',true)});
-    history=window.PCBProjectHistory.create({describe:list.describe,openCard(id){showSection('tests');list.openCard(id);},showOne});at('netTests')?.append(list.netEl);
-    addSection('tests','tests','Tests',list.el);addSection('power','power','Verified Ground and Power',guide.points);addSection('history','history','History',history.el);showSection('tests');
-   }
   }
 
   opener.addEventListener('click',()=>{if(dialog.open)return;beforeOpen();openWindow(opener,showList);});
@@ -399,7 +440,7 @@
   // mayLeave(): before the board changes. drop(): the projects have been deleted here, so there is nothing left to save.
   // The rest are for the guided test: the selected trace or the view has changed, and clicks that it may use.
   return {showConnection(){if(project&&tab==='project')showTab('connection');},mayLeave,drop(){setUnsaved([]);},
-   selectionChanged(){guide?.refresh();},oppositeChanged(){verified?.sidesChanged();},viewChanged(){guide?.viewChanged();},resetWindows(){verified?.reset();guide?.resetWindows();},isTesting:()=>Boolean(guide?.isOpen()),
+   selectionChanged(){guide?.refresh();},oppositeChanged(){verified?.sidesChanged();},viewChanged(){guide?.viewChanged();marks?.draw();},boardClicked:event=>Boolean(marks?.clicked(event)),resetWindows(){verified?.reset();guide?.resetWindows();},isTesting:()=>Boolean(guide?.isOpen()||marks?.isPicking()),
    padClicked:id=>Boolean(guide?.padClicked(id)),lineClicked:line=>Boolean(guide?.lineClicked(line)),listClicked:id=>Boolean(guide?.listClicked(id))};
  }
  window.PCBProjects=Object.freeze({attach});

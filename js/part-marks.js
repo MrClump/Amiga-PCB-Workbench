@@ -1,0 +1,93 @@
+// The components of a repair project on the board (issue #284): a green, amber or red outline round each one that the user
+// marked as good, suspect or bad, the places of a record that was clicked in the Project tab, and choosing a component by
+// clicking it. It is a layer over the board, drawn in pixels of the screen, so it knows nothing about how a board is drawn.
+// js/component-parts.js says where each component is, and the colours are in css/explorer.css.
+// Classic script: defines window.PCBPartMarks.
+(function(){
+ 'use strict';
+ const SVG_NS='http://www.w3.org/2000/svg',LAYERS=['TOP','BOT'],GAP=4,SMALLEST=16;      // in pixels: round a component, and the least that an outline measures
+ // The look and the sign in the count of each condition. "Not checked" has none.
+ const TONES=Object.freeze({Good:['is-good','\u2713'],Suspect:['is-suspect','?'],Bad:['is-bad','\u00d7']});
+ const make=(tag,look,attributes={})=>{const el=document.createElementNS(SVG_NS,tag);if(look)el.setAttribute('class',look);for(const [name,value] of Object.entries(attributes))el.setAttribute(name,value);return el;};
+ const mark=(look,{x,y,w,h})=>{const g=make('g','part-mark '+look);for(const part of ['part-edge','part-line'])g.append(make('rect',part,{x,y,width:w,height:h,rx:3}));return g;};
+
+ // parts: js/component-parts.js for this board. view: from js/loupe.js. layer: the <svg> to draw in. tools: the element
+ // over the board with the counts.
+ function create({parts,view,layer,tools}){
+  const {make:html,button}=window.PCBWindow,area=layer.parentElement,legend=html('div','board-legend part-legend');legend.hidden=true;
+  // records: the components with a condition, as {part, tone}. on: whether they are shown. places: what was clicked in
+  // the tab, as {box, sides, look}. picking: what to do with the component that is clicked, or null.
+  let records=[],on=false,places=[],picking=null,hover=null,drawn=false;
+  const bar=html('div','part-picking'),asks=html('b','','Click a component on the board'),words=html('div','board-legend',asks);
+  words.setAttribute('role','status');bar.hidden=true;
+  bar.append(words,button('Turn the board over',()=>{const other=LAYERS.map(view.sideOfLayer).find(side=>side&&side!==view.side());if(other)view.turnTo(other);draw();}),button('Cancel',()=>stop(null)));tools.append(legend,bar);
+
+  // How the artwork is shown: the pixel of its point x, y is a*x+c*y+e, b*x+d*y+f.
+  function matrix(){
+   const at=(x,y)=>view.shown({x,y,width:0,height:0}),f=view.frame(),o=at(0,0),i=at(1,0),j=at(0,1),s=f.scale;
+   return {a:(i.x-o.x)*s,b:(i.y-o.y)*s,c:(j.x-o.x)*s,d:(j.y-o.y)*s,e:(o.x-f.x)*s+f.width/2,f:(o.y-f.y)*s+f.height/2};
+  }
+  const place=({a,b,c,d,e,f},x,y)=>[a*x+c*y+e,b*x+d*y+f];
+  function rect(m,[x0,y0,x1,y1],gap=GAP,least=SMALLEST){
+   const [ax,ay]=place(m,x0,y0),[bx,by]=place(m,x1,y1),w=Math.max(Math.abs(bx-ax)+2*gap,least),h=Math.max(Math.abs(by-ay)+2*gap,least);
+   return {x:(ax+bx-w)/2,y:(ay+by-h)/2,w,h};
+  }
+  // A component gives the layers of its pads, and a place the sides of the board.
+  const here=sides=>sides.includes(view.side()),partHere=part=>here(part.sides.map(view.sideOfLayer));
+  function draw(){
+   const marks=picking||on?records.filter(({part})=>partHere(part)):[],shown=places.filter(({sides})=>here(sides)),any=Boolean(picking||marks.length||shown.length);
+   if(!any){if(drawn){layer.replaceChildren();drawn=false;}return;}
+   drawn=true;const m=matrix(),nodes=[];
+   if(picking){
+    // One path for all of them, in the coordinates of the artwork, so that moving the board only changes its matrix.
+    const side=view.side();
+    if(picking.side!==side){picking.side=side;picking.all=make('path','part-choice',{d:parts.all().filter(part=>part.box&&partHere(part)).map(({box:[x0,y0,x1,y1]})=>`M${x0} ${y0}H${x1}V${y1}H${x0}Z`).join('')});}
+    picking.all.setAttribute('transform',`matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`);nodes.push(picking.all);
+    if(hover&&partHere(hover)){const {x,y,w,h}=rect(m,hover.box,0,0);nodes.push(make('rect','part-choice is-hover',{x,y,width:w,height:h}));}
+   }
+   for(const {part,tone} of marks)nodes.push(mark(TONES[tone][0],rect(m,part.box)));
+   for(const {box,look} of shown)nodes.push(mark('is-place '+look,rect(m,box)));
+   layer.replaceChildren(...nodes);
+  }
+  function count(){
+   const all=Object.keys(TONES).map(tone=>[tone,records.filter(one=>one.tone===tone).length]).filter(([,n])=>n);
+   legend.hidden=!on||!all.length||Boolean(picking);
+   legend.replaceChildren(html('span','','Components'),...all.map(([tone,n])=>html('span','',html('i',TONES[tone][0],TONES[tone][1]),`${n} ${tone.toLowerCase()}`)));
+  }
+  // The component at a place in the window, or null.
+  function partAt({clientX,clientY}){
+   const box=layer.getBoundingClientRect(),{a,b,c,d,e,f}=matrix(),x=clientX-box.left-e,y=clientY-box.top-f,all=a*d-b*c;
+   return parts.at((d*x-c*y)/all,(a*y-b*x)/all,LAYERS.find(layer=>view.sideOfLayer(layer)===view.side()));
+  }
+
+  // --- Choosing a component ---
+  const move=event=>{const now=event.target.closest?.('.verified-tools')?null:partAt(event);if(now===hover)return;hover=now;area.classList.toggle('is-on-part',Boolean(now));asks.textContent=now?`${now.label}${now.detail?' \u00b7 '+now.detail:''}`:'Click a component on the board';draw();};
+  const leave=()=>{if(hover){hover=null;draw();}};
+  const key=event=>{if(event.key!=='Escape'||document.querySelector('dialog[open]'))return;event.preventDefault();event.stopPropagation();stop(null);};
+  function stop(part,tell=true){
+   if(!picking)return;const {done}=picking;picking=hover=null;bar.hidden=true;area.classList.remove('is-picking','is-on-part');
+   area.removeEventListener('pointermove',move);area.removeEventListener('pointerleave',leave);document.removeEventListener('keydown',key,true);
+   count();draw();if(tell)done(part);
+  }
+
+  return Object.freeze({
+   // now: the components of the project, from js/repair-records.js. shown: whether their outlines are wanted.
+   update(now,shown){
+    records=now.map(one=>({tone:one.condition,part:TONES[one.condition]&&parts.byRef(one.refs.components[0])})).filter(({part})=>part?.box);
+    on=shown;count();draw();
+   },
+   // Outlines places by themselves, or none for an empty list: {box, sides, look}.
+   point(now){places=now;draw();},
+   // done(part): called with the component that the user clicks, or null if they give up.
+   pick(done){
+    stop(null,false);picking={done};bar.hidden=false;area.classList.add('is-picking');asks.textContent='Click a component on the board';
+    area.addEventListener('pointermove',move);area.addEventListener('pointerleave',leave);document.addEventListener('keydown',key,true);
+    count();draw();area.scrollIntoView({block:'nearest'});
+   },
+   // Whether a click on the board was for this.
+   clicked(event){if(!picking)return false;const part=partAt(event);if(part)stop(part);return true;},
+   isPicking:()=>Boolean(picking),stop:()=>stop(null,false),draw
+  });
+ }
+ window.PCBPartMarks=Object.freeze({create,TONES});
+})();

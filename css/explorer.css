@@ -746,10 +746,10 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .project-strip .verified-home:not(:empty)+.backup-icon{margin-left:0}
 .verified-tools{position:absolute;left:10px;bottom:10px;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:calc(100% - 20px);pointer-events:none}
 .verified-tools button{pointer-events:auto}.verified-tools button:hover{border-color:#8ba0b3;background:#293746}.verified-tools .backup-icon[hidden]{display:none}
-.verified-legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#111820e6;font-size:12px}
-.verified-legend[hidden],.verified-legend [hidden]{display:none}
-:is(.verified-legend i,.result-mark){display:inline-block;box-sizing:border-box;width:14px;height:14px;margin-right:6px;border-radius:3px;background:#d3122a;color:#fff;font:700 14px/12px system-ui;text-align:center;vertical-align:-2px}
-:is(.verified-legend i,.result-mark).is-verified{background:var(--verified);border:2px solid var(--verified-edge)}
+:is(.verified-legend,.board-legend){display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#111820e6;font-size:12px}
+:is(.verified-legend,.board-legend)[hidden],.verified-legend [hidden]{display:none}
+:is(.verified-legend i,.board-legend i,.result-mark){display:inline-block;box-sizing:border-box;width:14px;height:14px;margin-right:6px;border-radius:3px;background:#d3122a;color:#fff;font:700 14px/12px system-ui;text-align:center;vertical-align:-2px}
+:is(.verified-legend i,.board-legend i,.result-mark).is-verified{background:var(--verified);border:2px solid var(--verified-edge)}
 .result-mark{position:relative;z-index:1;flex:none;margin:4px 0 0;cursor:pointer}:is(.verified-legend i,.result-mark).is-retest{background:#f0a92e}
 @media(pointer:coarse){.verified-switch{min-height:44px}}
 @media(max-width:520px){.project-strip{column-gap:8px}.verified-home{margin-left:0}.project-strip .verified-home:not(:empty)+.backup-icon{margin-left:auto}}
@@ -884,3 +884,30 @@ button.history-line{min-height:0;cursor:pointer}button.history-line:hover{backgr
 .history-line.is-kid{padding:2px 4px 4px}.is-kid .history-sub{line-height:18px}.history-line.is-run{box-shadow:inset 2px 0 var(--line);border-radius:0}
 .history-more{color:var(--muted)}[aria-expanded=true]>.history-more{transform:rotate(180deg)}.history-line.is-gone{opacity:.65}.is-gone .history-main{text-decoration:line-through}
 @media(pointer:coarse){.test-list>.test-chips .backup-icon{width:40px;height:40px}.test-list>.test-chips .backup-icon svg{width:19px;height:19px}.test-list>.test-chips .test-chip{min-height:40px;padding:2px 14px;border-radius:20px;font-size:12px}.project-body .project-sections button,.test-add,.net-tests .test-add,.test-none button,.history-filter button,button.history-line{min-height:44px}button.history-line{align-items:center}.verified-tools .backup-icon,.test-actions .backup-icon{width:44px;height:44px}.test-actions{margin:-8px -4px -8px 0}.test-actions .backup-icon svg{width:20px;height:20px}.result-mark{margin-top:7px}.test-rename{width:44px;min-height:44px;height:44px;margin:-8px 0}.test-rename svg{width:18px;height:18px}.test-item-top input{min-height:44px;font-size:16px}}
+/* Issue #284: faults, repairs, components and notes: the outlines on the board, the lists and their windows. */
+.part-marks{position:absolute;inset:0;width:100%;height:100%;z-index:2;overflow:hidden;background:transparent;pointer-events:none}
+.part-mark{--part:#3ddc74;--part-rim:#000}.part-mark.is-suspect{--part:#ffb63d}.part-mark.is-bad{--part:#ff3b4e}.part-mark.is-place{--part:#5fd4ff}
+.part-mark.is-place.is-good{--part:#3ddc74}.part-mark.is-place.is-suspect{--part:#ffb63d}.part-mark.is-place.is-bad{--part:#ff3b4e}
+[data-pcb-colour="white"] .part-mark{--part:#16803c;--part-rim:#fff}[data-pcb-colour="white"] .part-mark.is-suspect{--part:#a35f00}[data-pcb-colour="white"] .part-mark.is-bad{--part:#d3122a}
+[data-pcb-colour="white"] .part-mark.is-place:not(.is-good,.is-suspect,.is-bad){--part:#0068a8}[data-pcb-colour="white"] .part-mark.is-place.is-good{--part:#16803c}
+.part-edge{fill:none;stroke:var(--part-rim);stroke-width:3.5}.part-line{fill:var(--part);fill-opacity:.25;stroke:var(--part);stroke-width:1.75}.part-mark.is-place .part-edge{stroke-width:6}.part-mark.is-place .part-line{stroke-width:3.5}
+.part-choice{fill:#5fd4ff;fill-opacity:.18;stroke:#5fd4ff;stroke-width:1;vector-effect:non-scaling-stroke}.part-choice.is-hover{fill-opacity:.55;stroke:#fff}
+.boardarea.is-on-part,.boardarea.is-on-part *{cursor:pointer!important}
+.part-picking{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.part-picking[hidden]{display:none}.part-picking button{min-height:32px;padding:4px 10px;border-radius:6px;font-size:12px}
+.boardarea.is-picking .verified-tools>.verified-legend{display:none}
+.board-legend i.is-good{background:#16803c}.board-legend i.is-suspect{background:#a35f00}.board-legend i.is-bad{background:#d3122a}
+.project-buttons{display:flex;gap:6px;margin-top:4px}.project-buttons button,.record-add{flex:1 1 0;min-height:34px;padding:6px 9px;border-radius:5px}.record-add{width:100%}
+:is(.project-buttons button,.record-add,.record-fix):hover{border-color:#8ba0b3;background:#293746}.project-buttons .is-primary{background:#123f70;border-color:#368de0}.project-buttons .is-primary:hover{background:#185492}
+.record-list h3{margin:14px 0 6px;font-size:12px}.record-list ul{margin:0;padding:0;list-style:none}.record-list[hidden]{display:none}.record-hint{font-size:11px;color:var(--muted)}
+.record-item .test-item-top .test-chip{flex:none;position:relative;pointer-events:none}.record-item .test-item-name{line-height:22px}
+.record-change{flex:none;position:relative;z-index:1;display:inline-grid;place-items:center;width:24px;height:24px;margin:-1px -3px 0 -3px;padding:0;border:1px solid transparent;border-radius:5px;background:none;color:#b9c5d0}.record-change svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.record-change:hover{border-color:#8ba0b3;background:#293746;color:#fff}
+.record-small{font-size:11px;color:var(--muted)}.record-fixed{font-size:11px;color:#5fe08a}.record-fix{position:relative;z-index:1;min-height:32px;margin-top:8px;padding:5px 10px;border-radius:5px;font-size:12px}
+.long-text{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:5;white-space:pre-line;overflow-wrap:anywhere}.long-text.is-full{-webkit-line-clamp:none}
+.show-more{position:relative;z-index:1;min-height:24px;padding:0;border:0;background:none;color:#8dc5ff;font-size:11px;text-decoration:underline}.show-more[hidden]{display:none}
+.is-gone .long-text{text-decoration:line-through}
+.history-filter .is-fault,.history-icon.is-fault{color:#ff8f8f}
+.backup-name textarea{width:100%;min-height:76px;padding:7px 10px;background:#0d141c;color:inherit;border:1px solid #506172;border-radius:6px;font:inherit;resize:vertical}
+.place-box{position:relative}.form-wide{width:100%;margin-top:8px}.backup-actions .is-first{margin-right:auto}
+.place-list{position:absolute;left:0;right:0;top:100%;margin-top:4px;max-height:230px;overflow:auto;overscroll-behavior:contain;padding:6px;background:#17212b;border:1px solid #435363;border-radius:8px;box-shadow:0 12px 32px #000c;z-index:9}.place-list[hidden]{display:none}
+.place-option{padding:8px 12px;border-radius:5px;cursor:pointer;overflow-wrap:anywhere}.place-option:hover,.place-option[aria-selected=true]{background:#293746}
+@media(pointer:coarse){.project-buttons button,.record-add,.record-fix,.part-picking button{min-height:44px}.record-change{width:36px;height:36px}.show-more{min-height:36px}.backup-name textarea{font-size:16px}.place-option{padding:12px}}

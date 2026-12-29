@@ -118,8 +118,8 @@ ICs are the components with pads whose names start with U. Boards use a few of t
 
 - Amiga 2000 Remake Rev 1.7: CN203 (internal video slot), 72 pad records, told apart by the value that each pad gives.
 - Amiga 2000 Remake Rev 1.7: CN203 (left audio), 6 pad records, told apart by the value that each pad gives.
-- Amiga 2000 Remake Rev 1.7: RP603 (1K Ω, left), 20 pad records, told apart by where the pads are, because both have the same value.
-- Amiga 2000 Remake Rev 1.7: RP603 (1K Ω, right), 20 pad records, told apart by where the pads are, because both have the same value.
+- Amiga 2000 Remake Rev 1.7: RP603 (left 1K Ω), 20 pad records, told apart by where the pads are, because both have the same value.
+- Amiga 2000 Remake Rev 1.7: RP603 (right 1K Ω), 20 pad records, told apart by where the pads are, because both have the same value.
 - Amiga 2000 Remake Rev 1.7: RP604 (1K Ω), 20 pad records, told apart by the value that each pad gives.
 - Amiga 2000 Remake Rev 1.7: RP604 (470 Ω), 20 pad records, told apart by the value that each pad gives.
 - Amiga 2000 Remake Rev 1.7: RP900 (XXK Ω), 20 pad records, told apart by the value that each pad gives.
