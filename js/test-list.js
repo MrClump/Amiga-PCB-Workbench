@@ -131,7 +131,7 @@
    const act=(name,icon,label,does)=>{const one=iconButton(icon,label,does);one.dataset.key=name+' '+id;return one;},shown=act('show','eye',alone?'Show all again':'Show it on the board',()=>showOne(alone?null:id));
    shown.classList.toggle('is-on',alone);
    return [make('div','test-info '+look,...words),make('div','test-actions',
-    ...(row.state==='pass'||row.state==='fail'?[shown]:[]),...(again?[act('again','meter','Test it again',()=>testAgain(row))]:[]),
+    ...(row.state==='pass'||row.state==='fail'?[shown]:[]),...(again?[act('again','continuity','Test it again',()=>testAgain(row))]:[]),
     act('withdraw','bin','Withdraw this test',()=>{amend(id,{withdrawnAt:new Date().toISOString()}).then(problem=>{if(!problem)say('Withdrawn. It stays in the history.');});}))];
   }
   // Opens a test in the Project tab's list and brings it into view.

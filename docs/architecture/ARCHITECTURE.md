@@ -188,7 +188,7 @@ One probe is held on a pad that is joined to the first one, and the app says whi
 | `js/test-marks.js` | The marks on the pads and the two probes, in `#testMarks`, an SVG over the board |
 | `js/test-map.js` | The map of the net |
 | `js/float-window.js` | The windows over the board that the test and the map can be taken out into |
-| `js/test-button.js` | The multimeter button beside the pin |
+| `js/test-button.js` | The continuity button beside the pin |
 
 - **The marks** are drawn in screen pixels, so they are the same with **Accelerated rendering** on or off. Clicks go through them to the board, except on the tick, the cross and **Undo**.
 - **Clicks and keys.** During a test, `js/loupe.js` offers each click to it first. A click on a pad of the net makes that pad the next one, and a second click takes back its result. A click on another net, or Esc, only says that the test has to be closed first. Pointing at a net does not highlight it. `TEST_KEYS` in `js/keyboard.js` has the keys.

@@ -1,4 +1,4 @@
-// The multimeter button beside the pin, which appears when a connection is selected (issue #283). It starts a guided
+// The continuity button beside the pin, which appears when a connection is selected (issue #283). It starts a guided
 // continuity test from there. It follows the pin: the same times, and a place next to it.
 //
 // view is what js/loupe.js lets the test see. label() gives what the button would do, or '' if there is nothing to test.
@@ -10,7 +10,7 @@
  function create({view,label,press}){
   const pin=document.getElementById('tracePin'),el=document.createElement('button');if(!pin)return;
   el.type='button';el.id='traceTest';el.className='trace-pin';el.hidden=true;
-  el.append(window.PCBWindow.drawing('meter'));
+  el.append(window.PCBWindow.drawing('continuity'));
   pin.after(el);
   function follow(){
    const words=pin.hidden?'':label();el.hidden=!words;el.classList.toggle('is-leaving',pin.classList.contains('is-leaving'));if(!words)return;
