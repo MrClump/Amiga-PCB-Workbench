@@ -253,6 +253,15 @@ The [security requirements](../AI_DEVELOPMENT_GUIDE.md#security) in the AI devel
 - The policy must not break the offline application when it is opened from disk; this is tested before release.
 - Deployment secrets and workflow permissions follow section 8.2.
 
+### 8.6 Feedback form
+
+An exception to the static, browser-only requirement, for the two websites only, approved by the owner on 29 December 2026 ([#323](https://github.com/MrClump/Amiga-PCB-Workbench/issues/323)):
+
+- The websites may have a form that sends the visitor's feedback to the owner by email, through one Cloudflare Worker at `api.amigapcbworkbench.app`. The form is not implemented yet.
+- The offline application has none of its code, and its content security policy is unchanged.
+- No database, cookies or browser storage; the Worker logs nothing; no email address is in the repository.
+- The Worker, its configuration and its tests are in the repository; see [online/offline configuration](../development/ONLINE_OFFLINE_CONFIGURATION.md#the-feedback-form).
+
 ## 9. Visitor analytics
 
 The objective is to establish how many people visit the public website without tracking individual visitors. The development website has no analytics.

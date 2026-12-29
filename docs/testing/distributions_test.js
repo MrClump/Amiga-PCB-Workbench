@@ -21,7 +21,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { spawn, spawnSync } = require('node:child_process');
 const { readList, selectFiles, trackedFiles } = require('../../scripts/package_contents');
-const { SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, sourceTag, UNRELEASED, UNRELEASED_PAGE, parseSearch, searchTags, sitemap, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, listFolder, readZip } = require('../../scripts/online_build');
+const { SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, PRIVACY_SOURCE, PRIVACY, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, sourceTag, UNRELEASED, UNRELEASED_PAGE, parseSearch, searchTags, sitemap, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, listFolder, readZip } = require('../../scripts/online_build');
 const { buildOnline } = require('../../scripts/build_online');
 const { buildReleaseZip } = require('../../scripts/build_release_zip');
 const { unreleased, unreleasedHtml } = require('../../scripts/unreleased');
@@ -29,7 +29,7 @@ const { unreleased, unreleasedHtml } = require('../../scripts/unreleased');
 // Approved by the owner on 22 December 2026 (#149). Any change to it needs the owner's approval.
 const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'";
 // Approved by the owner on 22 December 2026 (#151), for the website only: the same, plus Cloudflare Web Analytics.
-const ONLINE_POLICY = "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; connect-src 'self' https://cloudflareinsights.com; base-uri 'none'; form-action 'none'";
+const ONLINE_POLICY = "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; connect-src 'self' https://cloudflareinsights.com https://api.amigapcbworkbench.app; base-uri 'none'; form-action 'none'";
 const policyTag = policy => `<meta http-equiv="Content-Security-Policy" content="${policy}">`;
 const POLICY_TAG = policyTag(POLICY);
 
@@ -81,6 +81,9 @@ if (fs.existsSync(path.join(root, NOT_FOUND_SOURCE))) {
   assert.deepEqual([...html.matchAll(/\b(?:src|href)="([^"]*)"/g)].map(match => match[1]), ['/assets/amiga-pcb-workbench-banner.svg', '/'], 'the not-found page can appear at any depth, so its addresses must start at the top of the site');
   assert.ok(trackedFiles(root).includes('assets/amiga-pcb-workbench-banner.svg'), 'the logo on the not-found page exists');
 }
+
+// The privacy statement (#323) is a page of the website, so it carries the policy before the build changes it.
+if (fs.existsSync(path.join(root, PRIVACY_SOURCE))) checkPolicy(PRIVACY_SOURCE, fs.readFileSync(path.join(root, PRIVACY_SOURCE), 'utf8').replace(/\r\n/g, '\n'));
 
 // --- What search engines are told (#182) ---
 if (fs.existsSync(path.join(root, SEARCH))) {
@@ -239,6 +242,14 @@ function checkFailures() {
   const landedZip = readZip(fs.readFileSync(path.join(inWork('landed-zip'), 'Amiga_PCB_Workbench_v1.0.zip')));
   assert.deepEqual([...landedZip.keys()].sort(), [...['black', 'green', 'white'].flatMap(colour => [`assets/boards/${colour}/b-1.jpg`, `assets/boards/${colour}/b2.jpg`]), 'index.html', 'js/board-registry.js', 'js/loupe.js'], 'the pictures are part of the application (#293)');
   assert.equal(landedZip.get('index.html').toString('utf8'), withLanding['index.html'], 'the offline page is the one in the repository');
+
+  // The privacy statement (#323) is published at the top level, with the website's policy, and only there.
+  const stated = repository({ [PRIVACY_SOURCE]: `${POLICY_TAG}<title>Privacy</title>` });
+  buildOnline({ root: stated, out: inWork('stated') });
+  assert.deepEqual(listFolder(inWork('stated')).sort(), ['index.html', 'js/loupe.js', LOADER, PRIVACY].sort());
+  assert.equal(fs.readFileSync(path.join(inWork('stated'), PRIVACY), 'utf8'), `${policyTag(ONLINE_POLICY)}<title>Privacy</title>`);
+  buildReleaseZip({ root: stated, version: 'v1.0', outDir: inWork('stated-zip') });
+  assert.deepEqual([...readZip(fs.readFileSync(path.join(inWork('stated-zip'), 'Amiga_PCB_Workbench_v1.0.zip'))).keys()].sort(), ['index.html', 'js/loupe.js']);
 
   // A file of exactly the limit is allowed, and a good repository builds.
   const good = repository({ 'js/large.js': 'x'.repeat(1000) });

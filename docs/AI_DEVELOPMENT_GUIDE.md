@@ -30,6 +30,7 @@ These requirements apply to every change: features, board integrations, fixes, r
 ### Static, browser-only application
 
 - The application runs entirely in the user's browser from static files. There is no server-side application, backend processing or backend database, and hosting serves the files without processing them.
+- One exception, for the website only, approved by the owner on 29 December 2026 ([#323](https://github.com/MrClump/Amiga-PCB-Workbench/issues/323)): the feedback form sends what the visitor types to a small [Worker](development/ONLINE_OFFLINE_CONFIGURATION.md#the-feedback-form), which emails it to the owner. It has no database, nothing else in the application depends on it, and the offline application has none of it. It does not permit any other server-side function.
 - The released application contains everything it needs. It does not retrieve application data from external websites or services. External resources may be used during development, but the release must not depend on them.
 - All application data is either included in the distribution or stored locally by the browser.
 - Build tools and development dependencies are allowed, provided the distributed application still meets these requirements.
@@ -56,7 +57,7 @@ These requirements apply to every change: features, board integrations, fixes, r
 
 ### Browser storage
 
-- All storage stays in the user's browser, using mechanisms such as IndexedDB and localStorage. User preferences, settings and data stay on the user's device. There is no remote database or cloud storage, and no function depends on uploading user data.
+- All storage stays in the user's browser, using mechanisms such as IndexedDB and localStorage. User preferences, settings and data stay on the user's device. There is no remote database or cloud storage, and no function depends on uploading user data. The website's feedback form, above, sends only what the visitor chooses to send.
 - Browsers keep storage separately for each address. Each offline copy and each website keeps its own preferences and saved views; this is expected, not a defect.
 - Storage behaviour on `file://` addresses varies between browsers. Read [STORAGE_ARCHITECTURE.md](architecture/STORAGE_ARCHITECTURE.md) before changing persistence.
 
