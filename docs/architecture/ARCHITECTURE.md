@@ -204,6 +204,16 @@ One probe is held on a pad that is joined to the first one, and the app says whi
   - Each part is saved as a test of its own, so that a later fail on one part says nothing about the others.
   - On the map of a ground net, copper is green where the two closest parts have both passed. It shows how far the testing has come, not a route: most ground copper is a filled area, and some boards join it through planes that the data does not have.
 
+**Show verified**
+
+`js/verified-copper.js` shows all that the project's saved tests support at once. `review()` says which tests count and `verified()` what they turn green. The guided test calls it whenever something has changed, with the net that is being tested, if there is one.
+
+- **Dimming.** `applyTheme()` in `js/loupe.js` mixes the board's own colours with black, or with white on the white PCB. The result is the same as laying a see-through sheet on the board, but what is selected or under the pointer keeps its colours. The board is dimmed only if something is verified, and never during a test.
+- **The green** is a group of SVG shapes for the side in view: the certain routes, whole nets and pads. `showExtras()` puts it in the artwork under the holes, and the crosses of failed tests over everything. With **Accelerated rendering** on, `setExtras()` in `js/canvas-renderer.js` draws both groups. With it off, they are in the page. The pointer never sees them.
+- **Pads.** A verified pad and its hole also have the class `is-verified`, for the rim of the hole and the edge of a selected pad.
+- **A failed test** has a cross on both its pads, because it does not say which one is at fault. On ground and the main supplies only the pad that failed has one.
+- Copper on inner layers that the app does not show is left out, as it is everywhere else.
+
 ## Persistent storage boundary
 
 `js/storage.js` is the only application layer that accesses IndexedDB or its preference fallbacks. The benchmark's results go straight to `sessionStorage`, as they are for one tab only. IndexedDB is the primary backend. The initial database has stores for preferences, board views, projects, project events, verified traces and attachments. Preferences, board views, saved traces, projects, their events and their tests are used by the interface; saved traces are in the projects store. The attachment store establishes the future data model but does not yet implement that feature.

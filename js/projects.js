@@ -34,7 +34,7 @@
   // screen, with the changes that are not in the store yet. A change is {apply(project), entry, tests}: what it makes of
   // the name, savedTraceIds, unsavedTests and probes, its line in the history, and tests to add. So it can also be made
   // to a newer version of the project. after: what to do once a project of this board is open.
-  let project=null,kept=null,record=null,unsaved=[],state='saved',reading=0,saving=null,answer=null,dropped=false,guide=null,after=null;
+  let project=null,kept=null,record=null,unsaved=[],state='saved',reading=0,saving=null,answer=null,dropped=false,guide=null,verified=null,after=null;
 
   async function read(){
    const [records,events,tests]=await Promise.all(['projects','projectEvents','verifiedTraces'].map(store=>storage.getAll(store)));
@@ -55,7 +55,8 @@
   }
   // The parts of the strip stay the same ones, so that a screen reader reads each new state and the focus is not lost.
   const stripName=make('b'),stripState=make('span','project-state'),stripAction=button('',()=>state==='changed'?addToNewer():save()),stripExit=iconButton('x','Exit project',()=>exit());
-  stripState.setAttribute('role','status');strip.replaceChildren(make('span','project-name',W.drawing('folder'),make('span','','Project: ',stripName)),stripState,stripAction,stripExit);
+  const switchHome=make('span','verified-home');
+  stripState.setAttribute('role','status');strip.replaceChildren(make('span','project-name',W.drawing('folder'),make('span','','Project: ',stripName)),stripState,stripAction,switchHome,stripExit);
   // So do those of the tab: the click that brings the user back to the window also has the project read again, and a
   // button that was replaced between the press and the release would never get that click.
   const bodyName=make('h2'),bodyBoard=make('p','muted'),traces=button('',()=>openWindow(traces,showTraces));
@@ -107,7 +108,7 @@
   // that is not saved yet is never dropped by this: saving it will find out what has become of the project.
   async function load(id){
    const now=++reading,{records,list}=await read();if(now!==reading||unsaved.length)return;
-   kept=list.find(one=>one.id===id&&one.boardId===board.id&&!one.problem)||null;record=kept&&records.find(one=>one.id===id);project=kept;state='saved';draw();
+   if(project?.id!==id)verified?.reset();kept=list.find(one=>one.id===id&&one.boardId===board.id&&!one.problem)||null;record=kept&&records.find(one=>one.id===id);project=kept;state='saved';draw();
    if(!project)await storage.remove('preferences',OPEN_KEY);
   }
   const refresh=async()=>{if(project&&!unsaved.length)try{await load(project.id);}catch(error){console.warn('Unable to read the project.',error);}};
@@ -323,7 +324,12 @@
   // Where the test's windows are and whether the power points are shown, which are kept with the other settings.
   const windowPlaces={read:key=>preferences[key],keep(key,value){storage.setPreference(key,value).catch(error=>console.warn('Unable to save a setting of the test.',error));}};
   if(view&&window.PCBGuidedTest&&window.PCBContinuity&&at('testPanel')){
-   guide=window.PCBGuidedTest.create({view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,wantProject,say,inView:()=>tab==='connection',showConnection:()=>showTab('connection'),preference:windowPlaces});
+   // The saved tests in green on the board, with a switch for it in the strip. It needs the rules that the test has.
+   const showVerified=(rows,net)=>{
+    if(!verified&&rows&&guide&&window.PCBVerifiedCopper){verified=window.PCBVerifiedCopper.create({rules:guide.rules,view,room:strip.ownerDocument.querySelector('.boardarea')});switchHome.append(verified.label);}
+    verified?.update(rows,net);
+   };
+   guide=window.PCBGuidedTest.create({shown:showVerified,view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,wantProject,say,inView:()=>tab==='connection',showConnection:()=>showTab('connection'),preference:windowPlaces});
   }
 
   opener.addEventListener('click',()=>{if(dialog.open)return;beforeOpen();openWindow(opener,showList);});

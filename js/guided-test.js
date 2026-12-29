@@ -20,7 +20,8 @@
  // project(): the open project's item, or null. edit(apply,tests): changes it and saves it. ask(opener,title,content,
  // actions): a window with a question; an action is [text, what it does, look]. wantProject(then): asks the user to open
  // a project. inView(): Connection details is showing, and showConnection() shows it. preference: {read(key), keep(key, value)}.
- function create({view,project,edit,ask,wantProject,say,inView,showConnection,preference}){
+ // shown(rows,net): called when anything has changed, with what the saved tests come to and the ID of the net on test.
+ function create({view,project,edit,ask,wantProject,say,inView,showConnection,preference,shown}){
   const {make,button,iconButton,count}=window.PCBWindow,S=window.PCBTestSteps,F=window.PCBBackupFormat,at=id=>document.getElementById(id);
   const panel=at('testPanel'),list=at('connectedPads'),layer=at('testMarks'),body=at('connectionBody'),boardArea=layer.parentElement;
   const OPEN_KEY=window.PCBStorage.OPEN_TEST,rules=window.PCBContinuity.create(view.board),L=window.PCBSupplySteps.create({board:view.board,rules,look:view}),rows=new Map(view.board.pads.map(pad=>[pad.id,pad]));
@@ -439,6 +440,7 @@
    if(inView())pointed=null;else points.draw();
    panel.classList.toggle('is-behind',view.previewing());
    drawPanel(test);drawList(active);drawMarks(active);view.showOrigin(!active);follow(active);keepOpen(test);
+   shown(project()?results():null,active?.net.id??null);
   }
   new ResizeObserver(()=>{if(windows.isMoving())return;if(openTest()&&testWindow.on!==(box.parentElement===testWindow.el))refresh();else windows.put();}).observe(boardArea);
   new MutationObserver(()=>{readList();panel.classList.toggle('is-behind',view.previewing());if(!view.previewing())drawList(openTest());}).observe(list,{childList:true});
@@ -475,7 +477,7 @@
   }});
 
   return Object.freeze({
-   refresh,points:points.el,isOpen:()=>Boolean(openTest()),
+   refresh,rules,points:points.el,isOpen:()=>Boolean(openTest()),
    viewChanged(){if(layer.childElementCount)drawMarks(openTest());},
    resetWindows(){points.reset();testWindow.reset();mapWindow.reset();refresh();},
    close(){open=false;lit=pointed=null;finish();refresh();},

@@ -196,7 +196,7 @@ function startRenderer(){
  if(benchmarkDrawing==='svg'){noteRendering('SVG','benchmark');return;}
  if(!benchmarkDrawing&&APP_PREFERENCES.acceleratedRendering===false){noteRendering('SVG','accelerated off');return;}
  if(!window.PCBCanvasRenderer){noteRendering('SVG','Canvas is not available');return;}
- const useSvg=()=>{renderer=null;noteRendering('SVG','Canvas failed');rendererNotice='Canvas drawing failed, so the board is drawn as SVG';if(svg)svg.style.backgroundColor='#000';writeViewBox();showOverlayValue();};
+ const useSvg=()=>{renderer=null;placeExtras();noteRendering('SVG','Canvas failed');rendererNotice='Canvas drawing failed, so the board is drawn as SVG';if(svg)svg.style.backgroundColor='#000';writeViewBox();showOverlayValue();};
  try{renderer=window.PCBCanvasRenderer.attach({svg,host:$('svgHost'),view:()=>vb,board:readBoardFrame(),fit:readBoardViewBox(),viewScale,mode:benchmarkDrawing,onFail:()=>{useSvg();const status=$('status');if(status)status.textContent=rendererNotice;}});}
  catch(error){console.error('Canvas drawing could not start; drawing the board as SVG.',error);useSvg();return;}
  if(benchmarkDrawing)noteRendering('Canvas, '+benchmarkDrawing.toUpperCase(),'benchmark');
@@ -219,17 +219,23 @@ function showChosenColour(name){const input=document.querySelector(`#pcbColour i
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
 const THEMES={
  // Green is the former "Current" palette and remains the default.
- green:{surface:'#107010',edge:'#076707',trace:'#30c030',pad:'#d0d0d0',padEdge:'#f0f0f0',silk:'#ffffff',highlight:'#fff000',highlightAccent:'#ff18d0',highlightGlow:'#ffffff'},
- black:{surface:'#101010',edge:'#4a4a4a',trace:'#9a9a9a',pad:'#c9c9c9',padEdge:'#eeeeee',silk:'#ffffff',highlight:'#fff000',highlightAccent:'#ff18d0',highlightGlow:'#ffffff'},
+ green:{surface:'#107010',edge:'#076707',trace:'#30c030',pad:'#d0d0d0',padEdge:'#f0f0f0',silk:'#ffffff',highlight:'#fff000',highlightAccent:'#ff18d0',highlightGlow:'#ffffff',verified:'#7dff5a',verifiedEdge:'#f4fff0'},
+ black:{surface:'#101010',edge:'#4a4a4a',trace:'#9a9a9a',pad:'#c9c9c9',padEdge:'#eeeeee',silk:'#ffffff',highlight:'#fff000',highlightAccent:'#ff18d0',highlightGlow:'#ffffff',verified:'#2fff6e',verifiedEdge:'#083d1b'},
  // Deep blue/purple replaces yellow/pink on the white PCB for much stronger contrast.
- white:{surface:'#eeeeea',edge:'#b8b8b2',trace:'#555b60',pad:'#aab0b5',padEdge:'#4d545a',silk:'#101010',highlight:'#0047ab',highlightAccent:'#8a00cc',highlightGlow:'#0047ab'}
+ white:{surface:'#eeeeea',edge:'#b8b8b2',trace:'#555b60',pad:'#aab0b5',padEdge:'#4d545a',silk:'#101010',highlight:'#0047ab',highlightAccent:'#8a00cc',highlightGlow:'#0047ab',verified:'#00a63c',verifiedEdge:'#ffffff',dimTo:255,dimBy:.68}
 };
+// "Show verified" dims the board by mixing its colours with black, or with white on the white PCB (issue #283). What is
+// selected or under the pointer keeps its own colours. Every layer is changed, so it looks as if a sheet lay on the board.
+let boardDimmed=false;
+function dimColour(hex,{dimTo=0,dimBy=.62}){return '#'+[1,3,5].map(at=>Math.round(parseInt(hex.slice(at,at+2),16)*(1-dimBy)+dimTo*dimBy).toString(16).padStart(2,'0')).join('');}
 function applyTheme(name){
  const t=THEMES[name]||THEMES.green;
- const root=document.documentElement;
- root.style.setProperty('--pcb-surface',t.surface);root.style.setProperty('--pcb-edge',t.edge);
- root.style.setProperty('--trace',t.trace);root.style.setProperty('--pad-fill',t.pad);
- root.style.setProperty('--pad-edge',t.padEdge);root.style.setProperty('--silk',t.silk);
+ const root=document.documentElement,own=colour=>boardDimmed?dimColour(colour,t):colour;
+ root.style.setProperty('--pcb-surface',own(t.surface));root.style.setProperty('--pcb-edge',own(t.edge));
+ root.style.setProperty('--trace',own(t.trace));root.style.setProperty('--pad-fill',own(t.pad));
+ root.style.setProperty('--pad-edge',own(t.padEdge));root.style.setProperty('--silk',own(t.silk));
+ root.style.setProperty('--hole',own('#000000'));root.style.setProperty('--hole-edge',own('#d9d9d9'));root.style.setProperty('--overlay-trace',own('#ff9a3c'));
+ root.style.setProperty('--verified',t.verified);root.style.setProperty('--verified-edge',t.verifiedEdge);
  root.style.setProperty('--highlight',t.highlight);root.style.setProperty('--highlight-accent',t.highlightAccent);
  root.style.setProperty('--highlight-glow',t.highlightGlow);
  document.body.setAttribute('data-pcb-colour',THEMES[name]?name:'green'); // The colours of several selected traces.
@@ -428,6 +434,19 @@ function overlayAnchorId(){
 // saved opacity is kept while the board is drawn as SVG, and is used again when canvas drawing is back.
 function refreshOverlay(){
  if(renderer)renderer.setOverlay(overlayOpacity>0?overlayGroupIds():[],overlayOpacity,overlayAnchorId());
+}
+// Verified copper goes where the overlay does, under the holes, and the crosses of failed tests go over everything.
+let boardExtras=[];
+function placeExtras(){
+ const before=overlayAnchorId(),clip=before&&artworkElement(before).getAttribute('clip-path'),list=boardExtras.filter(el=>el.childElementCount).map(el=>({el,before:el===boardExtras[0]?before:null}));
+ for(const {el} of list)if(clip)el.setAttribute('clip-path',clip);
+ if(renderer){renderer.setExtras(list);return;}
+ const drawbox=artworkElement('svg_drawbox');for(const old of drawbox.querySelectorAll(':scope>.board-extra'))old.remove();
+ for(const {el,before} of list){el.classList.add('board-extra');drawbox.insertBefore(el,before?artworkElement(before):null);}
+}
+function showExtras(groups,dim){
+ boardExtras=groups;placeExtras();
+ if(dim!==boardDimmed){boardDimmed=dim;applyTheme(document.body.getAttribute('data-pcb-colour'));}
 }
 // With live SVG, or on a one-sided board, there is no overlay to control, so the button is not shown.
 function showOverlayValue(){
@@ -778,6 +797,9 @@ function testView(){
   move({x,y,w,h}){vb={x:x-w/2,y:y-h/2,w,h};setViewBox();},
   wheel:event=>svg.dispatchEvent(new WheelEvent('wheel',event)),
   theme:()=>document.body.getAttribute('data-pcb-colour'),
+  // For "Show verified" (js/verified-copper.js): the artwork's own shapes, in its own coordinates.
+  element:artworkElement,holes:()=>[...artworkElement(overlayAnchorId())?.querySelectorAll('.hole')||[]].map(el=>el.id),sideOfLayer:layer=>BOARD.manifest.layerToSide[layer]||null,show:showExtras,
+  middle(id){const el=artworkElement(id),b=el&&artworkBounds(el);return b?{x:b.x+b.width/2,y:b.y+b.height/2}:null;},
   showOrigin(on){selectedOriginElement?.classList.toggle('origin-pulse',on);}
  };
 }

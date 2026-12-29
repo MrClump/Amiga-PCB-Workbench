@@ -6,8 +6,8 @@ const {boardContext,waitForApp,sendClick,showSide}=require('./ui_helpers.js');
 function assert(ok,message,detail){if(!ok)throw new Error(message+(detail===undefined?'':': '+JSON.stringify(detail)));}
 const equal=(got,wanted,message)=>assert(JSON.stringify(got)===JSON.stringify(wanted),message,{got,wanted});
 
-async function openPage(browser,root,board,options={}){
- const context=await boardContext(browser,{viewport:{width:1280,height:800},reducedMotion:'reduce',...options}),page=await context.newPage(),errors=[];
+async function openPage(browser,root,board,{drawing,...options}={}){
+ const context=await boardContext(browser,{viewport:{width:1280,height:800},reducedMotion:'reduce',...options},drawing),page=await context.newPage(),errors=[];
  page.setDefaultTimeout(30000);page.on('pageerror',e=>errors.push(e.message));
  await page.goto(pathToFileURL(path.join(root,'index.html')).href+'?board='+board,{waitUntil:'load'});await waitForApp(page,90000);
  return {context,page,errors};

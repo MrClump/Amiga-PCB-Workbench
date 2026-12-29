@@ -21,7 +21,7 @@ main{height:calc(100% - 102px);display:grid;grid-template-columns:minmax(0,1fr) 
 .pcb-board-svg path.zone{fill:var(--trace);fill-opacity:.36;stroke:none;pointer-events:visiblePainted;cursor:pointer}
 .pcb-board-svg .silk{fill:none;stroke:var(--silk);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;pointer-events:stroke}
 .pcb-board-svg .silk.filled{fill:var(--silk)}
-.pcb-board-svg .hole{fill:#000;stroke:#d9d9d9;stroke-width:1}
+.pcb-board-svg .hole{fill:var(--hole,#000);stroke:var(--hole-edge,#d9d9d9);stroke-width:1}
 .pcb-board-svg .pads_click{fill:#ff00ff;fill-opacity:0;stroke:#ff00ff;stroke-opacity:0;pointer-events:all;cursor:pointer}
 /* Hidden-side groups must not intercept pointer input. Board adapters mark
    their configured side groups with the shared pcb-side-layer class. Pad
@@ -730,6 +730,25 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .project-icons{display:flex;gap:6px}
 .backup-name select{width:100%;min-height:38px;padding:7px 10px;background:#0d141c;border-color:#506172;border-radius:6px}
 @media(pointer:coarse){.project-strip .backup-icon{width:44px;height:44px}.project-strip>button:not(.backup-icon){min-height:44px}.panel-tabs button{min-height:46px}.project-body>button,.project-note button{min-height:44px}.project-note label{min-height:44px;margin:2px 0}.project-note input{width:22px;height:22px}.backup-name select{min-height:44px;font-size:16px}}
+/* Issue #283: "Show verified": the copper and pads that saved tests support, and the pads of failed tests. */
+.pcb-board-svg :is(.verified-copper,.verified-fails),.pcb-board-svg :is(.verified-copper,.verified-fails) *{pointer-events:none}
+.pcb-board-svg .verified-track{fill:none;stroke:var(--verified);stroke-linecap:round;stroke-linejoin:round}
+.pcb-board-svg .verified-shape{fill:var(--verified);stroke:none}.pcb-board-svg .verified-area{fill:var(--verified);fill-opacity:.45;stroke:none}
+.pcb-board-svg .verified-fail{fill:#d3122a;stroke:#fff;stroke-width:3}.pcb-board-svg .verified-cross{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:butt}
+.pcb-board-svg .hole.is-verified{stroke:var(--verified)}
+.pcb-board-svg .pads_click.net-selected.is-verified:not(.origin-pulse,.opposite-side-ghost){fill-opacity:0!important;stroke-width:1.5!important}
+.verified-switch{display:inline-flex;align-items:center;gap:9px;min-height:34px;cursor:pointer}.verified-home{margin-left:auto}.verified-home:empty{display:none}
+.verified-switch input{appearance:none;flex:none;position:relative;width:40px;height:23px;margin:0;padding:0;border:0;border-radius:12px;background:#506172;cursor:pointer;transition:background .15s}
+.verified-switch input::after{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:left .15s}
+.verified-switch input:checked{background:#2fae63}.verified-switch input:checked::after{left:20px}.verified-switch input:focus-visible{outline:2px solid #8dc5ff;outline-offset:2px}
+.project-strip .verified-home:not(:empty)+.backup-icon{margin-left:0}
+.verified-legend{position:absolute;left:10px;bottom:10px;z-index:4;display:flex;flex-wrap:wrap;gap:4px 14px;max-width:calc(100% - 20px);padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#111820e6;font-size:12px;pointer-events:none}
+.verified-legend[hidden],.verified-legend [hidden]{display:none}
+.verified-legend i{display:inline-block;box-sizing:border-box;width:14px;height:14px;margin-right:6px;border-radius:3px;background:#d3122a;color:#fff;font:700 14px/12px system-ui;text-align:center;vertical-align:-2px}
+.verified-legend i.is-verified{background:var(--verified);border:2px solid var(--verified-edge)}
+@media(pointer:coarse){.verified-switch{min-height:44px}}
+@media(max-width:520px){.project-strip{column-gap:8px}.verified-home{margin-left:0}.project-strip .verified-home:not(:empty)+.backup-icon{margin-left:auto}}
+@media(prefers-reduced-motion:reduce){.verified-switch input,.verified-switch input::after{transition:none}}
 /* Issue #283: the guided continuity test, in the connection panel, in windows over the board, and on the board. */
 .test-panel{flex:none;margin-top:8px;font-size:12px;line-height:1.45}.test-panel.is-behind{visibility:hidden}
 .test-panel [hidden],.test-panel[hidden],.test-window[hidden],.test-window [hidden]{display:none!important}
