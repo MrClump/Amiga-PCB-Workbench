@@ -43,6 +43,7 @@ async function checkList(browser){
  await seed(page,FEW);await page.locator('#projectTab').click();
  // What is listed: the newest first, without the withdrawn one.
  let all=await items(page);equal([all.length,await chips(page)],[6,'4 verified 1 failed'],'the list and the counts');
+ assert(await page.locator('#projectBody').evaluate(el=>el.scrollWidth<=el.clientWidth),'the tab does not scroll sideways');
  assert(all[0].startsWith(HOSTILE)&&await page.locator('#projectBody img,#projectBody b:text("Not bold")').count()===0&&!dialogs,'names and notes are text',all[0]);
  assert(/✓ Pass/.test(all[1])&&!/Replaced/.test(all[1])&&/Replaced by a later test/.test(all[2])&&/× Fail/.test(all[3])&&/Whole net, \d+ pads .*10:01|Whole net, \d+ pads/.test(all[5]),'what each one says',all);
  // A long note is cut short until the card is open.

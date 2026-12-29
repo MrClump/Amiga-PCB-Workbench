@@ -845,7 +845,7 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .power-hold{flex:none;min-height:30px;padding:4px 9px;border-radius:5px;font-size:12px}
 @media(pointer:coarse){.power-hold,.power-points .test-link,.power-points-show{min-height:44px}}
 /* Issue #283: the sections of the Project tab, the list of tests and the history. */
-.project-sections{display:flex;margin:10px -12px;background:#1b2631;border-bottom:1px solid var(--line)}
+.project-sections{display:flex;margin:10px -10px;background:#1b2631;border-bottom:1px solid var(--line)}
 .project-body .project-sections button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 9px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted)}
 .project-body .project-sections [aria-selected=true]{color:#fff;border-bottom-color:#8dc5ff}.project-sections button:hover{background:#ffffff0d}
 :is(.project-sections,.history-filter,.history-lines) svg{flex:none;display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
