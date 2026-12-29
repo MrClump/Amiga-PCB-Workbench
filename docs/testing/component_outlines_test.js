@@ -42,7 +42,7 @@ const tests = {
   'the four on the Amiga 2000 Remake are told apart'() {
     const board = loadBoard('a2000-rev6a'), parts = partsOf(board, readShapes(board.svg).shapes).filter(p => p.repeated);
     assert.deepEqual(parts.map(p => (p.label + ' ' + p.pads.length).normalize('NFKC')).sort(), ['CN203 (internal video slot) 72', 'CN203 (left audio) 6', 'RP603 (1K Ω, left) 20', 'RP603 (1K Ω, right) 20', 'RP604 (1K Ω) 20', 'RP604 (470 Ω) 20', 'RP900 (1K Ω) 4', 'RP900 (XXK Ω) 20']);
-    assert.equal(new Set(parts.flatMap(p => p.pads)).size, 180);
+    assert.equal(new Set(parts.flatMap(p => p.pads)).size, 182);
   },
 };
 for (const [name, run] of Object.entries(tests)) { run(); console.log('PASS ' + name); }
