@@ -296,18 +296,26 @@ Separately from Web Analytics, Cloudflare adds `NEL` and `Report-To` headers to 
 
 It does not affect links that the user clicks.
 
-The online build makes two additions in its own copies of the pages, for Cloudflare Web Analytics ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)):
+The online build makes additions in its own copies of the pages, for Cloudflare Web Analytics ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)) and for the [feedback form](#the-feedback-form) ([#323](https://github.com/MrClump/Amiga-PCB-Workbench/issues/323)):
 
 | Part | What it adds |
 | --- | --- |
 | `script-src 'self' https://static.cloudflareinsights.com` | Cloudflare's script |
-| `connect-src 'self' https://cloudflareinsights.com` | Where the script may send its counts. Cloudflare uses its own address or the site's, depending on how it adds the script |
+| `connect-src 'self' https://cloudflareinsights.com https://api.amigapcbworkbench.app` | Where the script may send its counts (Cloudflare uses its own address or the site's, depending on how it adds the script), and where the feedback form sends |
 
 The public site also sends `Content-Security-Policy: frame-ancestors 'none'` with every page, from `online-only/_headers` ([#280](https://github.com/MrClump/Amiga-PCB-Workbench/issues/280)). It stops any other website from showing the site inside its own page, where it could trick a visitor into pressing the buttons that import or delete saved data. Browsers ignore `frame-ancestors` in a `<meta>` policy, so it has to be a header, and they apply both policies together. The development site does not have it, because GitHub Pages cannot send one, and neither does a copy on a host that ignores the file. After a release that changes the file, check the header on the live site.
 
 Both websites get the same policy in their pages, so the development site's allows the script too, but nothing adds it there.
 
 The owner approved these texts, and any change to one needs the owner's approval. A change to the policy in the pages must be made in all six pages, in `online-only/404.html`, in `scripts/build_a1200_rev1d1.py`, which generates the A1200 page, in `scripts/online_build.js`, and in `docs/testing/distributions_test.js`, which checks them.
+
+## The feedback form
+
+The website is to have a form that sends feedback to the owner by email ([#323](https://github.com/MrClump/Amiga-PCB-Workbench/issues/323)). The form itself is not there yet. It is the one part of the project that runs on a server, an exception the owner approved for the website only; the offline application has neither the form nor any of this.
+
+- **[`workers/feedback/`](../../workers/feedback/)** holds the small Cloudflare Worker that receives a message and emails it to one fixed recipient, with its configuration. It is in neither distribution. It accepts `POST /feedback` from the two websites only, checks and limits every field, lets one visitor send one message a minute (approximately, and counted separately in each Cloudflare location), and stores and logs nothing. The sender and recipient are secrets set where it runs; no address is in the repository. Deploying it is the owner's step, and no workflow does it. The core test `docs/testing/feedback_worker_test.js` runs it with stand-ins for Cloudflare's services, so it does not show that an email arrives.
+
+Someone hosting their own copy needs none of this, and may delete `workers/`. To use it, change the origins in `feedback.mjs` to match `js/site-config.js`, and the address in `wrangler.jsonc` and in the online policy in `scripts/online_build.js`.
 
 ## Dependencies
 
