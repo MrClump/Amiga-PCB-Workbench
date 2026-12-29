@@ -67,6 +67,9 @@ const tests = {
     const ic = { ic: 'U1' }, own = [...save('U1:2', ['R1:1'], [], ic), ...save('U1:21', [], ['R4:1'], ic), ...save('C0:2', ['U1:11'], [], ic)], other = [...save('U1:3', ['R3:1']), ...save('R1:1', ['U1:2'], [], { ic: 'R1' })], rows = rules.review([...own, ...other]);
     assert.deepEqual(Array.from(P.padsOf(P.read(U1, rows)), one => one.id + ' ' + one.result).sort(), ['U1:11 pass', 'U1:11b pass', 'U1:2 pass', 'U1:21 fail', 'U1:3 pass']);
     assert.deepEqual(Array.from(P.madeFor(U1, rows), one => one.id).sort(), own.map(one => one.id).sort(), 'not a test of its net, or one made for another part'); assert.equal(P.madeFor({ id: 'U1', pads: ['X1:1'] }, rows).length, 0, 'another part with the same ID');
+    // U7 is on the other end of the test of pin 2, which another test also covers, and U8 of the one of pin 21 only.
+    const near = PCBIcPins.create({ board, rules, parts: { all: () => [U1, { id: 'U7', label: 'U7', pads: ['R1:1'] }, { id: 'U8', label: 'U8', pads: ['R4:1'] }, { id: 'U9', label: 'U9', pads: ['R3:1'] }] } });
+    assert.deepEqual(Array.from(near.othersChanged(U1, rows, rules.review(other)), one => one.part.id + ' ' + one.pins), ['U8 1'], 'the other ICs that lose a result'); assert.equal(near.othersChanged(U1, rows, rows).length, 0, 'no change, no other IC');
     assert.deepEqual(Array.from(P.tested(rows), one => [one.part.id, one.info.verified, one.info.failed]), [['U1', 3, 1]], 'the ICs that were tested'); assert.equal(P.tested(rules.review(save('U1:3', ['R3:1']))).length, 0, 'a test of a net is not a test of an IC');
     assert.deepEqual(['2', '3', '11', '21'].map(n => state(other, n)), ['part', 'part', 'untested', 'untested'], 'what stays');
   },

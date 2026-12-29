@@ -87,6 +87,12 @@
   const padsOf=({pins})=>pins.flatMap(({state,pads})=>{const result=state==='full'||state==='part'?'pass':state==='fail'?'fail':null;return result?pads.map(id=>({id,result})):[];});
   // The saved tests that were made by testing the pins of this IC one after another. Two parts of a board can have one ID.
   const madeFor=(part,rows)=>rows.map(row=>row.test).filter(test=>test.ic===part.id&&test.padIds.some(id=>part.pads.includes(id)));
+  // The other ICs with pins whose result is not the same with other tests: {part, pins}, where pins is how many. before and
+  // after: the rows from review() without and with the change, such as clearing the results of this part.
+  function othersChanged(part,before,after){
+   const states=(one,rows)=>read(one,rows).pins.map(pin=>pin.state),was=all().map(one=>one===part?[]:states(one,before));
+   return all().map((one,n)=>({part:one,pins:one===part?0:states(one,after).filter((state,i)=>state!==was[n][i]).length})).filter(one=>one.pins);
+  }
   // The ICs that have been tested like that and have a result: {part, info, at}. info is from read(), at is the last date.
   function tested(rows){
    const ids=new Set(rows.map(row=>row.test.ic).filter(Boolean));if(!ids.size)return [];
@@ -101,7 +107,7 @@
    return pins.filter(one=>one.state==='untested'||one.state==='retest').map((pin,n)=>({pin,order:[...order(pin),n]}))
     .sort((a,b)=>{const at=a.order.findIndex((value,i)=>value!==b.order[i]);return a.order[at]-b.order[at];})[0]?.pin??null;
   }
-  return Object.freeze({all,isIc,read,next,padsOf,madeFor,tested});
+  return Object.freeze({all,isIc,read,next,padsOf,madeFor,tested,othersChanged});
  }
  window.PCBIcPins=Object.freeze({create,readPin});
 })();

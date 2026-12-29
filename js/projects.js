@@ -416,9 +416,10 @@
   // so is what they say of its pins. from: the button. done(): called once they are gone.
   function clearIc(from,part,ics){
    const {count}=window.PCBWindow,made=ics.madeFor(part,guide.saved());if(!made.length)return;
-   const ids=new Set(made.map(({id})=>id)),{pins}=ics.read(part,guide.rules.review(project.item.tests.filter(({id})=>!ids.has(id)))),left=pins.filter(one=>one.state!=='none'&&one.state!=='untested').length;
+   const ids=new Set(made.map(({id})=>id)),after=guide.rules.review(project.item.tests.filter(({id})=>!ids.has(id))),{pins}=ics.read(part,after),others=ics.othersChanged(part,guide.saved(),after),left=pins.filter(one=>one.state!=='none'&&one.state!=='untested').length;
    ask(from,`Clear the results of ${part.label}?`,[make('p','',`This deletes ${count(made.length,'result')} from testing the pins of `,make('b','',part.label),', also from the history. You cannot undo this.'),
-    make('p','',left?`${count(left,'pin')} will still have a result, because other tests in the Tests tab cover ${left===1?'it':'them'}. Those tests are kept.`:'All its pins will be untested. Other tests in the Tests tab are kept.')],[
+    make('p','',left?`${count(left,'pin')} will still have a result, because other tests in the Tests tab cover ${left===1?'it':'them'}. Those tests are kept.`:'All its pins will be untested. Other tests in the Tests tab are kept.'),
+    ...(others.length?[make('div','backup-info is-bad',others.length===1?'Another IC will lose results too, because these tests also covered its pins: ':'Other ICs will lose results too, because these tests also covered their pins: ',make('b','',others.map(one=>`${one.part.label} (${count(one.pins,'pin')})`).join(', ')),'.')]:[])],[
     ['Clear results',()=>{if(project)edit(()=>({}),null,null,[...ids]).then(problem=>{if(!problem&&place==='tested '+part.label){showNothing();guide.refresh();}if(!problem)say(`The results of ${part.label} have been cleared.`);});},'is-danger']]);
   }
 
