@@ -84,7 +84,12 @@
   }
   // What is left of the net in the project once its test is over.
   const without=net=>({unsavedTests,probes})=>{const own=ownOf(net),rest=net.large?L.atRest(probes.find(own)):null;return {unsavedTests:unsavedTests.filter(one=>!own(one)),probes:[...probes.filter(one=>!own(one)),...(rest?[rest]:[])]};};
-  const tooSoon=()=>{const now=performance.now(),soon=now-tapped<DOUBLE_MS;if(!soon)tapped=now;return soon;};
+  // The time counts from when what the last press did is on the screen: on a slow computer that alone can take longer than a
+  // double click, and the second press would then be a result for the next pad, which nobody has touched.
+  const tooSoon=()=>{
+   if(performance.now()-tapped<DOUBLE_MS)return true;
+   tapped=Infinity;requestAnimationFrame(()=>setTimeout(()=>{tapped=performance.now();}));return false;
+  };
   function mark(result){
    const test=openTest(),pin=test&&nextOf(test);if(!test||pin===null||picking||tooSoon())return;
    asked=notice=null;put(stepsOf(test.net).give(test,pin,result));

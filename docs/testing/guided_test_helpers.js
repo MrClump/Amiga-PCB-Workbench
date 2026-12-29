@@ -19,8 +19,8 @@ async function project(page,name='No green'){
  await page.locator('#connectionTab').click();
 }
 const select=(page,id)=>page.evaluate(id=>{if(selectedDot!==id){clearTrace();selectDot(id,false);}},id);
-// A second press within 400 ms is taken for a double click, so each one waits until that time has passed.
-const settle=async page=>{const after=await page.evaluate(()=>performance.now()+410);await page.waitForFunction(time=>performance.now()>time,after);};
+// A second press within 400 ms of the last one being drawn is taken for a double click, so each one waits until that time has passed.
+const settle=async page=>{const after=await page.evaluate(()=>new Promise(drawn=>requestAnimationFrame(()=>setTimeout(()=>drawn(performance.now()+410)))));await page.waitForFunction(time=>performance.now()>time,after);};
 const press=async(page,name)=>{await page.locator('.test-box').getByRole('button',{name}).click();await settle(page);};
 // Clicks a pad on the board, with the board turned over first if the pad is on the other side.
 const clickPad=async(page,id)=>{await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),id));await sendClick(page,id);await settle(page);};

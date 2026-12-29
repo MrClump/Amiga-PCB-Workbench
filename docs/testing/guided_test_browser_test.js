@@ -50,6 +50,8 @@ async function checkTest(browser){
  await press(page,'Skip');const two=await next(page);assert(two!==one,'Skip should go on to another pad');await press(page,'Skip');const three=await next(page);await press(page,'Skip');
  equal(await next(page),one,'the skipped pads come round again, in the same order');const id=name=>[cn,r,u5,u43][names.indexOf(name)];
  // The button, a double click on it, the cross on the board, and the keys.
+ // The first press is made to take longer than a double click, as it can on a slow computer.
+ await page.evaluate(()=>document.addEventListener('click',()=>{const end=performance.now()+600;while(performance.now()<end);},{once:true}));
  await page.locator('.test-give .is-pass').dblclick();await settle(page);equal([await next(page),await progress(page)],[two,'2 of 4 pads'],'a double click gives one result');
  await page.locator('.test-choice.is-fail').click();await settle(page);equal([await next(page),await progress(page)],[three,'3 of 4 pads, 1 failed'],'one passed and one failed');
  assert(await page.getByRole('button',{name:'Skip'}).isDisabled(),'the last pad cannot be skipped');
