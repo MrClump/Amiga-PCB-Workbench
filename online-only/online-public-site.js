@@ -25,7 +25,7 @@
       return Object.assign(element, { id, href, className: 'settings-link', target: '_blank', rel: 'noopener noreferrer' });
     };
     // A blank issue. /issues/new/choose would show the list with the Add a board form instead.
-    project.after(link('reportIssue', 'Report an issue', repository + '/issues/new'));
+    project.after(link('reportIssue', 'Raise GitHub Issue', repository + '/issues/new'));
 
     // The release's own ZIP and page, so that after a rollback they match the version being served.
     // A development build has no release, so it gets no links.

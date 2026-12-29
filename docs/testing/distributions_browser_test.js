@@ -13,6 +13,8 @@
 //   logo, Back, a reload, old ?board= links and the Continue button go to the right address.
 // - Cloudflare's analytics script, added to the page as its host would add it, runs and reports on the
 //   website; the app works when it is blocked; the offline policy refuses it.
+// - The feedback form and privacy statement (#323) are on the websites only, send only when asked, to the
+//   Worker, which is stood in for, and keep what was typed when sending fails.
 // - The same steps give the same results in both.
 // - The policy blocks an external script, image and fetch, and an inline script.
 const assert=require('node:assert/strict');
@@ -138,7 +140,7 @@ async function publicSite(browser,folder){
   assert.deepEqual(await publicItems(page),expected,origin+': public site items');
   if(expected.length){
    const issue=await page.evaluate(()=>{const link=document.getElementById('reportIssue');return {text:link.firstChild.textContent.trim(),href:link.href,target:link.target,rel:link.rel,after:link.previousElementSibling.textContent.trim()};});
-   assert.deepEqual(issue,{text:'Report an issue',href:NEW_ISSUE,target:'_blank',rel:'noopener noreferrer',after:'GitHub project ↗'},origin+': link to a new issue');
+   assert.deepEqual(issue,{text:'Raise GitHub Issue',href:NEW_ISSUE,target:'_blank',rel:'noopener noreferrer',after:'GitHub project ↗'},origin+': link to a new issue');
    if(expected.includes('downloadOffline')){
     assert.equal(await page.locator('#downloadOffline').getAttribute('href'),RELEASES+'/download/v9.8.7/Amiga_PCB_Workbench_v9.8.7.zip');
     assert.equal(await page.locator('#releaseNotes').getAttribute('href'),RELEASES+'/tag/v9.8.7');
@@ -485,6 +487,83 @@ async function journey(browser,options,url){
  return seen;
 }
 
+// The feedback form and the privacy statement (#323). The Worker is stood in for, so nothing is sent.
+const FEEDBACK='https://api.amigapcbworkbench.app/feedback';
+async function feedbackForm(browser,folder){
+ const {approvedOnlineOrigins}=valueFrom(folder,'js/site-config.js','PCB_SITE_CONFIG'),version=valueFrom(folder,'js/version.js','APP_VERSION').label;
+ const boards=[...valueFrom(folder,'js/board-registry.js','PCB_BOARD_REGISTRY')];
+ for(const origin of approvedOnlineOrigins){
+  const sent=[];let reply={status:200,body:{ok:true}};
+  const answer=async route=>{
+   const request=route.request();
+   if(request.url()!==FEEDBACK)return false;
+   sent.push({method:request.method(),origin:await request.headerValue('origin'),type:await request.headerValue('content-type'),body:request.postDataJSON()});
+   if(!reply)await route.abort();
+   else await route.fulfill({status:reply.status,contentType:'application/json',headers:{'access-control-allow-origin':origin},body:JSON.stringify(reply.body)});
+   return true;
+  };
+  const tab=await open(browser,{site:folder,answer,viewport:{width:360,height:640}}),{page}=tab;
+  await page.goto(origin+viewerPath(folder));await waitForApp(page,60000);await page.waitForLoadState('load');
+  const send=page.locator('#fbSend'),message=page.locator('#fbMessage'),status=page.locator('#feedbackDialog [role=status]');
+  const openFrom=async id=>{await page.locator('#settingsToggle').click();await page.locator('#'+id).click();};
+  const says=text=>page.waitForFunction(text=>document.querySelector('#feedbackDialog [role=status]').textContent.startsWith(text),text);
+  await openFrom('sendFeedback');
+  assert.equal(await page.locator('#settingsMenu').isVisible(),false,origin+': the menu closes');
+  assert.equal(await page.locator('#fbBoard').inputValue(),'a600-rev2a',origin+': the open board is chosen');
+  assert.deepEqual(await page.locator('#fbBoard option').allTextContents(),['Not applicable',...boards.map(board=>board.label)]);
+  assert.ok((await page.locator('#feedbackDialog .fb-notice').textContent()).includes(`app version (${version})`));
+  const fits=await page.evaluate(()=>{const box=document.getElementById('feedbackDialog').getBoundingClientRect();return box.left>=0&&box.right<=innerWidth&&box.top>=0&&box.bottom<=innerHeight;});
+  assert.ok(fits,origin+': the window fits a phone');
+  // Board shortcuts do nothing behind the window.
+  const view=await page.evaluate(()=>testArt.viewText()+document.getElementById('sideToggle').dataset.side);
+  await page.locator('#feedbackDialog h2').press('Space');await page.keyboard.press('+');await viewDrawn(page);
+  assert.equal(await page.evaluate(()=>testArt.viewText()+document.getElementById('sideToggle').dataset.side),view,origin+': shortcuts');
+  await send.click();await says('Please write a message.');
+  await message.fill('A message\nof two lines');await page.locator('#fbEmail').fill('nobody');await send.click();await says('Please check the email address.');
+  assert.equal(sent.length,0,origin+': nothing is sent until it can be');
+  await page.locator('#fbEmail').fill('visitor@example.com');
+  // Every failure says why and keeps what was typed.
+  for(const [answered,words] of [[{status:429,body:{error:'rate-limited'}},'Please wait a minute'],[{status:413,body:{error:'too-long'}},'The message is too long.'],
+   [{status:400,body:{error:'invalid',field:'email'}},'Please check the email address.'],[{status:502,body:{error:'send-failed'}},'The message could not be sent. Please try again later.'],
+   [null,'The message could not be sent. Check your connection']]){
+   reply=answered;await send.click();await says(words);
+   assert.equal(await message.inputValue(),'A message\nof two lines',origin+': kept after '+words);
+  }
+  // The statement opens over the form, which keeps what was typed; Esc closes one window at a time.
+  await page.locator('#fbPrivacy').click();await page.locator('#privacyDialog[open]').waitFor();
+  assert.ok((await page.locator('#privacyDialog').innerText()).includes('up to 6 months'));
+  await page.keyboard.press('Escape');await page.locator('#privacyDialog[open]').waitFor({state:'detached'});
+  assert.equal(await page.locator('#feedbackDialog').evaluate(dialog=>dialog.open),true);
+  await page.keyboard.press('Escape');await page.locator('#feedbackDialog[open]').waitFor({state:'detached'});
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'settingsToggle',origin+': focus returns');
+  await openFrom('sendFeedback');
+  assert.equal(await message.inputValue(),'A message\nof two lines',origin+': kept after closing');
+  sent.length=0;reply={status:200,body:{ok:true}};
+  await send.click();await says('Thank you.');
+  assert.equal(await message.inputValue(),'');
+  assert.deepEqual(sent,[{method:'POST',origin,type:'application/json',body:{type:'bug',message:'A message\nof two lines',version,board:'Amiga 600 — Rev 2A',email:'visitor@example.com',website:''}}]);
+  assert.equal((await status.textContent()).trim(),'Thank you. Your message has been sent.');
+  await page.keyboard.press('Escape');
+  await openFrom('openPrivacy');await page.locator('#privacyDialog[open]').waitFor();
+  await page.locator('#privacyDialog .fb-close').click();
+  assert.deepEqual(await page.locator('#settingsMenu #reportIssue ~ button.settings-link[id]').evaluateAll(items=>items.map(item=>item.id).slice(0,2)),['sendFeedback','openPrivacy']);
+  await close(tab,origin+': feedback');
+  // The landing page has both, and no board is chosen there.
+  if(!hasBoardPages(folder))continue;
+  const landing=await open(browser,{site:folder,answer});
+  await landing.page.goto(origin+'/');await landing.page.locator('#siteLinks #sendFeedback').click();
+  assert.equal(await landing.page.locator('#fbBoard').inputValue(),'',origin+': not applicable');
+  assert.equal(await landing.page.locator('#feedbackDialog').evaluate(dialog=>getComputedStyle(dialog).backgroundColor),'rgb(23, 33, 43)',origin+': styled');
+  await landing.page.keyboard.press('Escape');await landing.page.locator('#siteLinks #openPrivacy').click();await landing.page.locator('#privacyDialog[open]').waitFor();
+  await close(landing,origin+': feedback from the landing page');
+ }
+ // Elsewhere there is neither.
+ const local=await open(browser,{site:folder});
+ await local.page.goto('http://localhost:8000'+viewerPath(folder));await waitForApp(local.page,60000);await local.page.waitForLoadState('load');
+ assert.equal(await local.page.locator('#sendFeedback, #openPrivacy, #feedbackDialog').count(),0,'OFFLINE: no feedback form');
+ await close(local,'localhost: feedback');
+}
+
 async function blocked(browser,options,url){
  const tab=await open(browser,options);
  await tab.page.goto(url);await waitForApp(tab.page,60000);
@@ -512,6 +591,7 @@ async function run(browserName,{offline,online,commit}){
   if(fs.existsSync(path.join(online,'online-only/online-public-site.js'))){await publicSite(browser,online);await analytics(browser,{offline,online});}
   if(hasBoardPages(online))await landingPage(browser,online);
   if(fs.existsSync(path.join(online,'online-only/online-update-notice.js')))await updateNotice(browser,online);
+  if(fs.existsSync(path.join(online,'online-only/online-feedback.js')))await feedbackForm(browser,online);
   // Each journey has a browser of its own, because in Firefox using one page takes the focus from another (issue #212).
   const second=await playwright[browserName].launch({headless:true});let fromDisk,fromSite;
   try{[fromDisk,fromSite]=await Promise.all([journey(browser,{networkOff:true},disk),journey(second,{site:online},site)]);}finally{await second.close();}
