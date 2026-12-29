@@ -150,7 +150,7 @@ jobs:
           - { browser: chromium, part: svg-a4000t, select: '--drawing=svg --only=a4000t' }
           - { browser: chromium, part: svg-zoom, select: '--drawing=svg --only=limits,zoom-selection' }
           - { browser: chromium, part: svg-repairs, select: '--drawing=svg --only=projects,guided-test,show-verified,test-list,repair-records,guided-supply' }
-          - { browser: chromium, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,reamiga,a4000t,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,rendering,overlay,storage,environment,online-snow,projects,guided-test,show-verified,test-list,repair-records,guided-supply' }
+          - { browser: chromium, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,reamiga,a4000t,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,rendering,overlay,storage,environment,projects,guided-test,show-verified,test-list,repair-records,guided-supply' }
           - { browser: firefox, part: svg-a2000, select: '--drawing=svg --only=a2000' }
           - { browser: firefox, part: svg-a2000-eatx, select: '--drawing=svg --only=a2000-eatx' }
           - { browser: firefox, part: svg-reamiga, select: '--drawing=svg --only=reamiga' }
@@ -161,7 +161,7 @@ jobs:
           # On its own, so that a second try fits in the time limit (issue #248).
           - { browser: firefox, part: svg-mirror, select: '--drawing=svg --only=mirror' }
           - { browser: firefox, part: svg-repairs, select: '--drawing=svg --only=projects,guided-test,show-verified,test-list,repair-records,guided-supply' }
-          - { browser: firefox, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,reamiga,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,mirror,rendering,overlay,storage,environment,online-snow,projects,guided-test,show-verified,test-list,repair-records,guided-supply' }
+          - { browser: firefox, part: svg-others, select: '--drawing=svg --skip=a2000,a2000-eatx,reamiga,a4000t,cd32-rev3,cd32-rev4-1,canvas-1,canvas-2,canvas-3,canvas-4,limits,zoom-selection,mirror,rendering,overlay,storage,environment,projects,guided-test,show-verified,test-list,repair-records,guided-supply' }
     steps: *browser-test-steps
 
   # The small set, for a pull request that can affect drawing but does not change the drawing code.

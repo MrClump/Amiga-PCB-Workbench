@@ -30,7 +30,7 @@ const full = [
   'js/version.js.js', 'js/new/loupe.js', 'x/assets/a.png', 'data/licenses/a.js', 'x/js/loupe.js', 'README.md\njs/loupe.js'
 ];
 const small = [
-  'js/loupe.js', 'js/bootstrap.js', 'js/board-registry.js', 'js/new.js', 'css/explorer.css', 'index.html', 'online-only/online-snow.js',
+  'js/loupe.js', 'js/bootstrap.js', 'js/board-registry.js', 'js/new.js', 'css/explorer.css', 'index.html',
   'scripts/test.js', 'scripts/online_build.js', 'data/a600-rev2a/board.js', 'scripts/build_a500_rev8a.py', 'docs/provenance/A500_REV8A.7z',
   'docs/testing/new_browser_test.js', 'docs/testing/keyboard_browser_test.js'
 ];
@@ -38,7 +38,7 @@ const safe = [
   'README.md', 'docs/provenance/LICENCES.md', 'LICENSE', 'licenses/application/NOTICE.txt', 'assets/readme/a500-search.png',
   'docs/history/ARCHIVE_INVENTORY.csv', 'js/version.js', 'js/document-readme.js', 'js/data-quality/data-quality-a600-rev2a.js',
   '.github/workflows/ci.yml', '.github/ISSUE_TEMPLATE/add-board.yml', 'docs/testing/licences_test.js',
-  'docs/testing/check_documentation.py', 'docs/testing/issue_60_manual_sheet_walk.js', 'docs/testing/online_snow_browser_test.js'
+  'docs/testing/check_documentation.py', 'docs/testing/issue_60_manual_sheet_walk.js'
 ];
 for (const file of full) assert.equal(svgFor([file]), 'full', file + ' must run every svg-* job');
 for (const file of small) assert.equal(svgFor([file]), 'small', file + ' must run the small set');
