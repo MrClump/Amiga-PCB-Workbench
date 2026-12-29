@@ -96,11 +96,17 @@
    const states=(one,rows)=>read(one,rows).pins.map(pin=>pin.state),was=all().map(one=>one===part?[]:states(one,before));
    return all().map((one,n)=>({part:one,pins:one===part?0:states(one,after).filter((state,i)=>state!==was[n][i]).length})).filter(one=>one.pins);
   }
-  // The ICs that have been tested like that and have a result: {part, info, at}. info is from read(), at is the last date.
+  // The ICs that count as tested: {part, info, at}. info is from read(), at is the date of the last test. They are those that
+  // were tested like that and have a result, and those where every pin has a result, from whatever tests.
+  let done={of:null,all:[]};
   function tested(rows){
-   const ids=new Set(rows.map(row=>row.test.ic).filter(Boolean));if(!ids.size)return [];
-   return all().filter(part=>ids.has(part.id)).map(part=>({part,made:madeFor(part,rows)})).filter(one=>one.made.length)
-    .map(({part,made})=>({part,info:read(part,rows),at:made.map(test=>test.testedAt).sort().at(-1)})).filter(({info})=>info.verified||info.failed||info.retest);
+   if(done.of===rows)return done.all;
+   const touched=new Set(rows.flatMap(row=>row.test.withdrawnAt?[]:row.test.padIds)),found=all().filter(part=>part.pads.some(id=>touched.has(id))).flatMap(part=>{
+    const info=read(part,rows),made=madeFor(part,rows),whole=info.total>0&&!info.untested;if(!(info.verified||info.failed||info.retest)||!made.length&&!whole)return [];
+    const own=new Set(part.pads),tests=made.length?made:rows.map(row=>row.test).filter(test=>!test.withdrawnAt&&test.padIds.some(id=>own.has(id)));
+    return [{part,info,at:tests.map(test=>test.testedAt).sort().at(-1)}];
+   });
+   done={of:rows,all:found};return found;
   }
   // The pin to test next, or null: ground and supply, then the others in order of number, those
   // that need the other side of the board together at the end, so that it is turned over once. After them come those that were skipped,

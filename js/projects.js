@@ -385,7 +385,7 @@
    return {name,board:own.label,credit:window.PCB_BOARD_CREDITS?.[board.id]||'',createdAt:item.createdAt,madeAt:new Date().toISOString(),version:String(window.APP_VERSION?.label||''),counts:guide.rules.count(rows),
     tests:rows.map(list.forReport).sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0),events:window.PCBProjectHistory.eventsOf(item.history),records:records(),ics:icsFor(rows),lines:window.PCBRepairRecords.lines(item.history)};
   }
-  // The ICs whose pins were tested one after another, for the report.
+  // The ICs that count as tested, for the report.
   const icsFor=rows=>(pins?.tested(rows)||[]).map(({part,at,info:{pins:own,total,verified,full,untested,retest}})=>({name:part.label+(part.detail?' \u00b7 '+part.detail:''),total,verified,full,untested,retest,at,
    failed:own.filter(one=>one.state==='fail').map(({number,name})=>number+(name?` (${name})`:''))}));
   const partKey=part=>'ic '+part.label;let componentsOf=()=>[];

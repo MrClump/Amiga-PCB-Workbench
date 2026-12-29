@@ -28,6 +28,12 @@
   const sums=({total,verified,failed,retest,untested},full='')=>[total?`${verified} of ${count(total,'pin')} verified${full}`:'No pin has another part to test to',...(failed?[[`${failed} failed`,'is-bad']]:[]),...(retest?[[`${retest} to retest`,'is-warning']]:[]),...(untested&&(verified||failed||retest||full)?[`${untested} untested`]:[])].flatMap((one,n)=>[...(n?[' \u00b7 ']:[]),Array.isArray(one)?make('span',one[1],one[0]):one]);
   const nameOf=({number,name})=>number+(name?` (${name})`:'');
 
+  // Only the results of testing an IC pin by pin can be cleared. Where all that it has is from other tests, the button is
+  // greyed out and says why, also when it is pressed, as there is no tooltip on a touch screen.
+  const NOT_HERE='These results come from separate net tests, so they cannot be cleared here. Withdraw them in the Tests tab.';
+  const clear=(from,one)=>{if(from.getAttribute('aria-disabled')==='true')act.say(NOT_HERE);else act.clear(from,one,ics);};
+  function setClear(button,can,label){button.setAttribute('aria-disabled',String(!can));button.title=can?label:NOT_HERE;}
+
   // --- Choosing an IC ---
   const search=make('input'),found=make('ul','ic-list');search.type='search';search.placeholder='Search the ICs\u2026';search.autocomplete='off';search.spellcheck=false;search.setAttribute('aria-label','Search the ICs');
   const chooser=make('div','',make('div','test-row',back()),make('h3','','Choose an IC'),button('Pick one on the board',()=>act.pick(one=>{if(!one)return;if(ics.isIc(one))open(one);else act.say(`${one.label} is not an IC or a transistor. Pick one of those to test its pins.`);}),'record-add'),search,found);
@@ -42,7 +48,7 @@
   function back(){return button('\u2039 Components',()=>{leave();act.toList();},'ic-back');}
 
   // --- The pins of one IC ---
-  const head=make('div','test-row test-head ic-head'),body=make('div','ic-body'),box=make('div','ic-box',head,body),shut=iconButton('x','Close the list of pins',()=>leave()),wipe=iconButton('bin','Clear the results of this IC',()=>act.clear(wipe,part,ics));wipe.id='pinClear';
+  const head=make('div','test-row test-head ic-head'),body=make('div','ic-body'),box=make('div','ic-box',head,body),shut=iconButton('x','Close the list of pins',()=>leave()),wipe=iconButton('bin','Clear the results of this IC',()=>clear(wipe,part));wipe.id='pinClear';
   const win=addWindow({id:'pinWindow',key:'pinWindow',label:'Pins of an IC',handle:head,least:264,begin:()=>({x:8,y:8,w:310}),fits:(width,height)=>width>=460&&height>=400,changed(){},toggled:()=>{put();act.show(null);again();}}),toggle=win.toggleButton('pinUndock','pins');
   head.append(back(),make('span','test-grow'),wipe,toggle,shut);
   // Puts the list in the tab or in its window.
@@ -74,8 +80,8 @@
   }
   function draw(){
    if(choosing)drawChoices();if(!part)return;
-   wipe.hidden=busy||!ics.madeFor(part,tests).length;
-   const info=infoOf(part),{pins,total,verified,full,failed}=info,own=skipped.get(part)||[],next=ics.next(info,own),now=on??next?.number,condition=components.find(one=>one.part===part)?.condition;
+   const info=infoOf(part),can=ics.madeFor(part,tests).length>0;wipe.hidden=busy||!can&&!(info.verified||info.failed||info.retest);setClear(wipe,can,'Clear the results of this IC');
+   const {pins,total,verified,full,failed}=info,own=skipped.get(part)||[],next=ics.next(info,own),now=on??next?.number,condition=components.find(one=>one.part===part)?.condition;
    const key=JSON.stringify([part.label,condition,own,now,pins.map(one=>[one.state,one.passed])]);if(key===drawn)return;drawn=key;
    const wide=n=>{const bar=make('i');bar.style.width=(total?n/total*100:0)+'%';return bar;},bar=make('div','ic-bar',wide(full),wide(verified-full),wide(failed));bar.setAttribute('aria-hidden','true');
    const chip=condition&&TONES[condition]?[make('span','test-chip '+{Good:'is-good',Suspect:'is-warning',Bad:'is-bad'}[condition],TONES[condition][1]+' '+condition)]:[];
@@ -102,7 +108,7 @@
     if(painted.rows!==rows||painted.part!==part)painted={rows,part,pads:ics.padsOf(ics.read(part,rows))};return painted.pads;
    },
    // For the lists of components: whether an IC has results that can be cleared, and doing so.
-   tested:ics.tested,sums,canClear:(one,rows)=>ics.madeFor(one,rows).length>0,clear:(from,one)=>act.clear(from,one,ics),
+   tested:ics.tested,sums,canClear:(one,rows)=>ics.madeFor(one,rows).length>0,clear,setClear,
    choose(){part=null;choosing=true;on=null;search.value='';put();drawChoices();search.focus({preventScroll:true});},
    // now: from review() of js/continuity.js, or null if no project is open. parts: the components of the project, as
    // {part, condition}. testing: a guided test is open.

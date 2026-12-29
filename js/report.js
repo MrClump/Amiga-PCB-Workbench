@@ -26,7 +26,7 @@
 
  // of: {name, board, createdAt, madeAt, version, credit, counts:{verified, failed, retest}, tests:[{at, name, what, result,
  // retest, remark, note, withdrawnAt}], events:[{at, text}], records and lines, from js/repair-records.js}, with the tests in
- // order of time. ics: the ICs whose pins were tested, as {name, total, verified, full, failed, untested, retest, at}, where
+ // order of time. ics: the ICs that count as tested, as {name, total, verified, full, failed, untested, retest, at}, where
  // failed has the names of the pins. chosen: the sections that are in it. day(date, withTime): how a date is written.
  function build(of,chosen,day){
   const {records,tests,counts}=of,open=records.faults.filter(one=>one.open),oldest=list=>[...list].reverse();
@@ -36,7 +36,7 @@
   add('faults',el('h2',null,'Open faults'),open.length?table(['Fault','Where','Found','Note'],oldest(open).map(one=>[one.kind,one.where,when(one.at),note(one.note)])):none('None.'),
    el('h2',null,'Repairs'),records.repairs.length?table(['Date','Repair','Done to','Note'],oldest(records.repairs).map(one=>{const fault=kindOf.get(one.fixes);return [when(one.at),cell('',one.kind,...(fault?[el('br'),el('span','muted',`Fixed ${fault.kind.toLowerCase()}${fault.where===one.where?'':': '+fault.where}`)]:[])),one.where,note(one.note)];})):none('None.'));
   add('parts',el('h2',null,'Components checked or changed'),records.components.length?table(['Component','Condition','Part fitted','Date','Note'],oldest(records.components).map(one=>[one.label,one.condition,one.fitted,when(one.changedAt),note(one.note)])):none('None.'));
-  if(of.ics.length)add('parts',el('h2',null,'ICs tested pin by pin'),table(['IC','Pins verified','Failed pins','Still to test','Last test'],of.ics.map(one=>[one.name,`${one.verified} of ${one.total}${one.full?`, ${one.full===one.verified?'all':one.full} on the whole net`:''}`,
+  if(of.ics.length)add('parts',el('h2',null,'ICs tested'),table(['IC','Pins verified','Failed pins','Still to test','Last test'],of.ics.map(one=>[one.name,`${one.verified} of ${one.total}${one.full?`, ${one.full===one.verified?'all':one.full} on the whole net`:''}`,
    one.failed.length?el('b',null,one.failed.join(', ')):'None',[one.untested&&`${one.untested} untested`,one.retest&&`${one.retest} to retest`].filter(Boolean).join(', ')||'None',when(one.at)])));
   add('pictures',el('h2',null,'Verified copper'),...['TOP','BOT'].flatMap(side=>{const name=side==='TOP'?'Top':'Bottom';return [el('h3',null,name),{picture:side,label:`${name} of the board, with the copper of the passed tests in green`}];}),
    el('p','muted','Green: copper and pads of the tests that passed. A red square with a cross: a pad of a test that failed.'+(of.credit?' '+of.credit:'')));

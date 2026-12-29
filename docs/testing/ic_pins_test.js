@@ -76,7 +76,12 @@ const tests = {
     // U7 is on the other end of the test of pin 2, which another test also covers, and U8 of the one of pin 21 only.
     const near = PCBIcPins.create({ board, rules, parts: { all: () => [U1, { id: 'U7', label: 'U7', pads: ['R1:1'] }, { id: 'U8', label: 'U8', pads: ['R4:1'] }, { id: 'U9', label: 'U9', pads: ['R3:1'] }] } });
     assert.deepEqual(Array.from(near.othersChanged(U1, rows, rules.review(other)), one => one.part.id + ' ' + one.pins), ['U8 1'], 'the other ICs that lose a result'); assert.equal(near.othersChanged(U1, rows, rows).length, 0, 'no change, no other IC');
-    assert.deepEqual(Array.from(P.tested(rows), one => [one.part.id, one.info.verified, one.info.failed]), [['U1', 3, 1]], 'the ICs that were tested'); assert.equal(P.tested(rules.review(save('U1:3', ['R3:1']))).length, 0, 'a test of a net is not a test of an IC');
+    const listed = tests => Array.from(near.tested(rules.review(tests)), one => [one.part.id, one.info.verified, one.info.failed].join(' '));
+    assert.deepEqual(listed([...own, ...other]), ['U1 3 1', 'U7 1 0', 'U8 0 1', 'U9 1 0'], 'the IC that was tested, and those where every pin has a result');
+    // Tests of its nets alone: only once every pin that can be tested has a result.
+    const nets = [...save('U1:2', ['R1:1', 'R2:1']), ...save('U1:3', ['U1:4', 'R3:1']), ...save('U1:21', [], ['R4:1']), ...save('C0:2', ['U1:10', 'U1:11'])], last = save('C0:2', ['U1:20']);
+    assert(!listed(nets).some(one => one.startsWith('U1 ')), 'pin 20 has no result'); assert(listed([...nets, ...last]).includes('U1 6 1'), 'every pin has one'); assert.equal(Array.from(near.tested(rules.review([...nets, ...last])))[0].at, last[0].testedAt, 'with the date of the last one');
+    assert(!listed([...nets, ...last.map(one => ({ ...one, withdrawnAt: one.testedAt }))]).some(one => one.startsWith('U1 ')), 'a withdrawn one does not count');
     assert.deepEqual(['2', '3', '11', '21'].map(n => state(other, n)), ['part', 'part', 'untested', 'untested'], 'what stays');
   },
   'pins that need the other side of the board come together, after the others'() {

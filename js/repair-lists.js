@@ -31,8 +31,8 @@
    return el;
   }
   function testPins(one){const part=partOf(one.refs);if(!pins.isIc(part))return [];const go=iconButton('continuity','Test connections',()=>pins.open(part));go.dataset.key='pins '+one.id;go.setAttribute('aria-label',`Test connections of ${one.label}`);go.classList.add('record-change');
-   if(!pins.canClear(part,rows))return [go];
-   const wipe=iconButton('bin','Clear its test results',()=>pins.clear(wipe,part));wipe.dataset.key='clear '+one.id;wipe.setAttribute('aria-label',`Clear the test results of ${one.label}`);wipe.classList.add('record-change');return [go,wipe];}
+   const can=pins.canClear(part,rows);if(!can&&!pins.tested(rows).some(own=>own.part===part))return [go];
+   const wipe=iconButton('bin','Clear its test results',()=>pins.clear(wipe,part));pins.setClear(wipe,can,'Clear its test results');wipe.dataset.key='clear '+one.id;wipe.setAttribute('aria-label',`Clear the test results of ${one.label}`);wipe.classList.add('record-change');return [go,wipe];}
   const list=(all,none)=>all.length?make('ul','',...all):make('p','muted',none);
   function put(el,key,nodes){
    key=JSON.stringify([key,shown,[...full]]);if(drawn.get(el)===key)return;drawn.set(el,key);swap(el,nodes());cut(el);
@@ -42,7 +42,7 @@
    put(repairs,[faults,made],()=>[make('div','project-buttons',wide('Add a fault',forms.addFault,'fault'),wide('Add a repair',forms.addRepair,'repair')),
     make('h3','','Faults'),list(faults.map(one=>{const fix=button('Record its repair',()=>forms.repairOf(one),'record-fix');fix.dataset.key='fix '+one.id;return card(one,one.kind,[chip(one.open?'Open':'\u2713 Fixed',one.open?'is-bad':'is-good')],one.where,{under:one.open?[fix]:[make('div','record-fixed','Fixed '+day(one.fixedAt,true))]});}),'No faults recorded.'),
     make('h3','','Repairs'),list(made.map(one=>card(one,one.kind,[],one.where)),'No repairs recorded.')]);
-   // The ICs whose pins were tested are listed with their results, also where no status was set.
+   // The ICs that count as tested, by tested() of js/ic-pins.js, are listed with their results, also where no status was set.
    const tested=pins.tested(rows),resultOf=new Map(tested.map(one=>[one.part,one])),recorded=new Set(components.map(one=>partOf(one.refs)));
    const results=part=>resultOf.has(part)?[make('div','record-small record-pins',...pins.sums(resultOf.get(part).info))]:[];
    const untold=tested.filter(({part})=>!recorded.has(part)).map(({part,info,at})=>{
