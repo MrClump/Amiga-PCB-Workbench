@@ -19,12 +19,9 @@ const LOADER_TAG = `<script src="${LOADER}"></script>`;
 // Without one, Cloudflare Pages answers every such address with index.html, as if it had been found.
 const NOT_FOUND_SOURCE = 'online-only/404.html';
 const NOT_FOUND = '404.html';
-// The website's privacy statement (#323), a page of the website only.
-const PRIVACY_SOURCE = 'online-only/privacy.html';
-const PRIVACY = 'privacy.html';
-// Files the online build copies to the top level of its output: the not-found page, the response
-// headers that keep the pages.dev copy out of search results (issue #182), and the privacy statement.
-const TOP_LEVEL = { [NOT_FOUND_SOURCE]: NOT_FOUND, 'online-only/_headers': '_headers', [PRIVACY_SOURCE]: PRIVACY };
+// Files the online build copies to the top level of its output: the not-found page, and the response
+// headers that keep the pages.dev copy out of search results (issue #182).
+const TOP_LEVEL = { [NOT_FOUND_SOURCE]: NOT_FOUND, 'online-only/_headers': '_headers' };
 // What search engines are told about the public website (issue #182): its main address, or null for
 // none, and the home page's description.
 const SEARCH = 'online-only/search.json';
@@ -339,6 +336,6 @@ function writeOutput(out, contents, { limit = MAX_FILE_BYTES } = {}) {
 }
 
 module.exports = {
-  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, PRIVACY_SOURCE, PRIVACY, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, PICTURE_COLOURS, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, SOURCE_NAME, sourceTag, UNRELEASED, UNRELEASED_PAGE, UNRELEASED_NAME, parseSearch, searchTags, sitemap, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
+  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, PICTURE_COLOURS, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, SOURCE_NAME, sourceTag, UNRELEASED, UNRELEASED_PAGE, UNRELEASED_NAME, parseSearch, searchTags, sitemap, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
   offlineContents, onlineContents, listFolder, checkSameFiles, checkSizes, contentsHash, readZip, writeOutput
 };

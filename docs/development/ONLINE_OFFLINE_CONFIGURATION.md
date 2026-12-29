@@ -314,7 +314,6 @@ The owner approved these texts, and any change to one needs the owner's approval
 The website is to have a form that sends feedback to the owner by email ([#323](https://github.com/MrClump/Amiga-PCB-Workbench/issues/323)). The form itself is not there yet. It is the one part of the project that runs on a server, an exception the owner approved for the website only; the offline application has neither the form nor any of this.
 
 - **[`workers/feedback/`](../../workers/feedback/)** holds the small Cloudflare Worker that receives a message and emails it to one fixed recipient, with its configuration. It is in neither distribution. It accepts `POST /feedback` from the two websites only, checks and limits every field, limits how often one visitor can send, and stores and logs nothing. The sender and recipient are secrets set where it runs; no address is in the repository. Deploying it is the owner's step, and no workflow does it. The core test `docs/testing/feedback_worker_test.js` runs it with stand-ins for Cloudflare's services, so it does not show that an email arrives.
-- **`online-only/privacy.html`**, when present, is published by the online build as `privacy.html` at the top level, with the website's security policy. It carries the offline policy in the repository, like `404.html`.
 
 Someone hosting their own copy needs none of this, and may delete `workers/`. To use it, change the origins in `feedback.mjs` to match `js/site-config.js`, and the address in `wrangler.jsonc` and in the online policy in `scripts/online_build.js`.
 
