@@ -436,16 +436,16 @@ function refreshOverlay(){
  if(renderer)renderer.setOverlay(overlayOpacity>0?overlayGroupIds():[],overlayOpacity,overlayAnchorId());
 }
 // Verified copper goes where the overlay does, under the holes, and the crosses of failed tests go over everything.
-let boardExtras=[];
+let boardExtras={under:[],over:[]};
 function placeExtras(){
- const before=overlayAnchorId(),clip=before&&artworkElement(before).getAttribute('clip-path'),list=boardExtras.filter(el=>el.childElementCount).map(el=>({el,before:el===boardExtras[0]?before:null}));
+ const before=overlayAnchorId(),clip=before&&artworkElement(before).getAttribute('clip-path'),{under,over}=boardExtras,list=[...under,...over].filter(el=>el.childElementCount).map(el=>({el,before:under.includes(el)?before:null}));
  for(const {el} of list)if(clip)el.setAttribute('clip-path',clip);
  if(renderer){renderer.setExtras(list);return;}
  const drawbox=artworkElement('svg_drawbox');for(const old of drawbox.querySelectorAll(':scope>.board-extra'))old.remove();
  for(const {el,before} of list){el.classList.add('board-extra');drawbox.insertBefore(el,before?artworkElement(before):null);}
 }
-function showExtras(groups,dim){
- boardExtras=groups;placeExtras();
+function showExtras({under,over,dim}){
+ boardExtras={under,over};placeExtras();
  if(dim!==boardDimmed){boardDimmed=dim;applyTheme(document.body.getAttribute('data-pcb-colour'));}
 }
 // With live SVG, or on a one-sided board, there is no overlay to control, so the button is not shown.
@@ -477,6 +477,7 @@ function turnOnGhosts(){
  showGhostControl();refreshOppositeGhosts();
 }
 function refreshOppositeGhosts(){
+ projectPanel?.oppositeChanged();
  const enabled=ghostOpposite||ghostInner;
  // A ground net with a card is shown in the card's colour on the other side too, not in amber.
  const selected=selections.map(item=>[item.els,item.isGround&&selections.length===1&&!item.saved]);
@@ -798,7 +799,7 @@ function testView(){
   wheel:event=>svg.dispatchEvent(new WheelEvent('wheel',event)),
   theme:()=>document.body.getAttribute('data-pcb-colour'),
   // For "Show verified" (js/verified-copper.js): the artwork's own shapes, in its own coordinates.
-  element:artworkElement,holes:()=>[...artworkElement(overlayAnchorId())?.querySelectorAll('.hole')||[]].map(el=>el.id),sideOfLayer:layer=>BOARD.manifest.layerToSide[layer]||null,show:showExtras,
+  element:artworkElement,holes:()=>[...artworkElement(overlayAnchorId())?.querySelectorAll('.hole')||[]].map(el=>el.id),ghostSides:()=>Object.keys(BOARD.manifest.sides).filter(isGhostSide),sideOfLayer:layer=>BOARD.manifest.layerToSide[layer]||null,show:showExtras,
   middle(id){const el=artworkElement(id),b=el&&artworkBounds(el);return b?{x:b.x+b.width/2,y:b.y+b.height/2}:null;},
   showOrigin(on){selectedOriginElement?.classList.toggle('origin-pulse',on);}
  };

@@ -396,7 +396,9 @@ function attach({svg,host,view,board,fit=board,viewScale,mode,onFail}){
   c.save();if(group.clip)c.clip(group.clip);
   for(const r of recs){
    const s=styleOf(r);if(!paints(s)||!overlaps(r.box,widen(area,s.strokeAlpha>0?s.width/2:0)))continue;
-   if(!r.path)r.path=buildPath([r]);paint(c,s,r.path,r.path);
+   if(!r.path)r.path=buildPath([r]);
+   // Where the whole shape is see-through, the browser hides the fill under the stroke. See setsOf().
+   paint(c,s,s.opacity<1&&s.fillAlpha>0&&s.strokeAlpha>0?buildPath([r],s.width/2):r.path,r.path);
   }
   c.restore();
  }

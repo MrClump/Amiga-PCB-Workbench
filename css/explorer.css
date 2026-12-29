@@ -735,6 +735,7 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .pcb-board-svg .verified-track{fill:none;stroke:var(--verified);stroke-linecap:round;stroke-linejoin:round}
 .pcb-board-svg .verified-shape{fill:var(--verified);stroke:none}.pcb-board-svg .verified-area{fill:var(--verified);fill-opacity:.45;stroke:none}
 .pcb-board-svg .verified-fail{fill:#d3122a;stroke:#fff;stroke-width:3}.pcb-board-svg .verified-cross{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:butt}
+.pcb-board-svg :is(.verified-copper,.verified-fails).is-opposite>*{opacity:.45}
 .pcb-board-svg .hole.is-verified{stroke:var(--verified)}
 .pcb-board-svg .pads_click.net-selected.is-verified:not(.origin-pulse,.opposite-side-ghost){fill-opacity:0!important;stroke-width:1.5!important}
 .verified-switch{display:inline-flex;align-items:center;gap:9px;min-height:34px;cursor:pointer}.verified-home{margin-left:auto}.verified-home:empty{display:none}

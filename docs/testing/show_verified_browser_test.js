@@ -5,6 +5,7 @@
 // - the board is dimmed only when something is verified, and never during a test, and is as it was with the switch off;
 // - verified copper and pads are green on each PCB colour, and failed tests have a cross, on the side in view;
 // - clicks and the pointer go through to the board, and more than 12 traces can be verified at once;
+// - with "Show opposite" on, the verified copper and crosses of the other side are there too, faded;
 // - a selected trace keeps its colour round the green, and it all goes when the project is left;
 // - the canvas gives the same picture as the browser does with the board as live SVG.
 // With --drawing=svg it leaves out the last check, which has both drawings in it.
@@ -79,7 +80,13 @@ async function checkMany(browser){
  const places=await page.evaluate(([good,bad])=>{
   const rules=PCBContinuity.create(BOARD);let track=null;
   for(const test of good){const {tracks=[]}=rules.verified(test).layers.get('TOP')||{};for(const {a,b} of tracks){const long=Math.hypot(a[0]-b[0],a[1]-b[1]);if(long>(track?.long||0))track={long,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,pad:test.padIds[0]};}}
-  const pad=bad.flatMap(test=>test.padIds).find(id=>BOARD.manifest.layerToSide[DOT_MAP.get(id).layer]==='TOP'),b=artworkBounds(artworkElement(pad));return {track,pad,fail:{x:b.x+b.width/2,y:b.y+b.height/2}};
+  const pad=bad.flatMap(test=>test.padIds).find(id=>BOARD.manifest.layerToSide[DOT_MAP.get(id).layer]==='TOP'),b=artworkBounds(artworkElement(pad));
+  // The same on the top where the bottom has nothing of its own: a track, and a failed pad.
+  const bottom=[...good.flatMap(test=>[...(rules.verified(test).layers.get('BOT')?.tracks||[])])],apart=({a,b},x,y)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(a[0]+dx*t-x,a[1]+dy*t-y);};
+  const pads=BOARD.pads.map(({id})=>artworkElement(id)).filter(Boolean).map(artworkBounds),clear=(x,y)=>bottom.every(line=>apart(line,x,y)>8)&&pads.every(p=>x<p.x-20||x>p.x+p.width+20||y<p.y-20||y>p.y+p.height+20);
+  const alone=good.flatMap(test=>rules.verified(test).layers.get('TOP')?.tracks||[]).map(({a,b})=>({x:(a[0]+b[0])/2,y:(a[1]+b[1])/2})).find(({x,y})=>clear(x,y));
+  const alonePad=bad.flatMap(test=>test.padIds).filter(id=>DOT_MAP.get(id).layer==='TOP'&&rules.padsAt(rules.netOf(id),rules.netOf(id).pinOf.get(id)).length===1).map(id=>artworkBounds(artworkElement(id))).map(b=>({x:b.x+b.width/2,y:b.y+b.height/2}))[0];
+  return {track,alone,alonePad,pad,fail:{x:b.x+b.width/2,y:b.y+b.height/2}};
  },[good,bad]);
  const close=(x,y)=>page.evaluate(([x,y])=>{const b=viewBounds({x,y,width:0,height:0});vb={x:b.x-60,y:b.y-60*vb.h/vb.w,w:120,h:120*vb.h/vb.w};setViewBox();},[x,y]);
  await close(places.track.x,places.track.y);
@@ -88,7 +95,15 @@ async function checkMany(browser){
  await select(page,places.track.pad);await showSide(page,'TOP');await close(places.track.x,places.track.y);assert(near(await colourAt(page,places.track.x,places.track.y),rgb('#7dff5a')),'the verified part of a selected trace stays green');
  assert(await page.evaluate(()=>[...selectedElements].length>1),'the trace is selected as usual');await page.evaluate(()=>clearTrace());
  await close(places.fail.x,places.fail.y);equal([near(await colourAt(page,places.fail.x,places.fail.y),[255,255,255]),near(await colourAt(page,places.fail.x+10,places.fail.y),rgb('#d3122a'))],[true,true],'a failed pad has a white cross on a red square');
- await showSide(page,'BOT');await close(places.fail.x,places.fail.y);assert(!near(await colourAt(page,places.fail.x+10,places.fail.y),rgb('#d3122a')),'the other side has no cross there');await showSide(page,'TOP');
+ await showSide(page,'BOT');await close(places.fail.x,places.fail.y);assert(!near(await colourAt(page,places.fail.x+10,places.fail.y),rgb('#d3122a')),'the other side has no cross there');
+ // With "Show opposite" on they are seen from the other side, faded, and gone again with it off.
+ const opposite=page.locator('#showOppositeSide'),turn=async on=>{if(await opposite.isChecked()!==on)await page.locator('#showOppositeSide').evaluate(el=>el.click());},mixed=(a,b)=>a.map((v,n)=>v*.45+b[n]*.55);
+ const {alone,alonePad}=places;for(const [where,colour,what] of [[alone,'#7dff5a','track'],[{x:alonePad.x+10,y:alonePad.y},'#d3122a','cross']]){
+  await close(where.x,where.y);await turn(false);const without=await colourAt(page,where.x,where.y);await turn(true);const seen=await colourAt(page,where.x,where.y);
+  assert(near(seen,mixed(rgb(colour),without)),`a verified ${what} of the other side is faded over the board`,{without,seen});
+  await turn(false);equal(await colourAt(page,where.x,where.y),without,`the ${what} is gone with "Show opposite" off`);
+ }
+ await showSide(page,'TOP');
  await sendClick(page,places.pad);await page.waitForFunction(id=>selectedDot===id,places.pad);await page.evaluate(()=>clearTrace());
  // Off, and out of the project: the board is as it was.
  const view=await page.evaluate(()=>{const b=readBoardViewBox();vb={...b};setViewBox();return b;});assert(view.w>0,'the whole board is in view');await showSide(page,'TOP');
@@ -100,12 +115,12 @@ async function checkMany(browser){
  equal([await surface(page),await legend(page),await differ(first,await picture(page))<LIMIT],[bright,null,true],'nothing of it is left without a project');
  await done(at);
 }
-// The canvas against live SVG, on every side, whole and close.
-async function checkDrawings(browser,board){
+// The canvas against live SVG, on every side, whole and close. opposite: with "Show opposite" on, and its inner layers.
+async function checkDrawings(browser,board,opposite){
  const pages=await Promise.all(['canvas','svg'].map(async drawing=>{
   const at=await openPage(browser,root,board,{drawing}),{page}=at;
   await project(page);await seed(page,MANY);await page.waitForFunction(()=>document.querySelector('.verified-legend:not([hidden])'));
-  equal(await page.evaluate(()=>renderer?'canvas':'svg'),drawing,'how the board is drawn');return at;
+  equal(await page.evaluate(()=>renderer?'canvas':'svg'),drawing,'how the board is drawn');if(opposite)await page.evaluate(()=>turnOnGhosts());return at;
  }));
  const [{page:canvas},{page:svg}]=pages;let worst=0;
  for(const side of await canvas.evaluate(()=>Object.keys(BOARD.manifest.sides))){
@@ -119,7 +134,7 @@ async function checkDrawings(browser,board){
 
 (async()=>{
  const names=option('browsers','chromium').split(','),part=option('part','');
- const parts={use:checkUse,many:checkMany,a600:browser=>checkDrawings(browser,'a600-rev2a'),reamiga:browser=>checkDrawings(browser,'reamiga-4000cr')};
+ const parts={use:checkUse,many:checkMany,a600:browser=>checkDrawings(browser,'a600-rev2a'),reamiga:browser=>checkDrawings(browser,'reamiga-4000cr',true)};
  for(const name of names){
   const browser=await engines[name].launch();judge=await browser.newPage();
   for(const [id,run] of Object.entries(parts)){

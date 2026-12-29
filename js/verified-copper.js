@@ -2,8 +2,8 @@
 // support, with a red square and a cross on the pads of each failed test. It is only a picture: clicks and the pointer go
 // through it to the board, and selected traces are as usual over it.
 //
-// js/continuity.js says which tests count and what they turn green. Here that becomes two groups of SVG shapes for the side
-// in view, in the coordinates of the artwork, which js/loupe.js puts in the board however it is drawn. The colours are in
+// js/continuity.js says which tests count and what they turn green. Here that becomes groups of SVG shapes for the side in
+// view and any that "Show opposite" shows, in the coordinates of the artwork, which js/loupe.js puts in the board however it is drawn. The colours are in
 // css/explorer.css and, as they go with the PCB colour, in js/loupe.js.
 // Classic script: defines window.PCBVerifiedCopper.
 (function(){
@@ -15,7 +15,9 @@
  const number=(el,name)=>parseFloat(el.getAttribute(name))||0;
 
  // rules: js/continuity.js for this board. room: the element over which the count is shown. view: {sideOf(pad ID), sideOfLayer(layer),
- // side(), element(ID), middle(ID), holes(), show(groups, dim)}: what is on the board, in the coordinates of the artwork.
+ // side(), ghostSides(), element(ID), middle(ID), holes(), show({under, over, dim})}: what is on the board, in the
+ // coordinates of the artwork. ghostSides() are the other sides that "Show opposite" shows. show() takes the groups that go
+ // under the holes and over everything.
  function create({rules,view,room}){
   const {make:html}=window.PCBWindow,box=html('input'),legend=html('div','verified-legend');
   box.type='checkbox';box.checked=true;box.id='showVerified';
@@ -82,14 +84,16 @@
    return group;
   }
   function draw(){
-   const on=box.checked&&rows!==null,side=view.side(),key=on?[side,testing].join('\n'):'';
+   const on=box.checked&&rows!==null,side=view.side(),others=on?view.ghostSides():[],key=on?[side,testing,...others].join('\n'):'';
    if(key===shown&&(found||!on))return;shown=key;
-   if(!on){legend.hidden=true;markPads(null);view.show([],false);return;}
+   if(!on){legend.hidden=true;markPads(null);view.show({under:[],over:[],dim:false});return;}
    if(!found){found=collect();sides=new Map();}
    const {verified,failed}=rules.count(rows);
    good.textContent=verified+' verified';bad.textContent=failed+' failed';bad.parentElement.hidden=!failed;legend.hidden=false;
    // The board is dimmed only if there is something to see on it, and never during a test, so that the names can be read.
-   markPads(side);view.show([greenOn(side),crosses(side)],verified>0&&testing===null);
+   // With "Show opposite" on, the other sides are there too, faded as a selected trace is there, and under this one.
+   const from=make=>[...others,side].map(key=>{const group=make(key);group.classList.toggle('is-opposite',key!==side);return group;});
+   markPads(side);view.show({under:from(greenOn),over:from(crosses),dim:verified>0&&testing===null});
   }
   box.addEventListener('change',draw);
   return Object.freeze({
@@ -97,6 +101,8 @@
    // rows: what review() makes of the project's tests, the same list until they change, or null if no project is open.
    // net: the ID of the net that is being tested, or null.
    update(now,net){if(now!==rows){rows=now;found=null;}testing=net;draw();},
+   // "Show opposite" may have changed.
+   sidesChanged:draw,
    // It is on whenever a project is opened.
    reset(){box.checked=true;}
   });
