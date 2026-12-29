@@ -75,6 +75,9 @@ The project is designed to run locally on desktop and touch devices. Browser beh
 | Esc | Clear the selection, with every kept connection (in the search box: close the results) |
 | Hold Ctrl (Cmd on a Mac) | Select several traces: each click adds one |
 | / | Go to the search box |
+| P / X | In a continuity test: pass or fail the pad |
+| U | In a continuity test: undo |
+| Enter | In a continuity test: save, once nothing is left to test |
 | ? | Show the keyboard shortcuts |
 
 The board shortcuts work when the search box and the board menu do not have the cursor, and not with Ctrl, Alt or Cmd held. After you pick a search result the cursor leaves the search box, so they work straight away. The toolbar tooltips name each key, and **Settings → Keyboard shortcuts** lists them all.
@@ -107,6 +110,18 @@ A project groups the work for one Amiga, and belongs to one board type. You can 
 - Everything is saved as you go. If the browser cannot save a change, the strip says so and offers **Try again**. If you have the project open in two tabs, neither writes over the other's changes.
 - If the app's data for the board has changed since you made the project, the **Project** tab says so. **Dismiss** closes that note until you next open the app, or, with the box ticked, until the data changes again.
 - Projects stay in this browser until you delete them. **Export first**, in the window that asks before deleting, keeps a copy in a file.
+
+### Continuity tests
+
+With a project open, you can record the continuity tests that you make on your own board with a multimeter. The app measures nothing: it guides you, and keeps what you tell it.
+
+- Select a net and choose **Test this net** in **Connection details**, or click the continuity button beside a clicked pad.
+- A black **HOLD** probe and a red **TOUCH** probe are drawn on the board. Keep the black one where it is, touch the red one, and press **Pass**, **Fail** or **Skip**. **Undo** takes a result back. Save the test at any point, with a note if you like.
+- Ground and 5 V are too large to test as one net, so they are tested one part at a time, from points that the app already treats as verified. Copper turns green on a map as parts pass.
+- **Show verified**, in the strip, dims the board and shows what you have tested in green. A failed pad has a red square with a cross. It stays on or off as you leave it.
+- The **Project** tab lists your tests. Click one to see its note, show it on the board, test it again, rename it or withdraw it. The counts at the top filter the list. It also has **Verified Ground and Power** and a history.
+- A net with tests has a card over the board in green (passed), red (failed) or amber (to be tested again, because the app's data for it has changed).
+- A test only says what you checked. It is not proof that the whole board is good.
 
 ### Backing up and moving to another computer
 
