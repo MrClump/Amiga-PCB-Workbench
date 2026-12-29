@@ -9,7 +9,7 @@
  const STATES={new:['New','is-good'],same:['Already on this board',''],clash:['Conflict','is-warning'],bad:['Cannot be used','is-bad']};
  const REASONS={board:'Its board is not in this version of the app',kind:'This version of the app cannot use this kind of item',newer:'It was made by a newer version of the app',damaged:'It is damaged',twice:'It is in the file more than once',taken:'Something else saved in this browser has the same ID'};
 
- const {make,drawing,setIcon,iconButton,button,count,quoted,day,info,statusLine,notStoring,create}=window.PCBWindow;
+ const {make,drawing,setIcon,iconButton,button,count,quoted,day,info,statusLine,notStoring,release,saveFile,create}=window.PCBWindow;
  const isProject=item=>item.kind===window.PCBBackupFormat.REPAIR_PROJECT;
  const about=item=>[isProject(item)?item.tests.length?count(item.tests.length,'test'):'':count(item.traces.items.length,'circuit'),day(item.updatedAt)].filter(Boolean).join(' \u00b7 ');
  const describe=item=>[isProject(item)?'Project':'Saved circuits',about(item)].filter(Boolean).join(' \u00b7 ');
@@ -26,32 +26,16 @@
   const now=new Date(),text=window.PCBBackupFormat.write(items,{appVersion:String(window.APP_VERSION?.label||'').replace(/^v/,''),exportedAt:now.toISOString()});
   return text===null?null:{name:`amiga-backup-${now.getDate()}-${now.toLocaleString('en-GB',{month:'short'}).toLowerCase()}${window.PCBBackupFormat.EXTENSION}`,blob:new Blob([text],{type})};
  }
- // A download that has started still needs the address of its file for a while.
- const release=url=>setTimeout(()=>URL.revokeObjectURL(url),60000);
  // Returns what to tell the user, or '' if they cancelled.
- async function saveFile(items){
+ async function saveItems(items){
   const made=makeFile(items);
   if(!made)return 'These are too many for one file. Deselect some, and export them in another file.';
-  const {name,blob}=made;
-  if(typeof window.showSaveFilePicker==='function'){
-   let handle=null;
-   try{handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Amiga PCB Workbench backup',accept:{[type]:[window.PCBBackupFormat.EXTENSION]}}]});}
-   catch(error){if(error?.name==='AbortError')return '';console.warn('Save As is not available; downloading instead.',error);}
-   if(handle){
-    const file=await handle.createWritable();
-    try{await file.write(blob);await file.close();}catch(error){try{await file.abort();}catch{}throw error;}
-    return `Saved as ${handle.name}.`;
-   }
-  }
-  const link=make('a'),url=URL.createObjectURL(blob);
-  link.href=url;link.download=name;link.hidden=true;document.body.append(link);link.click();link.remove();
-  release(url);
-  return `Sent to this browser\u2019s downloads as ${name}.`;
+  return saveFile({...made,type,extension:window.PCBBackupFormat.EXTENSION,description:'Amiga PCB Workbench backup'});
  }
  // Saves the items to a file, and says in status what became of it.
  async function exportItems(items,status){
   status.classList.remove('is-bad');status.textContent='';
-  try{status.textContent=await saveFile(items);}
+  try{status.textContent=await saveItems(items);}
   catch(error){console.warn('Unable to save the backup file.',error);status.classList.add('is-bad');status.textContent='The file could not be saved.';}
  }
 

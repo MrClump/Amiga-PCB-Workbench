@@ -111,6 +111,8 @@ const CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{"LINE166:click_TOP_4880":"
    if(name==='Via'||/^FB/.test(name)||/^FB\b|bead/i.test(type))return 'tested';
    return !/pack|vari|filter/i.test(what)&&!/^(RP|RN)/.test(name)&&(/capacitor|electrolytic|resistor|mounting ?hole/i.test(what)||/^(C|CE|EC|XC|R)\d/.test(name));
   };
+  // The ICs whose names do not start with U.
+  board.icNames=['XU1','XU2','XU3','XU9'];
  }
  // Port pin names, written by scripts/port_pins.py: change them there. Sources: docs/provenance/PORT_PINS.md.
  {

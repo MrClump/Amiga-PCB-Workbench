@@ -603,11 +603,13 @@ function hidePadTooltip(){
  const tip=$('padTooltip');if(!tip)return;
  tip.hidden=true;tip.setAttribute('aria-hidden','true');
 }
-function showPadTooltip(row,ev){
+// verified: a repair project is open and the whole net of the pad has passed.
+function showPadTooltip(row,ev,verified=false){
  const tip=$('padTooltip');if(!tip)return;
  // Issue #59: the pin function, or a passive part's value, comes from js/pad-label.js.
  const label=window.PCBPadLabel?window.PCBPadLabel.parts(row):{prefix:`${row.name} · Pin ${getPinParts(row.pinInfo).number||'—'}`,detail:''};
- tip.innerHTML=esc(label.prefix)+(label.detail?` · <span class="pad-tooltip-detail">${esc(label.detail)}</span>`:'');
+ tip.innerHTML=esc(label.prefix)+(label.detail?` · <span class="pad-tooltip-detail">${esc(label.detail)}</span>`:'')+(verified?'<div class="pad-tooltip-verified">Net verified</div>':'');
+ tip.classList.toggle('is-verified',verified);
  tip.hidden=false;tip.setAttribute('aria-hidden','false');
  const offset=14,rect=tip.getBoundingClientRect();
  const viewportWidth=window.innerWidth||document.documentElement?.clientWidth||0;
@@ -807,6 +809,7 @@ function testView(){
   theme:()=>document.body.getAttribute('data-pcb-colour'),
   // For "Show verified" (js/verified-copper.js): the artwork's own shapes, in its own coordinates.
   element:artworkElement,holes:()=>[...artworkElement(overlayAnchorId())?.querySelectorAll('.hole')||[]].map(el=>el.id),ghostSides:()=>Object.keys(BOARD.manifest.sides).filter(isGhostSide),sideOfLayer:layer=>BOARD.manifest.layerToSide[layer]||null,show:showExtras,
+  size:id=>{const el=artworkElement(id);return el&&artworkBounds(el);},
   middle(id){const el=artworkElement(id),b=el&&artworkBounds(el);return b?{x:b.x+b.width/2,y:b.y+b.height/2}:null;},
   showOrigin(on){selectedOriginElement?.classList.toggle('origin-pulse',on);}
  };
@@ -1352,6 +1355,7 @@ function loadSvg(){
  svg.addEventListener('click',ev=>{
   // Do not let a drag gesture turn into a pad/track selection.
   if(suppressNextClick){suppressNextClick=false;return;}
+  if(projectPanel?.boardClicked(ev))return;
   const target=identifiedTarget(ev);
   if(!target)return;
   const id=target.id,at={x:ev.clientX,y:ev.clientY};
@@ -1411,10 +1415,10 @@ function loadSvg(){
   const geometryLineId=padId?null:hoverablePadGeometryLine(t,id);
   const hoverTargetId=padId||(geometryLineId?id:null);
   if(ev.pointerType==='touch'||!row||row.name==='Via')hidePadTooltip();
-  else showPadTooltip(row,ev);
+  else showPadTooltip(row,ev,Boolean(projectPanel?.isNetVerified(padId)));
   if(hoverPad?.id===hoverTargetId)return;
   if(hoverPad||hoverElements.length)clearHover();
-  if(projectPanel?.isTesting())return;    // the panel has the test, so another net does not take its place
+  if(projectPanel?.isTesting())return;    // the panel has the test, or a component is being chosen, so another net does not take its place
   if(padId&&padId!==selectedDot&&row){
    hoverPad=t;hoverPad.classList.add('pad-hover');traceLine(row.traceId,padId,false,'hover');
   }else if(geometryLineId&&!isLockedNet(geometryLineId)){
@@ -1559,7 +1563,7 @@ function init(){
   if(resetViewSettings)resetViewSettings.addEventListener('click',async()=>{
    if(!window.confirm('Reset all view settings to their defaults? This will reset the current board view and connection panel layout, and turn off this board\'s opposite transparency.'))return;
    closeSettings();await flushPreferenceSaves();
-   for(const key of ['panelWidth','panelHeight','panelCollapsed','panelUndocked','panelPosition','padsCollapsed','showOppositeSide','showInnerSides','testWindow','testMapWindow','powerPointsShown','showVerified']){
+   for(const key of ['panelWidth','panelHeight','panelCollapsed','panelUndocked','panelPosition','padsCollapsed','showOppositeSide','showInnerSides','testWindow','testMapWindow','pinWindow','powerPointsShown','showVerified']){
     try{await window.PCBStorage.remove('preferences',key);}catch(error){console.warn('Unable to reset view preference '+key,error);}
    }
    mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');floatingPanel.reset();projectPanel?.resetWindows();layoutChanged();

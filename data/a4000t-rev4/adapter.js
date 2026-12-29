@@ -92,6 +92,8 @@ const CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{"LINE351:click_BOT_36995":
    if(name==='Via'||/^FB/.test(name)||/^FB\b|bead/i.test(type))return 'tested';
    return !/pack|vari|filter/i.test(what)&&!/^(RP|RN)/.test(name)&&(/capacitor|electrolytic|resistor|mounting ?hole/i.test(what)||/^(C|CE|EC|XC|R)\d/.test(name));
   };
+  // The ICs whose names do not start with U.
+  board.icNames=['P155','P212','P213','P651','P652','P701','P702'];
  }
  // Port pin names, written by scripts/port_pins.py: change them there. Sources: docs/provenance/PORT_PINS.md.
  {

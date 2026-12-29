@@ -17,11 +17,11 @@ const was = netFingerprint(make());
 // A small board that fits the rules, and what is said when one thing about it is wrong.
 const board = (edit = () => {}) => {
   const b = {
-    manifest: { layerToSide: { TOP: 'TOP', BOT: 'BOT' }, geometryFields: ['topCopper', 'topFlash', 'topSolderMask'] },
+    manifest: { sides: {}, layerToSide: { TOP: 'TOP', BOT: 'BOT' }, geometryFields: ['topCopper', 'topFlash', 'topSolderMask'] },
     svg: '<svg><path class="draw" id="t1" stroke-width="2" d="M0 0L9 0"></path><circle id="p1" class="pads_click" cx="0" cy="0" r="2"></circle><circle id="p2" class="pads_click" cx="9" cy="0" r="2"></circle></svg>',
     pads: [{ id: 'p1', traceId: 'L1', name: 'U1', pinInfo: '1', layer: 'TOP' }, { id: 'p2', traceId: 'L2', name: 'U2', pinInfo: '1', layer: 'TOP' }],
     traces: { L1: { topCopper: ['t1'], topSolderMask: ['not drawn'] }, L2: { topCopper: [] } },
-    canonicalTraceId: id => id === 'L2' ? 'L1' : id, relatedTraceIds: () => ['L1', 'L2'],
+    components: [{ id: 'U1' }, { id: 'U2' }], canonicalTraceId: id => id === 'L2' ? 'L1' : id, relatedTraceIds: () => ['L1', 'L2'],
   };
   edit(b); return problems(b);
 };
@@ -61,6 +61,7 @@ const tests = {
   'each broken rule is reported'() {
     const cases = [[b => { b.pads[1].id = 'p1'; }, /Pad IDs used more than once: p1/], [b => { b.pads[0].id = ''; }, /Pads with no ID: U1 1/],
       [b => { b.pads[0].layer = 'IN1'; }, /does not list: p1 \(IN1\)/], [b => { b.traces.L1.topCopper.push('gone'); }, /not in the artwork: gone \(L1\)/],
+      [b => { b.components[0].id = ''; }, /Components with no ID/], [b => { b.components.push({ id: 'U2' }); }, /Component IDs used more than once: U2/],
       [b => { b.pads[0].traceId = 'L9'; }, /no entry in traces.*: p1/],
       [b => { b.relatedTraceIds = () => ['L1']; }, /relatedTraceIds .*: L1/], [b => { b.canonicalTraceId = id => ({ L1: 'L2', L2: 'L1' })[id]; }, /canonicalTraceId changes/]];
     for (const [edit, expected] of cases) assert(board(edit).some(p => expected.test(p)), String(expected) + ' not in ' + board(edit));

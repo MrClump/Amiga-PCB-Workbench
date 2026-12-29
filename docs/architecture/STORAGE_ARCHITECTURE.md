@@ -46,7 +46,7 @@ A project is a record in the `projects` store with `kind: 'repairProject'`, `id`
 
 | Field | Content |
 |---|---|
-| `schemaVersion` | `PROJECT_VERSION` in `js/backup-format.js`. A project with a higher one was made by a newer version of the app: it is listed, but not opened, changed, exported or imported. Raise it when a project can hold something that an older version would lose. Now `2`, for tests. An older project is read as it is, and gets this number when it is next saved |
+| `schemaVersion` | `PROJECT_VERSION` in `js/backup-format.js`. A project with a higher one was made by a newer version of the app: it is listed, but not opened, changed, exported or imported. Raise it when a project can hold something that an older version would lose. Now `3`, for faults, repairs, component statuses and notes. An older project is read as it is, and gets this number when it is next saved |
 | `revision` | Goes up by one at each save |
 | `boardFingerprint` | That of the board when the project was made, from `js/board-fingerprints.js`, which `scripts/audit_repair_data.js` writes |
 | `savedTraceIds` | The saved sets of traces added to it. One that has since been deleted is ignored |
@@ -64,7 +64,9 @@ A project is a record in the `projects` store with `kind: 'repairProject'`, `id`
   | `traceId` | Only a note of the net's ID then. The net is worked out from the pads |
   | `testedAt`, `note` | When, and what the user wrote, up to 2,000 characters |
   | `name`, `withdrawnAt` | A label that the user gave it, and when it was withdrawn; otherwise null. Nothing else is ever changed |
-- **Saving.** `PCBStorage.saveProject(project, { events, tests })` writes the project and its new parts in one transaction. It is given the revision that the page last saw. If the stored one differs, another tab has saved it since: nothing is written, and the error is a `ProjectChangedError`, or a `ProjectGoneError` if the project was deleted. **Every change to a project's parts must go through it**, because an import looks only at the projects to see whether anything has changed.
+  | `ic` | The ID of the part, if the result came from testing its pins one after another (**Test the pins of an IC**), otherwise null. Only these can be deleted |
+- **Faults, repairs, component statuses and notes** (issue [#284](https://github.com/MrClump/Amiga-PCB-Workbench/issues/284)) are lines of the history in `projectEvents`, of type `fault`, `repair`, `component` or `note`. Each has `refs` (the pads, nets and components that were recognised in it), the user's `note` and `details`. A change is a new line whose `details.updates` names the first one of the record, so the history keeps every version; a withdrawal is a line with `details.withdrawn`. `js/repair-records.js` works out what they amount to, and `RECORDS` in `js/backup-format.js` lists the kinds.
+- **Saving.** `PCBStorage.saveProject(project, { events, tests, cleared })` writes the project and its new parts in one transaction, and deletes the tests whose IDs are in `cleared`, of that project only. Deleting is only for clearing an IC's results. It is given the revision that the page last saw. If the stored one differs, another tab has saved it since: nothing is written, and the error is a `ProjectChangedError`, or a `ProjectGoneError` if the project was deleted. **Every change to a project's parts must go through it**, because an import looks only at the projects to see whether anything has changed.
 - **Saving from the page.** `js/projects.js` keeps each change to the open project as a function until it is stored, and saves it at once, one save at a time. The strip under the toolbar says how that went:
   - *The browser refused:* the change stays on screen, with **Try again**. The next change saves both.
   - *Changed in another tab:* nothing is written until the user chooses **Load the newer version and add my change**, which makes the change to the newer version.

@@ -5,16 +5,20 @@
 //   node scripts/audit_repair_data.js            every board; a few seconds
 //   node scripts/audit_repair_data.js --check    fails if a board breaks the rules, or if either file is out of date
 //   node scripts/audit_repair_data.js --json ID  one board, as JSON
-//   node scripts/audit_repair_data.js --releases compares pad and copper IDs with every release tag. Needs the tags.
+//   node scripts/audit_repair_data.js --releases compares component, pad and copper IDs with every release tag. Needs the tags.
 const fs = require('fs');
 const path = require('path');
 const { execFile, execFileSync } = require('child_process');
 const { loadBoard, readShapes, analyseNet, judge, certainRoute, wholeNet, netsOf } = require('./copper_paths.js');
 const { netFingerprint, boardFingerprint } = require('./net_fingerprint.js');
+const { partsOf } = require('./app_script.js')('js/component-parts.js', require('./app_script.js')('js/copper-paths.js')).PCBComponentParts;
 
 const root = path.join(__dirname, '..');
 // Power, ground and shared nets by their source label, or with more pads than anyone tests one by one.
 const SUPPLY = /^(A?GND|D?GND|GROUND|VCC|VDD|VSS|VEE|VIDEO|AUDIO|[+-][A-Z0-9_.]+)$/i, MANY_PADS = 40;
+// Component IDs that a source gives to two parts. The parts are told apart by their pads (issue #284). Do not add to this
+// for a new board without the owner's agreement: a record of one part must never be shown on the other.
+const REPEATED = { 'a2000-rev6a': ['CN203', 'RP603', 'RP604', 'RP900'] };
 const VERDICTS = ['certain', 'loop', 'area', 'not drawn'];
 
 // What a test record relies on. These are the parts of the board-data contract in docs/architecture/ARCHITECTURE.md that a
@@ -31,7 +35,21 @@ function problems(board) {
   say('Nets whose canonicalTraceId changes when it is asked for again', [...nets.keys()].filter(net => board.canonicalTraceId(net) !== net));
   say('Nets whose relatedTraceIds are not the lines that canonicalTraceId joins', [...nets].filter(([net, own]) => { const related = new Set(board.relatedTraceIds(net)); return related.size !== own.size || [...own].some(l => !related.has(l)); }).map(([net]) => net));
   say('Copper that is listed on a net but is not in the artwork', lines.flatMap(l => board.manifest.geometryFields.filter(f => /Copper|Flash|PadOverlay/.test(f)).flatMap(f => (board.traces[l][f] || []).filter(e => !shapes.has(e)).map(e => `${e} (${l})`))));
+  const parts = partsOf(board, shapes), labels = parts.map(p => p.label), known = REPEATED[board.manifest.id] || [];
+  say('Components with no ID', board.components.filter(c => typeof c.id !== 'string' || !c.id).map(c => String(c.value || c.type)));
+  say('Component IDs used more than once', [...new Set(parts.filter(p => p.repeated && !known.includes(p.id)).map(p => p.id))]);
+  say('Components with the same ID whose pads cannot be told apart', parts.filter(p => p.repeated && !p.apart).map(p => p.label));
+  say('Component names that are not unique', labels.filter((l, i) => labels.indexOf(l) !== i));
   return found;
+}
+
+// How each board's components can be outlined, and which ICs have a name that does not start with U.
+function components(board, shapes) {
+  const parts = partsOf(board, shapes), withPads = parts.filter(p => p.box), row = new Map(board.components.map(c => [c.id, c]));
+  const isIC = p => { const c = row.get(p.id), text = [c.type, c.value]; return text.some(t => /^(IC|PAL)\b|^74[A-Z]*\d|^(16|20|22)[LRV]\d/i.test(t)) || (/^XU\d/.test(p.id) && p.pins >= 8); };
+  return { count: parts.length, printed: withPads.filter(p => p.printed).length, padsOnly: withPads.filter(p => !p.printed).length, noPads: parts.filter(p => !p.box).map(p => p.id),
+    tooLarge: parts.filter(p => p.tooLarge).map(p => p.label), repeated: parts.filter(p => p.repeated).map(p => ({ label: p.label, pads: p.pads.length, apart: p.apart })),
+    ics: parts.filter(p => /^U/.test(p.id) && p.box).length, otherICs: parts.filter(p => !/^U/.test(p.id) && isIC(p)).map(p => `${p.id} (${p.detail && p.detail !== 'null' ? p.detail : p.pins + ' pins'})`) };
 }
 
 const lengthOf = links => links.reduce((sum, l) => sum + (l.s ? l.length : 0), 0);
@@ -54,7 +72,7 @@ function measure(id) {
     if (all) signal.allCertain++;
     if (groups.size > 1) undrawn.push({ net: net.id, label, pads: keys.length, pieces: groups.size });
   }
-  return { id, name: board.manifest.name + ' ' + board.manifest.revision, signal, supply, undrawn, left, faults: [...faults].sort(),
+  return { id, name: board.manifest.name + ' ' + board.manifest.revision, signal, supply, undrawn, left, faults: [...faults].sort(), components: components(board, shapes),
     problems: problems(board), pads: board.pads.length, noArtwork: board.pads.filter(p => !shapes.has(p.id)).length, nets: prints.length, fingerprint: boardFingerprint(prints) };
 }
 
@@ -69,7 +87,8 @@ function compareReleases(ids) {
     for (const p of board.pads) pads.set(p.id, { pin: p.name + '|' + p.pinInfo, net: board.canonicalTraceId(p.traceId), at: place.get(p.id) });
     for (const row of Object.values(board.traces)) for (const f of board.manifest.geometryFields) if (/Copper/.test(f)) for (const e of row[f] || []) copper.add(e);
     const print = new Map(); for (const net of netsOf(board)) { const f = netFingerprint(net); for (const pad of net.padIds) print.set(pad, f); }
-    return { pads, copper, print };
+    const parts = new Map(); for (const p of board.pads) if (p.name) { if (!parts.has(p.name)) parts.set(p.name, new Set()); parts.get(p.name).add(p.id); }
+    return { pads, copper, print, ids: new Set(board.components.map(c => c.id)), parts };
   };
   for (const id of ids) {
     const now = describe(loadBoard(id)), seen = new Set();
@@ -79,8 +98,9 @@ function compareReleases(ids) {
       let old; try { old = describe(loadBoard(id, file => git('show', `${tag}:data/${id}/${file}`))); } catch { console.log(`${id} ${tag}: an older package format, not compared`); continue; }
       const count = { gone: 0, renamed: 0, moved: 0, otherNet: 0 };
       for (const [pad, was] of old.pads) { const is = now.pads.get(pad); if (!is) { count.gone++; continue; } if (is.pin !== was.pin) count.renamed++; if (is.at !== was.at) count.moved++; if (is.net !== was.net) count.otherNet++; }
+      const lost = [...old.ids].filter(c => !now.ids.has(c)), reused = [...old.ids].filter(c => now.ids.has(c) && old.parts.has(c) && now.parts.has(c) && ![...old.parts.get(c)].some(p => now.parts.get(c).has(p)));
       const copperGone = [...old.copper].filter(e => !now.copper.has(e)).length;
-      console.log(`${id} ${tag}: ${old.pads.size} pads, ${count.gone} gone, ${count.renamed} renamed, ${count.moved} moved, ${count.otherNet} on a net with another ID; ${old.copper.size} copper shapes, ${copperGone} gone, ${now.copper.size} now; ${new Set([...old.print].filter(([pad, f]) => now.print.get(pad) !== f).map(([, f]) => f)).size} of ${new Set(old.print.values()).size} nets with another fingerprint`);
+      console.log(`${id} ${tag}: ${old.ids.size} component IDs, ${lost.length} gone${lost.length ? ` (${lost.slice(0, 5).join(', ')})` : ''}, ${reused.length} on other pads; ${old.pads.size} pads, ${count.gone} gone, ${count.renamed} renamed, ${count.moved} moved, ${count.otherNet} on a net with another ID; ${old.copper.size} copper shapes, ${copperGone} gone, ${now.copper.size} now; ${new Set([...old.print].filter(([pad, f]) => now.print.get(pad) !== f).map(([, f]) => f)).size} of ${new Set(old.print.values()).size} nets with another fingerprint`);
     }
   }
 }
@@ -128,6 +148,26 @@ If a board's fingerprint differs from the last release, some of its nets have ch
 | --- | --- | --- | --- | --- |
 ${results.map(r => `| ${r.name} | ${number(r.pads)} | ${r.noArtwork || 'none'} | ${number(r.nets)} | \`${r.fingerprint}\` |`).join('\n')}
 
+## Components
+
+The area to outline for a component is the one that its pads cover, widened to the outline printed on the board where one goes round that component and no other (issue [#284](https://github.com/MrClump/Amiga-PCB-Workbench/issues/284)). The others use their pads alone, which is reported, not failed. On most of them, the print lies between the pads.
+
+| Board | Components | With a printed outline | Pads alone | No pads | ICs |
+| --- | --- | --- | --- | --- | --- |
+${results.map(({ name, components: c }) => `| ${name} | ${number(c.count)} | ${number(c.printed)} (${percent(c.printed, c.count)}) | ${number(c.padsOnly)} | ${c.noPads.length || 'none'} | ${c.ics} |`).join('\n')}
+
+ICs are the components with pads whose names start with U. Boards use a few of these names for other parts, such as clock oscillators.
+
+**No pads,** so they cannot be outlined: ${results.filter(r => r.components.noPads.length).map(r => `${r.name}: ${r.components.noPads.map(p => '`' + p + '`').join(', ')}`).join('; ')}.
+
+**Print set aside,** because it is far larger than the component's pads: ${results.filter(r => r.components.tooLarge.length).map(r => `${r.name}: ${r.components.tooLarge.join(', ')}`).join('; ') || 'none'}.
+
+**ICs with a name that does not start with U:** ${results.filter(r => r.components.otherICs.length).map(r => `${r.name}: ${r.components.otherICs.join(', ')}`).join('; ') || 'none'}.
+
+**IDs that the source gives to two components:**
+
+${results.flatMap(r => r.components.repeated.map(p => `- ${r.name}: ${p.label}, ${p.pads} pad records, told apart by ${p.apart === 'value' ? 'the value that each pad gives' : p.apart === 'place' ? 'where the pads are, because both have the same value' : 'nothing in the data'}.`)).join('\n') || 'None.'}
+
 ## Paths that are malformed in the source
 
 ${results.filter(r => r.faults.length).map(r => `**${r.name}:** ${r.faults.map(f => '`' + f + '`').join(', ')}. A browser draws nothing for them.`).join('\n\n') || 'None.'}
@@ -161,7 +201,7 @@ if (require.main === module) {
         if (option !== '--check') { fs.writeFileSync(file, text); console.log('Wrote ' + name); continue; }
         if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== text) { console.error(`FAIL ${name} is out of date. If the board data was meant to change, run node scripts/audit_repair_data.js and look at what differs: users' tests on nets that changed will ask to be done again.`); process.exitCode = 1; }
       }
-      if (option === '--check' && !process.exitCode) console.log(`PASS ${ids.length} boards: pads, nets and copper fit the rules for repair records, and RESULTS.md and js/board-fingerprints.js are up to date`);
+      if (option === '--check' && !process.exitCode) console.log(`PASS ${ids.length} boards: components, pads, nets and copper fit the rules for repair records, and RESULTS.md and js/board-fingerprints.js are up to date`);
     };
     const next = () => { const b = waiting.shift(); if (!b) return; execFile(process.execPath, [__filename, '--json', b], { maxBuffer: 1 << 26 }, (error, out) => { if (error) { console.error(error.message); process.exit(1); } results.set(b, JSON.parse(out)); if (results.size === ids.length) finish(); next(); }); };
     for (let i = 0; i < 4; i++) next();

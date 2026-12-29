@@ -12,12 +12,17 @@
  'use strict';
  const FORMAT='amiga-pcb-workbench',FORMAT_VERSION=1,EXTENSION='.pcbproj';
  // traces is MAX_SELECTIONS in js/loupe.js, which is also the number of colours, and name is SAVED_NAME_MAX there.
- const LIMITS=Object.freeze({bytes:5*1024*1024,items:1000,traces:12,name:60,id:200,history:10000,tests:5000,pads:5000,note:2000});
+ const LIMITS=Object.freeze({bytes:5*1024*1024,items:1000,traces:12,name:60,id:200,history:10000,tests:5000,pads:5000,note:2000,where:300});
  const SAVED_TRACES='savedTraces',REPAIR_PROJECT='repairProject';
  // Raise it when a project can hold something that an older version of the app would lose by not knowing it (issue #282).
  // A project with a higher one is listed, but this version does not open, change, export or import it.
  // 2: continuity tests, and the results of one that is not saved yet (issue #283).
- const PROJECT_VERSION=2;
+ // 3: faults, repairs, components and notes (issue #284).
+ const PROJECT_VERSION=3;
+ // What a record can say. Records keep these words, so one can be added here but never changed or removed.
+ const RECORDS=Object.freeze({
+  faults:['Broken track','Corrosion','Damage','Damaged connector','Damaged via','Dry or cracked joint','Failed component','High resistance','Intermittent connection','Leaking capacitor','Lifted pad','Missing component','Missing signal','Open circuit','Overheating','Short circuit','Wrong component fitted','Wrong voltage','Other'],
+  repairs:['Cleaned contacts','Cleaned corrosion','Fitted socket','Modification','Reflowed joint','Removed part','Removed short','Repaired connector','Repaired pad','Repaired track','Repaired via','Replaced battery','Replaced capacitor','Replaced connector','Replaced part','Replaced socket','Reseated part','Wire link','Other'],conditions:['Not checked','Good','Suspect','Bad'],fitted:['Original','Replaced','Removed']});
  // The same rule as the saved traces menu, which finds the set to replace by its name.
  const names=new Intl.Collator('en-GB',{sensitivity:'base',numeric:true});
  const sameName=(a,b)=>names.compare(a,b)===0;
@@ -26,7 +31,10 @@
  // Control characters, half characters, and invisible ones that hide text or change its direction.
  const HIDDEN=/[\p{Cc}\p{Cs}\u00AD\u061C\u115F\u1160\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\u3164\uFEFF\uFFA0\u{E0000}-\u{E007F}]/gu;
  const cut=(text,length)=>{let out='';for(const char of text){if(out.length+char.length>length)break;out+=char;}return out.trim();};
- const cleanName=value=>typeof value==='string'?cut(value.replace(/[\t\r\n]+/g,' ').replace(HIDDEN,'').trim(),LIMITS.name):'';
+ const cleanLine=(value,length)=>typeof value==='string'?cut(value.replace(/[\t\r\n]+/g,' ').replace(HIDDEN,'').trim(),length):'';
+ const cleanName=value=>cleanLine(value,LIMITS.name);
+ // Where a fault or repair is, in the user's own words.
+ const cleanWhere=value=>cleanLine(value,LIMITS.where);
  // A note can have several lines.
  const cleanNote=value=>typeof value==='string'?cut(value.replace(/\r\n?/g,'\n').split('\n').map(line=>line.replace(/\t/g,' ').replace(HIDDEN,'').trimEnd()).join('\n').trim(),LIMITS.note):'';
  // IDs of records, and of the shapes and traces of a board, which can hold almost any visible character.
@@ -54,10 +62,35 @@
  const isFingerprint=value=>typeof value==='string'&&/^\d{1,4}-[0-9a-f]{16}$/.test(value);
  const ENTRY_DETAILS={created:()=>({}),renamed:details=>{const name=cleanName(details?.name);return name?{details:{name}}:null;},
   // The user has read that the app's data for the board has changed. The fingerprint is that of the data at that time.
-  boardDataNoted:details=>isFingerprint(details?.boardFingerprint)?{details:{boardFingerprint:details.boardFingerprint}}:null};
+  boardDataNoted:details=>isFingerprint(details?.boardFingerprint)?{details:{boardFingerprint:details.boardFingerprint}}:null,
+  // The user's own records (issue #284). js/repair-records.js says what they amount to. open is null in a change that does
+  // not say whether the fault is open.
+  fault:recordOf(({kind,where,open})=>RECORDS.faults.includes(kind)&&(optional(open)||typeof open==='boolean')?{kind,where:cleanWhere(where),open:open??null}:null),
+  repair:recordOf(({kind,where,fixes})=>RECORDS.repairs.includes(kind)&&(optional(fixes)||isEntryId(fixes))?{kind,where:cleanWhere(where),fixes:fixes??null}:null),
+  component:recordOf(({label,condition,fitted},refs)=>RECORDS.conditions.includes(condition)&&RECORDS.fitted.includes(fitted)&&refs.components.length===1&&cleanName(label)?{label:cleanName(label),condition,fitted}:null),
+  note:recordOf((details,refs,note)=>note?{}:null)};
+ // A record: what was recognised on the board in refs, the user's note, and in details what belongs to its type. updates is
+ // the ID of the first entry of the record that this one changes, and withdrawn says that the user took the record back.
+ function recordOf(own){
+  return (details,entry)=>{
+   const refs=cleanRefs(entry.refs),note=cleanNote(entry.note),mine=refs&&isObject(details)&&own(details,refs,note);
+   if(!mine||!(optional(details.updates)||isEntryId(details.updates)&&details.updates!==entry.id)||!(optional(details.withdrawn)||typeof details.withdrawn==='boolean'))return null;
+   return {refs,details:{...mine,updates:details.updates??null,withdrawn:details.withdrawn===true},note};
+  };
+ }
+ // pads: IDs of pads. nets: {id, pad}, where the ID is only a note and the pad says which net it is. components: {id, pads},
+ // because two components of a board can have the same ID.
+ function cleanRefs(refs){
+  if(optional(refs))return {pads:[],nets:[],components:[]};
+  if(!isObject(refs))return null;
+  const pads=optional(refs.pads)?[]:padList(refs.pads,0),each=(all,clean)=>optional(all)?[]:Array.isArray(all)&&all.length<=LIMITS.items?all.map(clean):[null];
+  const nets=each(refs.nets,one=>isObject(one)&&isId(one.id)&&isId(one.pad)?{id:one.id,pad:one.pad}:null);
+  const components=each(refs.components,one=>{const own=isObject(one)&&isId(one.id)?optional(one.pads)?[]:padList(one.pads,0):null;return own&&{id:one.id,pads:own};});
+  return !pads||nets.includes(null)||components.includes(null)?null:{pads,nets,components};
+ }
  function cleanEntry(entry){
   if(!isObject(entry)||!isEntryId(entry.id)||!Object.prototype.hasOwnProperty.call(ENTRY_DETAILS,entry.type))return null;
-  const createdAt=cleanDate(entry.createdAt),more=ENTRY_DETAILS[entry.type](entry.details);
+  const createdAt=cleanDate(entry.createdAt),more=ENTRY_DETAILS[entry.type](entry.details,entry);
   return createdAt&&more?{id:entry.id,type:entry.type,createdAt,...more}:null;
  }
  const inOrder=history=>history.sort((a,b)=>a.createdAt<b.createdAt?-1:a.createdAt>b.createdAt?1:a.id<b.id?-1:1);
@@ -68,7 +101,8 @@
  }
  // One continuity test (issue #283). Whether its pads are on one net of the board is not checked here but in
  // js/continuity.js, each time it is used, because the board's data can change. padIds has every pad that was tested, the
- // first being the one that the others were tested back to. traceId is only a note of what the net was.
+ // first being the one that the others were tested back to. traceId is only a note of what the net was. ic is the ID of the
+ // part whose pins were being tested one after another, or null (issue #284). Those results can be cleared as one.
  const padList=(ids,least)=>Array.isArray(ids)&&ids.length>=least&&ids.length<=LIMITS.pads&&ids.every(isId)&&new Set(ids).size===ids.length?[...ids]:null;
  const optional=value=>value===undefined||value===null;
  function cleanTest(test){
@@ -76,8 +110,8 @@
   const {id,scope,result,netFingerprint}=test,padIds=padList(test.padIds,2),testedAt=cleanDate(test.testedAt),withdrawnAt=cleanDate(test.withdrawnAt);
   // A fail is always one pad against another.
   if(!padIds||!testedAt||(result==='fail'&&(scope!=='connection'||padIds.length!==2)))return null;
-  if(!(optional(test.withdrawnAt)||withdrawnAt)||!(optional(test.traceId)||isId(test.traceId)))return null;
-  return {id,traceId:test.traceId??null,name:cleanName(test.name)||null,scope,padIds,result,note:cleanNote(test.note),testedAt,netFingerprint,withdrawnAt};
+  if(!(optional(test.withdrawnAt)||withdrawnAt)||!(optional(test.traceId)||isId(test.traceId))||!(optional(test.ic)||isId(test.ic)))return null;
+  return {id,traceId:test.traceId??null,name:cleanName(test.name)||null,scope,padIds,result,note:cleanNote(test.note),testedAt,netFingerprint,withdrawnAt,ic:test.ic??null};
  }
  const byTime=(a,b)=>a.testedAt<b.testedAt?-1:a.testedAt>b.testedAt?1:a.id<b.id?-1:1;
  function cleanTests(tests){
@@ -166,6 +200,8 @@
  }
  // Records for those stores, from a project's own.
  const storedParts=(project,parts)=>parts.map(({id,...entry})=>({...entry,id:storedId(project.id,id),projectId:project.id,boardId:project.boardId}));
+
+ const storedIds=(project,ids)=>ids.map(id=>storedId(project.id,id));
 
  // Every project in the store, newest change first on each board. problem is why it cannot be opened: 'board', 'newer'
  // or 'damaged'. A project that has one still has what can be read of it, so that it can be listed and deleted.
@@ -307,5 +343,5 @@
   return {records:out,parts};
  }
 
- window.PCBBackupFormat=Object.freeze({FORMAT,FORMAT_VERSION,EXTENSION,LIMITS,SAVED_TRACES,REPAIR_PROJECT,PROJECT_VERSION,cleanName,cleanNote,compareNames:names.compare,withParts,storedParts,listStored,listProjects,write,read,review,canTick,isWritten,finalNames,toStore});
+ window.PCBBackupFormat=Object.freeze({FORMAT,FORMAT_VERSION,EXTENSION,LIMITS,SAVED_TRACES,REPAIR_PROJECT,PROJECT_VERSION,RECORDS,cleanName,cleanNote,cleanWhere,compareNames:names.compare,withParts,storedParts,storedIds,listStored,listProjects,write,read,review,canTick,isWritten,finalNames,toStore});
 })();

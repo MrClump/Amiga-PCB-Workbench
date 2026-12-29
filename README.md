@@ -109,6 +109,8 @@ A project groups the work for one Amiga, and belongs to one board type. You can 
 - In the **Project** tab, **Saved circuits** lists what you have saved on that board. Tick the ones that belong to the project. They stay available without it.
 - Everything is saved as you go. If the browser cannot save a change, the strip says so and offers **Try again**. If you have the project open in two tabs, neither writes over the other's changes.
 - If the app's data for the board has changed since you made the project, the **Project** tab says so. **Dismiss** closes that note until you next open the app, or, with the box ticked, until the data changes again.
+- The **Project** tab has six buttons: **Tests**, **Verified Ground and Power**, **Faults and repairs**, **Components**, **Notes** and **History**.
+- On a phone, projects are not shown: the screen is too small. Choose your browser's **desktop site** to use them, or use a tablet or computer. What you have saved is kept. The **Settings** menu says so.
 - Projects stay in this browser until you delete them. **Export first**, in the window that asks before deleting, keeps a copy in a file.
 
 | Your projects, by board | A new project |
@@ -130,7 +132,7 @@ With a project open, you can record the continuity tests that you make on your o
 - Select a net and choose **Test this net** in **Connection details**, or click the continuity button beside a clicked pad.
 - A black **HOLD** probe and a red **TOUCH** probe are drawn on the board. Keep the black one where it is, touch the red one, and press **Pass**, **Fail** or **Skip**. **Undo** takes a result back. When nothing is left to test, save the test, with a note if you like, or start it again. **Save what you have so far** saves it before that.
 - Ground and 5 V are too large to test as one net, so they are tested one part at a time, from points that the app already treats as verified. Copper turns green on a map as parts pass.
-- **Show verified**, in the strip, dims the board and shows what you have tested in green. A failed pad has a red square with a cross. It stays on or off as you leave it.
+- **Show verified**, in the strip, dims the board and shows what you have tested in green. A failed pad is filled in red. It stays on or off as you leave it.
 - The **Project** tab lists your tests. Click one to see its note, show it on the board, test it again, rename it or withdraw it. The counts at the top filter the list. It also has **Verified Ground and Power** and a history.
 - A net with tests has a card over the board in green (passed), red (failed) or amber (to be tested again, because the app's data for it has changed).
 - A test only says what you checked. It is not proof that the whole board is good.
@@ -153,11 +155,15 @@ With a project open, you can record the continuity tests that you make on your o
 
 **Show verified** dims the board and leaves what you have tested in green:
 
-![The Amiga 600 dimmed, with the tested copper in bright green, a red cross on a failed pad and the list of tests in the panel](assets/readme/verified-board.png)
+![The Amiga 600 dimmed, with the tested copper in bright green, a failed pad in red and the list of tests in the panel](assets/readme/verified-board.png)
 
 A net with tests has a coloured card:
 
 ![Cards over the board for three selected nets, coloured green for passed and red for failed](assets/readme/verified-cards.png)
+
+Once the whole of a net has passed, the label over any of its pads turns green and says **Net verified**:
+
+![The label over a pad, in green, saying Net verified](assets/readme/net-verified.png)
 
 **The Project tab** keeps your tests, the history and the points that a probe can be held on:
 
@@ -166,6 +172,56 @@ A net with tests has a coloured card:
 | ![The list of tests, with counts that filter it and one failed test open to show its note and icons](assets/readme/test-list.png) | ![The history of tests by day, with a filter for passes and fails](assets/readme/test-history.png) |
 
 ![Verified Ground and Power, listing the ground points and the 5 volt supply of the Amiga 600](assets/readme/test-points.png)
+
+### Testing every pin of an IC
+
+In the **Components** tab, **Test the pins of an IC** tests one pin after another, so that you do not have to pick each net yourself. It works on ICs, on transistors (Q parts) and on diode packages with three or more pins.
+
+- Choose a part from the list, or pick it on the board. Its pins are listed, ground and supply first, and the pads that have a result are filled in green or red on the board.
+- Each pin is tested to its first connection, and then the next one follows. The tick and cross are at the IC, on the board and in the panel. **Skip pin** leaves one until last, **Undo** takes back the last one, and **Stop and save** ends it. Each result is saved as you give it.
+- Pins that need the other side of the board come together, and the app says when it turns the board over.
+- A part that has a result for every pin, from any tests, is listed under **Components** and in the report.
+- The bin icon clears the results of testing that IC. It asks first, names any other IC that would lose results too, and cannot be undone. Tests made in the **Tests** tab are kept, and where those are all there is, the bin is greyed out and says why.
+
+| Choosing a part | Clearing its results |
+|---|---|
+| ![The list of ICs and transistors with how many pins of each are verified](assets/readme/ic-choose.png) | ![The question before clearing an IC's results, saying how many will be deleted](assets/readme/ic-clear.png) |
+
+![The pins of one IC in the Project tab, each marked as verified or failed, with the pads filled in on the board](assets/readme/ic-pins.png)
+
+![A pin of an IC being tested, with the tick and cross at the IC and the probes on the board](assets/readme/ic-testing.png)
+
+### Faults, repairs, components and notes
+
+The project also records what is wrong with the board and what you have done to it. Add each from its button in the **Project** tab.
+
+- A **fault** has a kind, a place (pads, nets or components, chosen from a list or typed) and a note. It is open until a repair fixes it, or you mark it as fixed.
+- A **repair** can name the fault that it fixes. It does not mark anything as tested: test the connection again.
+- A **component** can have a condition (good, suspect or bad) and say whether the part is original or replaced. It is outlined on the board in its colour.
+- A **note** is free text.
+- Click a card to see it on the board. The pencil changes it, or withdraws it. Nothing is lost from the **History**.
+
+| Faults and repairs | Adding a fault |
+|---|---|
+| ![The faults and repairs of a project, one fault open and one fixed by a wire link](assets/readme/records-repairs.png) | ![The window for adding a fault, with a list of components to choose as the place](assets/readme/records-fault.png) |
+
+| Components | Notes |
+|---|---|
+| ![Two components with their condition, one with its pin results](assets/readme/records-components.png) | ![Two notes with their dates](assets/readme/records-notes.png) |
+
+![The components with a status outlined on the board, with a count of each](assets/readme/records-board.png)
+
+### The project report
+
+**Create a report**, in the **Project** tab, makes one HTML file of the project. It opens in any browser, with no network and without the app, and you can print it or save it as a PDF from there.
+
+- Tick what goes in: faults and repairs, components, continuity tests, notes, history and pictures of the board with the tested copper in green.
+- It holds only what is in the project, and nothing about you or your computer. Anyone who has the file can read it.
+- A report is for reading. To move a project to another computer, use **Save and Import**.
+
+| Choosing what goes in | The saved file |
+|---|---|
+| ![The Create a report window, with a tick box for each section and a preview](assets/readme/report-window.png) | ![The saved report, with counts, tables of faults, repairs, components and tested ICs, and a picture of the board](assets/readme/report-file.png) |
 
 ### Backing up and moving to another computer
 

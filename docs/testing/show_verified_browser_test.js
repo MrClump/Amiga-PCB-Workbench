@@ -3,9 +3,9 @@
 // browser in continuity_test.js. This checks in a real browser, from disk, that:
 // - the switch is in the project's strip and on when a project is opened, and the count says what is verified and failed;
 // - the board is dimmed only when something is verified, and never during a test, and is as it was with the switch off;
-// - verified copper and pads are green on each PCB colour, and failed tests have a cross, on the side in view;
+// - verified copper and pads are green on each PCB colour, and failed pads red, on the side in view;
 // - clicks and the pointer go through to the board, and more than 12 traces can be verified at once;
-// - with "Show opposite" on, the verified copper and crosses of the other side are there too, faded;
+// - with "Show opposite" on, the verified copper and failed pads of the other side are there too, faded;
 // - a selected trace keeps its colour round the green, and it all goes when the project is left;
 // - the canvas gives the same picture as the browser does with the board as live SVG.
 // With --drawing=svg it leaves out the last check, which has both drawings in it.
@@ -73,7 +73,7 @@ async function checkMany(browser){
  const first=await picture(page),bright=await surface(page);await project(page);await page.evaluate(()=>{vb={...readBoardViewBox()};setViewBox();});const plain=await picture(page);
  const tests=await seed(page,MANY),good=tests.filter(one=>one.result==='pass'),bad=tests.filter(one=>one.result==='fail');
  assert(good.length>12&&bad.length>1,'the board has more than 12 verified traces and some that failed',[good.length,bad.length]);
- await page.waitForFunction(()=>document.querySelector('.verified-legend:not([hidden])'));equal((await legend(page)).replace(/\u00d7 ?/,'\u00d7'),`${good.length} verified \u00d7${bad.length} failed`,'the count of tests');
+ await page.waitForFunction(()=>document.querySelector('.verified-legend:not([hidden])'));equal(await legend(page),`${good.length} verified ${bad.length} failed`,'the count of tests');
  // A place in the middle of a verified track, away from its ends, and one failed pad, both on the top.
  const places=await page.evaluate(([good,bad])=>{
   const rules=PCBContinuity.create(BOARD);let track=null;
@@ -92,11 +92,11 @@ async function checkMany(browser){
  await page.evaluate(()=>applyTheme('green'));
  await select(page,places.track.pad);await showSide(page,'TOP');await close(places.track.x,places.track.y);assert(near(await colourAt(page,places.track.x,places.track.y),rgb('#7dff5a')),'the verified part of a selected trace stays green');
  assert(await page.evaluate(()=>[...selectedElements].length>1),'the trace is selected as usual');await page.evaluate(()=>clearTrace());
- await close(places.fail.x,places.fail.y);equal([near(await colourAt(page,places.fail.x,places.fail.y),[255,255,255]),near(await colourAt(page,places.fail.x+10,places.fail.y),rgb('#d3122a'))],[true,true],'a failed pad has a white cross on a red square');
- await showSide(page,'BOT');await close(places.fail.x,places.fail.y);assert(!near(await colourAt(page,places.fail.x+10,places.fail.y),rgb('#d3122a')),'the other side has no cross there');
+ await close(places.fail.x,places.fail.y);assert(near(await colourAt(page,places.fail.x,places.fail.y),rgb('#ff3b4e')),'a failed pad is filled in red');
+ await showSide(page,'BOT');await close(places.fail.x,places.fail.y);assert(!near(await colourAt(page,places.fail.x,places.fail.y),rgb('#ff3b4e')),'the other side has no red there');
  // With "Show opposite" on they are seen from the other side, faded, and gone again with it off.
  const opposite=page.locator('#showOppositeSide'),turn=async on=>{if(await opposite.isChecked()!==on)await page.locator('#showOppositeSide').evaluate(el=>el.click());},mixed=(a,b)=>a.map((v,n)=>v*.45+b[n]*.55);
- const {alone,alonePad}=places;for(const [where,colour,what] of [[alone,'#7dff5a','track'],[{x:alonePad.x+10,y:alonePad.y},'#d3122a','cross']]){
+ const {alone,alonePad}=places;for(const [where,colour,what] of [[alone,'#7dff5a','track'],[{x:alonePad.x,y:alonePad.y},'#ff3b4e','failed pad']]){
   await close(where.x,where.y);await turn(false);const without=await colourAt(page,where.x,where.y);await turn(true);const seen=await colourAt(page,where.x,where.y);
   assert(near(seen,mixed(rgb(colour),without)),`a verified ${what} of the other side is faded over the board`,{without,seen});
   await turn(false);equal(await colourAt(page,where.x,where.y),without,`the ${what} is gone with "Show opposite" off`);

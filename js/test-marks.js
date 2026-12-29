@@ -33,10 +33,11 @@
   // is taken where the labels cover neither of the two pads, nor each other, and as few of the other pads as possible.
   let placed={key:'',at:''};
   function probes(scene,frame,from,to,others){
-   const {net,held,marks,given,moving,asked}=scene,seen=p=>p&&p.x>0&&p.y>0&&p.x<frame.width&&p.y<frame.height;
+   const {net,held,marks,given,moving,asked,answerHeld}=scene,seen=p=>p&&p.x>0&&p.y>0&&p.x<frame.width&&p.y<frame.height;
    const big=coarse(),gap=big?44:30,H=big?40:32,pill=big?64:48;
    const about=(p,tag,colour,buttons,undo)=>{const name=pinName(net,p.pin)+(other(p.id)?` (${sideName(p.id)})`:''),t=wide(tag,TAG);return {p,tag,name,t,w:10+t+8+wide(name,NAME)+10+(buttons?2*gap+4:0)+(undo?pill+6:0),colour,buttons,undo};};
-   const list=[...(seen(from)?[about(from,moving?'MOVE TO':given.get(held)?.result==='fail'?'FAILED':'HOLD',HOLD,false,asked===held&&given.has(held))]:[]),...(seen(to)?[about(to,'TOUCH',TOUCH,true,given.has(to.pin))]:[])];
+   // The tick and the cross are on the label of the pad to touch, or on that of the held one while that is a pin of an IC on test.
+   const here=Boolean(answerHeld&&to&&seen(from)),list=[...(seen(from)?[about(from,moving?'MOVE TO':given.get(held)?.result==='fail'?'FAILED':'HOLD',HOLD,here,asked===held&&given.has(held))]:[]),...(seen(to)?[about(to,'TOUCH',TOUCH,!here,given.has(to.pin))]:[])];
    if(!list.length)return [];
    const covers=(box,p,more)=>Math.max(0,Math.min(box.x+box.w,p.x+p.w/2+more)-Math.max(box.x,p.x-p.w/2-more))*Math.max(0,Math.min(box.y+H,p.y+p.h/2+more)-Math.max(box.y,p.y-p.h/2-more));
    const both=[from,to].filter(Boolean),windows=covered();
@@ -68,7 +69,7 @@
     const {box,end}=best.found[i],length=Math.hypot(end.x-p.x,end.y-p.y),turn=Math.atan2(end.y-p.y,end.x-p.x)*180/Math.PI,middle=box.y+H/2;
     const probe=draw('g',{class:'test-probe',transform:`translate(${p.x} ${p.y}) rotate(${turn})`},draw('path',{class:'test-tip',d:'M0 0L9-2.5H32V2.5H9Z'}),draw('path',{class:'test-handle',d:`M28-4l7-4H${length}V8H35l-7-4Z`,fill:colour}),draw('path',{class:'test-grip',d:'M40-7v14M45-7v14M50-7v14'}));
     const label=draw('g',{class:'test-label'+(tag==='MOVE TO'?' is-new':'')},draw('rect',{x:box.x,y:box.y,width:w,height:H,rx:7,fill:colour}),draw('text',{class:'test-tag',x:box.x+10,y:middle+4.5},tag),draw('text',{x:box.x+18+t,y:middle+4.5},name));
-    if(buttons)[['pass',TICK,'Pass (P)'],['fail',CROSS,'Fail (X)']].forEach(([result,path,words],n)=>label.append(draw('g',{class:'test-choice is-'+result+(marks.get(p.pin)===result?' is-chosen':''),'data-result':result,transform:`translate(${box.x+w-(undo?pill+6:0)-gap*(1.5-n)-3} ${middle})`},draw('title',{},words),draw('circle',{class:'test-area',r:gap/2}),draw('circle',{class:'test-face',r:big?15:12}),draw('path',{d:path}))));
+    if(buttons)[['pass',TICK,'Pass (P)'],['fail',CROSS,'Fail (X)']].forEach(([result,path,words],n)=>label.append(draw('g',{class:'test-choice is-'+result+(marks.get(to.pin)===result?' is-chosen':''),'data-result':result,transform:`translate(${box.x+w-(undo?pill+6:0)-gap*(1.5-n)-3} ${middle})`},draw('title',{},words),draw('circle',{class:'test-area',r:gap/2}),draw('circle',{class:'test-face',r:big?15:12}),draw('path',{d:path}))));
     if(undo){const high=big?30:22,x=box.x+w-pill-6;label.append(draw('g',{class:'test-choice is-undo','data-undo':p.pin},draw('title',{},'Undo the result of this pad'),draw('rect',{class:'test-area',x:x-3,y:box.y,width:pill+9,height:H}),draw('rect',{class:'test-face',x,y:middle-high/2,width:pill,height:high,rx:5}),draw('text',{x:x+pill/2,y:middle+4.5,'text-anchor':'middle'},'Undo')));}
     return [probe,label];
    });
@@ -81,15 +82,14 @@
    const inside=p=>p&&p.x>-60&&p.y>-60&&p.x<frame.width+60&&p.y<frame.height+60,isDone=pin=>marks.get(pin)==='pass'||marks.get(pin)==='fail';
    const from=spot(held),to=next===null?null:spot(next),done=[...marks.keys()].filter(pin=>pin!==next).map(spot).filter(p=>inside(p)&&!other(p.id));
    const shown=[from,...done,to].filter(Boolean),crowded=done.length>MANY_MARKS,near=p=>shown.reduce((least,q)=>q===p?least:Math.min(least,Math.hypot(p.x-q.x,p.y-q.y)),Infinity),parts=[];
-   // Each pad that has a result is filled in. One that failed has a red square with a cross, and one that does not count
-   // a question mark.
+   // Each pad that has a result is filled in: green if it passed, red if it failed. One that does not count has a
+   // question mark.
    const filled=(p,colour)=>draw('rect',{x:p.x-p.w/2,y:p.y-p.h/2,width:p.w,height:p.h,rx:p.round?p.w/2:0,fill:colour});
    const badge=(p,name,least,content)=>draw('g',{class:name,transform:`translate(${p.x} ${p.y}) scale(${Math.max(least,Math.min(30*frame.scale,30))/30})`},draw('rect',{x:-15,y:-15,width:30,height:30,rx:4}),content);
    if(from&&!other(from.id))parts.push(filled(from,HOLD));
    if(to&&!isDone(next)&&!other(to.id))parts.push(filled(to,TOUCH));
    for(const p of [...done,...(to&&isDone(next)&&!other(to.id)?[to]:[])]){
-    const mark=marks.get(p.pin);parts.push(filled(p,mark==='pass'?green:'#fff'));
-    if(mark==='fail')parts.push(badge(p,'test-cross',14,draw('path',{d:'M-7-7l14 14m0-14l-14 14'})));
+    const mark=marks.get(p.pin);parts.push(filled(p,mark==='fail'?FAIL:mark==='pass'?green:'#fff'));
     if(mark==='loose')parts.push(badge(p,'test-doubt',16,draw('text',{y:8.5,'text-anchor':'middle'},'?')));
    }
    const ring=(p,colour,kind)=>{
@@ -145,13 +145,21 @@
    return [draw('g',{class:'test-lit'},draw('circle',{class:'test-lit-pulse',cx:p.x,cy:p.y,r}),draw('circle',{cx:p.x,cy:p.y,r,...dashed(id,'7 5')}),text(p.x+(left?-1:1)*(r+11),p.y+5,padName(id)+(other(id)?` (${sideName(id)})`:''),'#fff',left?'end':'start'))];
   }
 
+  // The pads of an IC that have a result, in its colour. The two that the probes are on now have marks of their own.
+  function icPads(all,scene,frame,place,green){
+   return all.flatMap(({id,result})=>{
+    const pin=scene?.net.pinOf.get(id),p=other(id)||pin!==undefined&&(pin===scene.held||pin===scene.next)?null:place(id);if(!inView(p,frame,60))return [];
+    return [draw('rect',{class:'test-ic-pad is-'+result,'data-pad':id,x:p.x-p.w/2,y:p.y-p.h/2,width:p.w,height:p.h,rx:p.round?p.w/2:0,fill:result==='pass'?green:FAIL})];
+   });
+  }
   // scene: the test as js/test-steps.js gives it, with next the pin to touch, moving if the held probe has just moved, and
-  // asked, the held pin if its label is to have an Undo button; or null. It can have switches too, the pins that the held
-  // probe can be moved to. lit: a pad ID, or null. more: {points, pointed}, with pointed a pad ID or null.
-  function show(scene,lit,{points:all=[],pointed=null}={}){
-   const on=scene||lit||all.length||pointed;layer.style.display=on?'block':'none';if(!on){layer.replaceChildren();return;}
+  // asked, the held pin if its label is to have an Undo button; or null. answerHeld: the answer is given at the held pad. It can have switches too, the pins that the held
+  // probe can be moved to. lit: a pad ID, or null. more: {points, pointed, ic}, with pointed a pad ID or
+  // null, and ic the pads of the IC that is shown that have a result: {id, result}.
+  function show(scene,lit,{points:all=[],pointed=null,ic=[]}={}){
+   const on=scene||lit||all.length||pointed||ic.length;layer.style.display=on?'block':'none';if(!on){layer.replaceChildren();return;}
    const frame=view.frame(),place=placer(frame),green=PASS[view.theme()]||PASS.green;
-   layer.replaceChildren(...(scene?switches(scene,frame,place,green):[]),...points(all,scene,frame,place,green),...(pointed?pointedPad(pointed,place):[]),...(scene?pads(scene,frame,place):[]),...(lit?litPad(lit,frame,place):[]));
+   layer.replaceChildren(...icPads(ic,scene,frame,place,green),...(scene?switches(scene,frame,place,green):[]),...points(all,scene,frame,place,green),...(pointed?pointedPad(pointed,place):[]),...(scene?pads(scene,frame,place):[]),...(lit?litPad(lit,frame,place):[]));
   }
   return {show};
  }

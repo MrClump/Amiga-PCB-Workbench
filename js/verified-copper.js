@@ -12,7 +12,7 @@
  const SVG_NS='http://www.w3.org/2000/svg';
  const SHOWN='showVerified';      // the preference with the state of the switch
  const THIN=4;                   // narrower tracks are drawn this wide, or they could not be seen on a whole board
- const CROSS=30;                 // the width of the square on a failed pad, in the units of the artwork
+ const CROSS=30;                 // the width of the square on a pad to test again, in the units of the artwork
  const make=(tag,look,attributes={})=>{const el=document.createElementNS(SVG_NS,tag);el.setAttribute('class',look);for(const [name,value] of Object.entries(attributes))el.setAttribute(name,value);return el;};
  const number=(el,name)=>parseFloat(el.getAttribute(name))||0;
 
@@ -22,17 +22,18 @@
  // coordinates of the artwork. ghostSides() are the other sides that "Show opposite" shows. show() takes the groups that go
  // under the holes and over everything.
  // preference: {read(key), keep(key, value)}, where the switch is kept.
- function create({rules,view,room,showAll,preference}){
+ // changed(): the switch was used.
+ function create({rules,view,room,showAll,preference,changed}){
   const {make:html,iconButton}=window.PCBWindow,box=html('input'),legend=html('div','verified-legend');
   box.type='checkbox';box.checked=preference.read(SHOWN)!==false;box.id='showVerified';
   const label=html('label','verified-switch',box,html('span','','Show verified'));
-  const good=html('span'),bad=html('span'),old=html('span');legend.hidden=true;legend.append(html('span','',html('i','is-verified'),good),html('span','is-failed',html('i','','\u00d7'),bad),html('span','is-old',html('i','is-retest'),old));
+  const good=html('span'),bad=html('span'),old=html('span');legend.hidden=true;legend.append(html('span','',html('i','is-verified'),good),html('span','is-failed',html('i'),bad),html('span','is-old',html('i','is-retest'),old));
   const all=iconButton('x','Show all again',showAll),tools=html('div','verified-tools',legend,all);all.hidden=true;room.append(tools);
   let rows=null,only=null,testing=null,found=null,sides=new Map(),shown='',given=null,marked=[],holes=null;
 
   // What is verified on the whole board, for each side: tracks by width, the IDs of shapes, and pads. Worked out once for
   // each set of tests, as it is the same from every side.
-  function collect(){
+  function collect(rows){
    const bySide=new Map(),on=side=>{if(!bySide.has(side))bySide.set(side,{tracks:new Map(),shapes:new Set(),pads:new Set()});return bySide.get(side);};
    for(const {test,shown,state} of rows){
     const green=shown&&state==='pass'?rules.verified(test):null;if(!green)continue;
@@ -76,26 +77,32 @@
   }
   // The pads of the failed tests. On a large net the other pad is only where the probe was held, so it has no cross. The
   // net that is being tested has marks of its own.
-  function crosses(side){
-   const group=make('g','verified-fails'),pads=new Set(),dated=new Set();
+  function failedOn(side){
+   const pads=new Set();
    for(const {test,shown,state,netId,from,pins} of rows){
-    if(state==='retest'&&only!==null&&netId!==testing){for(const id of netId===null?test.padIds:[...pins].flatMap(pin=>rules.padsAt(rules.netOf(test.padIds.at(-1)),pin)||[]))if(view.sideOf(id)===side)dated.add(id);}
     if(!shown||state!=='fail'||netId===testing)continue;
     const net=rules.netOf(test.padIds.at(-1));for(const pin of pins)if(!net.large||pin!==from)for(const id of rules.padsAt(net,pin)||[])if(view.sideOf(id)===side)pads.add(id);
    }
-   const square=(look,{x,y})=>make('rect',look,{x:x-CROSS/2,y:y-CROSS/2,width:CROSS,height:CROSS,rx:4});
-   for(const id of dated){const at=view.middle(id);if(at)group.append(square('verified-fail is-retest',at));}
-   for(const id of pads){
-    const at=view.middle(id);if(!at)continue;const {x,y}=at,arm=7;
-    group.append(square('verified-fail',at),make('path','verified-cross',{d:`M${x-arm} ${y-arm}l${2*arm} ${2*arm}M${x+arm} ${y-arm}l${-2*arm} ${2*arm}`}));
+   return pads;
+  }
+  // A failed pad is filled in red, as a verified one is in green. One that is to be tested again is an amber square.
+  function filledOn(side){
+   const group=make('g','verified-fails'),plain=[],others=[];for(const id of failedOn(side))copy(id,plain,others);
+   group.append(...others);if(plain.length)group.append(make('path','verified-shape',{d:plain.join('')}));return group;
+  }
+  function retests(side){
+   const group=make('g','verified-fails'),dated=new Set();
+   for(const {test,state,netId,pins} of rows){
+    if(state==='retest'&&only!==null&&netId!==testing){for(const id of netId===null?test.padIds:[...pins].flatMap(pin=>rules.padsAt(rules.netOf(test.padIds.at(-1)),pin)||[]))if(view.sideOf(id)===side)dated.add(id);}
    }
+   for(const id of dated){const at=view.middle(id);if(at)group.append(make('rect','verified-fail is-retest',{x:at.x-CROSS/2,y:at.y-CROSS/2,width:CROSS,height:CROSS,rx:4}));}
    return group;
   }
   function draw(){
    const on=(box.checked||only!==null)&&rows!==null,side=view.side(),others=on?view.ghostSides():[],key=on?[side,testing,only,...others].join('\n'):'';
    if(key===shown&&(found||!on))return;shown=key;
    all.hidden=only===null;if(!on){legend.hidden=true;markPads(null);view.show({under:[],over:[],dim:false});return;}
-   if(!found){found=collect();sides=new Map();}
+   if(!found){found=collect(rows);sides=new Map();}
    const {verified,failed}=rules.count(rows);
    good.textContent=only===null?verified+' verified':'One verified test';bad.textContent=only===null?failed+' failed':'One failed test';
    good.parentElement.hidden=only!==null&&!verified;bad.parentElement.hidden=!failed;legend.hidden=false;
@@ -103,11 +110,20 @@
    // The board is dimmed only if there is something to see on it, and never during a test, so that the names can be read.
    // With "Show opposite" on, the other sides are there too, faded as a selected trace is there, and under this one.
    const from=make=>[...others,side].map(key=>{const group=make(key);group.classList.toggle('is-opposite',key!==side);return group;});
-   markPads(side);view.show({under:from(greenOn),over:from(crosses),dim:verified>0&&testing===null});
+   markPads(side);view.show({under:[...from(greenOn),...from(filledOn)],over:from(retests),dim:verified>0&&testing===null});
   }
-  box.addEventListener('change',()=>{preference.keep(SHOWN,box.checked);if(only!==null)showAll();draw();});
+  box.addEventListener('change',()=>{preference.keep(SHOWN,box.checked);if(only!==null)showAll();draw();changed();});
+  // For the report: what all these tests come to on one side, whatever is on the screen: {tracks, shapes, fails}.
+  function picture(rows,side){
+   const {tracks,shapes}=collect(rows).get(side)||{tracks:new Map(),shapes:new Set()},fails=new Set();
+   for(const {test,shown,state,from,pins} of rows){
+    if(!shown||state!=='fail')continue;const net=rules.netOf(test.padIds.at(-1));
+    for(const pin of pins)if(!net.large||pin!==from)for(const id of rules.padsAt(net,pin)||[])if(view.sideOf(id)===side)fails.add(id);
+   }
+   return {tracks,shapes,fails:[...fails].map(view.middle).filter(Boolean)};
+  }
   return Object.freeze({
-   label,
+   label,tools,picture,isOn:()=>box.checked,
    // rows: what review() makes of the project's tests, the same list until they change, or null if no project is open.
    // net: the ID of the net that is being tested, or null. one: the ID of the only test to show, or null for all.
    update(now,net,one=null){

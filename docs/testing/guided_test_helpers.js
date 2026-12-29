@@ -25,7 +25,7 @@ async function seed(page,make){
  const made=await page.evaluate(async make=>{
   const rules=PCBContinuity.create(BOARD),nets=new Map();for(const {id} of BOARD.pads){const net=rules.netOf(id);if(net&&!net.large&&net.pins.size>1)nets.set(net.id,net);}
   let at=Date.parse('2026-12-20T10:00:00Z');const lists=[...nets.values()].map(net=>[...net.pins.values()].map(ids=>ids[0]));
-  const tests=(0,eval)('('+make+')')(rules,lists).map((test,n)=>({id:'seed'+n,name:null,note:'',testedAt:new Date(at+=60000).toISOString(),withdrawnAt:null,...test}));
+  const tests=(0,eval)('('+make+')')(rules,lists).map((test,n)=>({id:'seed'+n,name:null,note:'',testedAt:new Date(at+=60000).toISOString(),withdrawnAt:null,ic:null,...test}));
   const record=(await PCBStorage.getAll('projects')).find(one=>one.kind==='repairProject');await PCBStorage.saveProject(record,{tests:PCBBackupFormat.storedParts(record,tests)});return tests;
  },make.toString());
  await page.reload({waitUntil:'load'});await waitForApp(page,90000);await page.locator('.project-name b',{hasText:'No green'}).waitFor();return made;
