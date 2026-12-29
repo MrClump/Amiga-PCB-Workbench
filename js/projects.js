@@ -39,7 +39,7 @@
   let list=null,history=null,only=null;
   // marks, forms, lists: the project's records (issue #284). amounts: what they come to, for the history of. place: the key of
   // the record whose place is shown on the board, or null.
-  let marks=null,forms=null,lists=null,reports=null,amounts={of:null,now:null},place=null;
+  let marks=null,forms=null,lists=null,reports=null,pins=null,amounts={of:null,now:null},place=null;
 
   async function read(){
    const [records,events,tests]=await Promise.all(['projects','projectEvents','verifiedTraces'].map(store=>storage.getAll(store)));
@@ -385,6 +385,7 @@
    return {name,board:own.label,credit:window.PCB_BOARD_CREDITS?.[board.id]||'',createdAt:item.createdAt,madeAt:new Date().toISOString(),version:String(window.APP_VERSION?.label||''),counts:guide.rules.count(rows),
     tests:rows.map(list.forReport).sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0),events:window.PCBProjectHistory.eventsOf(item.history),records:records(),lines:window.PCBRepairRecords.lines(item.history)};
   }
+  const partKey=part=>'ic '+part.label;let componentsOf=()=>[];
   function addRecords(){
    const {rules}=guide,parts=window.PCBComponentParts.create(view.board),places=window.PCBRepairPlaces.create({parts,rules,pads:view.board.pads,padName:guide.padName,titleOf:view.titleOf});
    const knows=refs=>refs.pads.some(id=>view.sideOf(id)&&rules.netOf(id))||refs.nets.some(({pad})=>rules.netOf(pad))||refs.components.some(ref=>parts.byRef(ref)?.box),showRecord=(key,refs)=>showPlace(key,refs,parts);
@@ -400,7 +401,11 @@
      picture:side=>window.PCBReportPicture.draw({manifest:view.board.manifest,element:view.element,side,found:verified.picture(guide.saved(),side)})});
     report.hidden=false;
    }
-   lists=window.PCBRepairLists.create({forms,showPlace:showRecord,knows});return {knows,showRecord};
+   const partOf=refs=>parts.byRef(refs.components[0]),refOf=({id,pads})=>({pads:[],nets:[],components:[{id,pads}]});
+   pins=window.PCBIcPanel.create({ics:window.PCBIcPins.create({board:view.board,rules,parts}),titleOf:view.titleOf,addWindow:guide.addWindow,act:{test:guide.testPin,side:view.side,sideOf:view.sideOf,pick:done=>marks.pick(done),say,
+    show(part){if(part&&place!==partKey(part))showRecord(partKey(part),refOf(part));else if(!part&&String(place).startsWith('ic ')){showNothing();guide.refresh();}},
+    layout(){if(lists)lists.parts.hidden=pins.isShown();},toList(){if(tab!=='project')chooseTab('project');showSection('parts');}}});
+   lists=window.PCBRepairLists.create({forms,showPlace:showRecord,knows,pins,partOf});componentsOf=()=>records().components.map(one=>({part:partOf(one.refs),condition:one.condition}));return {knows,showRecord};
   }
 
   // --- The guided test ---
@@ -426,7 +431,7 @@
     // A test is not shown by itself during another one, or once it has been withdrawn.
     if(net!==null||!rows?.some(row=>row.test.id===only&&row.state!=='withdrawn'))only=null;
     if(rows===null||net!==null||only!==null)showNothing();
-    verified?.update(rows,net,only);marks?.update(rows?records().components:[],Boolean(rows)&&verified.isOn()&&only===null&&net===null);if(rows)lists?.update(records(),place);view.markCards?.(line=>rows?guide?.rules.resultOf(rows,line)??null:null);
+    verified?.update(rows,net,only);marks?.update(rows?records().components:[],Boolean(rows)&&verified.isOn()&&only===null&&net===null);if(rows)lists?.update(records(),place);pins?.update(rows,rows?componentsOf():[],net!==null);view.markCards?.(line=>rows?guide?.rules.resultOf(rows,line)??null:null);
     list?.update(rows||[],only,net===null?selected:null,rows!==null&&noteDue());
     if(rows)history?.update(project.item,rows,only,place);
    };
@@ -436,7 +441,7 @@
     const {knows,showRecord}=addRecords();
     list=window.PCBTestList.create({rules:guide.rules,padName:guide.padName,titleOf:view.titleOf,amend,say,showOne,testAgain:guide.testAgain,goToBoard:()=>chooseTab('connection',true),startFault:one=>{chooseTab('project');forms.faultFrom(one);}});
     history=window.PCBProjectHistory.create({describe:list.describe,openCard(id){showSection('tests');list.openCard(id);},showOne,showPlace:showRecord,knows});at('netTests')?.append(list.netEl);
-    for(const [name,icon,label,body] of [['tests','tests','Tests',list.el],['power','power','Verified Ground and Power',guide.points],['repairs','repairs','Faults and repairs',lists.repairs],['parts','parts','Components',lists.parts],['notes','notes','Notes',lists.notes],['history','history','History',history.el]])addSection(name,icon,label,body);
+    for(const [name,icon,label,body] of [['tests','tests','Tests',list.el],['power','power','Verified Ground and Power',guide.points],['repairs','repairs','Faults and repairs',lists.repairs],['parts','parts','Components',make('div','',lists.parts,pins.el)],['notes','notes','Notes',lists.notes],['history','history','History',history.el]])addSection(name,icon,label,body);
     if(buttons.isConnected)buttons.after(sectionTabs,...sections.map(one=>one.body));showSection('tests');
    };
    guide=window.PCBGuidedTest.create({shown:showVerified,view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,wantProject,say,inView:()=>tab==='connection',showConnection:()=>showTab('connection'),wayBack,preference:windowPlaces});
@@ -452,8 +457,8 @@
   // mayLeave(): before the board changes. drop(): the projects have been deleted here, so there is nothing left to save.
   // The rest are for the guided test: the selected trace or the view has changed, and clicks that it may use.
   return {showConnection(){if(project&&tab==='project')showTab('connection');},mayLeave,drop(){setUnsaved([]);},
-   selectionChanged(){guide?.refresh();},oppositeChanged(){verified?.sidesChanged();},viewChanged(){guide?.viewChanged();marks?.draw();},boardClicked:event=>Boolean(marks?.clicked(event)),resetWindows(){verified?.reset();guide?.resetWindows();},isTesting:()=>Boolean(guide?.isOpen()||marks?.isPicking()),
-   padClicked:id=>Boolean(guide?.padClicked(id)),lineClicked:line=>Boolean(guide?.lineClicked(line)),listClicked:id=>Boolean(guide?.listClicked(id))};
+   selectionChanged(){guide?.refresh();},oppositeChanged(){verified?.sidesChanged();},viewChanged(){guide?.viewChanged();marks?.draw();},boardClicked:event=>Boolean(marks?.clicked(event)),resetWindows(){verified?.reset();pins?.resetWindow();guide?.resetWindows();},isTesting:()=>Boolean(guide?.isOpen()||marks?.isPicking()),
+   padClicked:id=>Boolean(!guide?.isOpen()&&pins?.padClicked(id)||guide?.padClicked(id)),lineClicked:line=>Boolean(guide?.lineClicked(line)),listClicked:id=>Boolean(guide?.listClicked(id))};
  }
  window.PCBProjects=Object.freeze({attach});
 })();

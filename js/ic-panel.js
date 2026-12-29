@@ -1,0 +1,102 @@
+// Testing every pin of an IC (issue #284): choosing an IC, and the list of its pins with how each one stands. A pin is
+// tested with the guided test (js/guided-test.js); js/ic-pins.js works out the states from the saved tests. The list is in
+// the Components section of the Project tab, and can be taken out into a window over the board, as the guided test can.
+// Names come from board data, so they only reach the page as text.
+// Classic script: defines window.PCBIcPanel.
+(function(){
+ 'use strict';
+ const WORDS={full:['\u2713 Fully verified','is-full'],part:['\u2713 Part verified','is-part'],fail:['\u00d7 Failed','is-fail'],retest:['Retest','is-retest'],untested:['Untested',''],none:['Not connected','is-none']};
+
+ // ics: js/ic-pins.js for this board. titleOf(padId): the name of its net. addWindow: from js/guided-test.js.
+ // act: {test({id, own}): tests the pin of a pad; show(part): shows the IC on the board, or nothing for null;
+ // side(): the side in view, and sideOf(padId); pick(done): the user clicks a component on the board; say(text);
+ // toList(): shows the Components section of the tab}.
+ function create({ics,titleOf,addWindow,act}){
+  const {make,button,iconButton,count}=window.PCBWindow,{swap}=window.PCBTestList,{TONES}=window.PCBPartMarks;
+  const el=make('div','ic-pins');el.hidden=true;
+  // part: the IC whose pins are listed. choosing: the list of ICs is showing. skipped: for each IC, the numbers of the
+  // pins that were skipped. on: the pin on test, if that was started here.
+  let part=null,choosing=false,tests=[],components=[],on=null,drawn='',place=null;const skipped=new Map(),read=new Map();
+  const infoOf=one=>{if(!read.has(one))read.set(one,ics.read(one,tests));return read.get(one);};
+  const sums=({total,verified,failed,retest,untested},full='')=>[total?`${verified} of ${count(total,'pin')} verified${full}`:'No pin has another part to test to',...(failed?[[`${failed} failed`,'is-bad']]:[]),...(retest?[[`${retest} to retest`,'is-warning']]:[]),...(untested&&(verified||failed||retest||full)?[`${untested} untested`]:[])].flatMap((one,n)=>[...(n?[' \u00b7 ']:[]),Array.isArray(one)?make('span',one[1],one[0]):one]);
+  const nameOf=({number,name})=>number+(name?` (${name})`:'');
+
+  // --- Choosing an IC ---
+  const search=make('input'),found=make('ul','ic-list');search.type='search';search.placeholder='Search the ICs\u2026';search.autocomplete='off';search.spellcheck=false;search.setAttribute('aria-label','Search the ICs');
+  const chooser=make('div','',make('div','test-row',back()),make('h3','','Choose an IC'),button('Pick one on the board',()=>act.pick(one=>{if(!one)return;if(ics.isIc(one))open(one);else act.say(`${one.label} is not an IC. Pick an IC to test its pins.`);}),'record-add'),search,found);
+  search.addEventListener('input',drawChoices);
+  function drawChoices(){
+   const wanted=search.value.trim().toLowerCase(),all=ics.all().filter(one=>(one.label+' '+one.detail).toLowerCase().includes(wanted));
+   swap(found,all.length?all.map(one=>{
+    const info=infoOf(one),go=button('',()=>open(one),'ic-choice');go.dataset.key=one.label;
+    go.append(make('b','',one.label),...(one.detail?[' ',make('span','muted',one.detail)]:[]),make('small','',...sums(info)));return make('li','',go);
+   }):[make('li','muted',ics.all().length?'No IC matches.':'This board has no ICs that can be tested.')]);
+  }
+  function back(){return button('\u2039 Components',()=>{leave();act.toList();},'ic-back');}
+
+  // --- The pins of one IC ---
+  const head=make('div','test-row test-head ic-head'),body=make('div','ic-body'),box=make('div','ic-box',head,body),shut=iconButton('x','Close the list of pins',()=>leave());
+  const win=addWindow({id:'pinWindow',key:'pinWindow',label:'Pins of an IC',handle:head,least:264,begin:()=>({x:8,y:8,w:310}),fits:(width,height)=>width>=460&&height>=400,changed(){},toggled:()=>{put();act.show(null);again();}}),toggle=win.toggleButton('pinUndock','pins');
+  head.append(back(),make('span','test-grow'),toggle,shut);
+  // Puts the list in the tab or in its window.
+  function put(){
+   const out=Boolean(part)&&win.on;win.show(out);shut.hidden=!out;
+   if(out&&box.parentElement!==win.el)win.el.prepend(box);if(!out&&box.parentElement!==el)el.append(box);
+   chooser.hidden=!choosing;box.hidden=!part;el.hidden=!(choosing||part&&!out);win.showButton();win.put();act.layout();
+  }
+  el.append(chooser,box);
+  new ResizeObserver(()=>{if(part&&!win.isMoving()&&win.on!==(box.parentElement===win.el))put();}).observe(win.el.parentElement);
+
+  function start(pin){
+   const id=pin.pads.find(one=>pin.net.pinOf.has(one)&&act.sideOf(one)===act.side())||pin.pads.find(one=>pin.net.pinOf.has(one));
+   on=pin.number;act.test({id,own:part.pads});
+  }
+  function row(pin,now){
+   const {number,name,state,pads,net,joined}=pin,[text,look]=WORDS[state],none=state==='none',title=net&&!none?titleOf([...pads].find(id=>net.pinOf.has(id))):'';
+   const under=none?joined.length?`Joined only to pin${joined.length>1?'s':''} ${joined.join(', ')} of this IC`:'Nothing on its net':title;
+   const parts=[make('b','',number),make('span','',name||(none?'':title)||'\u2013',...(under&&(name||none)?[make('small','',under)]:[])),make('span','ic-state '+look,text)];
+   if(none)return make('li','',make('div','ic-pin is-off',...parts));
+   const go=button('',()=>start(pin),'ic-pin');go.append(...parts);go.dataset.key='pin '+number;
+   if(now)go.setAttribute('aria-current','true');return make('li','',go);
+  }
+  function draw(){
+   if(choosing)drawChoices();if(!part)return;
+   const info=infoOf(part),{pins,total,verified,full,failed}=info,own=skipped.get(part)||[],next=ics.next(info,own),now=on??next?.number,condition=components.find(one=>one.part===part)?.condition;
+   const key=JSON.stringify([part.label,condition,own,now,pins.map(one=>one.state)]);if(key===drawn)return;drawn=key;
+   const wide=n=>{const bar=make('i');bar.style.width=(total?n/total*100:0)+'%';return bar;},bar=make('div','ic-bar',wide(full),wide(verified-full),wide(failed));bar.setAttribute('aria-hidden','true');
+   const chip=condition&&TONES[condition]?[make('span','test-chip '+{Good:'is-good',Suspect:'is-warning',Bad:'is-bad'}[condition],TONES[condition][1]+' '+condition)]:[];
+   const go=next&&button(`Test ${next.state==='retest'?'again':'the next pin'}: ${nameOf(next)}`,()=>start(next),'is-primary test-grow');if(go)go.dataset.key='next';
+   const skip=next&&button('Skip',()=>{skipped.set(part,[...own.filter(one=>one!==next.number),next.number]);draw();});if(skip){skip.dataset.key='skip';skip.title='Leave this pin until last';}
+   const list=(title,all)=>all.length?[make('h4','',title),make('ul','',...all.map(one=>row(one,one.number===now)))]:[];
+   swap(body,[make('div','ic-name',make('div','',make('b','',part.label+(part.detail?' \u00b7 '+part.detail:'')),make('div','muted','Pins of this IC')),...chip),bar,make('p','ic-sum',...sums(info,full?`, ${full} of them fully`:'')),
+    ...(next?[make('div','test-row',go,skip)]:total?[make('p','ic-done','Every pin has a result.')]:[]),...(total?[make('p','muted ic-hint','Click a pin here or on the board to test that one.')]:[]),
+    ...list('Ground and supply',pins.filter(one=>one.supply)),...list('Signals',pins.filter(one=>!one.supply))]);
+   win.put();
+  }
+  function open(one){part=one;choosing=false;on=null;drawn='';skipped.delete(one);put();draw();act.toList();body.scrollTop=0;act.show(one);}
+  // Brings the IC back into view, once what is going on now is done, unless its next pin is already being tested.
+  function again(){requestAnimationFrame(()=>{if(part&&on===null)act.show(part);});}
+  function leave(){part=null;choosing=false;on=null;put();act.show(null);}
+
+  return Object.freeze({el,isIc:ics.isIc,open,
+   choose(){part=null;choosing=true;on=null;search.value='';put();drawChoices();search.focus({preventScroll:true});},
+   // now: from review() of js/continuity.js, or null if no project is open. parts: the components of the project, as
+   // {part, condition}. testing: a guided test is open.
+   update(now,parts,testing){
+    if(now===null){if(part||choosing)leave();skipped.clear();read.clear();tests=[];return;}
+    if(tests!==now){tests=now;read.clear();}
+    components=parts;if(!testing&&on!==null){on=null;again();}draw();
+   },
+   // The parts that hide the list of components while this has the place of it.
+   isShown:()=>!el.hidden,
+   // Whether a click on a pad was used: a pin of the IC whose list is in view is tested.
+   padClicked(id){
+    if(!part||!part.pads.includes(id)||!box.offsetParent)return false;
+    const pin=infoOf(part).pins.find(one=>one.pads.includes(id));
+    if(pin.state==='none')act.say(`Pin ${pin.number} of ${part.label} has no other part to test to.`);else start(pin);return true;
+   },
+   resetWindow(){win.reset();put();}
+  });
+ }
+ window.PCBIcPanel=Object.freeze({create});
+})();

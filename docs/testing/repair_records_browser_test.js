@@ -5,12 +5,14 @@
 //   the test after it; long notes; names and notes are only ever text; everything is still there after the app is loaded again;
 // - board: components outlined in their colours and counted, with "Show verified", on each side of the board; choosing one by
 //   clicking it; the place of a record shown from the lists; a fault from a failed test;
+// - pins: choosing an IC, testing its pins one after another from the list and from the board, what each result makes of a pin,
+//   skipping, and the window that the list can be taken out into;
 // - report: the preview, leaving a section out, the saved file, which opens by itself with its pictures and runs nothing, and the
 //   colours of the pictures on both sides; nothing in it is of the browser or its user;
 // - history: the lines, filters and withdrawn records; phone: that it all fits a small screen.
 const path=require('node:path');
-const {waitForApp,showSide,drawing}=require('./ui_helpers.js');
-const {assert,equal,openPage,done,project,seed,saved,message}=require('./guided_test_helpers.js');
+const {waitForApp,sendClick,showSide,drawing}=require('./ui_helpers.js');
+const T=require('./guided_test_helpers.js'),{assert,equal,openPage,done,project,seed,saved,message}=T;
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
@@ -133,6 +135,53 @@ async function checkHistory(browser,options){
  await section(page,'notes');await card(page,'Short').getByRole('button',{name:/^Change/}).click();await press(page,'Withdraw');await press(page,'Withdraw this note');await closed(page);equal(await cards(page,'notes'),[],'a withdrawn note leaves the list');
  await section(page,'history');equal(await page.locator('.history-line.is-gone').count(),2,'and stays in the history');assert(/Withdrawn \d/.test((await lines(page))[0]),'with the date');await done(at);
 }
+// How the list of pins has a pin, by its number: [its state, whether it is the one that is next].
+const pinRow=(page,number)=>page.locator('.ic-body .ic-pin').filter({has:page.locator('b',{hasText:new RegExp('^'+number+'$')})});
+const pinState=async(page,number)=>flat(await pinRow(page,number).locator('.ic-state').innerText()).replace(/^\W+/,'');
+const sums=async page=>flat(await page.locator('.ic-sum').innerText());
+async function checkPins(browser){
+ const at=await start(browser),{page}=at,list=page.locator('.ic-box'),nextButton=page.locator('.ic-body .is-primary');
+ // An IC with ground, a supply, a pin with nothing to test to, and three signal pins on ordinary nets.
+ const ic=await page.evaluate(()=>{
+  const rules=PCBContinuity.create(BOARD),ics=PCBIcPins.create({board:BOARD,rules,parts:PCBComponentParts.create(BOARD)});
+  for(const part of ics.all()){
+   const {pins,total}=ics.read(part,[]),signals=pins.filter(p=>p.state==='untested'&&!p.supply),supplies=pins.filter(p=>p.supply),none=pins.find(p=>p.state==='none'),big=signals.find(p=>p.others.size>1&&p.pins.size===1&&p.net.pins.size===p.others.size+1);
+   if(total<40&&signals.length>4&&supplies.length>1&&none&&big)return {label:part.label,total,pads:part.pads,supplies:supplies.map(p=>p.number),signals:signals.map(p=>p.number),none:[none.number,none.pads[0]],big:big.number,pad:Object.fromEntries(signals.map(p=>[p.number,p.pads[0]]))};
+  }
+ });assert(ic,'the board has such an IC');
+ await section(page,'parts');await inTab(page,'Test the pins of an IC');await page.getByLabel('Search the ICs').fill('zzz');equal(await page.locator('.ic-list').innerText(),'No IC matches.','searching');
+ await page.getByLabel('Search the ICs').fill(ic.label);const choice=page.locator('.ic-choice').filter({has:page.locator('b',{hasText:new RegExp('^'+ic.label+'$')})});equal(flat(await choice.locator('small').innerText()),`0 of ${ic.total} pins verified`,'how the IC stands');await picture(page,'pins-choose');await choice.click();
+ await list.waitFor();equal([await sums(page),await page.locator('#partMarks .is-place').count(),await page.locator('#project-parts-section .record-list').isVisible()],[`0 of ${ic.total} pins verified`,1,false],'its pins are listed, and it is shown on the board');
+ assert((await nextButton.innerText()).startsWith('Test the next pin: '+ic.supplies[0]),'ground and supply come first',await nextButton.innerText());equal([await pinRow(page,ic.none[0]).evaluate(el=>el.tagName),await pinState(page,ic.none[0])],['DIV','Not connected'],'a pin with nothing to test to');
+ // Ground and supply, until each has passed.
+ for(let n=0;n<ic.supplies.length&&/^untested$/i.test(await pinState(page,ic.supplies[ic.supplies.length-1]));n++){
+  await nextButton.click();await page.locator('.test-box').waitFor();await T.settle(page);
+  for(let i=0;i<40&&await T.next(page)!==null;i++)await T.press(page,/Pass/);
+  await T.save(page);await list.waitFor();await T.saved(page);
+ }
+ for(const number of ic.supplies)equal(await pinState(page,number),'Fully verified','one pass is enough for pin '+number);
+ // A signal pin, chosen in the list: one pad of another part, and then the whole net.
+ await pinRow(page,ic.big).click();await page.locator('.test-box').waitFor();await T.settle(page);
+ assert((await T.held(page)).startsWith(ic.label+' pin '+ic.big),'the probe is on the pin',await T.held(page));
+ assert(!(await T.next(page)).startsWith(ic.label+' '),'and another part comes next');await T.press(page,/Pass/);await T.save(page);await list.waitFor();await T.saved(page);equal(await pinState(page,ic.big),'Part verified','a pass to one pad');
+ await pinRow(page,ic.big).click();await page.locator('.test-box').waitFor();await T.settle(page);for(let i=0;i<40&&await T.next(page)!==null;i++)await T.press(page,/Pass/);await T.save(page);await list.waitFor();await T.saved(page);equal(await pinState(page,ic.big),'Fully verified','the whole net');
+ // Skip leaves the next one until last. Then a fail, from a click on the board.
+ const left=ic.signals.filter(one=>one!==ic.big);assert((await nextButton.innerText()).includes(': '+left[0]),'then the signals in order',await nextButton.innerText());await page.locator('.ic-body').getByRole('button',{name:'Skip'}).click();assert((await nextButton.innerText()).includes(': '+left[1]),'the skipped pin waits',await nextButton.innerText());
+ await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),ic.pad[left[1]]));await sendClick(page,ic.pad[left[1]]);await page.locator('.test-box').waitFor();await T.settle(page);assert((await T.held(page)).startsWith(ic.label+' pin '+left[1]),'a click on the board tests that pin',await T.held(page));
+ await T.press(page,/Fail/);await T.save(page);await list.waitFor();await T.saved(page);equal(await pinState(page,left[1]),'Failed','a fail');assert(/ 1 failed /.test(await sums(page)),'and it is counted',await sums(page));await picture(page,'pins-list');
+ await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),ic.none[1]));await sendClick(page,ic.none[1]);await message(page,'has no other part to test to');
+ // The window over the board.
+ await page.getByRole('button',{name:'Undock pins'}).click();const own2=page.locator('#pinWindow');await own2.locator('.ic-box').waitFor();equal([await page.locator('#project-parts-section .record-list').isVisible(),await page.getByRole('button',{name:'Undock pins'}).getAttribute('aria-pressed')],[true,'true'],'the list of components is back in the tab');await page.locator('#partMarks .is-place').waitFor({state:'attached'});
+ const clear=await page.evaluate(()=>{const a=document.querySelector('#partMarks .is-place').getBoundingClientRect(),b=document.querySelector('#pinWindow').getBoundingClientRect();return a.left>=b.right||a.right<=b.left||a.top>=b.bottom||a.bottom<=b.top;});assert(clear,'the IC is in view beside the window');await picture(page,'pins-window');
+ const before=await own2.boundingBox(),grip=await own2.locator('.ic-head').boundingBox();await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);await page.mouse.down();await page.mouse.move(grip.x+grip.width/2+60,grip.y+grip.height/2+40,{steps:3});await page.mouse.up();const after=await own2.boundingBox();equal([Math.round(after.x-before.x),Math.round(after.y-before.y)],[60,40],'it moves by its bar');
+ await page.locator('#connectionTab').click();assert(await own2.isVisible(),'it stays with the other tab');await nextButton.click();await page.locator('.test-box').waitFor();await T.settle(page);await T.press(page,/Pass/);await T.save(page);await T.saved(page);await page.waitForFunction(number=>[...document.querySelectorAll('#pinWindow .ic-pin')].some(el=>el.querySelector('b').textContent===number&&/verified/.test(el.textContent)),left[2]);
+ await page.getByRole('button',{name:'Close the list of pins'}).click();assert(await own2.isHidden(),'it closes');
+ // From the card of a component, in the window again, and back into the tab.
+ await page.locator('#projectTab').click();await section(page,'parts');await component(page,await page.evaluate(label=>{const p=PCBComponentParts.create(BOARD).all().find(p=>p.label===label);return p.label+(p.detail?' \u00b7 '+p.detail:'');},ic.label),'Suspect');await press(page,'Save');await closed(page);
+ await inTab(page,'Test its pins');await own2.locator('.ic-box').waitFor();equal(flat(await own2.locator('.ic-name .test-chip').innerText()),'? Suspect','with the condition of the IC');await page.getByRole('button',{name:'Undock pins'}).click();assert(await own2.isHidden()&&await page.locator('#project-parts-section .ic-box').isVisible(),'docked again');
+ await page.getByRole('button',{name:/Components$/}).last().click();assert(await page.locator('#project-parts-section .record-list').isVisible()&&await list.isHidden(),'back to the components');equal(await page.locator('#partMarks .is-place').count(),0,'and the IC is not shown any more');
+ await inTab(page,'Test its pins');await page.locator('#projectStrip').getByRole('button',{name:'Exit project'}).click();await page.waitForFunction(()=>!document.querySelector('#partMarks *'));assert(await list.isHidden(),'it goes with the project');await done(at);
+}
 // The colour of a picture at the middle of a pad, as the report shows that side.
 const colourAt=(page,id)=>page.evaluate(id=>{
  const canvas=document.querySelector('.report-preview').shadowRoot.querySelectorAll('canvas')[BOARD.pads.find(p=>p.id===id).layer==='TOP'?0:1],{x,y,width:w,height:h}=BOARD.manifest.viewBox,b=artworkBounds(artworkElement(id)),s=canvas.width/w,at=b.x+b.width/2-x,mirrored=BOARD.pads.find(p=>p.id===id).layer==='BOT';
@@ -167,7 +216,7 @@ async function checkReport(browser){
 const checkPhone=browser=>checkHistory(browser,{viewport:{width:360,height:740},hasTouch:true,...(browser.browserType().name()==='chromium'?{isMobile:true}:{})});
 
 (async()=>{
- const names=option('browsers','chromium').split(','),part=option('part',''),parts={records:checkRecords,board:checkBoard,report:checkReport,history:checkHistory,phone:checkPhone};
+ const names=option('browsers','chromium').split(','),part=option('part',''),parts={records:checkRecords,board:checkBoard,pins:checkPins,report:checkReport,history:checkHistory,phone:checkPhone};
  for(const name of names){
   const browser=await engines[name].launch();
   for(const [id,run] of Object.entries(parts)){

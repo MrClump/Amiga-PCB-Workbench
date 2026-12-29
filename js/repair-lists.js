@@ -14,7 +14,8 @@
  }
 
  // forms: js/repair-forms.js. showPlace(key,refs): shows the place of a record on the board. knows(refs): whether the board has it.
- function create({forms,showPlace,knows}){
+ // pins: js/ic-panel.js, and partOf(refs) the component that a record is about.
+ function create({forms,showPlace,knows,pins,partOf}){
   const {make,button,iconButton,day}=window.PCBWindow,{swap}=window.PCBTestList,{TONES}=window.PCBPartMarks,full=new Set();
   const repairs=make('div','record-list'),parts=make('div','record-list'),notes=make('div','record-list');
   let records=null,shown=null,drawn=new Map();
@@ -29,6 +30,7 @@
    el.append(make('div','test-item-top',make('span','test-item-name',name||make('span','muted',when)),...chips,pencil),...(where?[make('div','',where)]:[]),make('div',one.type==='note'?'':'record-small',...long(text,id,full,draw)),...under);
    return el;
   }
+  function testPins(one){const part=partOf(one.refs);if(!pins.isIc(part))return [];const go=button('Test its pins',()=>pins.open(part),'record-fix');go.dataset.key='pins '+one.id;return [go];}
   const list=(all,none)=>all.length?make('ul','',...all):make('p','muted',none);
   function put(el,key,nodes){
    key=JSON.stringify([key,shown,[...full]]);if(drawn.get(el)===key)return;drawn.set(el,key);swap(el,nodes());cut(el);
@@ -38,8 +40,8 @@
    put(repairs,[faults,made],()=>[make('div','project-buttons',wide('Add a fault',forms.addFault,'fault'),wide('Add a repair',forms.addRepair,'repair')),
     make('h3','','Faults'),list(faults.map(one=>{const fix=button('Record its repair',()=>forms.repairOf(one),'record-fix');fix.dataset.key='fix '+one.id;return card(one,one.kind,[chip(one.open?'Open':'\u2713 Fixed',one.open?'is-bad':'is-good')],one.where,{under:one.open?[fix]:[make('div','record-fixed','Fixed '+day(one.fixedAt,true))]});}),'No faults recorded.'),
     make('h3','','Repairs'),list(made.map(one=>card(one,one.kind,[],one.where)),'No repairs recorded.')]);
-   put(parts,components,()=>[wide('Set a component\u2019s status',forms.setComponent,'component'),make('p','record-hint','Components not listed are taken as original and not checked. Click one to see it on the board.'),
-    list(components.map(one=>card(one,one.label,[chip(one.fitted),chip((TONES[one.condition]?TONES[one.condition][1]+' ':'')+one.condition,{Good:'is-good',Suspect:'is-warning',Bad:'is-bad'}[one.condition])],'',{change:()=>forms.changeComponent(one)})),'No components recorded.')]);
+   put(parts,components,()=>[make('div','project-buttons',wide('Set a component\u2019s status',forms.setComponent,'component'),wide('Test the pins of an IC',pins.choose,'pins')),make('p','record-hint','Components not listed are taken as original and not checked. Click one to see it on the board.'),
+    list(components.map(one=>card(one,one.label,[chip(one.fitted),chip((TONES[one.condition]?TONES[one.condition][1]+' ':'')+one.condition,{Good:'is-good',Suspect:'is-warning',Bad:'is-bad'}[one.condition])],'',{under:testPins(one),change:()=>forms.changeComponent(one)})),'No components recorded.')]);
    put(notes,own,()=>[wide('Add a note',forms.addNote,'note'),list(own.map(one=>card(one,'',[],'')),'No notes yet.')]);
   }
   for(const el of [repairs,parts,notes])watch(el);

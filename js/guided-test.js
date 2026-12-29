@@ -437,6 +437,19 @@
    if(now?.net===net&&net.large&&pins.length)put(L.testAgain(now,pins));else if(now?.net===net&&!net.large&&now.skipped.some(pin=>redo.has(pin)))put({...now,skipped:now.skipped.filter(pin=>!redo.has(pin))});
    home=go&&{net:net.id,go};
   }
+  // Tests one pin of an IC, by a pad of it: own has the pads of the IC. Pads of other parts come first, as a pass between two
+  // pins of the IC says nothing of either. Results that are not saved yet are kept.
+  function testPin({id,own}){
+   const net=rules.netOf(id);if(!net)return;const go=wayBack(),pin=net.pinOf.get(id);
+   finish();view.select(id,true);showConnection();if(!testWindow.on)view.showPanel();
+   if(!net.large)redo=new Set([...net.pins].filter(([,ids])=>!ids.some(one=>own.includes(one))).map(([one])=>one));
+   openHere(false);const now=openTest();
+   if(now?.net===net&&pin!==now.held){
+    if(net.large){if(now.past.has(pin)||now.newest.get(pin)?.result==='fail')put(L.testAgain(now,[pin]));}
+    else if(!now.given.has(pin))put(S.choose(now,pin));
+   }
+   home=go&&{net:net.id,go};
+  }
   const points=window.PCBPowerPoints.create({view,rules,steps:L,project,saved:results,pinName,sideName,show:pointAt,hold:holdPoint,preference,changed(){pointed=null;drawMarks(openTest());}});
 
   // Turns the board over when the next pad is on the other side. Once for each next pad, so the user can turn it back.
@@ -533,7 +546,7 @@
   }});
 
   return Object.freeze({
-   refresh,rules,points:points.el,showPads,showBoxes,testAgain,padName:id=>rows.has(id)?padName(id):id,saved:()=>project()?results():[],isOpen:()=>Boolean(openTest()),
+   refresh,rules,points:points.el,showPads,showBoxes,testAgain,testPin,addWindow:windows.add,padName:id=>rows.has(id)?padName(id):id,saved:()=>project()?results():[],isOpen:()=>Boolean(openTest()),
    viewChanged(){if(layer.childElementCount)drawMarks(openTest());},
    resetWindows(){points.reset();testWindow.reset();mapWindow.reset();refresh();},
    close(){open=false;home=null;lit=pointed=null;finish();refresh();},
