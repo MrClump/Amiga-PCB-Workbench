@@ -213,7 +213,7 @@ One probe is held on a pad that is joined to the first one, and the app says whi
 - **The green** is a group of SVG shapes for the side in view: the certain routes, whole nets and pads. `showExtras()` puts it in the artwork under the holes, and the crosses of failed tests over everything. With **Accelerated rendering** on, `setExtras()` in `js/canvas-renderer.js` draws both groups. With it off, they are in the page. The pointer never sees them.
 - **The other sides.** Those that **Show opposite** shows, with its inner layers, are drawn too, crosses included, under the side in view and at the opacity that a selected trace has there.
 - **Pads.** A verified pad and its hole also have the class `is-verified`, for the rim of the hole and the edge of a selected pad.
-- **A failed test** has a cross on both its pads, because it does not say which one is at fault. On ground and the main supplies only the pad that failed has one.
+- **A failed test** fills both its pads in red, because it does not say which one is at fault. On ground and the main supplies only the pad that failed has one.
 - Copper on inner layers that the app does not show is left out, as it is everywhere else.
 
 **The list of tests, retests and the history**

@@ -82,15 +82,14 @@
    const inside=p=>p&&p.x>-60&&p.y>-60&&p.x<frame.width+60&&p.y<frame.height+60,isDone=pin=>marks.get(pin)==='pass'||marks.get(pin)==='fail';
    const from=spot(held),to=next===null?null:spot(next),done=[...marks.keys()].filter(pin=>pin!==next).map(spot).filter(p=>inside(p)&&!other(p.id));
    const shown=[from,...done,to].filter(Boolean),crowded=done.length>MANY_MARKS,near=p=>shown.reduce((least,q)=>q===p?least:Math.min(least,Math.hypot(p.x-q.x,p.y-q.y)),Infinity),parts=[];
-   // Each pad that has a result is filled in. One that failed has a red square with a cross, and one that does not count
-   // a question mark.
+   // Each pad that has a result is filled in: green if it passed, red if it failed. One that does not count has a
+   // question mark.
    const filled=(p,colour)=>draw('rect',{x:p.x-p.w/2,y:p.y-p.h/2,width:p.w,height:p.h,rx:p.round?p.w/2:0,fill:colour});
    const badge=(p,name,least,content)=>draw('g',{class:name,transform:`translate(${p.x} ${p.y}) scale(${Math.max(least,Math.min(30*frame.scale,30))/30})`},draw('rect',{x:-15,y:-15,width:30,height:30,rx:4}),content);
    if(from&&!other(from.id))parts.push(filled(from,HOLD));
    if(to&&!isDone(next)&&!other(to.id))parts.push(filled(to,TOUCH));
    for(const p of [...done,...(to&&isDone(next)&&!other(to.id)?[to]:[])]){
-    const mark=marks.get(p.pin);parts.push(filled(p,mark==='pass'?green:'#fff'));
-    if(mark==='fail')parts.push(badge(p,'test-cross',14,draw('path',{d:'M-7-7l14 14m0-14l-14 14'})));
+    const mark=marks.get(p.pin);parts.push(filled(p,mark==='fail'?FAIL:mark==='pass'?green:'#fff'));
     if(mark==='loose')parts.push(badge(p,'test-doubt',16,draw('text',{y:8.5,'text-anchor':'middle'},'?')));
    }
    const ring=(p,colour,kind)=>{

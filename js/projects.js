@@ -462,7 +462,7 @@
     for(const [name,icon,label,body] of [['tests','tests','Tests',list.el],['power','power','Verified Ground and Power',guide.points],['repairs','repairs','Faults and repairs',lists.repairs],['parts','parts','Components',make('div','',lists.parts,pins.el)],['notes','notes','Notes',lists.notes],['history','history','History',history.el]])addSection(name,icon,label,body);
     if(buttons.isConnected)buttons.after(sectionTabs,...sections.map(one=>one.body));showSection('tests');
    };
-   guide=window.PCBGuidedTest.create({shown:showVerified,view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,wantProject,say,inView:()=>tab==='connection',showConnection:()=>showTab('connection'),wayBack,preference:windowPlaces,icPads:rows=>{const pads=pins?.pads(rows)||[];verified?.fillFailed(pads.length>0);return pads;}});
+   guide=window.PCBGuidedTest.create({shown:showVerified,view:{...view,newId:random},project:()=>project?.item||null,edit:(apply,tests)=>edit(apply,null,tests),ask,wantProject,say,inView:()=>tab==='connection',showConnection:()=>showTab('connection'),wayBack,preference:windowPlaces,icPads:rows=>pins?.pads(rows)||[]});
   }
 
   opener.addEventListener('click',()=>{if(dialog.open)return;beforeOpen();openWindow(opener,showList);});

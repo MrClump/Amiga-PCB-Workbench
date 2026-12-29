@@ -174,8 +174,8 @@ async function checkPins(browser){
  // The pads of the pins that have a result are filled in, but for the one on test.
  const filled=()=>page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#testMarks .test-ic-pad')].map(el=>[el.dataset.pad,el.classList.contains('is-pass')?'pass':'fail'])));
  const colours=await filled();equal([colours[ic.pad[ic.signals[0]]],colours[ic.pad[ic.signals[1]]],colours[ic.pad[ic.signals[2]]],colours[ic.pad[ic.signals[3]]]],['pass',undefined,'fail',undefined],'the pads show how far it has got');await picture(page,'pins-filled');
- // A failed pad is filled in red, with no square and cross over it, as a verified one is filled in green.
- const failMarks=()=>page.evaluate(()=>[boardExtras.over.some(g=>g.querySelector('.verified-cross')!==null),boardExtras.under.some(g=>g.matches('.verified-fails')&&g.childElementCount>0)]);
+ // A failed pad is filled in red, with nothing over it, as a verified one is filled in green.
+ const failMarks=()=>page.evaluate(()=>[boardExtras.over.some(g=>g.childElementCount>0),boardExtras.under.some(g=>g.matches('.verified-fails')&&g.childElementCount>0)]);
  equal(await failMarks(),[false,true],'a failed pin is a plain fill');
  // A click on another pin of the IC goes to that one.
  const last=ic.signals[ic.signals.length-1];await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),ic.pad[last]));await sendClick(page,ic.pad[last]);await onPin(last);await T.settle(page);
