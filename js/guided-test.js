@@ -369,7 +369,7 @@
    view.move({x:b.x-(free.x+free.w/2-f.width/2)*each,y:b.y-(free.y+free.h/2-f.height/2)*each,w:f.width*each,h:f.height*each});
   }
 
-  // --- The verified power points, in the Project tab ---
+  // --- Verified Ground and Power, in the Project tab ---
   // Moves the board to a pad and marks it, and leaves the Project tab open.
   function pointAt(net,pin){
    const id=padOn(net,pin);if(view.sideOf(id)!==view.side())view.turnTo(view.sideOf(id));

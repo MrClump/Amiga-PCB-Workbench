@@ -1,18 +1,18 @@
-// "Verified power points" in the Project tab (issue #283): the pads of ground and the main supplies that a continuity test
+// "Verified Ground and Power" in the Project tab (issue #283): the pads of ground and the main supplies that a continuity test
 // can hold a probe on, and those that failed. They can be shown on the board too.
 //
 // steps: from js/supply-steps.js. saved(): what review() makes of the project's tests. pinName(net, pin) and sideName(padId)
 // are what a pad and its side are called. show(net, pin): shows a pad on the board. hold(net, pin, mouse): starts a test
-// with the probe on it. preference: as in js/guided-test.js. changed(): the marks on the board are to be drawn again.
+// with the probe on it, for one that has to be checked. preference: as in js/guided-test.js. changed(): the marks on the board are to be drawn again.
 // Classic script: defines window.PCBPowerPoints.
 (function(){
  'use strict';
  const SHOWN='powerPointsShown';
  const words=all=>all.length<2?all.join(''):all.slice(0,-1).join(', ')+' and '+all.at(-1);
  function create({view,rules,steps:L,project,saved,pinName,sideName,show,hold,preference,changed}){
-  const {make,day}=window.PCBWindow,{board}=view,kindOf=net=>window.PCBSupplyPanel.kindOf(board,net);
+  const {make,iconButton,day}=window.PCBWindow,{board}=view,kindOf=net=>window.PCBSupplyPanel.kindOf(board,net);
   const shown=make('input'),groups=make('div'),label=make('label','power-points-show',shown,' Show on the board');shown.type='checkbox';shown.id='powerPointsShown';shown.checked=preference.read(SHOWN)===true;
-  const el=make('section','power-points',make('h3','','Verified power points'),make('p','muted','Pads that a continuity test can hold a probe on. It takes the closest one. On ground they are points of the board that count from the start. On a supply they have passed a test. This does not show that a voltage is right.'),label,groups);
+  const el=make('section','power-points',make('h3','','Verified Ground and Power'),make('p','muted','Pads that a continuity test can hold a probe on. It takes the closest one. On ground they are points of the board that count from the start. On a supply they have passed a test. This does not show that a voltage is right.'),label,groups);
   shown.addEventListener('change',()=>{preference.keep(SHOWN,shown.checked);changed();});
 
   let known=null,made={tests:null,probes:null,list:[]},drawn=null;
@@ -44,17 +44,18 @@
   }
   function group({net,name,kind,home,own,good,bad,again}){
    const what=kind||name,box=make('div','power-group',make('h4','',`${name} (${good.length})`)),link=pin=>{const go=make('button','test-link',pinName(net,pin));go.title='Show on the board';go.addEventListener('click',()=>show(net,pin));return go;};
-   const row=({pin,at,by},start,act)=>{
-    const button=make('button','power-hold',act),ids=net.pins.get(pin)||net.vias.get(pin),both=ids.length>1&&new Set(ids.map(view.sideOf)).size>1;button.setAttribute('aria-label',`${act}: ${pinName(net,pin)}`);button.addEventListener('click',event=>hold(net,pin,event.detail>0));
-    return make('li','',make('span','',link(pin),make('span','muted',[start||(at===null&&act==='Hold this'?'Verified from the start':''),by!==null&&at!==null&&`Through ${pinName(net,by)}`,both?'Both sides':sideName(ids[0]).replace(/^./,one=>one.toUpperCase()),at&&day(at)].filter(Boolean).join(' \u00b7 '))),button);
+   const row=({pin,at,by},check,start='')=>{
+    const ids=net.pins.get(pin)||net.vias.get(pin),both=ids.length>1&&new Set(ids.map(view.sideOf)).size>1,button=check?iconButton('continuity','Check it',event=>hold(net,pin,event.detail>0)):'';
+    if(check)button.setAttribute('aria-label',`Check it: ${pinName(net,pin)}`);
+    return make('li','',make('span','',link(pin),make('span','muted',[start,by!==null&&at!==null&&`Through ${pinName(net,by)}`,both?'Both sides':sideName(ids[0]).replace(/^./,one=>one.toUpperCase()),at&&day(at)].filter(Boolean).join(' \u00b7 '))),button);
    };
    if(kind==='audio ground')box.append(make('p','muted',`Tested from the verified points of the main ground, which ${words(net.points.through)} ${net.points.through.length>1?'join':'joins'} to it on the board.`));
    else if(home!==null)box.append(make('p','muted','Checked to ',link(home),own?', which you chose':net.points?.from?`, from the power socket, ${net.points.from}`:', the power input'));
    else if(!net.points)box.append(make('p','muted',`The app does not know where ${what} comes in on this board. A continuity test on ${what} asks you to show it.`));
-   if(good.length)box.append(make('ul','',...good.map(one=>row(one,'','Hold this'))));
+   if(good.length)box.append(make('ul','',...good.map(one=>row(one,false))));
    else if(net.points||home!==null)box.append(make('p','',`None yet. ${home!==null?`In a continuity test on ${what}, the pad you hold is checked to the power input first. `:''}Capacitors, resistors, vias, beads and mounting holes that pass are listed here.`));
-   if(again.length)box.append(make('h5','','Check again'),make('ul','',...again.map(one=>row(one,'','Check it'))));
-   if(bad.length)box.append(make('h5','is-bad','\u00d7 Do not use'),make('ul','is-bad',...bad.map(one=>row(one,'Failed','Check it'))));
+   if(again.length)box.append(make('h5','','Check again'),make('ul','',...again.map(one=>row(one,true))));
+   if(bad.length)box.append(make('h5','is-bad','\u00d7 Do not use'),make('ul','is-bad',...bad.map(one=>row(one,true,'Failed'))));
    return box;
   }
   // Written again only when something in it is different, so that a button is never replaced under the pointer.

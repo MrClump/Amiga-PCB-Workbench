@@ -184,7 +184,7 @@ One probe is held on a pad that is joined to the first one, and the app says whi
 | `js/test-steps.js` | What each action does to a test, which pad comes next, and what is saved. No page or storage, so Node can test it |
 | `js/supply-steps.js` | The same as `js/test-steps.js`, for ground and the main supplies |
 | `js/supply-panel.js` | What the panel shows for those: how the held pad is proved, and what may be wrong with it |
-| `js/power-points.js` | **Verified power points** in the **Project** tab |
+| `js/power-points.js` | **Verified Ground and Power** in the **Project** tab |
 | `js/test-marks.js` | The marks on the pads and the two probes, in `#testMarks`, an SVG over the board |
 | `js/test-map.js` | The map of the net |
 | `js/float-window.js` | The windows over the board that the test and the map can be taken out into |
@@ -217,7 +217,7 @@ One probe is held on a pad that is joined to the first one, and the app says whi
 
 **The list of tests, retests and the history**
 
-The **Project** tab has three sections: the tests, the verified power points, and the history. `js/test-list.js` has the list, where each test opens in its own card, one at a time, and **Tests on this net** in **Connection details**. `js/project-history.js` has the history.
+The **Project** tab has three sections: the tests, **Verified Ground and Power**, and the history. `js/test-list.js` has the list, where each test opens in its own card, one at a time, and **Tests on this net** in **Connection details**. `js/project-history.js` has the history.
 
 - **A result never changes.** Only two fields of a saved test do: `name`, which is only a label, and `withdrawnAt`. Both changes are made to the test as it is in the store at that time, so a change made in another tab is kept. Withdrawing asks first, in the card.
 - **The history** is worked out from the tests, and from the project's own entries for everything else. So a test has no entry of its own.

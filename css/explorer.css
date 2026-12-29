@@ -843,8 +843,8 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .power-points .muted{color:#a9b6c3}.power-points-show{display:inline-flex;align-items:center;gap:6px;margin:4px 0}
 .power-points ul{margin:4px 0 0;padding:0;list-style:none}.power-points li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #2c3641}.power-points li>span>span{display:block}
 .power-points .test-link{padding:0;border:0;background:none;color:#8dc5ff;font:inherit;font-weight:600;text-align:left;text-decoration:underline;cursor:pointer}
-.power-hold{flex:none;min-height:30px;padding:4px 9px;border-radius:5px;font-size:12px}
-@media(pointer:coarse){.power-hold,.power-points .test-link,.power-points-show{min-height:44px}}
+.power-points .backup-icon{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border-radius:5px}.power-points .backup-icon:hover{border-color:#8ba0b3;background:#293746}
+@media(pointer:coarse){.power-points .test-link,.power-points-show{min-height:44px}.power-points .backup-icon{width:44px;height:44px}}
 /* Issue #283: the sections of the Project tab, the list of tests and the history. */
 .project-sections{display:flex;margin:10px -10px;background:#1b2631;border-bottom:1px solid var(--line)}
 .project-body .project-sections button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 9px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted)}

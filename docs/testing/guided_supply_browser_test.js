@@ -90,9 +90,11 @@ async function checkGround(browser){
  await row(page,mount.MT5).locator('.test-link').first().click();await settle(page);equal(await next(page),'MT5 pin 1 (PIN)','the list tests a verified point');await key(page,'x');
  assert(!(await page.locator('#testFirstPad option').allTextContents()).some(one=>one.startsWith('MT5')&&one.endsWith('\u2713')),'one that failed is not offered');await key(page,'Enter');await message(page,'Saved: 1 failed');
  await page.locator('#projectTab').click();await page.locator('#project-power').click();const group=page.locator('.power-group',{hasText:'Ground ('});assert(/Do not use\s+MT5 pin 1/.test((await group.innerText()).replace(/\n+/g,' ')),'the Project tab says not to use it',await group.innerText());
- // Held from the Project tab, on the connection that is in view: the board goes to it.
- await page.evaluate(()=>{vb={...vb,w:vb.w*.1,h:vb.h*.1};setViewBox();});await group.getByRole('button',{name:'Hold this: MT1 pin 1 (PIN)'}).click();await settle(page);
- equal([await held(page),await seen(page,mount.MT1)],['MT1 pin 1 (PIN) \u2713',true],'the probe is on that point, in view');await says(page,'.test-next','Your held probe is on this pad','and a part is asked for');
+ // The others are only shown on the board: a test holds the closest one by itself.
+ const listed=await group.innerText();assert(await page.getByRole('heading',{name:'Verified Ground and Power'}).count()===1&&/MT1 pin 1/.test(listed)&&!/from the start|Hold this/.test(listed)&&await group.locator('li button:not(.test-link)').count()===1,'only the one that failed has a button',listed);
+ await page.evaluate(()=>{vb={...vb,w:vb.w*.1,h:vb.h*.1};setViewBox();});await group.getByRole('button',{name:'MT1 pin 1 (PIN)',exact:true}).click();await settle(page);assert(await seen(page,mount.MT1),'its name shows it on the board');
+ // A point that the user chooses in the test is kept.
+ await page.locator('#connectionTab').click();await page.locator('#testBegin').click();await settle(page);await page.locator('#testFirstPad').selectOption({label:(await page.locator('#testFirstPad option').allTextContents()).find(one=>one.startsWith('MT1 '))});await settle(page);
  await clickPad(page,u6);equal((await held(page)).split(' ')[0],'MT1','it stays there for the part that is chosen');await page.getByRole('button',{name:'Close test'}).click();equal(await kept(page),{unsavedTests:[],probes:[]},'nothing is left of a test with no result');
  await done(at);
 }

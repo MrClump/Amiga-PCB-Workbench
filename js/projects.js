@@ -380,7 +380,7 @@
    if(window.PCBTestList&&window.PCBProjectHistory){
     list=window.PCBTestList.create({rules:guide.rules,padName:guide.padName,titleOf:view.titleOf,amend,say,showOne,testAgain:guide.testAgain,goToBoard:()=>chooseTab('connection',true)});
     history=window.PCBProjectHistory.create({describe:list.describe,openCard(id){showSection('tests');list.openCard(id);},showOne});at('netTests')?.append(list.netEl);
-    addSection('tests','tests','Tests',list.el);addSection('power','power','Verified power points',guide.points);addSection('history','history','History',history.el);showSection('tests');
+    addSection('tests','tests','Tests',list.el);addSection('power','power','Verified Ground and Power',guide.points);addSection('history','history','History',history.el);showSection('tests');
    }
   }
 
