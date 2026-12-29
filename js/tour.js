@@ -79,7 +79,9 @@
     for(const width of [440,360,300]){const one=find(boxes,Math.min(width,innerWidth-2*GAP),spot);if(!best||one.cost<best.cost)best=one;if(!best.cost)break;}
     spot=best;covering=0;
    }
-   card.style.width=spot.width+'px';card.style.left=spot.x+'px';card.style.top=spot.y+'px';
+   card.style.width=spot.width+'px';
+   spot.y=Math.min(spot.y,Math.max(GAP,innerHeight-card.offsetHeight-GAP));   // longer text must not push it off the screen
+   card.style.left=spot.x+'px';card.style.top=spot.y+'px';
   }
   place();setInterval(place,300);
   const point=find=>{ringOn=typeof find==='string'?()=>document.querySelector(find):find;};
