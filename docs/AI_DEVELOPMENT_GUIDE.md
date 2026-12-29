@@ -114,6 +114,7 @@ Put the prompt under its own **Prompt to resume this work** heading, in a fenced
 - name the branch to continue on, or say to create one from current `main`;
 - tell the session to check the plan against the current code and `main`, and report anything that has changed since the plan was written;
 - state the decisions the owner has already made, the questions still open, and any files the owner must supply;
+- say that, after its initial reading and before anything else, the session must stop, suggest which model and effort level to use for the rest of the work, with a short reason, and wait for the owner's reply, so that the owner can change them;
 - give the first step, and say to wait for the owner's approval before changing anything.
 
 Keep the detail in the plan and point the prompt at it, rather than repeating it. If the plan is split across several issues, give each issue that can be started separately its own prompt. If the plan changes later, update the prompt with it. Also give the owner the prompt, or a link to it, in chat.
