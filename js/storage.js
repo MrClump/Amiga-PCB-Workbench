@@ -3,7 +3,9 @@
   'use strict';
 
   // Legacy database and localStorage keys are intentionally stable: renaming them would hide existing saved preferences and board views.
-  const DB_NAME = 'amiga-pcb-prowler';
+  // Demo of the walkthrough (issue #322): ?tour= uses a database of its own, emptied first, so nothing of the user's is read or written.
+  const TOUR = /[?&]tour=/.test(global.location?.search || '');
+  const DB_NAME = TOUR ? 'amiga-pcb-prowler-tour' : 'amiga-pcb-prowler';
   const DB_VERSION = 1;
   // The types of data that the user can delete. typesOf() says which of them each record belongs to.
   const DATA_TYPES = ['settings', 'views', 'traces', 'projects'];
@@ -15,7 +17,7 @@
   const LOCAL_PREFIX = 'amiga-pcb-prowler:v1:';
   const BENCHMARK_KEY = 'pcb-benchmark'; // Kept in sessionStorage by js/benchmark.js.
   const NOTES_KEY = 'pcb-project-notes'; // Kept in sessionStorage by js/projects.js.
-  const OPEN_TEST = 'pcb-open-test'; // Kept in sessionStorage by js/guided-test.js.
+  const OPEN_TEST = TOUR ? 'pcb-open-test-tour' : 'pcb-open-test'; // Kept in sessionStorage by js/guided-test.js.
   const SIMPLE_STORES = new Set(['preferences', 'boardViews']);
   const memory = {
     preferences: new Map(),
@@ -85,6 +87,7 @@
       }
       let request;
       try {
+        if(TOUR) global.indexedDB.deleteDatabase(DB_NAME);
         request = global.indexedDB.open(DB_NAME, DB_VERSION);
       } catch(error) {
         reject(error);

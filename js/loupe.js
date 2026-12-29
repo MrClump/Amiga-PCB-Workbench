@@ -1601,6 +1601,7 @@ function init(){
  setupKeyboardShortcuts(settingsToggle,closeSettings);
  setupReadingWindow(settingsToggle,closeSettings);
  projectPanel=window.PCBProjects?.attach({board:meta,preferences:prefs,beforeOpen:()=>{closeSettings(false);closeSearchResults();},switchBoard,layoutChanged,say:showBoardMessage,view:testView()})||null;
+ window.PCBTour?.attach({board:BOARD,selectPad:(id,at)=>selectDot(id,false,false,false,at),view:testView()});
  window.PCBBackup?.attach({opener:settingsToggle,beforeOpen:()=>{closeSettings(false);closeSearchResults();},afterDelete:types=>{if(types.includes('projects'))projectPanel?.drop();if(types.includes('settings'))openAsNew();else window.location.reload();}});
  // The bootstrap loads the selected board's own saved view. Restoring that
  // board's pad is safe on both normal reopen and board switching: a board with
