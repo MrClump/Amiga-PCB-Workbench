@@ -15,7 +15,10 @@ const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'=')
 const HOSTILE='<img src=x onerror=alert(1)>';
 
 const flat=text=>text.replace(/\s+/g,' ').trim();
-const items=async page=>(await page.locator('.test-list .test-item').allInnerTexts()).map(flat);
+// What each card says, with the name of its square at the end.
+const items=async page=>(await page.locator('.test-list .test-item').evaluateAll(all=>all.map(el=>el.innerText+' ['+el.querySelector('.result-mark').title+']'))).map(flat);
+const marked=(page,name)=>page.locator('.test-list .test-item').filter({has:page.locator('.result-mark[title='+name+']')});
+const shows=card=>card.locator('.test-actions').evaluate(el=>getComputedStyle(el).display!=='none'&&getComputedStyle(el).opacity==='1');
 const item=(page,text)=>page.locator('.test-list .test-item',{hasText:text});
 const chips=async page=>flat(await page.locator('.test-list>.test-chips').innerText());
 const legend=async page=>flat(await page.locator('.verified-tools').innerText()).replace(/× ?/,'');
@@ -45,7 +48,7 @@ async function checkList(browser){
  let all=await items(page);equal([all.length,await chips(page)],[6,'4 verified 1 failed'],'the list and the counts');
  assert(await page.locator('#projectBody').evaluate(el=>el.scrollWidth<=el.clientWidth),'the tab does not scroll sideways');
  assert(all[0].startsWith(HOSTILE)&&await page.locator('#projectBody img,#projectBody b:text("Not bold")').count()===0&&!dialogs,'names and notes are text',all[0]);
- assert(/✓ Pass/.test(all[1])&&!/Replaced/.test(all[1])&&/Replaced by a later test/.test(all[2])&&/× Fail/.test(all[3])&&/Whole net, \d+ pads .*10:01|Whole net, \d+ pads/.test(all[5]),'what each one says',all);
+ assert(/\[Pass\]/.test(all[1])&&!/Replaced/.test(all[1])&&/Replaced by a later test/.test(all[2])&&/\[Fail\]/.test(all[3])&&/Whole net, \d+ pads .*10:01|Whole net, \d+ pads/.test(all[5]),'what each one says',all);
  // A long note is cut short until the card is open.
  const note=item(page,'Reads open'),cut=()=>note.locator('.test-item-small').evaluate(el=>el.scrollHeight>el.clientHeight+1);
  assert(await cut(),'the note is cut short');await openCard(page,'Reads open');assert(!await cut(),'and whole in the open card');await closeCard(page,'Reads open');assert(await cut()&&!await note.locator('.test-info').count(),'a second press closes it');
@@ -59,10 +62,14 @@ async function checkList(browser){
  const only=({name,...rest})=>Object.entries(rest).sort();equal(only((await records(page)).seed0),only(before.seed0),'nothing else in the record has changed');
  await page.reload({waitUntil:'load'});await waitForApp(page,90000);await item(page,'Clock line').waitFor();
  await rename(page,'Clock line','');await message(page,'name of its net');equal((await records(page)).seed0.name,null,'an empty name gives back that of the net');
- // What each kind says when it is open. Only one is open at a time, and only that one has the buttons.
+ // What each kind says when it is open. Only one is open at a time.
  let text=await openCard(page,'Whole net');assert(/The whole net is shown in green/.test(text),'a whole net',text);await closeCard(page,'Whole net');
  text=await openCard(page,'Replaced by');assert(/A later test has taken the place/.test(text),'a replaced one',text);
- equal(await page.locator('.test-actions').count(),1,'one card has buttons');await page.locator('#projectBody').evaluate(el=>{el.scrollTop=el.scrollHeight;});const place=()=>item(page,'Whole net').evaluate(el=>Math.round(el.getBoundingClientRect().top)),was=await place();await openCard(page,'Whole net');assert(Math.abs(await place()-was)<=1,'a card stays where it was pressed when one above it closes',[was,await place()]);equal(await page.locator('.test-item.is-open').count(),1,'and the other closes');await closeCard(page,'Whole net');equal(await page.locator('.test-actions').count(),0,'a closed card has no buttons');
+ await page.locator('#projectBody').evaluate(el=>{el.scrollTop=el.scrollHeight;});const place=()=>item(page,'Whole net').evaluate(el=>Math.round(el.getBoundingClientRect().top)),was=await place();await openCard(page,'Whole net');assert(Math.abs(await place()-was)<=1,'a card stays where it was pressed when one above it closes',[was,await place()]);equal(await page.locator('.test-item.is-open').count(),1,'and the other closes');await closeCard(page,'Whole net');
+ // With a mouse, the icons are there while it is over a card, open or not, or while a key has the focus in it.
+ const card=item(page,'Whole net');await page.mouse.move(5,5);assert(!await shows(card),'no icons until the mouse is over the card');const high=await card.evaluate(el=>el.offsetHeight);await card.hover({position:{x:6,y:6}});assert(await shows(card)&&await card.evaluate(el=>el.offsetHeight)===high&&!await shows(item(page,'Reads open')),'then only that one has them, and does not move');
+ await page.mouse.move(5,5);await card.locator('.test-open').focus();await page.keyboard.press('Tab');assert(await shows(card),'the keyboard shows them too');
+ equal(await page.evaluate(()=>['Pass','Fail'].map(name=>getComputedStyle(document.querySelector('.test-list .result-mark[title='+name+']')).backgroundColor)),await page.evaluate(()=>[...document.querySelectorAll('.verified-legend i')].slice(0,2).map(el=>getComputedStyle(el).backgroundColor)),'the squares have the colours of the board’s legend');
  text=await openCard(page,'Reads open');assert(/Only its pads are marked on the board, with a red cross/.test(text)&&/<b>Not bold<\/b>/.test(text),'a failed one',text);
  // One test by itself.
  await inCard(page,'Reads open','Show it on the board');equal([await legend(page),await item(page,'Reads open').getAttribute('aria-current')],['One failed test','true'],'only that one is shown');
@@ -77,8 +84,8 @@ async function checkList(browser){
  await page.locator('#showVerified').uncheck();await inCard(page,'Whole net','Show it on the board');assert(await page.locator('.verified-legend').isVisible(),'it can be shown with the switch off');
  await page.locator('.verified-tools button').click();assert(!await page.locator('.verified-legend').isVisible(),'which stays off');await page.locator('#showVerified').check();
  // Withdrawing the later of the two brings the earlier one back.
- const later=item(page,/✓ Pass/).nth(1);await later.click({position:{x:6,y:6}});const bin=()=>later.getByRole('button',{name:'Withdraw this test'});
- await bin().dblclick();assert(await later.locator('.test-actions').count()===1&&!(await records(page)).seed4.withdrawnAt,'a double press withdraws nothing, and leaves the card open');
+ const later=marked(page,'Pass').nth(1);await later.click({position:{x:6,y:6}});const bin=()=>later.getByRole('button',{name:'Withdraw this test'});
+ await bin().dblclick();assert(await later.locator('.test-info').count()===1&&!(await records(page)).seed4.withdrawnAt,'a double press withdraws nothing, and leaves the card open');
  if(await later.locator('.is-danger').count())await later.getByRole('button',{name:'Keep this test'}).click();
  await bin().click();assert(/Withdraw this test\? .*This cannot be undone/.test(flat(await later.innerText())),'it asks first, in the card');equal(await page.evaluate(()=>document.activeElement.title),'Keep this test','with the focus on the safe one');
  await page.keyboard.press('Escape');assert(!await later.locator('.is-danger').count()&&!(await records(page)).seed4.withdrawnAt,'Escape keeps it');
@@ -101,9 +108,9 @@ async function checkRetest(browser){
  await strip.getByRole('button',{name:'Show',exact:true}).click();const note=await page.locator('.project-note').innerText();assert(/1 result may no longer be valid and is marked Retest/.test(note),'the note says how many',note);
  equal(await chips(page),'1 verified 0 failed 1 to retest','the counts');assert(!await page.locator('.test-list .test-info').count(),'it is explained once');
  await page.locator('.project-note').getByRole('button',{name:'Dismiss'}).click();assert(!/retest/.test(await strip.innerText())&&await page.locator('.test-list .test-info').isVisible(),'without the note, the strip is quiet and the list explains it');
- const text=await openCard(page,'Retest');assert(/Board data changed: retest The app’s data for this net has changed since this test, for example because a mistake in it was corrected\. The result may no longer be valid\. Test it again to be sure\./.test(text)&&!/Show it on the board/.test(text),'the owner’s explanation',text);
+ equal(await marked(page,'Retest').count(),1,'its square says retest');const text=await openCard(page,'10:02');assert(/Board data changed: retest The app’s data for this net has changed since this test, for example because a mistake in it was corrected\. The result may no longer be valid\. Test it again to be sure\./.test(text)&&!await item(page,'10:02').getByRole('button',{name:'Show it on the board'}).count(),'the owner’s explanation',text);
  // Testing it again begins with its own pads, although others are closer.
- const wanted=text;await inCard(page,'Retest','Test it again');await settle(page);
+ const wanted=text;await inCard(page,'10:02','Test it again');await settle(page);
  const pair=[await held(page),await next(page)];assert(pair.every(name=>wanted.includes(name)),'its pads come first',{pair,wanted});
  await press(page,'Pass');await page.locator('#testSave').click();await saved(page);await page.locator('#projectTab').click();
  equal(await chips(page),'2 verified 0 failed','nothing is left to test again');assert((await items(page)).some(one=>/Replaced by a later test/.test(one)),'the old one has been replaced',await items(page));
@@ -138,14 +145,16 @@ async function checkGround(browser){
   return [...rules.results({net,start:root,good:[t]}),...rules.results({net,start:t,good:[u]}),...rules.results({net,start:root,bad:[t]}),...nets.slice(0,50).flatMap(pads=>rules.results({start:pads[0],good:pads.slice(1)}))];
  }),{page}=at;
  equal([(await items(page)).length,await page.locator('.test-list .test-add').innerText()],[20,'Show 33 more'],'a long list is cut');await page.locator('.test-list .test-add').click();const all=await items(page);equal(all.length,53,'and shows the rest');
- assert(all.slice(-3).every(one=>one.startsWith('GROUND'))&&/× Fail/.test(all[50])&&/Does not count now/.test(all[51])&&/Replaced by a later test/.test(all[52]),'what became of each on ground',all.slice(-3));
+ assert(all.slice(-3).every(one=>one.startsWith('GROUND'))&&/\[Fail\]/.test(all[50])&&/Does not count now/.test(all[51])&&/Replaced by a later test/.test(all[52]),'what became of each on ground',all.slice(-3));
  let text=await openCard(page,'Does not count now');assert(/a pad that it was tested from has not passed/.test(text),'why it does not count',text);
- text=await openCard(page,/GROUND.*× Fail/s);assert(/Only the pad that failed is marked/.test(text),'the failed one',text);await done(at);
+ text=await openCard(page,/GROUND(?!.*(Does not count|Replaced))/s);assert(/Only the pad that failed is marked/.test(text),'the failed one',text);await done(at);
 }
 
 async function checkPhone(browser){
- const at=await start(browser,FEW,{viewport:{width:360,height:740}}),{page}=at,fits=what=>page.evaluate(what=>[...document.querySelectorAll(what)].every(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+.5;})&&document.documentElement.scrollWidth<=innerWidth,what);
- assert(await fits('.project-sections button,.test-item,.test-item *'),'the list fits');await openCard(page,'Reads open');assert(await fits('.test-item,.test-item *'),'so does an open card');
+ const at=await start(browser,FEW,{viewport:{width:360,height:740},hasTouch:true,...(browser.browserType().name()==='chromium'?{isMobile:true}:{})}),{page}=at,fits=what=>page.evaluate(what=>[...document.querySelectorAll(what)].every(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+.5;})&&document.documentElement.scrollWidth<=innerWidth,what);
+ assert(await fits('.project-sections button,.test-item,.test-item *'),'the list fits');
+ // Without a mouse, a touch on the card brings its icons. Playwright's Firefox cannot be a phone, so it always has a mouse.
+ const mouse=await page.evaluate(()=>matchMedia('(hover:hover)').matches),card=item(page,'Reads open');if(!mouse)assert(!await shows(card),'no icons before a touch');await openCard(page,'Reads open');assert(await shows(card),'and icons after it');assert(await fits('.test-item,.test-item *'),'so does an open card');
  await inCard(page,'Reads open','Show it on the board');assert(await fits('.verified-tools *'),'and the buttons over the board');await section(page,'history');assert(await fits('.history-filter button,.history-line,.history-line *'),'and the history');await done(at);
 }
 

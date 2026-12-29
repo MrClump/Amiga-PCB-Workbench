@@ -747,8 +747,9 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .verified-tools button{pointer-events:auto}.verified-tools button:hover{border-color:#8ba0b3;background:#293746}.verified-tools .backup-icon[hidden]{display:none}
 .verified-legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#111820e6;font-size:12px}
 .verified-legend[hidden],.verified-legend [hidden]{display:none}
-.verified-legend i{display:inline-block;box-sizing:border-box;width:14px;height:14px;margin-right:6px;border-radius:3px;background:#d3122a;color:#fff;font:700 14px/12px system-ui;text-align:center;vertical-align:-2px}
-.verified-legend i.is-verified{background:var(--verified);border:2px solid var(--verified-edge)}
+:is(.verified-legend i,.result-mark){display:inline-block;box-sizing:border-box;width:14px;height:14px;margin-right:6px;border-radius:3px;background:#d3122a;color:#fff;font:700 14px/12px system-ui;text-align:center;vertical-align:-2px}
+:is(.verified-legend i,.result-mark).is-verified{background:var(--verified);border:2px solid var(--verified-edge)}
+.result-mark{position:relative;z-index:1;flex:none;margin:4px 0 0;cursor:pointer}.result-mark.is-retest{background:#f0a92e}
 @media(pointer:coarse){.verified-switch{min-height:44px}}
 @media(max-width:520px){.project-strip{column-gap:8px}.verified-home{margin-left:0}.project-strip .verified-home:not(:empty)+.backup-icon{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){.verified-switch input,.verified-switch input::after{transition:none}}
@@ -854,13 +855,17 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .net-tests{font-size:12px;line-height:1.45}.net-tests h3{margin:14px 0 6px;font-size:12px;font-weight:650;color:#d7e0e8}.test-panel.is-behind~#netTests{visibility:hidden}
 .test-item{position:relative;margin:5px 0;padding:8px 9px;border:1px solid var(--line);border-radius:6px;background:#121820;overflow-wrap:anywhere}.test-item:hover{border-color:#8ba0b3}.test-item[aria-current=true]{border-color:#8dc5ff}
 .test-open,.test-open:hover{position:absolute;inset:0;width:100%;min-height:0;padding:0;border:0;border-radius:6px;background:none}
-.test-item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;font-weight:600}.test-item-top .test-chip{flex:none;font-weight:400}
+.test-item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;font-weight:600}
 .test-item-top input{flex:1;min-width:0;min-height:34px;padding:4px 8px;font-size:15px;font-weight:600}.test-item-top input,.test-rename,.test-actions{position:relative;z-index:1}
 .test-item-name{flex:1;min-width:0;display:flex;align-items:center;gap:2px}.test-name{min-width:0;overflow-wrap:anywhere}
 .test-rename{flex:none;display:inline-grid;place-items:center;width:26px;min-height:22px;height:22px;padding:0;border:0;border-radius:4px;background:none;color:var(--muted)}.test-rename:hover{background:#ffffff14;color:#fff}.test-rename svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .test-item-small{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:5;font-size:11px;color:var(--muted);white-space:pre-line}.is-open .test-item-small{-webkit-line-clamp:none}
 .test-item .test-info{background:#1c2b3a}.test-item .test-info.is-warning{background:#4a3410}.test-item .test-info.is-good{background:#0f3823}.test-item .test-info.is-bad{background:#4d1a20}.test-item .test-info p{margin:4px 0 0}
-.test-actions{display:flex;justify-content:flex-end;gap:6px}:is(.test-actions,.verified-tools) .backup-icon{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:6px}.test-actions .backup-icon:hover{border-color:#8ba0b3;background:#293746}.test-actions .backup-icon.is-danger,.test-actions .backup-icon.is-danger:hover{border-color:#e5484d;background:#7d1f27;color:#fff}.test-actions .backup-icon.is-on{border-color:#368de0;background:#123f70;color:#fff}
+.verified-tools .backup-icon{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:6px}
+.test-actions{flex:none;display:flex;gap:2px;margin:-3px -2px -3px 0;opacity:0}.test-item:is(:hover,.is-open) .test-actions{opacity:1}.test-item:has(:focus-visible) .test-actions{opacity:1}
+.test-actions .backup-icon{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid transparent;border-radius:5px;background:none;color:#b9c5d0}.test-actions .backup-icon svg{width:17px;height:17px}.test-actions .backup-icon:hover{border-color:#8ba0b3;background:#293746;color:#fff}
+.test-actions .backup-icon.is-danger,.test-actions .backup-icon.is-danger:hover{border-color:#e5484d;background:#7d1f27;color:#fff}.test-actions .backup-icon.is-on{border-color:#368de0;background:#123f70;color:#fff}
+@media(hover:none){.test-item:not(.is-open) .test-actions{display:none}}
 .test-none{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:7px;background:#121820}.test-none button{min-height:34px;padding:6px 9px;border-radius:5px}
 .net-tests .test-add{min-height:34px;padding:6px 9px;border-radius:5px;font-size:12px}
 :is(.test-list,.net-tests,.history-lines,.project-history) button:focus-visible,.verified-tools button:focus-visible{outline:2px solid #8dc5ff;outline-offset:-2px}
@@ -873,4 +878,4 @@ button.history-line{min-height:0;cursor:pointer}button.history-line:hover{backgr
 .history-words{flex:1;min-width:0;line-height:18px;overflow-wrap:anywhere}.history-main{display:block}.history-sub{display:block;color:var(--muted);font-size:11px;line-height:16px}
 .history-line.is-kid{padding:2px 4px 4px}.is-kid .history-sub{line-height:18px}.history-line.is-run{box-shadow:inset 2px 0 var(--line);border-radius:0}
 .history-more{color:var(--muted)}[aria-expanded=true]>.history-more{transform:rotate(180deg)}.history-line.is-gone{opacity:.65}.is-gone .history-main{text-decoration:line-through}
-@media(pointer:coarse){.project-body .project-sections button,.test-add,.net-tests .test-add,.test-none button,.history-filter button,button.history-line{min-height:44px}button.history-line{align-items:center}:is(.test-actions,.verified-tools) .backup-icon{width:44px;height:44px}.test-rename{width:44px;min-height:44px;height:44px;margin:-8px 0}.test-rename svg{width:18px;height:18px}.test-item-top input{min-height:44px;font-size:16px}}
+@media(pointer:coarse){.project-body .project-sections button,.test-add,.net-tests .test-add,.test-none button,.history-filter button,button.history-line{min-height:44px}button.history-line{align-items:center}.verified-tools .backup-icon,.test-actions .backup-icon{width:44px;height:44px}.test-actions{margin:-8px -4px -8px 0}.test-actions .backup-icon svg{width:20px;height:20px}.result-mark{margin-top:7px}.test-rename{width:44px;min-height:44px;height:44px;margin:-8px 0}.test-rename svg{width:18px;height:18px}.test-item-top input{min-height:44px;font-size:16px}}

@@ -48,7 +48,11 @@
    const what=test.scope==='net'?`Whole net, ${count(pads.length,'pad')}`:names.join(' to ')+(pads.length>NAMED?` and ${pads.length-names.length} more`:'');
    return {title,name:test.name||title,what:(test.name?title+' \u00b7 ':'')+what,pads};
   }
-  const resultChip=row=>row.due?chip('Retest','is-warning'):row.test.result==='pass'?chip('\u2713 Pass','is-good'):chip('\u00d7 Fail','is-bad');
+  // The result as a small square, like those of the board's legend: green, red with a cross, or amber for a retest.
+  function resultMark(row,cover){
+   const [label,look]=row.due?['Retest','is-retest']:row.test.result==='pass'?['Pass','is-verified']:['Fail',''],mark=make('i','result-mark '+look,look?'':'\u00d7');
+   mark.title=label;mark.setAttribute('role','img');mark.setAttribute('aria-label',label);mark.addEventListener('click',()=>cover.click());return mark;
+  }
   // Why a test that was not withdrawn is not marked on the board: 'later', because another one took its place; 'loose', on
   // a large net, because nothing that it was tested from counts now; or ''.
   function hiddenBy(row){
@@ -66,8 +70,8 @@
    const cover=button('',event=>{if(event.detail>1)return;opened=isOpen?null:id;asking=false;keepPlace(cover,draw);},'test-open'),rename=iconButton('pencil','Rename',()=>startRename(id,title,rename));
    cover.dataset.key='open '+id;cover.setAttribute('aria-expanded',String(isOpen));cover.setAttribute('aria-label',`${name}, ${what}, ${row.due?'retest':test.result}`);
    rename.className='test-rename';rename.dataset.key='name '+id;rename.setAttribute('aria-label','Rename '+name);
-   const el=make('li','test-item',cover,make('div','test-item-top',make('span','test-item-name',title,rename),resultChip(row)),make('div','',isOpen&&test.scope!=='net'?(test.name?describe(row).title+' \u00b7 ':'')+pads.map(padName).join(' to '):what),
-    make('span','test-item-small',[day(test.testedAt,true),{later:'Replaced by a later test',loose:'Does not count now'}[why],test.note].filter(Boolean).join(' \u00b7 ')),...(isOpen?details(row):[]));
+   const el=make('li','test-item',cover,make('div','test-item-top',make('span','test-item-name',title,rename),actions(row,isOpen),resultMark(row,cover)),make('div','',isOpen&&test.scope!=='net'?(test.name?describe(row).title+' \u00b7 ':'')+pads.map(padName).join(' to '):what),
+    make('span','test-item-small',[day(test.testedAt,true),{later:'Replaced by a later test',loose:'Does not count now'}[why],test.note].filter(Boolean).join(' \u00b7 ')),...(isOpen?[words(row)]:[]));
    el.classList.toggle('is-open',isOpen);el.dataset.test=id;if(only===id)el.setAttribute('aria-current','true');
    return el;
   }
@@ -134,22 +138,27 @@
    const cause=unsure.every(one=>one.why==='loop')?'there is more than one way between them through the copper':'the app cannot be certain which copper joins them';
    return ['is-warning',layers.size?`Some of the copper is shown in green. For the other pads only the pads are, because ${cause}.`:`Only the pads are shown in green, because ${cause}.`];
   }
-  function details(row){
-   const {test}=row,{id}=test,[look,...words]=meaning(row),again=row.due&&test.padIds.some(rules.netOf),alone=only===id;
-   const act=(name,icon,label,does)=>{const one=iconButton(icon,label,does);one.dataset.key=name+' '+id;return one;},shown=act('show','eye',alone?'Show all again':'Show it on the board',()=>showOne(alone?null:id));
-   shown.classList.toggle('is-on',alone);
-   // Withdrawing asks first, in the card. The button that keeps the test is the last one, as the bin was, so that a double press withdraws nothing.
-   const turn=(on,event,key)=>{const list=event.currentTarget.closest('.test-list,.net-tests');asking=on;draw();[...list.querySelectorAll('[data-key]')].find(one=>one.dataset.key===key+' '+id)?.focus({preventScroll:true});};
-   if(asking){
-    const words=make('div','test-info is-bad',make('b','','Withdraw this test?'),make('p','','It leaves the list and the board, and stays in the history. This cannot be undone.'));words.setAttribute('role','alert');
-    const yes=act('sure','bin','Withdraw this test',()=>{asking=false;amend(id,{withdrawnAt:new Date().toISOString()}).then(problem=>{if(!problem)say('Withdrawn. It stays in the history.');else draw();});}),no=act('keep','x','Keep this test',event=>turn(false,event,'withdraw'));
-    yes.classList.add('is-danger');const buttons=make('div','test-actions',yes,no);
-    buttons.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();no.click();}});
-    return [words,buttons];
+  function words(row){
+   if(!asking){const [look,...content]=meaning(row);return make('div','test-info '+look,...content);}
+   const el=make('div','test-info is-bad',make('b','','Withdraw this test?'),make('p','','It leaves the list and the board, and stays in the history. This cannot be undone.'));el.setAttribute('role','alert');return el;
+  }
+  // The buttons at the top of a card. css/explorer.css shows them while the mouse is over it, or, without a mouse, while it is
+  // open. Withdrawing asks first, in the card. The button that keeps the test then has the place of the bin, so that a
+  // double press withdraws nothing.
+  function actions(row,isOpen){
+   const {test}=row,{id}=test,alone=only===id,act=(name,icon,label,does)=>{const one=iconButton(icon,label,does);one.dataset.key=name+' '+id;return one;};
+   const turn=(on,event,key)=>{
+    const list=event.currentTarget.closest('.test-list,.net-tests');keepPlace(event.currentTarget.closest('.test-item').querySelector('.test-open'),()=>{opened=id;asking=on;draw();});
+    [...list.querySelectorAll('[data-key]')].find(one=>one.dataset.key===key+' '+id)?.focus({preventScroll:true});
+   };
+   if(isOpen&&asking){
+    const yes=act('sure','bin','Withdraw this test',()=>{asking=false;amend(id,{withdrawnAt:new Date().toISOString()}).then(problem=>{if(!problem)say('Withdrawn. It stays in the history.');else draw();});}),no=act('keep','x','Keep this test',event=>{if(event.detail<2)turn(false,event,'withdraw');});
+    yes.classList.add('is-danger');const el=make('div','test-actions',yes,no);
+    el.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();no.click();}});return el;
    }
-   return [make('div','test-info '+look,...words),make('div','test-actions',
-    ...(row.state==='pass'||row.state==='fail'?[shown]:[]),...(again?[act('again','continuity','Test it again',()=>testAgain(row))]:[]),
-    act('withdraw','bin','Withdraw this test',event=>turn(true,event,'keep')))];
+   const shown=act('show','eye',alone?'Show all again':'Show it on the board',()=>showOne(alone?null:id));shown.classList.toggle('is-on',alone);
+   return make('div','test-actions',...(row.state==='pass'||row.state==='fail'?[shown]:[]),...(row.due&&test.padIds.some(rules.netOf)?[act('again','continuity','Test it again',()=>testAgain(row))]:[]),
+    act('withdraw','bin','Withdraw this test',event=>turn(true,event,'keep')));
   }
   // Opens a test in the Project tab's list and brings it into view.
   function openCard(id){
