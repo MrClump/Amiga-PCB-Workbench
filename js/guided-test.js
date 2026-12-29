@@ -37,7 +37,8 @@
   let home=null;                                         // where a test was started from the Project tab: {net, go}
   let redo=new Set();                                    // the pins of a test that is being done again, which come first
   let turned='',followed='',slide=0;                     // what the board was last turned over and moved for
-  let noteOpen=false,noteFor=null,filledFor=null,shownOpen=false,padRows=new Map();
+  let noteOpen=false,noteWas='',noteFor=null,               // noteOpen: the note is being written. noteWas: what it was before
+   filledFor=null,shownOpen=false,padRows=new Map();
 
   // --- The connection in view ---
   const netOfLine=new Map();
@@ -133,7 +134,7 @@
   // A test that was started from the Project tab goes back there when it ends. Returns whether it did.
   function goHome(net){const was=home;home=null;if(was?.net!==net.id)return false;was.go();return true;}
   // Nothing of the test that was open is left on screen.
-  function finish(){chosen=place=notice=asked=null;redo=new Set();picking=false;again=new Set();note.value='';noteOpen=false;noteFor=null;}
+  function finish(){chosen=place=notice=asked=null;redo=new Set();picking=false;again=new Set();note.value=noteWas='';noteOpen=false;noteFor=null;}
   // Throws away what was given for this net since it was last saved, and closes the test. Saved tests are not touched.
   function askToDiscard(){
    const test=openTest();if(!test)return;const n=test.given.size;
@@ -183,8 +184,8 @@
   const apart=make('div','test-info is-apart'),moved=make('div','test-info is-move'),adrift=make('div','test-info is-adrift');
   const map=window.PCBTestMap.create({view,rules}),mapNote=make('p','muted test-map-note');
   const fill=make('i'),bar=make('div','test-bar',fill),progress=make('p','muted test-progress'),saveButton=button('',()=>{if(!justPressed())save();},'test-grow'),savePart=button('Save what you have so far',()=>save(),'test-link'),rest=button('Mark the rest as checked',askForRest,'test-link'),dropButton=iconButton('bin','Discard test',askToDiscard);
-  const note=make('input'),noteLabel=make('label','test-grow','Note (optional)'),shutNote=iconButton('x','Close note',()=>closeNote()),noteField=make('div','test-field',make('div','test-row test-note-head',noteLabel,shutNote),note);
-  const addNote=iconButton('pencil','Add note',()=>{if(justPressed())return;noteOpen=true;refresh();note.focus({preventScroll:true});noteField.scrollIntoView({block:'nearest'});}),restart=iconButton('restart','Start this test again',askToRestart);
+  const note=make('textarea'),noteLabel=make('label','test-note-label','Note (optional)'),keepNote=iconButton('pass','Save note',()=>endNote(true)),dropNote=iconButton('x','Cancel',()=>endNote(false)),noteTools=make('div','test-note-tools',keepNote,dropNote),noteField=make('div','test-field',noteLabel,make('div','test-note',note,noteTools));
+  const addNote=iconButton('pencil','Add note',()=>{if(justPressed())return;noteOpen=true;noteWas='';refresh();note.focus({preventScroll:true});noteField.scrollIntoView({block:'nearest'});}),restart=iconButton('restart','Start this test again',askToRestart);
   // Once nothing is left to test, what can be done with the test takes the place of Pass, Fail and Skip. The second press of
   // a double click on Pass is then on Save test, so those buttons ask justPressed().
   const give=make('div','test-row test-give',pass,fail,skipButton),end=make('div','test-row test-end',saveButton,addNote,restart);
@@ -207,8 +208,8 @@
   const box=make('div','test-box',testHead,make('label','test-field',make('span','',make('b','test-word is-first','HOLD'),'Keep one probe on'),first),
    next,moved,adrift,make('div','test-count',bar,progress),mapHome,back,make('div','test-row test-part',rest,savePart));
   for(const el of [nextLine,moved,adrift])el.setAttribute('role','status');
-  for(const [el,id] of [[first,'testFirstPad'],[note,'testNote'],[begin,'testBegin'],[saveButton,'testSave'],[savePart,'testSavePart'],[restart,'testRestart'],[rest,'testRest'],[dropButton,'testDiscard'],[addNote,'testAddNote'],[shutNote,'testNoteClose']])el.id=id;
-  bar.setAttribute('aria-hidden','true');note.type='text';note.maxLength=F.LIMITS.note;note.autocomplete='off';noteLabel.htmlFor='testNote';shutNote.className='test-note-close';
+  for(const [el,id] of [[first,'testFirstPad'],[note,'testNote'],[begin,'testBegin'],[saveButton,'testSave'],[savePart,'testSavePart'],[restart,'testRestart'],[rest,'testRest'],[dropButton,'testDiscard'],[addNote,'testAddNote'],[keepNote,'testNoteSave'],[dropNote,'testNoteCancel']])el.id=id;
+  bar.setAttribute('aria-hidden','true');note.rows=2;note.maxLength=F.LIMITS.note;note.autocomplete='off';noteLabel.htmlFor='testNote';
   const key=(el,name)=>{const cap=make('kbd','',name);cap.setAttribute('aria-hidden','true');el.append(cap);el.setAttribute('aria-keyshortcuts',name);};
   key(pass,'P');key(fail,'X');key(back,'U');
   panel.replaceChildren(chips,retest,begin,box);
@@ -225,15 +226,20 @@
   const {cannotHold}=supply;
   box.children[1].after(supply.held);next.after(supply.suspect);apart.after(...supply.buttons);
 
-  // Closes the note, and takes away what was typed. Its button says which of the two it will do.
-  function closeNote(){
-   const test=openTest();note.value='';noteOpen=false;if(test?.entry?.note)put(test,'');else refresh();addNote.focus({preventScroll:true});
+  // The tick and the cross of the note. Without either, what was typed is kept as soon as the focus leaves it, so that it is
+  // not lost, and the cross can still bring back what was there before. A note with no words is no note.
+  function endNote(keep){
+   const test=openTest();if(!test)return;
+   note.value=F.cleanNote(keep?note.value:noteWas);noteOpen=false;if(note.value!==(test.entry?.note||''))put(test);else refresh();
+   (end.hidden?pass.disabled?first:pass:noteField.hidden?addNote:saveButton).focus({preventScroll:true});
   }
-  const leaveNote=()=>{if(note.value.trim())note.blur();else closeNote();};
-  function nameClose(){const words=note.value.trim()?'Remove note':'Close note';shutNote.title=words;shutNote.setAttribute('aria-label',words);}
-  note.addEventListener('input',nameClose);
+  // As high as its words, up to what the style sheet allows.
+  function sizeNote(){if(noteField.hidden)return;const {scrollTop}=note;note.style.height='auto';note.style.height=note.scrollHeight+note.offsetHeight-note.clientHeight+'px';note.scrollTop=scrollTop;}
+  note.addEventListener('input',sizeNote);
+  note.addEventListener('focus',()=>{if(!noteOpen){noteOpen=true;noteWas=note.value;noteTools.hidden=false;sizeNote();}});
+  // The focus stays in the note until the tick or the cross has done its work.
+  noteTools.addEventListener('mousedown',event=>event.preventDefault());
   note.addEventListener('change',()=>{const test=openTest();if(test&&F.cleanNote(note.value)!==(test.entry?.note||''))put(test);});
-  note.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();event.stopPropagation();leaveNote();}});
   begin.addEventListener('keydown',event=>{if(event.repeat)event.preventDefault();});   // Enter held down on Save test
   first.addEventListener('change',()=>{changeHeld(first.value);refresh();});
   // After a click with the mouse no control keeps the focus, or Space, which turns the board over, would press it again.
@@ -247,7 +253,7 @@
   // Before the board's own shortcuts, so that Esc does not clear the selection in the middle of a test.
   document.addEventListener('keydown',event=>{
    if(event.key!=='Escape'||document.querySelector('dialog[open]')||!openTest())return;
-   event.preventDefault();if(picking){picking=false;refresh();}else if(event.target===note)leaveNote();else stay();
+   event.preventDefault();if(picking){picking=false;refresh();}else if(event.target===note)endNote(false);else stay();
   },true);
   document.addEventListener('keydown',event=>{
    const K=window.PCBKeyboard,test=K&&openTest();if(!test||event.defaultPrevented||event.isComposing||event.repeat||event.ctrlKey||event.altKey||event.metaKey||document.querySelector('dialog[open]'))return;
@@ -292,10 +298,10 @@
    // A test that has just been opened is brought into view.
    if(on&&!shownOpen&&!testWindow.on)requestAnimationFrame(()=>{const own=box.getBoundingClientRect(),room=body.getBoundingClientRect();if(own.bottom>room.bottom)body.scrollTop+=own.top-room.top-4;});
    shownOpen=on;if(!on)return;
-   if(noteFor!==net.id){noteFor=net.id;noteOpen=false;note.value=test.entry?.note||'';}
+   if(noteFor!==net.id){noteFor=net.id;noteOpen=false;note.value=noteWas=test.entry?.note||'';}
    else if(document.activeElement!==note&&test.entry)note.value=test.entry.note;
    const pin=nextOf(test),ready=pin===null&&given.size>0,focus=document.activeElement;
-   noteField.hidden=!(noteOpen&&ready)&&!note.value;addNote.hidden=!noteField.hidden;nameClose();
+   noteField.hidden=!(noteOpen&&ready)&&!note.value;addNote.hidden=!noteField.hidden;noteTools.hidden=!noteOpen;
    moved.hidden=notice?.pin!==held;
    if(!moved.hidden){
     const both=pin!==null&&S.together(net,held,pin,view),where=sideName(padOn(net,held));
@@ -308,7 +314,7 @@
    first.value=picking===true?'':held;
    if(!net.large||pin!==null)drawNext(test,pin,total-done);
    if(net.large)supply.draw(test,pin,picking);else supply.hide();
-   putParts(true);drawMap(test);windows.put();rest.hidden=net.large||done>=total;dropButton.hidden=!test.entry;back.hidden=S.last(test)===undefined;
+   putParts(true);sizeNote();drawMap(test);windows.put();rest.hidden=net.large||done>=total;dropButton.hidden=!test.entry;back.hidden=S.last(test)===undefined;
    if(!net.large)drawTotals(test,{done,total,failed,loose});
    if(ready)key(saveButton,'Enter');else saveButton.removeAttribute('aria-keyshortcuts');
    savePart.hidden=ready||saveButton.disabled;
@@ -467,7 +473,7 @@
    if(!view.selection())return;
    const was=waiting,test=current();waiting=null;if(!test||test.net.id!==was.net)return;
    open=true;if(was.place?.id===test.net.id)place=was.place;if(!test.net.large&&!test.entry&&test.net.pinOf.has(was.pad))chosen={key:test.key,pad:was.pad};
-   noteOpen=was.note===true;noteFor=test.net.id;note.value=test.entry?.note||'';
+   noteOpen=was.note===true;noteFor=test.net.id;note.value=noteWas=test.entry?.note||'';
   }
   function keepOpen(test){
    if(waiting)return;

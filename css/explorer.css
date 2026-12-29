@@ -764,8 +764,8 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .test-panel .is-primary{background:#123f70;border-color:#368de0;color:#fff}.test-panel button.is-primary:hover:not(:disabled){background:#1a5290}
 .test-panel button.is-danger{background:#7a1f28;border-color:#c74a56;color:#fff}.test-panel button.is-danger:hover:not(:disabled){background:#93303a}
 .test-panel button.is-pass,.backup-dialog .is-pass{background:#14532d;border-color:#3fae6a;color:#fff}.test-panel button.is-pass:hover:not(:disabled),.backup-dialog .is-pass:hover:not(:disabled){background:#1b6b3b}
-.test-panel button:focus-visible,.test-panel select:focus-visible,.test-panel input:focus-visible,#connectedPads .test-link:focus-visible{outline:2px solid #8dc5ff;outline-offset:1px}
-.test-panel select,.test-panel input{width:100%;min-width:0;min-height:34px;padding:6px 9px;font-size:12px;background:#0d141c;border:1px solid #506172;border-radius:5px;color:inherit}
+.test-panel button:focus-visible,.test-panel select:focus-visible,.test-panel textarea:focus-visible,#connectedPads .test-link:focus-visible{outline:2px solid #8dc5ff;outline-offset:1px}
+.test-panel select,.test-panel textarea{width:100%;min-width:0;min-height:34px;padding:6px 9px;font-size:12px;background:#0d141c;border:1px solid #506172;border-radius:5px;color:inherit}
 .test-panel kbd{margin-left:8px;padding:0 5px;border:1px solid #ffffff80;border-radius:4px;background:#0006;color:#fff;font:600 10px system-ui,"Segoe UI",sans-serif;vertical-align:1px}.test-undo kbd{display:inline-block;margin-left:6px;text-decoration:none}
 .test-panel .test-begin{width:100%;margin:9px 0 2px}.test-wide{width:100%;margin-bottom:6px}
 .test-chips{display:flex;gap:4px;flex-wrap:wrap}.test-chip{border:1px solid #5d7185;border-radius:12px;padding:2px 6px;font-size:10px;line-height:1.45;color:#c5d0da;white-space:nowrap}
@@ -793,9 +793,11 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .test-part{margin-top:8px;gap:4px 16px}
 .test-end{flex-wrap:nowrap;align-items:stretch}.test-end .test-grow{flex:1 1 0;min-width:0}
 .test-panel .test-end button.backup-icon{height:auto}.test-next .test-field{margin-bottom:0}
-.test-note-head{flex-wrap:nowrap;margin-bottom:4px}.test-note-head label{color:var(--muted)}
-.test-panel button.test-note-close{display:inline-grid;place-items:center;width:20px;height:20px;min-height:20px;padding:0;border:0;background:none;color:var(--muted);border-radius:4px}.test-panel button.test-note-close:hover{background:#293746;color:#fff}
-.test-note-close svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.test-note-label{display:block;margin-bottom:4px;color:var(--muted)}.test-note{display:flex;align-items:flex-start;gap:6px}.test-note-tools{display:grid;gap:4px;flex:none}
+.test-panel .test-note-tools button.backup-icon{width:28px;height:28px;min-height:0}.test-panel .test-note-tools svg{width:16px;height:16px}
+.test-panel textarea{flex:1 1 0;display:block;box-sizing:border-box;min-height:60px;max-height:180px;resize:none;overflow-y:auto;overflow-wrap:anywhere;font-family:inherit;line-height:1.45}
+/* In a note Enter is a new line, so the key is not on Save test then. */
+.test-next:has(#testNote:focus) .test-end kbd{visibility:hidden}
 /* The map of the net. */
 .test-map{display:block;width:100%;height:auto;margin:10px 0 0;border:1px solid #2a3744;border-radius:6px;background:#0a0f14;box-sizing:border-box}
 .map-line{fill:none;stroke:#e5484d;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.map-line.is-pass{stroke:#3ddc84;stroke-width:3.5}.map-line.is-loose{stroke:#ffb020;stroke-width:3}
@@ -832,9 +834,9 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .test-doubt rect{fill:#ffb020;stroke:#000;stroke-width:3}.test-marks .test-doubt text{font:800 25px system-ui,"Segoe UI",sans-serif;fill:#000;stroke:none}
 .test-lit circle{fill:none;stroke:#ff18d0;stroke-width:3.5}.test-lit .test-lit-pulse{fill:#ff18d0;fill-opacity:.28;stroke-opacity:.4;stroke-width:12}
 @media(prefers-reduced-motion:reduce){.test-halo,.test-lit-pulse,.test-label.is-new>rect{animation:none}}
-@media(pointer:coarse){.test-panel kbd{display:none}.test-panel button:not(.test-link),.test-panel select,.test-panel input{min-height:44px}.test-panel select,.test-panel input{font-size:16px}#connectedPads .test-link{min-height:36px}
+@media(pointer:coarse){.test-panel kbd{display:none}.test-panel button:not(.test-link),.test-panel select{min-height:44px}.test-panel textarea{min-height:92px}.test-panel select,.test-panel textarea{font-size:16px}#connectedPads .test-link{min-height:36px}
  .test-panel button.backup-icon{width:44px;height:44px}.test-panel button.panel-button.panel-button,.test-window button.panel-button.panel-button,.test-panel .test-head button.backup-icon{width:40px;height:40px;min-height:0}
- .test-panel button.test-note-close{width:44px;height:44px;min-height:44px;margin:-10px -10px -10px 0}.test-map-bar{height:46px}.test-corner{width:36px;height:36px}}
+ .test-panel .test-note-tools button.backup-icon{width:44px;height:44px}.test-map-bar{height:46px}.test-corner{width:36px;height:36px}}
 
 /* Ground and the main supplies: how the held pad is proved, and the points to hold in the Project tab. */
 .test-held{margin:-3px 0 8px;font-size:11px;color:var(--muted)}.test-held.is-picking{color:#8dc5ff}.test-held.is-proved{color:#5fe08a}

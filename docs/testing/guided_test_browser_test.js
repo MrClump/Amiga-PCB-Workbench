@@ -27,6 +27,7 @@ async function open(browser,options){
 const inView=page=>page.evaluate(()=>side);
 const reload=async page=>{await page.reload({waitUntil:'load'});await waitForApp(page,90000);await page.locator('.project-name b',{hasText:'No green'}).waitFor();};
 const nameOf=(page,id)=>page.evaluate(id=>{const p=BOARD.pads.find(p=>p.id===id);return p.name+' pin '+p.pinInfo.replace(/\s*\(/,' (');},id);
+const NOTE='<img src=x onerror=alert(1)>\nSecond line';
 // What can be done with the test, in the place of the big buttons and in the links under the map.
 const actions=page=>page.evaluate(()=>[...document.querySelectorAll('.test-give button,.test-end button,#testSavePart')].filter(el=>el.getClientRects().length).map(el=>el.title||el.textContent.replace(/^\W+|[PX]$/g,'').replace(/^Save test.*/,'Save test')));
 const marks=page=>page.evaluate(()=>[...document.querySelectorAll('#testMarks .test-mark')].map(g=>g.classList[1]+(g.querySelector(':scope>[stroke-dasharray]')?' dashed':'')).sort());
@@ -68,11 +69,17 @@ async function checkTest(browser){
  // A reload in the middle.
  equal(await actions(page),['Pass','Fail','Skip','Save what you have so far'],'there is no Save test while a pad is left');await key(page,'p');
  equal(await actions(page),['Save test','Add note','Start this test again'],'and then it takes the place of Pass, Fail and Skip');
- await page.locator('#testAddNote').click();await page.keyboard.type('<img src=x onerror=alert(1)> px');await page.keyboard.press('Enter');
- equal([(await kept(page)).unsavedTests[0].note,await progress(page)],['<img src=x onerror=alert(1)> px','4 of 4 pads, 1 failed'],'the note is kept, and typing it gives no result');
+ await page.locator('#testAddNote').click();const box=page.locator('#testNote'),low=await box.evaluate(el=>el.offsetHeight);await page.keyboard.type('<img src=x onerror=alert(1)> px');await page.keyboard.press('Enter');
+ await page.keyboard.type('Second line '+'long '.repeat(40));equal([(await stored(page)).length,await box.evaluate(el=>[el.scrollWidth<=el.clientWidth,el.scrollHeight<=el.clientHeight+1])],[0,[true,true]],'Enter is a new line, and long lines wrap in a box that grows');assert(await box.evaluate(el=>el.offsetHeight)>low,'it is higher than before');
+ await page.locator('#testNoteCancel').click();equal([(await kept(page)).unsavedTests[0].note,await box.isVisible(),await page.locator('#testAddNote').isVisible()],['',false,true],'the cross drops a new note');
+ await page.locator('#testAddNote').click();await page.keyboard.type(NOTE);await page.locator('#testNoteSave').click();
+ equal([(await kept(page)).unsavedTests[0].note,await progress(page),await page.locator('.test-note-tools').isVisible(),await page.evaluate(()=>document.activeElement.tagName)],[NOTE,'4 of 4 pads, 1 failed',false,'BODY'],'the tick keeps the note, and typing it gives no result');
+ for(const leave of [()=>page.locator('#testNoteCancel').click(),()=>page.keyboard.press('Escape'),async()=>{await page.evaluate(()=>document.activeElement.blur());await page.locator('#testNoteCancel').click();}]){await box.click();await page.keyboard.type(' more');await leave();equal([(await kept(page)).unsavedTests[0].note,await box.inputValue()],[NOTE,NOTE],'the cross and Esc bring back what was there');}
+ await box.click();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.press('Delete');await page.locator('#testNoteSave').click();equal([(await kept(page)).unsavedTests[0].note,await box.isVisible()],['',false],'an empty note is no note');
+ await page.locator('#testAddNote').click();await page.keyboard.type(NOTE);await page.locator('#testNoteSave').click();
  await key(page,'u');assert(await page.locator('#testNote').isVisible(),'a note stays in view when a pad is tested again');
  await reload(page);await page.locator('.test-box').waitFor();await settle(page);
- equal([await next(page),await progress(page),await page.locator('#testNote').inputValue()],[three,'3 of 4 pads, 1 failed','<img src=x onerror=alert(1)> px'],'the test is open again where it was');equal(await page.locator('.test-box img').count(),0,'a note is only text');
+ equal([await next(page),await progress(page),await page.locator('#testNote').inputValue()],[three,'3 of 4 pads, 1 failed',NOTE],'the test is open again where it was');equal(await page.locator('.test-box img').count(),0,'a note is only text');
  // A pad with a result: its Undo in the list, a click on it, and a second click.
  await clickPad(page,id(two));equal([await next(page),await page.locator('.test-next .test-chip').first().textContent()],[two,'\u00d7 Failed'],'a click on a pad goes to it and shows its result');
  await clickPad(page,id(two));equal([await next(page),await progress(page)],[two,'2 of 4 pads'],'a second click takes it back');await key(page,'x');
@@ -82,7 +89,7 @@ async function checkTest(browser){
  assert(await page.locator('.test-give').isHidden(),'there is nothing left to pass');await page.keyboard.press('Enter');await message(page,'Saved: 1 failed, 2 checked.');
  assert(await page.locator('.test-box').isHidden()&&!await page.locator('#testMarks').isVisible(),'saving closes the test');equal(await kept(page),{unsavedTests:[],probes:[]},'nothing is left unsaved');
  let tests=await stored(page);const failed=tests.find(t=>t.result==='fail'),good=tests.find(t=>t.result==='pass');
- equal([tests.length,failed.padIds.length,pinOf(failed.padIds[1]),good.scope,pins(good.padIds).sort(),good.note],[2,2,names.indexOf(two),'connection',[0,1,2,3].filter(n=>n!==names.indexOf(two)),'<img src=x onerror=alert(1)> px'],'one fail and one pass');
+ equal([tests.length,failed.padIds.length,pinOf(failed.padIds[1]),good.scope,pins(good.padIds).sort(),good.note],[2,2,names.indexOf(two),'connection',[0,1,2,3].filter(n=>n!==names.indexOf(two)),NOTE],'one fail and one pass');
  equal((await page.locator('.test-chips').first().innerText()).split('\n'),['\u00d7 Has a failed test','Partly verified'],'the net says how it stands');
  // The rest at once, after asking: the whole net.
  await begin(page);equal([await progress(page),await page.locator('#testNote').inputValue()],['1 of 4 pads',''],'the next test starts empty');
@@ -95,7 +102,7 @@ async function checkTest(browser){
  await page.locator('#testDiscard').click();await dialog.getByRole('button',{name:'Discard test'}).click();await message(page,'Test discarded. Nothing was saved.');equal([await kept(page),(await stored(page)).length],[{unsavedTests:[],probes:[]},3],'only the results that were not saved are gone');
  // Start again asks first, clears the results and keeps the note. A double click on the last Pass does not save.
  await begin(page);await key(page,'x');await key(page,'p');await page.locator('.test-give .is-pass').dblclick();await settle(page);equal([await next(page),(await stored(page)).length],[null,3],'the second press is not for Save test');
- await page.locator('#testAddNote').click();await page.keyboard.type('Kept');await page.keyboard.press('Enter');
+ await page.locator('#testAddNote').click();await page.keyboard.type('Kept');await page.locator('#testNoteSave').click();
  await page.locator('#testRestart').click();assert(/The 3 results you have given on/.test(await dialog.innerText()),'it says what is cleared',await dialog.innerText());await dialog.getByRole('button',{name:'Cancel'}).click();equal(await progress(page),'4 of 4 pads, 1 failed','Cancel keeps it');await settle(page); equal(await page.evaluate(()=>{const [count,map]=['.test-count','#testMap'].map(s=>document.querySelector(s).getBoundingClientRect()),[bar,text]=['.test-bar','.test-progress'].map(s=>document.querySelector(s).getBoundingClientRect()),big=document.querySelector('.test-end').getBoundingClientRect();return [big.bottom<count.top&&count.bottom<=map.top,text.left>bar.right&&Math.abs(bar.top+bar.height/2-text.top-text.height/2)<2];}),[true,true],'the bar is between the buttons and the map, on one line with its text');
  await page.locator('#testRestart').press('Enter');await dialog.getByRole('button',{name:'Start again'}).click();await settle(page);
  equal([await progress(page),(await kept(page)).unsavedTests.map(one=>[one.results,one.note]),(await stored(page)).length,await page.evaluate(()=>document.activeElement.textContent)],['1 of 4 pads',[[[],'Kept']],3,'\u2713 PassP'],'the test begins again, and saved tests stay');
@@ -210,12 +217,12 @@ async function checkBoard(browser){
 async function checkPhone(browser,engine){
  const at=await open(browser,{viewport:{width:360,height:740},hasTouch:true,...(engine==='chromium'?{isMobile:true}:{})}),{page,ids}=at;
  await project(page);await select(page,ids[2][0]);await page.locator('#testBegin').tap();await settle(page);
- const small=()=>page.evaluate(()=>[...document.querySelectorAll('#testPanel button:not(.test-link),#testPanel select,#testPanel input')].filter(el=>el.getClientRects().length).map(el=>{const r=el.getBoundingClientRect();return [el.id||el.textContent.slice(0,20),Math.round(r.height),r.left>=0&&r.right<=innerWidth];}).filter(([,height,inside])=>!inside||(matchMedia('(pointer:coarse)').matches&&height<40)));
+ const small=()=>page.evaluate(()=>[...document.querySelectorAll('#testPanel button:not(.test-link),#testPanel select,#testPanel textarea')].filter(el=>el.getClientRects().length).map(el=>{const r=el.getBoundingClientRect();return [el.id||el.textContent.slice(0,20),Math.round(r.height),r.left>=0&&r.right<=innerWidth];}).filter(([,height,inside])=>!inside||(matchMedia('(pointer:coarse)').matches&&height<40)));
  equal(await small(),[],'every control should fit, and be large enough for a finger');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'nothing should be wider than the phone');
  assert(await page.locator('#testUndock').isHidden(),'there is no room for the test over the board');
  const pass=page.locator('.test-give .is-pass');await pass.scrollIntoViewIfNeeded();await pass.tap();equal(await progress(page),'2 of 4 pads','and it works by touch');
  await settle(page);await page.locator('.test-choice.is-pass').tap();equal(await progress(page),'3 of 4 pads','on the board too');
- await settle(page);await pass.tap();await settle(page);await page.locator('#testAddNote').tap();equal(await small(),[],'and so should those at the end');await page.locator('#testNoteClose').tap();assert(await page.locator('#testAddNote').isVisible(),'the note closes');
+ await settle(page);await pass.tap();await settle(page);await page.locator('#testAddNote').tap();equal(await small(),[],'and so should those at the end');await page.locator('#testNoteCancel').tap();assert(await page.locator('#testAddNote').isVisible(),'the note closes');
  await done(at);
 }
 
