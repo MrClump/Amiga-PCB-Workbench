@@ -177,7 +177,8 @@
    endRun();say(n?`Stopped. Results for ${count(n,'pin')} saved.`:'Stopped. No pin had a result yet.');
   }
   // own: the pads of the IC. now(id): the pin of this pad is on test. next(rows): the pad of the next pin by the saved tests, or null. skip(): the pin now on test is
-  // to come last. about(rows): how far it has got: {pin, done, total, last}.
+  // to come last. results(rows): {id, result} for
+  // each pad of a pin that has passed or failed. about(rows): how far it has got: {pin, done, total, last}.
   function testPins({id,...what}){
    const was=run,test=was&&openTest();if(test?.given.size&&!keepRun(test))return;
    run={...what,pin:id,go:was?was.go:wayBack(),log:was?was.log:[],side:was?was.side:view.sideOf(what.own[0])};openPin(id);
@@ -448,10 +449,14 @@
 
   // --- The board ---
   const marksOn=window.PCBTestMarks.create({layer,view,pinName,padName,sideName,covered:windows.rects});
+  // The pads of the IC on test that have a result, which are filled in to show how far it has got.
+  function icPads(){
+   if(!run)return [];const saved=results();if(run.filled?.saved!==saved)run.filled={saved,pads:run.results(saved)};return run.filled.pads;
+  }
   function drawMarks(test){
    const own=lit&&project()&&current()?.net.pinOf.has(lit)?lit:null;
    const large=test?.net.large,switches=large&&!picking?test.verified.filter(pin=>L.canHold(test,pin)):[];
-   marksOn.show(test&&{...test,marks:marksOf(test),next:nextOf(test),moving:notice?.pin===test.held,asked,switches},own,project()?{points:points.marks(),pointed}:{});
+   marksOn.show(test&&{...test,marks:marksOf(test),next:nextOf(test),moving:notice?.pin===test.held,asked,switches},own,project()?{points:points.marks(),pointed,ic:test?icPads():[]}:{});
   }
   // Moves the view to the held pad.
   function showHeld({net,held}){

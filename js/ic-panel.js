@@ -62,6 +62,7 @@
    const one=part;on=pin.number;if(!pin.supply&&(pin.state==='part'||pin.state==='full')&&!act.isRunning()){act.test({id:padOf(pin),own:one.pads});return;}
    act.run({id:padOf(pin),name:one.label,own:one.pads,skip:()=>skip(one,on),now(id){on=infoOf(one).pins.find(own=>own.pads.includes(id)).number;},
     next(rows){const next=ics.next(ics.read(one,rows),skipped.get(one));return next?padOf(next):null;},
+    results(rows){return ics.read(one,rows).pins.flatMap(({state,pads})=>state==='full'||state==='part'?pads.map(id=>({id,result:'pass'})):state==='fail'?pads.map(id=>({id,result:'fail'})):[]);},
     about(rows){const {pins,total,untested,retest}=ics.read(one,rows),now=pins.find(own=>own.number===on)||pin,left=pins.filter(own=>own.state==='untested'||own.state==='retest');return {pin:nameOf(now),done:total-untested-retest,total,last:!left.some(own=>own.number!==on)};}});
   }
   function row(pin,now){

@@ -169,12 +169,15 @@ async function checkPins(browser){
  // One press is enough for a signal pin. The last one can be undone, and is asked for again.
  await inSight('the first signal');await T.press(page,/Pass/);await onPin(ic.signals[1]);await inSight('the pin that follows');await T.press(page,/Undo last test/);await onPin(ic.signals[0]);await T.press(page,/Pass/);await onPin(ic.signals[1]);
  await T.press(page,/Skip pin/);await onPin(ic.signals[2]);await T.press(page,/Fail/);await onPin(ic.signals[3]);
+ // The pads of the pins that have a result are filled in, but for the one on test.
+ const filled=()=>page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#testMarks .test-ic-pad')].map(el=>[el.dataset.pad,el.classList.contains('is-pass')?'pass':'fail'])));
+ const colours=await filled();equal([colours[ic.pad[ic.signals[0]]],colours[ic.pad[ic.signals[1]]],colours[ic.pad[ic.signals[2]]],colours[ic.pad[ic.signals[3]]]],['pass',undefined,'fail',undefined],'the pads show how far it has got');await picture(page,'pins-filled');
  // A click on another pin of the IC goes to that one.
  const last=ic.signals[ic.signals.length-1];await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),ic.pad[last]));await sendClick(page,ic.pad[last]);await onPin(last);await T.settle(page);
  // That one can only be tested from the other side of the board, and the app says that it has turned it over.
  await message(page,/^Board turned over: now showing the (top|bottom) side\. Touch .+\. Keep the first probe on .+, on the (top|bottom) side\.$/);
  // Stopping keeps every result, and goes back to the list.
- await stop.click();await list.waitFor();await message(page,/^Stopped\. Results for \d+ pins saved\.$/);await T.saved(page);
+ await stop.click();await list.waitFor();await message(page,/^Stopped\. Results for \d+ pins saved\.$/);await T.saved(page);equal(await filled(),{},'and the pads are as they were');
  for(const number of ic.supplies)equal(await pinState(page,number),'Fully verified','one pass is enough for pin '+number);
  const net1=await page.evaluate(id=>PCBContinuity.create(BOARD).netOf(id).pins.size,ic.pad[ic.signals[0]]);equal(await pinState(page,ic.signals[0]),net1===2?'Fully verified':'Part verified','its first connection');
  equal([await pinState(page,ic.signals[1]),await pinState(page,ic.signals[2]),await pinTip(page,ic.signals[2])],['Untested','Failed','A test of this pin failed, and it has not passed since.'],'the skipped pin and the failed one');assert(/ 1 failed /.test(await sums(page)),'and it is counted',await sums(page));
