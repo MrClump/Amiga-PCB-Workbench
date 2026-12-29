@@ -24,6 +24,27 @@
  // Why nothing can be kept, for a browser that gives the app no database.
  const notStoring=what=>make('div','backup-info is-bad',make('b','','This browser is not storing data for the app.'),` This can happen in a private window, or when site data is blocked. The board viewer still works, but ${what} cannot be kept.`);
 
+ // A download that has started still needs the address of its file for a while.
+ const release=url=>setTimeout(()=>URL.revokeObjectURL(url),60000);
+ // Saves a file where the user chooses, or in the browser's downloads if it has no window for that. Returns what to tell the
+ // user, or '' if they cancelled. type and extension: the kind of file, which the window calls by description.
+ async function saveFile({name,blob,type,extension,description}){
+  if(typeof window.showSaveFilePicker==='function'){
+   let handle=null;
+   try{handle=await window.showSaveFilePicker({suggestedName:name,types:[{description,accept:{[type]:[extension]}}]});}
+   catch(error){if(error?.name==='AbortError')return '';console.warn('Save As is not available; downloading instead.',error);}
+   if(handle){
+    const file=await handle.createWritable();
+    try{await file.write(blob);await file.close();}catch(error){try{await file.abort();}catch{}throw error;}
+    return `Saved as ${handle.name}.`;
+   }
+  }
+  const link=make('a'),url=URL.createObjectURL(blob);
+  link.href=url;link.download=name;link.hidden=true;document.body.append(link);link.click();link.remove();
+  release(url);
+  return `Sent to this browser\u2019s downloads as ${name}.`;
+ }
+
  // dialog: a <dialog> to fill. name: its title where its data could not be read. onClose(): after it has closed.
  function create(dialog,{titleId,name,onClose}){
   let turn=0,busy=false,backdropCloses=false,opener=null;
@@ -63,5 +84,5 @@
   dialog.addEventListener('click',event=>{if(event.target===dialog&&backdropCloses&&!busy)dialog.close();});
   return {show,whileBusy,openPage,isCurrent,open,close:()=>dialog.close()};
  }
- window.PCBWindow=Object.freeze({make,drawing,setIcon,iconButton,button,count,quoted,day,info,statusLine,notStoring,create});
+ window.PCBWindow=Object.freeze({make,drawing,setIcon,iconButton,button,count,quoted,day,info,statusLine,notStoring,release,saveFile,create});
 })();

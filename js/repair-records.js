@@ -43,14 +43,15 @@
   const fixedAt=repair?fixedOn(repair):byHand?byHand.createdAt:null;return {open:fixedAt===null,fixedAt,fixedBy:repair?.id??null};
  }
 
- // The lines of the history: {at, kind, name, extra, sub, text, id, withdrawnAt, refs}, in order of time. kind is 'fault',
- // 'repair', 'component' or 'note'. A note has its text in place of a name. A withdrawn record stays where it was.
+ // The lines of the history: {at, kind, name, extra, sub, text, id, record, withdrawnAt, refs}, in order of time. kind is 'fault',
+ // 'repair', 'component' or 'note'. A note has its text in place of a name. A withdrawn record stays where it was. id is that of the
+ // entry, and record that of the first entry of its record.
  function lines(history){
   const all=read(history),faults=new Map(all.filter(one=>one.type==='fault').map(one=>[one.id,one])),out=[];
   for(const one of all)one.versions.forEach((entry,n)=>{
    const {details,note,refs,createdAt:at}=entry,first=n===0;
    if(details.withdrawn)return;
-   const line=(kind,more)=>out.push({at,kind,name:'',extra:'',sub:'',text:'',id:entry.id,withdrawnAt:one.withdrawnAt,refs,...more});
+   const line=(kind,more)=>out.push({at,kind,name:'',extra:'',sub:'',text:'',id:entry.id,record:one.id,withdrawnAt:one.withdrawnAt,refs,...more});
    if(one.type==='note')line('note',{text:note,extra:first?'':'Changed'});
    else if(one.type==='component')line('component',{name:details.label,extra:details.condition,sub:details.fitted==='Original'?'':details.fitted});
    else if(one.type==='repair'){const fault=faults.get(details.fixes),kind=(fault?.versions.filter(v=>v.createdAt<=at).at(-1)||fault?.versions[0])?.details.kind;line('repair',{name:details.kind,extra:[first?'':'Changed',kind?'Fixed '+kind.toLowerCase():''].filter(Boolean).join(', '),sub:details.where});}

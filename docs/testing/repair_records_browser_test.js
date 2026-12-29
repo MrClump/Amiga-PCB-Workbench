@@ -5,6 +5,8 @@
 //   the test after it; long notes; names and notes are only ever text; everything is still there after the app is loaded again;
 // - board: components outlined in their colours and counted, with "Show verified", on each side of the board; choosing one by
 //   clicking it; the place of a record shown from the lists; a fault from a failed test;
+// - report: the preview, leaving a section out, the saved file, which opens by itself with its pictures and runs nothing, and the
+//   colours of the pictures on both sides; nothing in it is of the browser or its user;
 // - history: the lines, filters and withdrawn records; phone: that it all fits a small screen.
 const path=require('node:path');
 const {waitForApp,showSide,drawing}=require('./ui_helpers.js');
@@ -131,10 +133,41 @@ async function checkHistory(browser,options){
  await section(page,'notes');await card(page,'Short').getByRole('button',{name:/^Change/}).click();await press(page,'Withdraw');await press(page,'Withdraw this note');await closed(page);equal(await cards(page,'notes'),[],'a withdrawn note leaves the list');
  await section(page,'history');equal(await page.locator('.history-line.is-gone').count(),2,'and stays in the history');assert(/Withdrawn \d/.test((await lines(page))[0]),'with the date');await done(at);
 }
+// The colour of a picture at the middle of a pad, as the report shows that side.
+const colourAt=(page,id)=>page.evaluate(id=>{
+ const canvas=document.querySelector('.report-preview').shadowRoot.querySelectorAll('canvas')[BOARD.pads.find(p=>p.id===id).layer==='TOP'?0:1],{x,y,width:w,height:h}=BOARD.manifest.viewBox,b=artworkBounds(artworkElement(id)),s=canvas.width/w,at=b.x+b.width/2-x,mirrored=BOARD.pads.find(p=>p.id===id).layer==='BOT';
+ return [...canvas.getContext('2d').getImageData(Math.round((mirrored?w-at:at)*s),Math.round((b.y+b.height/2-y)*s),1,1).data].slice(0,3);
+},id);
+async function checkReport(browser){
+ // A net passes whole, one fails, and one is on the bottom of the board.
+ const at=await start(browser,(rules,nets)=>{const own=new Map(BOARD.pads.map(p=>[p.id,p])),pins=new Map(),pin=p=>p.name+'|'+p.pinInfo;for(const p of BOARD.pads)pins.set(pin(p),(pins.get(pin(p))||0)+1);const side=id=>own.get(id).layer,smd=id=>pins.get(pin(own.get(id)))===1,all=s=>nets.filter(p=>p.length>1&&p.every(id=>side(id)===s&&smd(id))),[a,b]=all('TOP').filter((_,n,l)=>n===0||n===l.length-1),[c]=all('BOT');
+  return [...rules.results({start:a[0],good:a.slice(1)}),{...rules.results({start:b[0],bad:[b[1]]})[0],note:'<img src=x onerror=alert(1)>'},...rules.results({start:c[0],good:c.slice(1)})];},{acceptDownloads:true}),{page,context}=at;
+ await page.evaluate(()=>{delete window.showSaveFilePicker;window.showSaveFilePicker=undefined;});
+ const pads=await page.evaluate(async()=>(await PCBStorage.getAll('verifiedTraces')).map(t=>[t.id.split(':').at(-1),t.result,t.padIds]).sort());
+ await inTab(page,'Create a report');await title(page,'Create a report');const paper=page.locator('.report-preview .paper');await paper.waitFor();
+ let text=flat(await paper.innerText());assert(/^No green Amiga 600/.test(text)&&/2 tests passed 1 failed 0 to retest 0 open faults/.test(text)&&text.includes('<img src=x'),'the preview says what is in the project',text.slice(0,300));
+ equal([await paper.locator('canvas').count(),await paper.evaluate(el=>getComputedStyle(el).backgroundColor),await paper.locator('h1').evaluate(el=>getComputedStyle(el).fontSize)],[2,'rgb(255, 255, 255)','28px'],'with its pictures, and its own look');
+ const near=(got,wanted)=>got.every((n,i)=>Math.abs(n-wanted[i])<30),colours=[];for(const [,,ids] of pads)colours.push(await colourAt(page,ids[1]));
+ assert(near(colours[0],[0,166,60])&&near(colours[2],[0,166,60])&&(near(colours[1],[211,18,42])||near(colours[1],[255,255,255])),'green on both sides, and the fail in red with a white cross',colours);
+ await picture(page,'report');
+ await win(page).getByRole('checkbox',{name:'History'}).uncheck();assert(!/History/.test(await paper.innerText()),'a section can be left out');
+ await win(page).getByRole('checkbox',{name:/black and white/}).check();assert(await paper.evaluate(el=>/grayscale/.test(getComputedStyle(el).filter)),'and shown in grey');
+ const [download]=await Promise.all([page.waitForEvent('download'),press(page,'Save report')]);equal(download.suggestedFilename(),'no-green-report.html','the name of the file');await win(page).locator('.backup-status',{hasText:'no-green-report.html'}).waitFor();
+ const fs=require('node:fs'),os=require('node:os'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'report-')),file=path.join(dir,'no-green-report.html');await download.saveAs(file);if(shots)fs.copyFileSync(file,path.join(shots,'report.html'));
+ // The file by itself, with no app beside it.
+ const html=fs.readFileSync(file,'utf8'),own=await context.newPage(),wanted=[],problems=[];own.on('request',one=>{if(!/^(file|data):/.test(one.url()))wanted.push(one.url());});own.on('pageerror',e=>problems.push(e.message));own.on('dialog',one=>{problems.push('dialog');one.dismiss();});
+ await own.goto(require('node:url').pathToFileURL(file).href,{waitUntil:'load'});
+ const found=await own.evaluate(()=>({images:[...document.images].map(i=>[i.complete,i.naturalWidth]),scripts:document.scripts.length,filter:getComputedStyle(document.querySelector('.paper')).filter,title:document.title}));
+ equal([found,wanted,problems],[{images:[[true,2000],[true,2000]],scripts:0,filter:'none',title:'No green: repair report'},[],[]],'the file opens by itself, with both pictures, in colour');
+ text=flat(await own.locator('body').innerText());assert(!/History/.test(text)&&text.includes('<img src=x')&&/Whole net, \d+ pads Pass/.test(text),'and says the same',text.slice(0,300));
+ assert(!/Mozilla|Chrome|Windows|file:\/\/|C:\\/.test(html),'nothing of the browser or the computer');if(process.env.STEPS)console.log('report file',Math.round(html.length/1024)+' KB');
+ if(shots){await own.setViewportSize({width:1000,height:1300});await own.screenshot({path:path.join(shots,'report-file.png'),fullPage:true});}
+ fs.rmSync(dir,{recursive:true,force:true});await done(at);
+}
 const checkPhone=browser=>checkHistory(browser,{viewport:{width:360,height:740},hasTouch:true,...(browser.browserType().name()==='chromium'?{isMobile:true}:{})});
 
 (async()=>{
- const names=option('browsers','chromium').split(','),part=option('part',''),parts={records:checkRecords,board:checkBoard,history:checkHistory,phone:checkPhone};
+ const names=option('browsers','chromium').split(','),part=option('part',''),parts={records:checkRecords,board:checkBoard,report:checkReport,history:checkHistory,phone:checkPhone};
  for(const name of names){
   const browser=await engines[name].launch();
   for(const [id,run] of Object.entries(parts)){

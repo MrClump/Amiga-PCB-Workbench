@@ -181,7 +181,14 @@
    const card=[...el.querySelectorAll('.test-item')].find(one=>one.dataset.test===id);card?.scrollIntoView({block:'nearest'});card?.querySelector('.test-open').focus({preventScroll:true});
   }
 
-  return Object.freeze({el,netEl,describe,openCard,
+  // A test as the report has it: with all its pads, and why it is not marked on the board.
+  function forReport(row){
+   const {test}=row,{title,pads}=describe(row);
+   return {at:test.testedAt,name:test.name||title,what:(test.name?title+' \u00b7 ':'')+(test.scope==='net'?`Whole net, ${count(pads.length,'pad')}`:pads.map(padName).join(' to ')),result:test.result,retest:row.due,note:test.note,withdrawnAt:test.withdrawnAt,
+    remark:{later:'Replaced by a later test',loose:'Does not count now'}[hiddenBy(row)]||''};
+  }
+
+  return Object.freeze({el,netEl,describe,openCard,forReport,
    showAll(){filter=null;draw();},
    // now: what review() makes of the project's tests. one: the ID of the test that is shown by itself, or null.
    // inView: the ID of the net that is selected, or null. told: the note about changed board data is showing.

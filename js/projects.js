@@ -39,7 +39,7 @@
   let list=null,history=null,only=null;
   // marks, forms, lists: the project's records (issue #284). amounts: what they come to, for the history of. place: the key of
   // the record whose place is shown on the board, or null.
-  let marks=null,forms=null,lists=null,amounts={of:null,now:null},place=null;
+  let marks=null,forms=null,lists=null,reports=null,amounts={of:null,now:null},place=null;
 
   async function read(){
    const [records,events,tests]=await Promise.all(['projects','projectEvents','verifiedTraces'].map(store=>storage.getAll(store)));
@@ -66,7 +66,8 @@
   // button that was replaced between the press and the release would never get that click.
   const bodyName=make('h2'),bodyBoard=make('p','muted'),traces=button('',()=>openWindow(traces,showTraces));
   const noteText=make('p'),note=make('div','project-note',make('b','','The board data in the app has changed'),noteText);
-  const buttons=make('div','project-buttons',traces);
+  const report=button('Create a report',()=>reports?.open(report),'is-primary');report.id='projectReport';report.setAttribute('aria-haspopup','dialog');report.hidden=true;
+  const buttons=make('div','project-buttons',report,traces);
   traces.id='projectTraces';traces.setAttribute('aria-haspopup','dialog');
   // Dismiss closes the note until the app is closed: that is kept for this tab only, by the ID of the project. With the
   // box ticked it goes in the project's history, with the fingerprint of the data, so it lasts until that changes again.
@@ -378,6 +379,12 @@
    if(!all.some(({sides})=>sides.includes(view.side())))view.turnTo(all[0].sides[0]);
    marks.point(all);guide.showBoxes(all.filter(({sides})=>sides.includes(view.side())).map(({box:[x0,y0,x1,y1]})=>view.shown({x:x0,y:y0,width:x1-x0,height:y1-y0})));guide.refresh();
   }
+  // What the report of the project has in it: only what is in the project, and the version of the app.
+  function reportOf(){
+   const {item,name}=project,rows=guide.saved(),own=boards.find(one=>one.id===board.id);
+   return {name,board:own.label,credit:window.PCB_BOARD_CREDITS?.[board.id]||'',createdAt:item.createdAt,madeAt:new Date().toISOString(),version:String(window.APP_VERSION?.label||''),counts:guide.rules.count(rows),
+    tests:rows.map(list.forReport).sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0),events:window.PCBProjectHistory.eventsOf(item.history),records:records(),lines:window.PCBRepairRecords.lines(item.history)};
+  }
   function addRecords(){
    const {rules}=guide,parts=window.PCBComponentParts.create(view.board),places=window.PCBRepairPlaces.create({parts,rules,pads:view.board.pads,padName:guide.padName,titleOf:view.titleOf});
    const knows=refs=>refs.pads.some(id=>view.sideOf(id)&&rules.netOf(id))||refs.nets.some(({pad})=>rules.netOf(pad))||refs.components.some(ref=>parts.byRef(ref)?.box),showRecord=(key,refs)=>showPlace(key,refs,parts);
@@ -388,6 +395,11 @@
     save:entry=>edit(()=>({}),entry),// Once the window has closed, as its content goes then.
     pick:done=>dialog.addEventListener('close',()=>marks.pick(done),{once:true}),test:pads=>guide.testAgain({test:{padIds:pads},from:null}),
     done(type,refs){showSection({fault:'repairs',repair:'repairs',component:'parts',note:'notes'}[type]);if(type==='component'&&place===null)showRecord('new',refs);}});
+   if(window.PCBReportWindow&&typeof ShadowRoot==='function'&&'adoptedStyleSheets' in Document.prototype){
+    reports=window.PCBReportWindow.create({win:{show,openPage,open:openWindow,close,whileBusy},read:reportOf,
+     picture:side=>window.PCBReportPicture.draw({manifest:view.board.manifest,element:view.element,side,found:verified.picture(guide.saved(),side)})});
+    report.hidden=false;
+   }
    lists=window.PCBRepairLists.create({forms,showPlace:showRecord,knows});return {knows,showRecord};
   }
 

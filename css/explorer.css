@@ -911,3 +911,6 @@ button.history-line{min-height:0;cursor:pointer}button.history-line:hover{backgr
 .place-list{position:absolute;left:0;right:0;top:100%;margin-top:4px;max-height:230px;overflow:auto;overscroll-behavior:contain;padding:6px;background:#17212b;border:1px solid #435363;border-radius:8px;box-shadow:0 12px 32px #000c;z-index:9}.place-list[hidden]{display:none}
 .place-option{padding:8px 12px;border-radius:5px;cursor:pointer;overflow-wrap:anywhere}.place-option:hover,.place-option[aria-selected=true]{background:#293746}
 @media(pointer:coarse){.project-buttons button,.record-add,.record-fix,.part-picking button{min-height:44px}.record-change{width:36px;height:36px}.show-more{min-height:36px}.backup-name textarea{font-size:16px}.place-option{padding:12px}}
+.project-buttons [hidden]{display:none}.backup-dialog:has(.report-make){width:min(1100px,calc(100vw - 20px))}
+.report-make{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start}.report-options{position:sticky;top:80px}.report-preview{border-radius:3px;background:#fff;overflow:hidden}.report-preview:focus-visible{outline:2px solid #8dc5ff}
+@media(max-width:900px){.report-make{grid-template-columns:minmax(0,1fr)}.report-options{position:static}}

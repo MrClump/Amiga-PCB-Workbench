@@ -97,5 +97,7 @@
    reset(){opened.clear();full.clear();filter='all';limit=FIRST;}
   });
  }
- window.PCBProjectHistory=Object.freeze({create});
+ // The entries of a project that are not records, as text.
+ const eventsOf=history=>history.filter(({type})=>EVENTS[type]).map(({type,createdAt,details})=>({at:createdAt,text:EVENTS[type](details||{})}));
+ window.PCBProjectHistory=Object.freeze({create,eventsOf});
 })();

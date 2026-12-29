@@ -33,7 +33,7 @@
 
   // What is verified on the whole board, for each side: tracks by width, the IDs of shapes, and pads. Worked out once for
   // each set of tests, as it is the same from every side.
-  function collect(){
+  function collect(rows){
    const bySide=new Map(),on=side=>{if(!bySide.has(side))bySide.set(side,{tracks:new Map(),shapes:new Set(),pads:new Set()});return bySide.get(side);};
    for(const {test,shown,state} of rows){
     const green=shown&&state==='pass'?rules.verified(test):null;if(!green)continue;
@@ -96,7 +96,7 @@
    const on=(box.checked||only!==null)&&rows!==null,side=view.side(),others=on?view.ghostSides():[],key=on?[side,testing,only,...others].join('\n'):'';
    if(key===shown&&(found||!on))return;shown=key;
    all.hidden=only===null;if(!on){legend.hidden=true;markPads(null);view.show({under:[],over:[],dim:false});return;}
-   if(!found){found=collect();sides=new Map();}
+   if(!found){found=collect(rows);sides=new Map();}
    const {verified,failed}=rules.count(rows);
    good.textContent=only===null?verified+' verified':'One verified test';bad.textContent=only===null?failed+' failed':'One failed test';
    good.parentElement.hidden=only!==null&&!verified;bad.parentElement.hidden=!failed;legend.hidden=false;
@@ -107,8 +107,17 @@
    markPads(side);view.show({under:from(greenOn),over:from(crosses),dim:verified>0&&testing===null});
   }
   box.addEventListener('change',()=>{preference.keep(SHOWN,box.checked);if(only!==null)showAll();draw();changed();});
+  // For the report: what all these tests come to on one side, whatever is on the screen: {tracks, shapes, fails}.
+  function picture(rows,side){
+   const {tracks,shapes}=collect(rows).get(side)||{tracks:new Map(),shapes:new Set()},fails=new Set();
+   for(const {test,shown,state,from,pins} of rows){
+    if(!shown||state!=='fail')continue;const net=rules.netOf(test.padIds.at(-1));
+    for(const pin of pins)if(!net.large||pin!==from)for(const id of rules.padsAt(net,pin)||[])if(view.sideOf(id)===side)fails.add(id);
+   }
+   return {tracks,shapes,fails:[...fails].map(view.middle).filter(Boolean)};
+  }
   return Object.freeze({
-   label,tools,isOn:()=>box.checked,
+   label,tools,picture,isOn:()=>box.checked,
    // rows: what review() makes of the project's tests, the same list until they change, or null if no project is open.
    // net: the ID of the net that is being tested, or null. one: the ID of the only test to show, or null for all.
    update(now,net,one=null){
