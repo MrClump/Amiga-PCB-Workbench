@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Changes
+- The website now has a **feedback form**: choose **Send feedback** in Settings, or at the foot of the front page, to report a bug, suggest an idea or say something else, without a GitHub account ([#323](https://github.com/MrClump/Amiga-PCB-Workbench/issues/323)). Your email address is optional. The offline app does not have the form.
+- The website has a **Privacy** statement, in the same places, saying what it receives and keeps ([#323](https://github.com/MrClump/Amiga-PCB-Workbench/issues/323)).
+- **Report an issue** is now called **Raise GitHub Issue** ([#323](https://github.com/MrClump/Amiga-PCB-Workbench/issues/323)).
 - A repair project now keeps **faults, repairs, component statuses and notes**, each with its place on the board and in the history ([#284](https://github.com/MrClump/Amiga-PCB-Workbench/issues/284)).
 - **Test the pins of an IC** tests one pin after another, for ICs, transistors and diode packages, saving each result as you give it ([#284](https://github.com/MrClump/Amiga-PCB-Workbench/issues/284)). The pads that have a result are filled in green or red, and the parts whose pins all have one are listed under **Components**. The bin icon deletes the results of testing one IC, after asking.
 - **Create a report** makes one HTML file of a project, to read, print or keep ([#284](https://github.com/MrClump/Amiga-PCB-Workbench/issues/284)). It works with no network and holds nothing about you or your computer.
