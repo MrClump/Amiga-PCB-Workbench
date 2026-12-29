@@ -296,7 +296,7 @@ main{height:auto;flex:1 1 0;min-height:0}
 #projects[hidden],#projects[hidden]+.tool-gap{display:none!important}
 .settings-rendering{padding:0 11px 5px;color:var(--muted);font-size:12px;line-height:1.35}
 .settings-rendering:empty{display:none}
-.settings-version .app-version{margin:0;color:#dce5ed}
+.settings-version .app-version{margin:0;font-size:inherit;color:#dce5ed}
 .settings-version .app-version.development{color:#e5bd72}
 /* Issue #234: the card fills the panel and never grows with its pad list, so the list scrolls inside it
    and the Clear selection button stays in view. Below 250 px the panel scrolls instead. */
