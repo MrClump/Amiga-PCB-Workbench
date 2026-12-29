@@ -119,7 +119,7 @@ async function checkBoard(browser){
 
 async function checkHistory(browser,options){
  const at=await start(browser,null,options),{page}=at,{top:[a]}=await some(page),phone=Boolean(options);
- await section(page,'repairs');await inTab(page,'Add a fault');await place(page).fill(a.id);if(phone){const fits=await win(page).evaluate(el=>el.scrollWidth<=el.clientWidth+1);assert(fits,'the window fits');}await press(page,'Add fault');await closed(page);
+ await section(page,'repairs');await inTab(page,'Add a fault');await place(page).fill(a.id);assert(await win(page).evaluate(el=>el.querySelector('.place-list').getBoundingClientRect().bottom<=el.querySelector('.backup-actions').getBoundingClientRect().top),'the list does not cover the buttons');if(phone){const fits=await win(page).evaluate(el=>el.scrollWidth<=el.clientWidth+1);assert(fits,'the window fits');}await press(page,'Add fault');await closed(page);
  await inTab(page,'Record its repair');await press(page,'Add repair');await title(page,'Repair added');await win(page).locator('.backup-actions button').first().click();await closed(page);
  await section(page,'parts');await component(page,a.label,'Good','Replaced');await press(page,'Save');await closed(page);
  await section(page,'notes');await inTab(page,'Add a note');await note(page).fill('A note. '.repeat(120));await press(page,'Add note');await closed(page);

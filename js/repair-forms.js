@@ -43,7 +43,10 @@
      // The box keeps the focus, so the press is not to take it.
      option.addEventListener('pointerdown',event=>event.preventDefault());option.addEventListener('click',()=>take(one));return option;
     }),...(left>0?[make('p','backup-note',`${left} more. Keep typing to narrow the list.`)]:found.length?[]:[make('p','backup-note','Nothing on this board matches. You can still use your own words.')]));
-    list.hidden=false;list.scrollTop=0;input.setAttribute('aria-expanded','true');input.removeAttribute('aria-activedescendant');
+    list.hidden=false;list.scrollTop=0;
+    // It stops short of the buttons of the window, so that they can always be pressed.
+    const foot=list.closest('dialog')?.querySelector('.backup-actions');if(foot)list.style.maxHeight=Math.max(90,Math.min(230,foot.getBoundingClientRect().top-list.getBoundingClientRect().top-6))+'px';
+    input.setAttribute('aria-expanded','true');input.removeAttribute('aria-activedescendant');
    }
    function take(one){set(places.complete(input.value,one.name));hide();input.focus();input.setSelectionRange(input.value.length,input.value.length);}
    input.addEventListener('input',()=>{now.where=input.value;now.given=null;look(true);});
