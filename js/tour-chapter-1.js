@@ -13,12 +13,12 @@
  }
  // What each of the Project tab's buttons is for, in the order that they are in.
  const SECTIONS=[
-  ['tests','Tests: the continuity tests you have made, and which passed, failed or need doing again.'],
-  ['power','Verified Ground and Power: verified ground and power supply points that a test can hold a probe on.'],
-  ['repairs','Faults and repairs: logs what is wrong with the board and what you have done to fix it.'],
-  ['parts','Components: the condition of parts, and testing every pin of an IC.'],
+  ['tests','Tests: continuity tests you have made, and which passed, failed or need repeating.'],
+  ['power','Verified Ground and Power: verified ground and power supply points that can be used for testing.'],
+  ['repairs','Faults and repairs: logs faults and issues and what you have done to fix them.'],
+  ['parts','Components: the condition of parts, tracks the testing every pin of an IC.'],
   ['notes','Notes: anything else worth remembering about this Amiga.'],
-  ['history','History: what you did and when.']
+  ['history','History: full history of what you did and when.']
  ];
  window.PCBTourChapter=Object.freeze({number:1,name:'Start a repair project',keep:[['.project-sections',8]],
   steps:({point,press,sleep,until,byText,AIM,SEE,STUDY})=>{
@@ -27,7 +27,7 @@
     ['What a project is for','A project keeps the work on one Amiga together: your tests, faults, repairs and notes.',async()=>{
      await press(element('projects'));point(null);
     }],
-    ['Name it and choose the board','Give it a name you will recognise and choose your board. A project\u2019s board cannot be changed later, although the name can.',async()=>{
+    ['Name it and choose the board','Give your project a name and choose your board. A project\u2019s board cannot be changed later, although the name can.',async()=>{
      await press(()=>byText('New project'));
      const name=await until(()=>dialog().querySelector('input[type="text"]'));
      point(()=>name);await sleep(AIM);
