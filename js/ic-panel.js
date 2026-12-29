@@ -102,7 +102,7 @@
     if(painted.rows!==rows||painted.part!==part)painted={rows,part,pads:ics.padsOf(ics.read(part,rows))};return painted.pads;
    },
    // For the lists of components: whether an IC has results that can be cleared, and doing so.
-   canClear:(one,rows)=>ics.madeFor(one,rows).length>0,clear:(from,one)=>act.clear(from,one,ics),
+   tested:ics.tested,sums,canClear:(one,rows)=>ics.madeFor(one,rows).length>0,clear:(from,one)=>act.clear(from,one,ics),
    choose(){part=null;choosing=true;on=null;search.value='';put();drawChoices();search.focus({preventScroll:true});},
    // now: from review() of js/continuity.js, or null if no project is open. parts: the components of the project, as
    // {part, condition}. testing: a guided test is open.

@@ -87,6 +87,12 @@
   const padsOf=({pins})=>pins.flatMap(({state,pads})=>{const result=state==='full'||state==='part'?'pass':state==='fail'?'fail':null;return result?pads.map(id=>({id,result})):[];});
   // The saved tests that were made by testing the pins of this IC one after another. Two parts of a board can have one ID.
   const madeFor=(part,rows)=>rows.map(row=>row.test).filter(test=>test.ic===part.id&&test.padIds.some(id=>part.pads.includes(id)));
+  // The ICs that have been tested like that and have a result: {part, info, at}. info is from read(), at is the last date.
+  function tested(rows){
+   const ids=new Set(rows.map(row=>row.test.ic).filter(Boolean));if(!ids.size)return [];
+   return all().filter(part=>ids.has(part.id)).map(part=>({part,made:madeFor(part,rows)})).filter(one=>one.made.length)
+    .map(({part,made})=>({part,info:read(part,rows),at:made.map(test=>test.testedAt).sort().at(-1)})).filter(({info})=>info.verified||info.failed||info.retest);
+  }
   // The pin to test next, or null: ground and supply, then the others in order of number, those
   // that need the other side of the board together at the end, so that it is turned over once. After them come those that were skipped,
   // and last those to test again. skipped: the numbers of the pins that were, in order.
@@ -95,7 +101,7 @@
    return pins.filter(one=>one.state==='untested'||one.state==='retest').map((pin,n)=>({pin,order:[...order(pin),n]}))
     .sort((a,b)=>{const at=a.order.findIndex((value,i)=>value!==b.order[i]);return a.order[at]-b.order[at];})[0]?.pin??null;
   }
-  return Object.freeze({all,isIc,read,next,padsOf,madeFor});
+  return Object.freeze({all,isIc,read,next,padsOf,madeFor,tested});
  }
  window.PCBIcPins=Object.freeze({create,readPin});
 })();

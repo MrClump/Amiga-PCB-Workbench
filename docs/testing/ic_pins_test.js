@@ -67,6 +67,7 @@ const tests = {
     const ic = { ic: 'U1' }, own = [...save('U1:2', ['R1:1'], [], ic), ...save('U1:21', [], ['R4:1'], ic), ...save('C0:2', ['U1:11'], [], ic)], other = [...save('U1:3', ['R3:1']), ...save('R1:1', ['U1:2'], [], { ic: 'R1' })], rows = rules.review([...own, ...other]);
     assert.deepEqual(Array.from(P.padsOf(P.read(U1, rows)), one => one.id + ' ' + one.result).sort(), ['U1:11 pass', 'U1:11b pass', 'U1:2 pass', 'U1:21 fail', 'U1:3 pass']);
     assert.deepEqual(Array.from(P.madeFor(U1, rows), one => one.id).sort(), own.map(one => one.id).sort(), 'not a test of its net, or one made for another part'); assert.equal(P.madeFor({ id: 'U1', pads: ['X1:1'] }, rows).length, 0, 'another part with the same ID');
+    assert.deepEqual(Array.from(P.tested(rows), one => [one.part.id, one.info.verified, one.info.failed]), [['U1', 3, 1]], 'the ICs that were tested'); assert.equal(P.tested(rules.review(save('U1:3', ['R3:1']))).length, 0, 'a test of a net is not a test of an IC');
     assert.deepEqual(['2', '3', '11', '21'].map(n => state(other, n)), ['part', 'part', 'untested', 'untested'], 'what stays');
   },
   'pins that need the other side of the board come together, after the others'() {

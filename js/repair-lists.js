@@ -23,11 +23,11 @@
   const wide=(text,action,key)=>{const one=button(text,action,'record-add');one.dataset.key=key;return one;};
 
   // One record: the whole card shows it on the board, but for its buttons.
-  function card(one,name,chips,where,{under=[],tools=[],change}={}){
-   const {id}=one,el=make('li','test-item record-item'),can=knows(one.refs),pencil=iconButton('pencil','Change',change||(()=>forms.change(one)));pencil.dataset.key='change '+id;pencil.setAttribute('aria-label',`Change ${name||'this note'}`);pencil.classList.add('record-change');
+  function card(one,name,chips,where,{under=[],tools=[],change,word='Change',small}={}){
+   const {id}=one,el=make('li','test-item record-item'),can=knows(one.refs),pencil=iconButton('pencil',word,change||(()=>forms.change(one)));pencil.dataset.key='change '+id;pencil.setAttribute('aria-label',`Change ${name||'this note'}`);pencil.classList.add('record-change');
    if(can){const cover=button('',()=>showPlace(id,one.refs),'test-open');cover.dataset.key='open '+id;cover.title='Show on the board';cover.setAttribute('aria-label',`${name}${where?', '+where:''}, show on the board`);cover.setAttribute('aria-pressed',String(shown===id));el.append(cover);if(shown===id)el.setAttribute('aria-current','true');}
    const when=day(one.at,true),text=one.type==='note'?one.note:[one.type==='component'?day(one.changedAt,true):when,one.note].filter(Boolean).join(' \u00b7 ');
-   el.append(make('div','test-item-top',make('span','test-item-name',name||make('span','muted',when)),...chips,...tools,pencil),...(where?[make('div','',where)]:[]),make('div',one.type==='note'?'':'record-small',...long(text,id,full,draw)),...under);
+   el.append(make('div','test-item-top',make('span','test-item-name',name||make('span','muted',when)),...chips,...tools,pencil),...(where?[make('div','',where)]:[]),small||make('div',one.type==='note'?'':'record-small',...long(text,id,full,draw)),...under);
    return el;
   }
   function testPins(one){const part=partOf(one.refs);if(!pins.isIc(part))return [];const go=iconButton('continuity','Test connections',()=>pins.open(part));go.dataset.key='pins '+one.id;go.setAttribute('aria-label',`Test connections of ${one.label}`);go.classList.add('record-change');
@@ -42,8 +42,15 @@
    put(repairs,[faults,made],()=>[make('div','project-buttons',wide('Add a fault',forms.addFault,'fault'),wide('Add a repair',forms.addRepair,'repair')),
     make('h3','','Faults'),list(faults.map(one=>{const fix=button('Record its repair',()=>forms.repairOf(one),'record-fix');fix.dataset.key='fix '+one.id;return card(one,one.kind,[chip(one.open?'Open':'\u2713 Fixed',one.open?'is-bad':'is-good')],one.where,{under:one.open?[fix]:[make('div','record-fixed','Fixed '+day(one.fixedAt,true))]});}),'No faults recorded.'),
     make('h3','','Repairs'),list(made.map(one=>card(one,one.kind,[],one.where)),'No repairs recorded.')]);
-   put(parts,[components,components.map(one=>{const part=partOf(one.refs);return pins.isIc(part)&&pins.canClear(part,rows);})],()=>[make('div','project-buttons',wide('Set a component\u2019s status',forms.setComponent,'component'),wide('Test the pins of an IC',pins.choose,'pins')),make('p','record-hint','Components not listed are taken as original and not checked. Click one to see it on the board.'),
-    list(components.map(one=>card(one,one.label,[chip(one.fitted),chip((TONES[one.condition]?TONES[one.condition][1]+' ':'')+one.condition,{Good:'is-good',Suspect:'is-warning',Bad:'is-bad'}[one.condition])],'',{tools:testPins(one),change:()=>forms.changeComponent(one)})),'No components recorded.')]);
+   // The ICs whose pins were tested are listed with their results, also where no status was set.
+   const tested=pins.tested(rows),resultOf=new Map(tested.map(one=>[one.part,one])),recorded=new Set(components.map(one=>partOf(one.refs)));
+   const results=part=>resultOf.has(part)?[make('div','record-small record-pins',...pins.sums(resultOf.get(part).info))]:[];
+   const untold=tested.filter(({part})=>!recorded.has(part)).map(({part,info,at})=>{
+    const one={id:'tested '+part.label,label:part.label,refs:{pads:[],nets:[],components:[{id:part.id,pads:part.pads}]}};
+    return card(one,part.label+(part.detail?' \u00b7 '+part.detail:''),[],'',{tools:testPins(one),change:()=>forms.changeComponent(one),word:'Set its status',small:make('div','record-small record-pins',day(at,true)+' \u00b7 ',...pins.sums(info))});
+   });
+   put(parts,[tested.map(({part,info:{pins:_,...sums},at})=>[part.label,sums,at]),components,components.map(one=>{const part=partOf(one.refs);return pins.isIc(part)&&pins.canClear(part,rows);})],()=>[make('div','project-buttons',wide('Set a component\u2019s status',forms.setComponent,'component'),wide('Test the pins of an IC',pins.choose,'pins')),make('p','record-hint','Components with no status are taken as original and not checked. Click one to see it on the board.'),
+    list([...components.map(one=>card(one,one.label,[chip(one.fitted),chip((TONES[one.condition]?TONES[one.condition][1]+' ':'')+one.condition,{Good:'is-good',Suspect:'is-warning',Bad:'is-bad'}[one.condition])],'',{tools:testPins(one),under:results(partOf(one.refs)),change:()=>forms.changeComponent(one)})),...untold],'No components recorded.')]);
    put(notes,own,()=>[wide('Add a note',forms.addNote,'note'),list(own.map(one=>card(one,'',[],'')),'No notes yet.')]);
   }
   for(const el of [repairs,parts,notes])watch(el);

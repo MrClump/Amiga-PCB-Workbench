@@ -416,7 +416,7 @@
    const ids=new Set(made.map(({id})=>id)),{pins}=ics.read(part,guide.rules.review(project.item.tests.filter(({id})=>!ids.has(id)))),left=pins.filter(one=>one.state!=='none'&&one.state!=='untested').length;
    ask(from,`Clear the results of ${part.label}?`,[make('p','',`This deletes ${count(made.length,'result')} from testing the pins of `,make('b','',part.label),', also from the history. You cannot undo this.'),
     make('p','',left?`${count(left,'pin')} will still have a result, because other tests in the Tests tab cover ${left===1?'it':'them'}. Those tests are kept.`:'All its pins will be untested. Other tests in the Tests tab are kept.')],[
-    ['Clear results',()=>{if(project)edit(()=>({}),null,null,[...ids]).then(problem=>{if(!problem)say(`The results of ${part.label} have been cleared.`);});},'is-danger']]);
+    ['Clear results',()=>{if(project)edit(()=>({}),null,null,[...ids]).then(problem=>{if(!problem&&place==='tested '+part.label){showNothing();guide.refresh();}if(!problem)say(`The results of ${part.label} have been cleared.`);});},'is-danger']]);
   }
 
   // --- The guided test ---
