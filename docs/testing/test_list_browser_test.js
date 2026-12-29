@@ -9,7 +9,7 @@
 // - ground: a pass that does not count now, and a long list; phone: that it all fits a small screen.
 const path=require('node:path');
 const {waitForApp,drawing}=require('./ui_helpers.js');
-const {key,assert,equal,openPage,done,project,seed,select,settle,press,next,held,saved,message}=require('./guided_test_helpers.js');
+const {boardPicture,key,assert,equal,openPage,done,project,seed,select,settle,press,next,held,saved,message}=require('./guided_test_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
@@ -118,7 +118,7 @@ async function checkRetest(browser){
  // It can be seen on the board, as amber squares and not in green.
  // The board is drawn on a canvas, so its colours are read from a picture, in a page whose policy allows that.
  const judge=await at.page.context().newPage(),near=(r,g,b)=>async()=>{
-  await settle(page);const png=(await page.locator('.boardarea').screenshot({style:'.boardarea>:not(#svgHost){visibility:hidden!important}'})).toString('base64');
+  await settle(page);const png=(await boardPicture(page)).toString('base64');
   return judge.evaluate(async([png,rgb])=>{const image=new Image();image.src='data:image/png;base64,'+png;await image.decode();const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const g=c.getContext('2d');g.drawImage(image,0,0);const {data}=g.getImageData(0,0,c.width,c.height);let n=0;for(let i=0;i<data.length;i+=4)if(rgb.every((v,k)=>Math.abs(data[i+k]-v)<12))n++;return n;},[png,[r,g,b]]);
  },amber=near(0xf0,0xa9,0x2e),green=near(0x7d,0xff,0x5a);
  assert(await amber()===0&&await green()>20,'with all tests shown, only the verified one is marked');await inCard(page,'10:02','Show it on the board');equal(await legend(page),'One test to retest','the legend says what it is');const seen=[await amber(),await green()];assert(seen[0]>100&&seen[1]===0,'its pads have amber squares, and nothing is green',seen);

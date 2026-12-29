@@ -11,7 +11,7 @@
 // With --drawing=svg it leaves out the last check, which has both drawings in it.
 const path=require('node:path');
 const {waitForApp,showSide,sendClick,drawing}=require('./ui_helpers.js');
-const {assert,equal,openPage,done,project,select,settle,press,next,seed}=require('./guided_test_helpers.js');
+const {boardPicture,assert,equal,openPage,done,project,select,settle,press,next,seed}=require('./guided_test_helpers.js');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
@@ -25,7 +25,7 @@ const counts=(page,text)=>page.waitForFunction(text=>{const el=document.querySel
 const surface=page=>page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--pcb-surface').trim());
 const drawnNow=page=>page.evaluate(()=>new Promise(done=>{const wait=()=>pcbSvg.classList.contains('viewport-moving')?setTimeout(wait,20):requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done)));wait();}));
 // The board alone: what lies over it is made invisible, not taken away, so that nothing moves.
-const picture=async page=>{await drawnNow(page);return page.locator('.boardarea').screenshot({style:'.boardarea>:not(#svgHost){visibility:hidden!important}'});};
+const picture=async page=>{await drawnNow(page);return boardPicture(page);};
 // The colour of the picture at the middle of a pad or a point of the artwork, as [red, green, blue].
 async function colourAt(page,x,y){
  const at=await page.evaluate(([x,y])=>{const b=viewBounds({x,y,width:0,height:0}),r=document.querySelector('.boardarea').getBoundingClientRect(),s=viewScale(vb,r);return {x:r.width/2+(b.x-vb.x-vb.w/2)*s,y:r.height/2+(b.y-vb.y-vb.h/2)*s};},[x,y]);

@@ -53,4 +53,11 @@ async function markOffset(page,kind,id){
  },[kind,id]);
 }
 
-module.exports={assert,equal,openPage,done,project,seed,select,settle,press,clickPad,next,progress,held,saved,kept,stored,key,message,begin,markOffset};
+// A picture of the board alone, without what lies over it. The app's policy blocks the style option of screenshot(), without
+// a word, so the rule goes in as a style sheet object, which it allows.
+const boardPicture=async page=>{
+ const only=on=>page.evaluate(on=>{const own=new CSSStyleSheet();if(on)own.replaceSync('.boardarea>:not(#svgHost){visibility:hidden!important}');document.adoptedStyleSheets=[own];},on);
+ await only(true);assert(await page.locator('.boardarea>:not(#svgHost)').evaluateAll(all=>all.length>0&&all.every(el=>getComputedStyle(el).visibility==='hidden')),'nothing lies over the board');
+ try{return await page.locator('.boardarea').screenshot();}finally{await only(false);}
+};
+module.exports={boardPicture,assert,equal,openPage,done,project,seed,select,settle,press,clickPad,next,progress,held,saved,kept,stored,key,message,begin,markOffset};
