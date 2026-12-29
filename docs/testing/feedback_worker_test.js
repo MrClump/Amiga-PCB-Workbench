@@ -45,14 +45,14 @@ async function main() {
     assert.deepEqual([result.status, result.body], [200, { ok: true }]);
     assert.equal(result.headers.get('Access-Control-Allow-Origin'), origin);
     assert.equal(result.headers.get('Cache-Control'), 'no-store');
-    assert.deepEqual(sent, [{ from: 'sender@example.org', to: 'owner@example.net', subject: 'Feedback: Bug', text: 'App version: v0.30.00+dev\nBoard: Amiga 500 — Rev 8A\n\nIt does not work.\n' }]);
+    assert.deepEqual(sent, [{ from: 'sender@example.org', to: 'owner@example.net', subject: 'Feedback: Bug', text: 'From: no address given\nApp version: v0.30.00+dev\nBoard: Amiga 500 — Rev 8A\n\nIt does not work.\n' }]);
     assert.deepEqual(keys, ['192.0.2.7']);
   }
 
   // No board, a reply address, another type and Windows line ends; extra fields cannot redirect the email.
   const full = setup();
   await send({ type: 'idea', message: ' One\r\nTwo\u0007\tthree ', version: 'v1.2.3', board: '', email: ' visitor@example.com ', to: 'else@example.com', from: 'else@example.com', subject: 'Mine' }, { env: full.env });
-  assert.deepEqual(full.sent, [{ from: 'sender@example.org', to: 'owner@example.net', subject: 'Feedback: Idea', text: 'App version: v1.2.3\nBoard: Not applicable\n\nOne\nTwo\tthree\n', replyTo: 'visitor@example.com' }]);
+  assert.deepEqual(full.sent, [{ from: 'sender@example.org', to: 'owner@example.net', subject: 'Feedback: Idea', text: 'From: visitor@example.com\nApp version: v1.2.3\nBoard: Not applicable\n\nOne\nTwo\tthree\n', replyTo: 'visitor@example.com' }]);
 
   // The browser's question before sending, and other methods and addresses.
   const asked = await send('', { method: 'OPTIONS' });

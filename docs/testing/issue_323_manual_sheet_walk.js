@@ -52,7 +52,7 @@ const check=(yourCheck,name,steps,expected,run,more={})=>({yourCheck,name,steps,
 
 const checks=[
  check(true,'A real message arrives',`${MENU('Send feedback')} Choose Idea, type Test 1 in Message, put an email address of yours in the address box and click Send. Then look in the mailbox the messages go to, and start a reply to the message (no need to send it).`,
-  'The form says Thank you. Your message has been sent. An email arrives with the subject Feedback: Idea, giving the app version, the board Amiga 600 — Rev 2A and Test 1. The reply is addressed to the address you typed.',
+  'The form says Thank you. Your message has been sent. An email arrives with the subject Feedback: Idea, giving the address you typed, the app version, the board Amiga 600 — Rev 2A and Test 1. The reply is addressed to the address you typed.',
   async({page,sent})=>{await choose(page,'sendFeedback');await page.getByLabel('Idea').check();await page.locator('#fbMessage').fill('Test 1');await page.locator('#fbEmail').fill('owner@example.com');await page.locator('#fbSend').click();await says(page,'Thank you.');
    const [m]=sent;return {pass:sent.length===1&&m.type==='idea'&&m.message==='Test 1'&&m.board==='Amiga 600 — Rev 2A'&&m.email==='owner@example.com'&&/^v\d/.test(m.version),detail:`sent to a stand-in: ${JSON.stringify(m)}. That an email arrives is not automatable.`};}),
  check(true,'How the form and the privacy statement look, and the wording',`${MENU('Send feedback')} Look at the form, then click Privacy statement and read it all.`,
