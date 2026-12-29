@@ -24,7 +24,7 @@
  function attach({board,preferences,beforeOpen,switchBoard,layoutChanged,say,view}){
   const F=window.PCBBackupFormat,W=window.PCBWindow,storage=window.PCBStorage,boards=window.PCB_BOARD_REGISTRY;
   const at=id=>document.getElementById(id),dialog=at('projectsDialog'),opener=at('projects'),strip=at('projectStrip');
-  const nothing={showConnection(){},mayLeave:async()=>true,drop(){},selectionChanged(){},oppositeChanged(){},viewChanged(){},resetWindows(){},isTesting:()=>false,boardClicked:()=>false,padClicked:()=>false,lineClicked:()=>false,listClicked:()=>false};
+  const nothing={showConnection(){},mayLeave:async()=>true,drop(){},selectionChanged(){},oppositeChanged(){},viewChanged(){},resetWindows(){},isNetVerified:()=>false,isTesting:()=>false,boardClicked:()=>false,padClicked:()=>false,lineClicked:()=>false,listClicked:()=>false};
   if(!opener)return nothing;
   if(!F||!W||!dialog||!strip||typeof dialog.showModal!=='function'){opener.hidden=true;return nothing;}
   const {make,iconButton,button,count,quoted,day,info,statusLine,notStoring}=W;
