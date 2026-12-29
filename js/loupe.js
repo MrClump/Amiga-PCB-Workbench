@@ -777,7 +777,7 @@ function showMultiSelect(){
 function testView(){
  const measured=new Map();
  return {
-  board:BOARD,
+  board:BOARD,markCards,
   selection:()=>activeSelection&&{line:activeSelection.line,dot:activeSelection.dot},
   title:()=>activeSelection?cardText(activeSelection).signal:'',
   // What the connection of a pad is called, as if that pad were selected.
@@ -873,6 +873,22 @@ function makeTraceCard(item){
  open.addEventListener('focus',()=>{if(open.matches(':focus-visible'))pulseTrace(item);});
  open.addEventListener('blur',stopTracePulse);
  card.append(open,close);return card;
+}
+// The square on the card of a net that the open project has tests on, as in the project's list of tests.
+// resultOf(line): 'pass', 'fail', 'retest' or null.
+const CARD_RESULTS={pass:['Pass','is-verified',''],fail:['Fail','','×'],retest:['Retest','is-retest','']};
+function markCards(resultOf){
+ let changed=false;
+ for(const {card,line} of selections){
+  if(!card)continue;
+  const result=resultOf(line);if((card.dataset.result||null)===result)continue;
+  card.querySelector('.result-mark')?.remove();changed=true;
+  if(!result){delete card.dataset.result;continue;}
+  const [label,look,text]=CARD_RESULTS[result],mark=document.createElement('i');
+  mark.className='result-mark '+look;mark.textContent=text;mark.title=label;mark.setAttribute('role','img');mark.setAttribute('aria-label',label);
+  card.dataset.result=result;card.insertBefore(mark,card.lastChild);
+ }
+ if(changed)keepCardsClear();   // they are wider now, or narrower
 }
 function showTraceCards(){
  const box=$('traceCards'),clear=$('clearAllTraces');

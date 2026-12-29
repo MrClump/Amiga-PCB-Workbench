@@ -119,6 +119,11 @@ const tests = {
     assert.deepEqual(at([...whole, ...fail]), { tested: true, whole: false, part: false, failed: true, retest: false });
     assert.equal(at(whole, 'L2').tested, false); assert.equal(at(save('a', ['b'], [], 0, { withdrawnAt: '2026-12-28T11:00:00.000Z' })).tested, false);
   },
+  'one word for a net: a fail before a retest, and that before a pass'() {
+    const pass = save('a', ['b'], [], 0), fail = save('a', [], ['d'], 1), old = save('a', ['cT'], [], 2, { netFingerprint: '1-0000000000000000' }), at = (list, net = 'L1') => C.resultOf(C.review(list), net);
+    assert.deepEqual([at([]), at(pass, 'L2'), at(pass), at([...pass, ...old]), at([...pass, ...fail, ...old])], [null, null, 'pass', 'retest', 'fail']);
+    assert.equal(at(save('a', ['b'], [], 0, { withdrawnAt: '2026-12-28T11:00:00.000Z' })), null);
+  },
   'a certain route is green, and only the part of a track that is on it'() {
     const green = C.verified(save('a', ['b'], [], 0)[0]);
     assert.equal(Math.max(...tracks(green, 'TOP').flatMap(t => [t[0][0], t[1][0]])), 100, 'the track carries on to 130, past the pad');

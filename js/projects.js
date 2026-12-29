@@ -377,7 +377,7 @@
     if(!verified&&rows&&guide&&window.PCBVerifiedCopper){verified=window.PCBVerifiedCopper.create({rules:guide.rules,view,room:strip.ownerDocument.querySelector('.boardarea'),showAll:()=>showOne(null)});switchHome.append(verified.label);}
     // A test is not shown by itself during another one, or once it has been withdrawn.
     if(net!==null||!rows?.some(row=>row.test.id===only&&row.state!=='withdrawn'))only=null;
-    verified?.update(rows,net,only);
+    verified?.update(rows,net,only);view.markCards?.(line=>rows?guide?.rules.resultOf(rows,line)??null:null);
     list?.update(rows||[],only,net===null?selected:null,rows!==null&&noteDue());
     if(rows)history?.update(project.item,rows,only);
    };

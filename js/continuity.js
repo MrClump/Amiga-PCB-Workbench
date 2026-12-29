@@ -176,6 +176,13 @@
    return {tested:own.length>0,whole:sure?isWhole(net,sure):passes.some(row=>row.test.scope==='net'),part:passes.length>0,failed:own.some(row=>row.shown&&row.state==='fail'),retest:own.some(row=>row.due)};
   }
 
+  // What the saved tests say of one net in a word: 'fail', 'retest' or 'pass', the first of these that any of its tests
+  // is, or null if it has none that counts.
+  function resultOf(rows,netId){
+   const own=rows.filter(row=>row.netId===netId&&row.state!=='withdrawn'),is=state=>own.some(row=>row.shown&&row.state===state);
+   return is('fail')?'fail':own.some(row=>row.due)?'retest':is('pass')?'pass':null;
+  }
+
   // --- What a pass turns green ---
   // {layers, unsure, gap}. Its pads always do. Of the copper:
   //  - a whole net: all that reaches one of its pads. gap says that the drawing has a break in it.
@@ -207,7 +214,7 @@
    for(const {layer,lines} of net.tracks){if(!layers.has(layer))layers.set(layer,{tracks:[],shapes:[]});for(const line of lines)for(let i=1;i<line.length;i++)layers.get(layer).tracks.push({a:line[i-1],b:line[i]});}
    return {layers,areas};
   }
-  return Object.freeze({netOf,padsAt,startOf,copper,results,review,standing,count,status,verified});
+  return Object.freeze({netOf,padsAt,startOf,copper,results,review,standing,count,status,resultOf,verified});
  }
  window.PCBContinuity=Object.freeze({create});
 })();

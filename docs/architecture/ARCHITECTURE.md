@@ -217,7 +217,7 @@ One probe is held on a pad that is joined to the first one, and the app says whi
 
 **The list of tests, retests and the history**
 
-The **Project** tab has three sections: the tests, **Verified Ground and Power**, and the history. `js/test-list.js` has the list, where each test opens in its own card, one at a time, and **Tests on this net** in **Connection details**. `js/project-history.js` has the history.
+The **Project** tab has three sections: the tests, **Verified Ground and Power**, and the history. `js/test-list.js` has the list, where each test opens in its own card, one at a time, and **Tests on this net** in **Connection details**. `js/project-history.js` has the history. The card over the board of a net that has tests shows the same square as the list; `js/continuity.js` says which (`resultOf`).
 
 - **A result never changes.** Only two fields of a saved test do: `name`, which is only a label, and `withdrawnAt`. Both changes are made to the test as it is in the store at that time, so a change made in another tab is kept. Withdrawing asks first, in the card.
 - **The history** is worked out from the tests, and from the project's own entries for everything else. So a test has no entry of its own.

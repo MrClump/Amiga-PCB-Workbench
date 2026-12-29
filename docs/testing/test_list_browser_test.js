@@ -4,6 +4,7 @@
 // - list: what the list says of each test, renaming in place, a test opened in its card, one test by itself, clear of an undocked panel, withdrawing, and a change
 //   made in another tab at the same time; names and notes are only ever text;
 // - retest: the message in the strip, the note and the explanation, and doing the test again;
+// - cards: the square on the cards over the board;
 // - history: lines for each day and net, what opens, the filters, and withdrawn tests;
 // - ground: a pass that does not count now, and a long list; phone: that it all fits a small screen.
 const path=require('node:path');
@@ -184,6 +185,21 @@ async function checkGround(browser){
  assert(text.includes(await next(page)),'testing it again starts with the pad that failed',{text,next:await next(page)});await done(at);
 }
 
+// The cards over the board: a pass, a fail, a retest and a net without a test, in that order.
+async function checkCards(browser){
+ const at=await start(browser,(rules,nets)=>{const [a,b,c]=nets.filter(pads=>pads.length>3);return [...rules.results({start:a[0],good:a.slice(1)}),...rules.results({start:b[0],good:[b[1]]}),...rules.results({start:b[0],bad:[b[2]]}),{...rules.results({start:c[0],good:[c[1]]})[0],netFingerprint:'1-0000000000000000'}];}),{page}=at;
+ const squares=()=>page.locator('.trace-card:not(.trace-card-clear)').evaluateAll(all=>all.map(card=>card.querySelector('.result-mark')?.title||null));
+ const tested=await page.evaluate(async()=>[...new Map((await PCBStorage.getAll('verifiedTraces')).sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true})).map(one=>[canonicalLineId(DOT_MAP.get(one.padIds[0]).traceId),one.padIds[0]])).values()]);assert(tested.length===3,'three nets have tests',tested);
+ await page.evaluate(tested=>{const own=new Set(tested.map(id=>canonicalLineId(DOT_MAP.get(id).traceId))),other=[...PADS_BY_LINE].find(([line,pads])=>line&&!own.has(line)&&pads.length>2&&pads.length<9)[1][0].id;document.querySelector('#multiSelect').click();for(const id of [...tested,other])selectDot(id,false);},tested);await settle(page);
+ equal(await squares(),['Pass','Fail','Retest',null],'each says how its net stands, and an untested net has no square');
+ const inside=await page.locator('.trace-card .result-mark').evaluateAll(all=>all.every(mark=>{const a=mark.getBoundingClientRect(),b=mark.parentElement.getBoundingClientRect(),x=mark.nextElementSibling.getBoundingClientRect();return a.width===14&&a.left>b.left&&a.right<=x.left+.5&&a.top>b.top&&a.bottom<b.bottom;}));assert(inside,'the squares are in the cards, before the cross');
+ await page.locator('.trace-card .result-mark').first().click();await settle(page);equal(await page.locator('.trace-card').first().evaluate(el=>el.classList.contains('is-active')),true,'a press on it is a press on the card');
+ // It follows what happens to the tests: the failed one is withdrawn, then the project is closed.
+ await page.locator('#projectTab').click();const bin=marked(page,'Fail');await bin.hover({position:{x:6,y:6}});await bin.getByRole('button',{name:'Withdraw this test'}).click();await settle(page);await marked(page,'Fail').getByRole('button',{name:'Withdraw this test'}).click();await message(page,'It stays in the history');await settle(page);
+ equal(await squares(),['Pass','Pass','Retest',null],'without its fail, the net has a pass left');
+ await page.locator('#projectStrip').getByRole('button',{name:'Exit project'}).click();await page.waitForFunction(()=>!document.querySelector('.trace-card .result-mark'));await done(at);
+}
+
 async function checkPhone(browser){
  const at=await start(browser,FEW,{viewport:{width:360,height:740},hasTouch:true,...(browser.browserType().name()==='chromium'?{isMobile:true}:{})}),{page}=at,fits=what=>page.evaluate(what=>[...document.querySelectorAll(what)].every(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+.5;})&&document.documentElement.scrollWidth<=innerWidth,what);
  assert(await fits('.project-sections button,.test-item,.test-item *'),'the list fits');
@@ -193,7 +209,7 @@ async function checkPhone(browser){
 }
 
 (async()=>{
- const names=option('browsers','chromium').split(','),part=option('part',''),parts={list:checkList,retest:checkRetest,again:checkAgain,history:checkHistory,ground:checkGround,phone:checkPhone};
+ const names=option('browsers','chromium').split(','),part=option('part',''),parts={list:checkList,retest:checkRetest,again:checkAgain,cards:checkCards,history:checkHistory,ground:checkGround,phone:checkPhone};
  for(const name of names){
   const browser=await engines[name].launch();
   for(const [id,run] of Object.entries(parts)){
