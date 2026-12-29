@@ -11,7 +11,7 @@
 //   colours of the pictures on both sides; nothing in it is of the browser or its user;
 // - history: the lines, filters and withdrawn records; phone: that it all fits a small screen.
 const path=require('node:path');
-const {waitForApp,sendClick,showSide,drawing}=require('./ui_helpers.js');
+const {waitForApp,sendClick,hoverShape,viewDrawn,showSide,drawing}=require('./ui_helpers.js');
 const T=require('./guided_test_helpers.js'),{assert,equal,openPage,done,project,seed,saved,message}=T;
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
@@ -179,7 +179,7 @@ async function checkPins(browser){
  // That one can only be tested from the other side of the board, and the app says that it has turned it over.
  await message(page,/^Board turned over: now showing the (top|bottom) side\. Touch .+\. Keep the first probe on .+, on the (top|bottom) side\.$/);
  // Stopping keeps every result, and goes back to the list.
- await stop.click();await list.waitFor();await message(page,/^Stopped\. Results for \d+ pins saved\.$/);await T.saved(page);equal([(await filled())[ic.pad[ic.signals[0]]],(await filled())[ic.pad[ic.signals[2]]]],['pass','fail'],'the pads stay filled in while its pins are listed');
+ await stop.click();await list.waitFor();await message(page,/^Stopped\. Results for \d+ pins saved\.$/);await T.saved(page);await page.waitForFunction(id=>document.querySelector(`#testMarks .test-ic-pad[data-pad="${id}"]`),ic.pad[ic.signals[0]]);equal([(await filled())[ic.pad[ic.signals[0]]],(await filled())[ic.pad[ic.signals[2]]]],['pass','fail'],'the pads stay filled in while its pins are listed');
  for(const number of ic.supplies)equal(await pinState(page,number),'Fully verified','one pass is enough for pin '+number);
  const net1=await page.evaluate(id=>PCBContinuity.create(BOARD).netOf(id).pins.size,ic.pad[ic.signals[0]]);equal(await pinState(page,ic.signals[0]),net1===2?'Fully verified':'Part verified','its first connection');
  equal([await pinState(page,ic.signals[1]),await pinState(page,ic.signals[2]),await pinTip(page,ic.signals[2])],['Untested','Failed','A test of this pin failed, and it has not passed since.'],'the skipped pin and the failed one');assert(/ 1 failed /.test(await sums(page)),'and it is counted',await sums(page));
@@ -237,6 +237,13 @@ const colourAt=(page,id)=>page.evaluate(id=>{
  const canvas=document.querySelector('.report-preview').shadowRoot.querySelectorAll('canvas')[BOARD.pads.find(p=>p.id===id).layer==='TOP'?0:1],{x,y,width:w,height:h}=BOARD.manifest.viewBox,b=artworkBounds(artworkElement(id)),s=canvas.width/w,at=b.x+b.width/2-x,mirrored=BOARD.pads.find(p=>p.id===id).layer==='BOT';
  return [...canvas.getContext('2d').getImageData(Math.round((mirrored?w-at:at)*s),Math.round((b.y+b.height/2-y)*s),1,1).data].slice(0,3);
 },id);
+// What the pointer says over a pad: green with "Net verified" once its whole net has passed, and as ever over any other.
+async function checkHover(page){
+ const ids=await page.evaluate(async()=>{const rules=PCBContinuity.create(BOARD),tests=await PCBStorage.getAll('verifiedTraces'),of=new Set(tests.map(t=>rules.netOf(t.padIds[0]).id)),side=getElementSide(artworkElement(tests[0].padIds[0])),other=BOARD.pads.find(p=>{const net=rules.netOf(p.id);return net&&p.name!=='Via'&&!of.has(net.id)&&getElementSide(artworkElement(p.id))===side;});return [tests[0].padIds[0],other.id];});
+ await showSide(page,await page.evaluate(id=>getElementSide(artworkElement(id)),ids[0]));const tip=page.locator('#padTooltip'),say=async id=>{
+  await page.evaluate(id=>{const b=artworkBounds(artworkElement(id)),w=Math.max(b.width,b.height)*30,h=w*vb.h/vb.w;vb={x:b.x+b.width/2-w/2,y:b.y+b.height/2-h/2,w,h};writeViewBox();},id);await viewDrawn(page);await hoverShape(page,id);await page.waitForFunction(()=>!document.querySelector('#padTooltip').hidden);return [(await tip.innerText()).split('\n').at(-1)==='Net verified',await tip.evaluate(el=>getComputedStyle(el).backgroundColor)];};
+ equal(await say(ids[0]),[true,'rgb(11, 90, 43)'],'the net of this pad is verified');await picture(page,'tooltip-verified');equal(await say(ids[1]),[false,'rgb(16, 24, 32)'],'and that of this one is not');
+}
 // A part that was not tested by itself is listed once separate tests have given every one of its pins a result.
 async function checkCovered(browser){
  const at=await start(browser,(rules,nets)=>{
@@ -248,6 +255,7 @@ async function checkCovered(browser){
  equal([(await bins.evaluateAll(all=>all.map(b=>b.getAttribute('aria-label').replace('Clear the test results of ',''))).then(l=>l.sort())),await cards.count()],[wanted,wanted.length],'the parts that are covered, and no others');
  const bin=bins.first();equal([await bin.getAttribute('aria-disabled'),await bin.evaluate(el=>getComputedStyle(el).opacity)],['true','0.38'],'the icon is greyed out');assert(/^These results come from separate net tests/.test(await bin.getAttribute('title')),'and says why');await picture(page,'pins-covered');
  await bin.click({force:true});await message(page,'separate net tests');assert(!await page.locator('dialog[open]').count(),'it clears nothing');
+ await checkHover(page);
  await inTab(page,'Create a report');await title(page,'Create a report');const paper=page.locator('.report-preview .paper');await paper.waitFor();assert(flat(await paper.innerText()).includes('ICs tested IC Pins verified'),'the report has them too');await done(at);
 }
 async function checkReport(browser){

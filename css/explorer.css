@@ -167,6 +167,8 @@ main.panel-collapsed .panel-expand{display:block}
 .pad-tooltip[hidden]{display:none}
 /* Issue #59: the pin function or component value, in the accent colour. */
 .pad-tooltip-detail{color:var(--accent);font-weight:600}
+/* Issue #284: a pad whose whole net has passed in the open repair project. */
+.pad-tooltip.is-verified{background:#0b5a2b;border-color:#5fe08a;color:#fff;opacity:.92}.is-verified .pad-tooltip-detail{color:#c9ffd9}.pad-tooltip-verified{font-weight:700}
 
 
 /* Issue #9: compact local project logo in the application header. */

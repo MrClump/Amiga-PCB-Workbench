@@ -60,6 +60,13 @@
   const padOn=(net,pin)=>S.padOn(net,pin,view.side(),view),keepAs=net=>pin=>S.idsOf(net,pin)[0];
   const results=()=>{const {tests}=project();if(reviewed.tests!==tests)reviewed={tests,rows:rules.review(tests)};return reviewed.rows;};
   const stepsOf=net=>net.large?L:S,ownOf=net=>one=>rules.netOf(one.start??one.net)?.id===net.id;
+  // Whether the whole net of a pad has passed, and nothing on it has failed since or is to be tested again. It is asked each
+  // time the pointer moves over a pad, so what was found is kept for as long as the tests are the same.
+  let wholeNets={rows:null,known:new Map()};
+  function isNetVerified(id){
+   const net=project()&&rules.netOf(id);if(!net)return false;const rows=results();if(wholeNets.rows!==rows)wholeNets={rows,known:new Map()};
+   const {known}=wholeNets;if(!known.has(net.id)){const {whole,failed,retest}=rules.status(rows,net.id);known.set(net.id,whole&&!failed&&!retest);}return known.get(net.id);
+  }
   const isTested=net=>rules.status(results(),net.id).tested;
   // The test of the connection in view, as js/test-steps.js has it, or null. With it: entry, what the project has of it, or
   // null; key, the selection it is for; and line.
@@ -630,6 +637,7 @@
 
   return Object.freeze({
    refresh,rules,points:points.el,showPads,showBoxes,testAgain,testPin,testPins,isRunning:()=>Boolean(run),addWindow:windows.add,padName:id=>rows.has(id)?padName(id):id,saved:()=>project()?results():[],isOpen:()=>Boolean(openTest()),
+   isNetVerified,
    viewChanged(){if(layer.childElementCount)drawMarks(openTest());},
    resetWindows(){points.reset();testWindow.reset();mapWindow.reset();refresh();},
    close(){open=false;home=run=null;lit=pointed=null;finish();refresh();},

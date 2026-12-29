@@ -603,11 +603,13 @@ function hidePadTooltip(){
  const tip=$('padTooltip');if(!tip)return;
  tip.hidden=true;tip.setAttribute('aria-hidden','true');
 }
-function showPadTooltip(row,ev){
+// verified: a repair project is open and the whole net of the pad has passed.
+function showPadTooltip(row,ev,verified=false){
  const tip=$('padTooltip');if(!tip)return;
  // Issue #59: the pin function, or a passive part's value, comes from js/pad-label.js.
  const label=window.PCBPadLabel?window.PCBPadLabel.parts(row):{prefix:`${row.name} · Pin ${getPinParts(row.pinInfo).number||'—'}`,detail:''};
- tip.innerHTML=esc(label.prefix)+(label.detail?` · <span class="pad-tooltip-detail">${esc(label.detail)}</span>`:'');
+ tip.innerHTML=esc(label.prefix)+(label.detail?` · <span class="pad-tooltip-detail">${esc(label.detail)}</span>`:'')+(verified?'<div class="pad-tooltip-verified">Net verified</div>':'');
+ tip.classList.toggle('is-verified',verified);
  tip.hidden=false;tip.setAttribute('aria-hidden','false');
  const offset=14,rect=tip.getBoundingClientRect();
  const viewportWidth=window.innerWidth||document.documentElement?.clientWidth||0;
@@ -1413,7 +1415,7 @@ function loadSvg(){
   const geometryLineId=padId?null:hoverablePadGeometryLine(t,id);
   const hoverTargetId=padId||(geometryLineId?id:null);
   if(ev.pointerType==='touch'||!row||row.name==='Via')hidePadTooltip();
-  else showPadTooltip(row,ev);
+  else showPadTooltip(row,ev,Boolean(projectPanel?.isNetVerified(padId)));
   if(hoverPad?.id===hoverTargetId)return;
   if(hoverPad||hoverElements.length)clearHover();
   if(projectPanel?.isTesting())return;    // the panel has the test, or a component is being chosen, so another net does not take its place

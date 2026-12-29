@@ -472,7 +472,7 @@
   // mayLeave(): before the board changes. drop(): the projects have been deleted here, so there is nothing left to save.
   // The rest are for the guided test: the selected trace or the view has changed, and clicks that it may use.
   return {showConnection(){if(project&&tab==='project')showTab('connection');},mayLeave,drop(){setUnsaved([]);},
-   selectionChanged(){guide?.refresh();},oppositeChanged(){verified?.sidesChanged();},viewChanged(){guide?.viewChanged();marks?.draw();},boardClicked:event=>Boolean(marks?.clicked(event)),resetWindows(){verified?.reset();pins?.resetWindow();guide?.resetWindows();},isTesting:()=>Boolean(guide?.isOpen()||marks?.isPicking()),
+   selectionChanged(){guide?.refresh();},oppositeChanged(){verified?.sidesChanged();},viewChanged(){guide?.viewChanged();marks?.draw();},boardClicked:event=>Boolean(marks?.clicked(event)),resetWindows(){verified?.reset();pins?.resetWindow();guide?.resetWindows();},isNetVerified:id=>Boolean(project&&guide?.isNetVerified(id)),isTesting:()=>Boolean(guide?.isOpen()||marks?.isPicking()),
    padClicked:id=>Boolean((!guide?.isOpen()||guide.isRunning())&&pins?.padClicked(id)||guide?.padClicked(id)),lineClicked:line=>Boolean(guide?.lineClicked(line)),listClicked:id=>Boolean(guide?.listClicked(id))};
  }
  window.PCBProjects=Object.freeze({attach});
