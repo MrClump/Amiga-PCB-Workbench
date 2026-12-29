@@ -137,7 +137,7 @@ async function checkHiddenSides(page,boardId){
 }
 // What is on screen after Fit (#313): the board colour is the frame shape, which must be the board's edge, and
 // no pixel just outside the edge's bounding box may be that colour. The margin there is 10 board units, a few
-// screen pixels, and a few pads and connector fingers stick out into it, so it need only be mostly black. Some
+// screen pixels, and a few pads and connector fingers stick out into it, so it need only be mostly the background (#329). Some
 // side must show board colour inside the edge, to prove that the colour looked for is the one drawn; a side
 // that is a copper plane, such as an inner layer, shows none.
 async function checkBackdrop(page,boardId){
@@ -156,31 +156,32 @@ async function checkBackdrop(page,boardId){
     const M=svg.querySelector('#svg_drawbox').getScreenCTM(),a=new DOMPoint(Math.min(...xs),Math.min(...ys)).matrixTransform(M),z=new DOMPoint(Math.max(...xs),Math.max(...ys)).matrixTransform(M);
     const box={l:Math.min(a.x,z.x),r:Math.max(a.x,z.x),t:Math.min(a.y,z.y),b:Math.max(a.y,z.y)},s=svg.getBoundingClientRect();
     const fill=getComputedStyle(frame).fill.match(/\d+/g).slice(0,3).map(Number);
-    return {isEdge:frame.localName==='path'&&frame.getAttribute('d')===edge,fill,box,view:{l:s.left,r:s.right,t:s.top,b:s.bottom}};
+    const behind=getComputedStyle(document.querySelector('.boardarea')).backgroundColor.match(/\d+/g).slice(0,3).map(Number);
+    return {isEdge:frame.localName==='path'&&frame.getAttribute('d')===edge,fill,behind,box,view:{l:s.left,r:s.right,t:s.top,b:s.bottom}};
    }));
    assert(m.isEdge,boardId+': the board colour is not drawn as the board edge');
    const {box,view}=m,gap={l:box.l-view.l,r:view.r-box.r,t:box.t-view.t,b:view.b-box.b};
    assert(Math.min(...Object.values(gap))>1,boardId+' '+key+': the board edge is not inside the drawing area after Fit: '+JSON.stringify(gap));
    assert(Math.abs(gap.l-gap.r)<=1,boardId+' '+key+': the board is not centred after Fit: '+JSON.stringify(gap));
    const shot=(await page.screenshot()).toString('base64');
-   const seen=await page.evaluate(async({shot,box,fill})=>{
+   const seen=await page.evaluate(async({shot,box,fill,behind})=>{
     const image=await createImageBitmap(new Blob([Uint8Array.from(atob(shot),c=>c.charCodeAt(0))],{type:'image/png'}));
     const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
     const g=canvas.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0);
     const scale=image.width/window.innerWidth,pixel=(x,y)=>g.getImageData(Math.floor(x*scale),Math.floor(y*scale),1,1).data;
-    const black=p=>Math.max(p[0],p[1],p[2])<8,board=p=>fill.every((v,i)=>Math.abs(p[i]-v)<=4);
+    const background=p=>behind.every((v,i)=>Math.abs(p[i]-v)<=4),board=p=>fill.every((v,i)=>Math.abs(p[i]-v)<=4);
     // Twenty points along each side, a little under half way across the margin.
     const off=Math.min(box.r-box.l,box.b-box.t)*.0015+.5,outside={t:[],b:[],l:[],r:[]};let inside=0;
     for(let i=1;i<=20;i++){const x=box.l+(box.r-box.l)*i/21,y=box.t+(box.b-box.t)*i/21;
      outside.t.push(pixel(x,box.t-off));outside.b.push(pixel(x,box.b+off));outside.l.push(pixel(box.l-off,y));outside.r.push(pixel(box.r+off,y));
      for(let j=1;j<=20;j++)if(board(pixel(x,box.t+(box.b-box.t)*j/21)))inside++;}
     const share=is=>Object.fromEntries(Object.entries(outside).map(([k,v])=>[k,v.filter(is).length/v.length]));
-    return {black:share(black),board:share(board),inside};
-   },{shot,box,fill:m.fill});
+    return {background:share(background),board:share(board),inside};
+   },{shot,box,fill:m.fill,behind:m.behind});
    const where=boardId+' '+key+' at '+size.width+'x'+size.height;
    inside+=seen.inside;
    assert(Math.max(...Object.values(seen.board))===0,where+': board colour just outside the board edge (share of samples by side): '+JSON.stringify(seen.board));
-   assert(Math.min(...Object.values(seen.black))>=.5,where+': mostly not black just outside the board edge (share of black samples by side): '+JSON.stringify(seen.black));
+   assert(Math.min(...Object.values(seen.background))>=.5,where+': mostly not background just outside the board edge (share of background samples by side): '+JSON.stringify(seen.background));
    out.push({size:size.width+'x'+size.height,side:key,...seen});
   }
   assert(inside>0,boardId+': no board colour inside the board edge on any side, so the check proves nothing');
