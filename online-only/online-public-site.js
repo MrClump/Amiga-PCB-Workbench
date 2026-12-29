@@ -25,7 +25,7 @@
       return Object.assign(element, { id, href, className: 'settings-link', target: '_blank', rel: 'noopener noreferrer' });
     };
     // A blank issue. /issues/new/choose would show the list with the Add a board form instead.
-    project.after(link('reportIssue', 'Report an issue', repository + '/issues/new'));
+    project.after(link('reportIssue', 'Raise GitHub Issue', repository + '/issues/new'));
 
     // The release's own ZIP and page, so that after a rollback they match the version being served.
     // A development build has no release, so it gets no links.
@@ -48,7 +48,7 @@
     notice.setAttribute('role', 'note');
     notice.textContent = 'This site counts visits, including which board is opened, with Cloudflare Web Analytics. It uses no cookies and does not track individual visitors.';
     if (menu) {
-      Object.assign(notice.style, { padding: '9px 11px', color: '#91a4b5', fontSize: '11px', lineHeight: '1.4' });
+      Object.assign(notice.style, { padding: '9px 11px', color: '#91a4b5', fontSize: '12px', lineHeight: '1.4' });
       menu.append(notice);
     } else document.getElementById('siteNotes').prepend(notice);
   }

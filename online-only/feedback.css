@@ -1,0 +1,40 @@
+/* ONLINE-ONLY. The feedback and privacy windows (#323), added by online-feedback.js to the viewer and the
+   landing page. The colours are those of css/explorer.css. */
+.fb-dialog{padding:0;width:min(560px,calc(100vw - 20px));max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto;background:#17212b;color:#e8edf2;border:1px solid #435363;border-radius:8px;box-shadow:0 12px 32px #000c;font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif;text-align:left}
+.fb-dialog::backdrop{background:#000a}
+.fb-window{padding:0 16px 16px}
+.fb-head{position:sticky;top:0;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:0 -16px;padding:16px 16px 8px;background:#17212b}
+.fb-head h2{margin:0 0 4px;font-size:17px;line-height:1.2}
+.fb-head h2:focus{outline:none}
+.fb-head p{margin:0;color:#a6b1bc}
+.fb-body h3{margin:16px 0 4px;font-size:14px}
+.fb-body p{margin:6px 0}
+.fb-dialog button{min-height:38px;padding:7px 12px;border:1px solid #354352;border-radius:6px;background:#202a35;color:#e8edf2;font:inherit;cursor:pointer}
+.fb-dialog button:hover{border-color:#8ba0b3;background:#293746}
+.fb-dialog .fb-close{flex:none;width:38px;height:38px;padding:0}
+.fb-dialog .fb-primary{background:#123f70;border-color:#368de0;color:#fff}
+.fb-dialog .fb-primary:hover{background:#1a5290}
+.fb-dialog .fb-primary[aria-disabled=true]{opacity:.45;cursor:default}
+.fb-dialog .fb-inline{min-height:0;padding:0;border:0;background:none;color:#8dc5ff;text-decoration:underline}
+.fb-dialog .fb-inline:hover{background:none}
+.fb-dialog :is(button,input,select,textarea):focus-visible{outline:2px solid #8dc5ff;outline-offset:2px}
+.fb-dialog fieldset{display:flex;flex-wrap:wrap;gap:0 18px;margin:6px 0 12px;padding:0;border:0}
+.fb-dialog legend{padding:0;margin-bottom:2px}
+.fb-dialog fieldset label{display:inline-flex;align-items:center;gap:4px;min-height:32px;cursor:pointer}
+.fb-dialog input[type=radio]{width:18px;height:18px;margin:0;accent-color:#368de0}
+.fb-field{margin-bottom:12px}
+.fb-field label{display:block}
+.fb-field small{display:block;color:#a6b1bc;font-size:13px}
+.fb-field :is(input,select,textarea){box-sizing:border-box;width:100%;margin-top:4px;min-height:38px;padding:7px 10px;background:#0d141c;color:#e8edf2;border:1px solid #506172;border-radius:6px;font:inherit}
+.fb-field textarea{resize:vertical}
+.fb-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.fb-dialog .fb-notice{margin:10px 0;padding:9px 11px;border-radius:6px;background:#1c2b3a}
+.fb-dialog .fb-status{padding:9px 11px;border-radius:6px;background:#1c2b3a;margin:10px 0}
+.fb-dialog .fb-status:empty{padding:0;margin:0}
+.fb-dialog .fb-status.is-good{background:#0f3823}
+.fb-dialog .fb-status.is-bad{background:#4d1a20}
+.fb-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+/* On the landing page the two are among links, and look like them. */
+.fb-link{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:#7ed7b1;font:inherit;text-decoration:underline;cursor:pointer}
+.fb-link:focus-visible{outline:3px solid #e8edf2;outline-offset:3px}
+@media(pointer:coarse){.fb-dialog button{min-height:44px}.fb-dialog .fb-close{width:44px;height:44px}.fb-dialog .fb-inline{min-height:0}.fb-field :is(input,select,textarea){min-height:44px;font-size:16px}.fb-dialog fieldset label{min-height:44px}}
