@@ -48,7 +48,7 @@
     notice.setAttribute('role', 'note');
     notice.textContent = 'This site counts visits, including which board is opened, with Cloudflare Web Analytics. It uses no cookies and does not track individual visitors.';
     if (menu) {
-      Object.assign(notice.style, { padding: '9px 11px', color: '#91a4b5', fontSize: '11px', lineHeight: '1.4' });
+      Object.assign(notice.style, { padding: '9px 11px', color: '#91a4b5', fontSize: '12px', lineHeight: '1.4' });
       menu.append(notice);
     } else document.getElementById('siteNotes').prepend(notice);
   }

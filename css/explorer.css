@@ -272,16 +272,16 @@ main{height:auto;flex:1 1 0;min-height:0}
 .settings-toggle{width:42px!important;height:42px!important}
 .settings-menu{position:absolute;right:0;top:48px;width:230px;padding:6px;background:#17212b;border:1px solid #435363;border-radius:8px;box-shadow:0 12px 32px #000c;z-index:50;overflow-y:auto;overscroll-behavior:contain}
 .settings-menu[hidden]{display:none}
-.settings-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 11px;color:var(--text);text-decoration:none;border-radius:5px;font-size:13px}
+.settings-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 11px;color:var(--text);text-decoration:none;border-radius:5px;font-size:14px}
 .settings-link:hover,.settings-link:focus{background:#263746;outline:none}
 .settings-action{width:100%;border:0;background:transparent;text-align:left;font:inherit;cursor:pointer}
 .settings-divider{height:1px;margin:5px 4px;background:var(--line)}
 .settings-link[hidden]{display:none}
 .settings-link span{color:#91a4b5}
-.settings-version{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:5px;padding:10px 11px 7px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.settings-version{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:5px;padding:10px 11px 7px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
 /* Issue #286: the PCB colour, as three squares that are radio buttons. Each square is the board's surface
    colour in js/loupe.js. The button itself is invisible but covers its square, so it takes the click. */
-.settings-colour{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 11px;font-size:13px;white-space:nowrap}
+.settings-colour{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 11px;font-size:14px;white-space:nowrap}
 .colour-choices{display:flex;gap:8px}
 .colour-choices label{position:relative;display:block;width:26px;height:26px;cursor:pointer}
 .colour-choices input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -294,7 +294,7 @@ main{height:auto;flex:1 1 0;min-height:0}
 .settings-check input{flex:0 0 auto;width:18px;height:18px;margin:0;accent-color:var(--accent,#7ed7b1);cursor:pointer}
 /* Where projects cannot be used, such as on a phone, neither the button nor the line beside it is there. */
 #projects[hidden],#projects[hidden]+.tool-gap{display:none!important}
-.settings-rendering{padding:0 11px 5px;color:var(--muted);font-size:10px;line-height:1.35}
+.settings-rendering{padding:0 11px 5px;color:var(--muted);font-size:12px;line-height:1.35}
 .settings-rendering:empty{display:none}
 .settings-version .app-version{margin:0;color:#dce5ed}
 .settings-version .app-version.development{color:#e5bd72}
