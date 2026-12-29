@@ -7,8 +7,9 @@
   "preview_urls": false,
   "routes": [{ "pattern": "api.amigapcbworkbench.app", "custom_domain": true }],
   "send_email": [{ "name": "EMAIL" }],
-  // At most 5 messages a minute from one address, counted separately in each Cloudflare location.
-  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "3230", "simple": { "limit": 5, "period": 60 } }],
+  // One message a minute from one address, the strictest this limiter allows. Cloudflare counts separately in
+  // each of its locations, and only approximately.
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "3230", "simple": { "limit": 1, "period": 60 } }],
   // No logs are kept, so that no message is logged.
   "observability": { "enabled": false }
 }

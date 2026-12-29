@@ -77,9 +77,6 @@ async function receive(request, env, origin) {
   if (request.method !== 'POST') return answer(405, { error: 'method' }, origin, { Allow: 'POST, OPTIONS' });
   // Asking for this type makes a browser ask permission first (OPTIONS) before another site's page can send.
   if ((request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase() !== 'application/json') return answer(415, { error: 'type' }, origin);
-  // The visitor's IP address is used to count their requests, and for nothing else.
-  const { success } = await env.RATE_LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') || 'unknown' });
-  if (!success) return answer(429, { error: 'rate-limited' }, origin, { 'Retry-After': '60' });
   const body = await readBody(request);
   if (body === null) return answer(413, { error: 'too-long' }, origin);
   let data;
@@ -88,6 +85,10 @@ async function receive(request, env, origin) {
   if (data && data.website) return answer(200, { ok: true }, origin);
   const fields = checkFields(data);
   if (fields.invalid) return answer(400, { error: 'invalid', field: fields.invalid }, origin);
+  // Counted only now, so that a refused message does not use up the visitor's turn.
+  // The visitor's IP address is used to count their requests, and for nothing else.
+  const { success } = await env.RATE_LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') || 'unknown' });
+  if (!success) return answer(429, { error: 'rate-limited' }, origin, { 'Retry-After': '60' });
   if (!env.FEEDBACK_FROM || !env.FEEDBACK_TO) throw new Error('not configured');
   await env.EMAIL.send(composeEmail(fields, { from: env.FEEDBACK_FROM, to: env.FEEDBACK_TO }));
   return answer(200, { ok: true }, origin);

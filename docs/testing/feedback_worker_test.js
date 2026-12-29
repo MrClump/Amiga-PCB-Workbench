@@ -80,6 +80,10 @@ async function main() {
   };
   await refused(good, 415, { error: 'type' }, { request: { type: 'text/plain' } });
   await refused(good, 429, { error: 'rate-limited' }, { allow: false });
+  // A refused message is not counted against the visitor.
+  const uncounted = setup();
+  await send({ ...good, message: '' }, { env: uncounted.env });
+  assert.deepEqual(uncounted.keys, []);
   await refused({ ...good, message: 'x'.repeat(module.LIMITS.body) }, 413, { error: 'too-long' });
   await refused('{', 400, { error: 'invalid', field: 'body' });
   await refused('[1]', 400, { error: 'invalid', field: 'body' });
@@ -118,6 +122,7 @@ async function main() {
   const config = JSON.parse(fs.readFileSync(path.join(folder, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
   assert.deepEqual(config.observability, { enabled: false });
   assert.equal(config.workers_dev, false);
+  assert.deepEqual(config.ratelimits[0].simple, { limit: 1, period: 60 });
   assert.equal(config.preview_urls, false);
   assert.deepEqual(config.send_email, [{ name: 'EMAIL' }]);
   assert.equal(config.vars, undefined);
