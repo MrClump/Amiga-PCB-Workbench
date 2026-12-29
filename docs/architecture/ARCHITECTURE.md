@@ -39,6 +39,8 @@ Each `data/<board-id>/adapter.js` converts its source format to a common contrac
 - `canonicalTraceId(id)` and `relatedTraceIds(id)`.
 - `isGroundLine(id)` and `signalName(padRecord)`.
 - `traceWarnings(lineId, relatedIds)`: an array of `<li>` HTML strings, which may use `<strong>`. The engine inserts them as HTML, so the adapter must escape every value it takes from the source data or QA (labels, line IDs, component and pin names, net names) before joining it into a string (issue #129).
+- `probePoints`: where a continuity test starts on each large net, as `{net, pads, verified, from, through}`. Those with `verified` need no test themselves, and any other is a power input. `from` is the connector that it comes from, if that is another part. `through` has the beads that join the net to the one that the pads are on, as on the CD32's audio ground (issue #283).
+- `easyToHold(padRecord)`: `true` if a probe is easy to hold there, `'tested'` for a via or a bead, which is offered only once it has passed a test, and `false` for anything else.
 - Optional `isUnconnectedTrace(id)`: returns `true` for a trace ID that represents an isolated source endpoint rather than a net. The engine then labels the selection as a source pad label, not a PCB net.
 - Optional `unconnectedTraceLabel(id)`: the text shown beside an isolated endpoint. If it is absent, the engine shows `LINE0 · isolated endpoint`, which is the CD32 Rev 4.1 wording. The A2000 Rev 6A adapter supplies `No LINE record · isolated endpoint` for its pads that have no source LINE.
 
@@ -127,13 +129,13 @@ The storage service persists each board's `viewBox`, side and opposite layer opa
 
 ## What repair records rely on
 
-Repair projects (#26) will keep users' tests and notes about pads and nets for years, while board data can be corrected at any time. The owner agreed these rules on 27 December 2026; the [audit](../audits/repair-data/README.md) has the reasons and the results for each board. So far a project keeps only the fingerprint of its board's data (#282); the rules for pads and nets will be used when it holds tests (#283).
+Repair projects (#26) will keep users' tests and notes about pads and nets for years, while board data can be corrected at any time. The owner agreed these rules on 27 December 2026; the [audit](../audits/repair-data/README.md) has the reasons and the results for each board. `js/continuity.js` applies them to continuity tests (#283), with the routes from `js/copper-paths.js`.
 
 **What a record may keep**
 
 - The board ID and the IDs of pads. Pad names and pin numbers are for people to read: they are not unique on every board.
 - Never copper IDs. A net ID may be kept only as a note of what it was; the net is worked out from the pads, through the adapter, whenever the record is opened.
-- The fingerprint of the net (`scripts/net_fingerprint.js`), so that a test is marked for retest when the net's pads or copper change. The app must say why: its data for the board has changed, so the result may no longer be valid. **Retest** alone does not explain that (the owner's decision, 28 December 2026).
+- The fingerprint of the net (`js/net-fingerprint.js`), so that a test is marked for retest when the net's pads or copper change. The app must say why: its data for the board has changed, so the result may no longer be valid. **Retest** alone does not explain that (the owner's decision, 28 December 2026).
 
 **What each board package must provide**
 
@@ -149,11 +151,83 @@ Repair projects (#26) will keep users' tests and notes about pads and nets for y
 - Only the pads, if there are two or more routes, a gap, or a filled area on the way. The app says which.
 - When the whole net has been tested, all of its drawn copper that reaches one of its pads. A source can list one shape, such as the tracks of a bus, on several nets. If the drawing has a gap, the app says so.
 
+**Which tests count**
+
+Each guided test is saved as one pass for its good pads, and a failed test of its own for each bad one, back to the first pad. The results are never edited: a test can only be withdrawn or given a name. `review()` in `js/continuity.js` works out what is shown from all of a project's tests, in order of time:
+
+- The latest test of the same pads decides. A fail also stops counting at any later pass that has both its pads.
+- A later fail on a net stops the whole net from being shown as verified, until the whole net passes again. It also stops an earlier pass that had both the failed pads in it, and no other.
+- A partial test says nothing about pads that it did not include.
+- A test whose net has another fingerprint now, or whose pads do not fit the net, is one to do again. It is never shown as verified, and like a withdrawn test it does not affect any other.
+
+**Ground and the main supplies**
+
+A net with more than 50 pins is tested one part at a time, from any point that can be relied on. `standing()` in `js/continuity.js` works out how its pads stand:
+
+- The newest result of each pad counts, and vias can be tested too. A saved test is shown while one of its pads counts by it.
+- A pass counts only while it leads back, through other passes, to one of the board's `probePoints`. When a pad fails, all that was tested only from it stops counting until that pad passes again.
+- A verified point is relied on until it fails. A power input always is, but a pad must pass from it before anything is tested from that pad.
+- A saved fail counts until that pad passes, whatever became of the pad it was tested from, so that a fault is never hidden.
+- Only the pads turn green, because no route on such a net is certain.
+
+Working out a net takes a few milliseconds, but the ground net of a large board can take over a second the first time. `boardNets()` therefore puts each net together only when it is asked for, and keeps it.
+
 `node scripts/audit_repair_data.js --check` tests every registered board against the second list, as part of the core tests. That IDs stay the same between releases is compared with `--releases`, which needs the release tags.
+
+**The guided test**
+
+One probe is held on a pad that is joined to the first one, and the app says which pad to touch next with the other. The part that the user sees is in these files. None of them knows how a board is drawn: `testView()` in `js/loupe.js` gives them the selected net, the side in view, the place of each pad and a way to move the view.
+
+| File | What it has |
+| --- | --- |
+| `js/guided-test.js` | The test in **Connection details**, the keys, the list of pads, and what turns and moves the board |
+| `js/test-steps.js` | What each action does to a test, which pad comes next, and what is saved. No page or storage, so Node can test it |
+| `js/supply-steps.js` | The same as `js/test-steps.js`, for ground and the main supplies |
+| `js/supply-panel.js` | What the panel shows for those: how the held pad is proved, and what may be wrong with it |
+| `js/power-points.js` | **Verified Ground and Power** in the **Project** tab |
+| `js/test-marks.js` | The marks on the pads and the two probes, in `#testMarks`, an SVG over the board |
+| `js/test-map.js` | The map of the net |
+| `js/float-window.js` | The windows over the board that the test and the map can be taken out into |
+| `js/test-button.js` | The continuity button beside the pin |
+
+- **The marks** are drawn in screen pixels, so they are the same with **Accelerated rendering** on or off. Clicks go through them to the board, except on the tick, the cross and **Undo**.
+- **Clicks and keys.** During a test, `js/loupe.js` offers each click to it first. A click on a pad of the net makes that pad the next one, and a second click takes back its result. A click on another net, or Esc, only says that the test has to be closed first. Pointing at a net does not highlight it. `TEST_KEYS` in `js/keyboard.js` has the keys.
+- **The held probe.** When the next pad cannot be reached from the side that the held probe is on, the held probe moves to a pad that has passed there. Each result says which pad was held for it. It counts only while passes lead from that pad back to the first one. If one of those is taken back or fails, the results behind it are shown as **Not joined** until it passes again, and are saved as joined to each other only.
+- **Choosing another pad to hold.** The results say nothing about a pad that has not passed, so the app asks whether to save them or clear them.
+- **The board** turns over by itself when the next pad is on the other side. It does so once for each next pad, so the user can turn it back. The view moves only if one of the two pads is out of it, is under a window, or is too small to make out.
+- **What is kept.** Each result goes in the project's `unsavedTests` at once, and the place of the probes in `probes`. **Save test** turns them into tests in the same save that removes them, so a save that fails loses nothing. A test that is open when the page is loaded again is opened again.
+- **Ground and the main supplies** (`net.large` in `js/continuity.js`) are tested one part at a time. A via is a part by itself, and so is each of several mounting holes with the same name. The held pad has to be known to be good:
+  - On ground, the points in the board's `probePoints` are verified from the start. On a supply, the point where it comes in is, and the held pad is tested against that first.
+  - A result counts only while passes lead from it back to one of those points. The test cannot be saved while its results wait for the held pad to be tested again.
+  - On ground, the app only ever suggests the closest of the board's `probePoints`, so that pads that pass do not make the probe move about. On a supply, it suggests the closest pad that has passed. The user can pick another pad. `easyToHold()` in the board's adapter says what a probe can rest on. A via or a bead can be held once it has passed.
+  - A verified point that fails is not used any more in that project, until it passes again.
+  - Each part is saved as a test of its own, so that a later fail on one part says nothing about the others.
+  - On the map of a ground net, copper is green where the two closest parts have both passed. It shows how far the testing has come, not a route: most ground copper is a filled area, and some boards join it through planes that the data does not have.
+
+**Show verified**
+
+`js/verified-copper.js` shows all that the project's saved tests support at once. `review()` says which tests count and `verified()` what they turn green. The guided test calls it whenever something has changed, with the net that is being tested, if there is one.
+
+- **Dimming.** `applyTheme()` in `js/loupe.js` mixes the board's own colours with black, or with white on the white PCB. The result is the same as laying a see-through sheet on the board, but what is selected or under the pointer keeps its colours. The board is dimmed only if something is verified, and never during a test.
+- **The green** is a group of SVG shapes for the side in view: the certain routes, whole nets and pads. `showExtras()` puts it in the artwork under the holes, and the crosses of failed tests over everything. With **Accelerated rendering** on, `setExtras()` in `js/canvas-renderer.js` draws both groups. With it off, they are in the page. The pointer never sees them.
+- **The other sides.** Those that **Show opposite** shows, with its inner layers, are drawn too, crosses included, under the side in view and at the opacity that a selected trace has there.
+- **Pads.** A verified pad and its hole also have the class `is-verified`, for the rim of the hole and the edge of a selected pad.
+- **A failed test** has a cross on both its pads, because it does not say which one is at fault. On ground and the main supplies only the pad that failed has one.
+- Copper on inner layers that the app does not show is left out, as it is everywhere else.
+
+**The list of tests, retests and the history**
+
+The **Project** tab has three sections: the tests, **Verified Ground and Power**, and the history. `js/test-list.js` has the list, where each test opens in its own card, one at a time, and **Tests on this net** in **Connection details**. `js/project-history.js` has the history. The card over the board of a net that has tests is green, red or amber for its result; `js/continuity.js` says which (`resultOf`).
+
+- **A result never changes.** Only two fields of a saved test do: `name`, which is only a label, and `withdrawnAt`. Both changes are made to the test as it is in the store at that time, so a change made in another tab is kept. Withdrawing asks first, in the card.
+- **The history** is worked out from the tests, and from the project's own entries for everything else. So a test has no entry of its own.
+- **Retest.** `review()` gives a test the state `retest` when its net's fingerprint has changed. It is `due` until every pad it tested has a later result. Only tests that are due are counted, and they are what the note in the **Project** tab and the message in the project's strip are about. A change to the board's data on other nets says nothing.
+- **One test by itself.** `showOne()` in `js/projects.js` keeps the ID of the test. `js/verified-copper.js` then draws only that one, also if a later test has replaced it. One whose board data has changed has amber squares on its pads and nothing in green, because its result says nothing now. It ends when a continuity test is started, or when that test is withdrawn. The view is moved so that an undocked connection panel does not hide its pads.
+- Both lists are written again only when something in them is different, so a button is never replaced between a press and its release.
 
 ## Persistent storage boundary
 
-`js/storage.js` is the only application layer that accesses IndexedDB or its preference fallbacks. The benchmark's results go straight to `sessionStorage`, as they are for one tab only. IndexedDB is the primary backend. The initial database has stores for preferences, board views, projects, project events, verified traces and attachments. Preferences, board views, saved traces, projects and their events are used by the interface; saved traces are in the projects store. The verification and attachment stores establish the future data model but do not yet implement those features.
+`js/storage.js` is the only application layer that accesses IndexedDB or its preference fallbacks. The benchmark's results go straight to `sessionStorage`, as they are for one tab only. IndexedDB is the primary backend. The initial database has stores for preferences, board views, projects, project events, verified traces and attachments. Preferences, board views, saved traces, projects, their events and their tests are used by the interface; saved traces are in the projects store. The attachment store establishes the future data model but does not yet implement that feature.
 
 If IndexedDB is unavailable, the service falls back to localStorage, then sessionStorage, then in-memory preferences. The reduced modes do not claim to persist projects or verification history. Browser support for IndexedDB on `file://` URLs varies, so the service checks capabilities at runtime and exposes its storage mode. See `docs/architecture/STORAGE_ARCHITECTURE.md`.
 

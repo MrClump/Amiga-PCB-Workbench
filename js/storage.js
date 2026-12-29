@@ -15,6 +15,7 @@
   const LOCAL_PREFIX = 'amiga-pcb-prowler:v1:';
   const BENCHMARK_KEY = 'pcb-benchmark'; // Kept in sessionStorage by js/benchmark.js.
   const NOTES_KEY = 'pcb-project-notes'; // Kept in sessionStorage by js/projects.js.
+  const OPEN_TEST = 'pcb-open-test'; // Kept in sessionStorage by js/guided-test.js.
   const SIMPLE_STORES = new Set(['preferences', 'boardViews']);
   const memory = {
     preferences: new Map(),
@@ -351,7 +352,7 @@
     const keys = [];
     for(let i=0; i<storage.length; i++) keys.push(storage.key(i));
     for(const key of keys){
-      if(key && (prefixes.some(prefix => key.startsWith(prefix)) || key === BENCHMARK_KEY && stores.includes('preferences') || key === NOTES_KEY && stores.includes('projectEvents'))) storage.removeItem(key);
+      if(key && (prefixes.some(prefix => key.startsWith(prefix)) || key === BENCHMARK_KEY && stores.includes('preferences') || (key === NOTES_KEY || key === OPEN_TEST) && stores.includes('projectEvents'))) storage.removeItem(key);
     }
   }
 
@@ -467,7 +468,7 @@
   }
 
   global.PCBStorage = Object.freeze({
-    OPEN_PROJECT, init, describe, get, getAll, getByIndex, put, putAllIfUnchanged, add, remove, saveProject, deleteProject, deleteData,
+    OPEN_PROJECT, OPEN_TEST, init, describe, get, getAll, getByIndex, put, putAllIfUnchanged, add, remove, saveProject, deleteProject, deleteData,
     getPreferences, getPreference, setPreference, getBoardView, setBoardView
   });
 })(window);

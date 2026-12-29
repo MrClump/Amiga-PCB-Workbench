@@ -1,5 +1,6 @@
 // The .pcbproj backup file (issue #280): writing one, checking one, and working out what an import would do.
-// It also has the checks for repair projects in the store (issue #282), because both need the same ones.
+// It also has the checks for repair projects in the store (issue #282) and their tests (issue #283), because both need
+// the same ones.
 // It has no DOM or storage access, so the rules can be checked in Node (docs/testing/backup_format_test.js).
 // The format is described in docs/architecture/STORAGE_ARCHITECTURE.md.
 //
@@ -11,11 +12,12 @@
  'use strict';
  const FORMAT='amiga-pcb-workbench',FORMAT_VERSION=1,EXTENSION='.pcbproj';
  // traces is MAX_SELECTIONS in js/loupe.js, which is also the number of colours, and name is SAVED_NAME_MAX there.
- const LIMITS=Object.freeze({bytes:5*1024*1024,items:1000,traces:12,name:60,id:200,history:10000});
+ const LIMITS=Object.freeze({bytes:5*1024*1024,items:1000,traces:12,name:60,id:200,history:10000,tests:5000,pads:5000,note:2000});
  const SAVED_TRACES='savedTraces',REPAIR_PROJECT='repairProject';
  // Raise it when a project can hold something that an older version of the app would lose by not knowing it (issue #282).
  // A project with a higher one is listed, but this version does not open, change, export or import it.
- const PROJECT_VERSION=1;
+ // 2: continuity tests, and the results of one that is not saved yet (issue #283).
+ const PROJECT_VERSION=2;
  // The same rule as the saved traces menu, which finds the set to replace by its name.
  const names=new Intl.Collator('en-GB',{sensitivity:'base',numeric:true});
  const sameName=(a,b)=>names.compare(a,b)===0;
@@ -25,6 +27,8 @@
  const HIDDEN=/[\p{Cc}\p{Cs}\u00AD\u061C\u115F\u1160\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\u3164\uFEFF\uFFA0\u{E0000}-\u{E007F}]/gu;
  const cut=(text,length)=>{let out='';for(const char of text){if(out.length+char.length>length)break;out+=char;}return out.trim();};
  const cleanName=value=>typeof value==='string'?cut(value.replace(/[\t\r\n]+/g,' ').replace(HIDDEN,'').trim(),LIMITS.name):'';
+ // A note can have several lines.
+ const cleanNote=value=>typeof value==='string'?cut(value.replace(/\r\n?/g,'\n').split('\n').map(line=>line.replace(/\t/g,' ').replace(HIDDEN,'').trimEnd()).join('\n').trim(),LIMITS.note):'';
  // IDs of records, and of the shapes and traces of a board, which can hold almost any visible character.
  const isId=value=>typeof value==='string'&&value.length>0&&value.length<=LIMITS.id&&value.replace(HIDDEN,'')===value;
  const wholeNumber=(value,from,to)=>Number.isInteger(value)&&value>=from&&value<=to;
@@ -62,16 +66,66 @@
   const entries=history.map(cleanEntry);
   return entries.includes(null)||new Set(entries.map(entry=>entry.id)).size<entries.length?null:inOrder(entries);
  }
+ // One continuity test (issue #283). Whether its pads are on one net of the board is not checked here but in
+ // js/continuity.js, each time it is used, because the board's data can change. padIds has every pad that was tested, the
+ // first being the one that the others were tested back to. traceId is only a note of what the net was.
+ const padList=(ids,least)=>Array.isArray(ids)&&ids.length>=least&&ids.length<=LIMITS.pads&&ids.every(isId)&&new Set(ids).size===ids.length?[...ids]:null;
+ const optional=value=>value===undefined||value===null;
+ function cleanTest(test){
+  if(!isObject(test)||!isEntryId(test.id)||!isFingerprint(test.netFingerprint)||!['pass','fail'].includes(test.result)||!['connection','net'].includes(test.scope))return null;
+  const {id,scope,result,netFingerprint}=test,padIds=padList(test.padIds,2),testedAt=cleanDate(test.testedAt),withdrawnAt=cleanDate(test.withdrawnAt);
+  // A fail is always one pad against another.
+  if(!padIds||!testedAt||(result==='fail'&&(scope!=='connection'||padIds.length!==2)))return null;
+  if(!(optional(test.withdrawnAt)||withdrawnAt)||!(optional(test.traceId)||isId(test.traceId)))return null;
+  return {id,traceId:test.traceId??null,name:cleanName(test.name)||null,scope,padIds,result,note:cleanNote(test.note),testedAt,netFingerprint,withdrawnAt};
+ }
+ const byTime=(a,b)=>a.testedAt<b.testedAt?-1:a.testedAt>b.testedAt?1:a.id<b.id?-1:1;
+ function cleanTests(tests){
+  if(optional(tests))return [];
+  if(!Array.isArray(tests)||tests.length>LIMITS.tests)return null;
+  const clean=tests.map(cleanTest);
+  return clean.includes(null)||new Set(clean.map(test=>test.id)).size<clean.length?null:clean.sort(byTime);
+ }
+ // Results of tests that the user has not saved yet, one entry for each net. start is the pad that the others are tested
+ // back to, or on ground and the main supplies, where each pad says what it was tested from, any pad of the net. results
+ // has {pad, from, result} in the order they were given, which is what Undo follows, and skipped the pads put off.
+ function cleanUnsaved(unsaved){
+  if(optional(unsaved))return [];
+  if(!Array.isArray(unsaved)||unsaved.length>LIMITS.tests)return null;
+  const clean=unsaved.map(one=>{
+   if(!isObject(one)||!isId(one.start))return null;
+   const {start}=one,skipped=optional(one.skipped)?[]:padList(one.skipped,0),given=optional(one.results)?[]:one.results;
+   if(!skipped||!Array.isArray(given)||given.length>LIMITS.pads)return null;
+   const results=given.map(result=>isObject(result)&&isId(result.pad)&&isId(result.from)&&result.pad!==result.from&&['pass','fail'].includes(result.result)?{pad:result.pad,from:result.from,result:result.result}:null);
+   if(results.includes(null))return null;
+   const all=[...results.map(result=>result.pad),...skipped];
+   return new Set(all).size<all.length?null:{start,results,skipped,note:cleanNote(one.note)};
+  });
+  return clean.includes(null)||new Set(clean.map(one=>one.start)).size<clean.length?null:clean.sort((a,b)=>a.start<b.start?-1:1);
+ }
+ // Where the probes are, one entry for each net, so that a test can be carried on after the app is closed. net is any pad
+ // of it, and the others are pads or null: held, the one that a probe is kept on; next, the one to touch; part, one of
+ // the part that is being tested; input, where the user says that the supply comes in; doubt, one to be tested again
+ // before it is relied on. fixed: the user chose the held pad, so it stays when the test goes on to another part.
+ const PROBE_PADS=['held','next','part','input','doubt'];
+ function cleanProbes(probes){
+  if(optional(probes))return [];
+  if(!Array.isArray(probes)||probes.length>LIMITS.tests)return null;
+  const clean=probes.map(one=>!isObject(one)||!isId(one.net)||!PROBE_PADS.every(key=>optional(one[key])||isId(one[key]))?null:
+   {net:one.net,...Object.fromEntries(PROBE_PADS.map(key=>[key,one[key]??null])),fixed:one.fixed===true});
+  return clean.includes(null)||new Set(clean.map(one=>one.net)).size<clean.length?null:clean.sort((a,b)=>a.net<b.net?-1:1);
+ }
  // The fields of its own that each kind of item has, or {reason}.
  const KINDS={
   [SAVED_TRACES](value){const traces=cleanTraces(value.traces);return traces?{traces}:{reason:'damaged'};},
   [REPAIR_PROJECT](value){
    if(!wholeNumber(value.schemaVersion,1,Number.MAX_SAFE_INTEGER))return {reason:'damaged'};
    if(value.schemaVersion>PROJECT_VERSION)return {reason:'newer'};
-   const ids=value.savedTraceIds,history=cleanHistory(value.history),boardFingerprint=value.boardFingerprint??null;
-   if(!Array.isArray(ids)||ids.length>LIMITS.items||!ids.every(isId)||!history)return {reason:'damaged'};
+   const ids=value.savedTraceIds,history=cleanHistory(value.history),tests=cleanTests(value.tests),unsavedTests=cleanUnsaved(value.unsavedTests),probes=cleanProbes(value.probes),boardFingerprint=value.boardFingerprint??null;
+   if(!Array.isArray(ids)||ids.length>LIMITS.items||!ids.every(isId)||!history||!tests||!unsavedTests||!probes)return {reason:'damaged'};
    if(boardFingerprint!==null&&!isFingerprint(boardFingerprint))return {reason:'damaged'};
-   return {schemaVersion:value.schemaVersion,boardFingerprint,savedTraceIds:[...new Set(ids)].sort(),history};
+   // It has been read into the form that this version writes.
+   return {schemaVersion:PROJECT_VERSION,boardFingerprint,savedTraceIds:[...new Set(ids)].sort(),unsavedTests,probes,history,tests};
   }
  };
  // {item}, a new record with nothing in it that was not checked, or {reason} why there is none. For any board.
@@ -88,25 +142,30 @@
   if(isObject(value)&&Object.prototype.hasOwnProperty.call(KINDS,value.kind)&&isId(value.id)&&isId(value.boardId)&&!boards.some(board=>board.id===value.boardId))return {reason:'board'};
   return cleanItem(value);
  }
- // The dates do not count: the same set saved twice is still the same set.
- const contents=item=>JSON.stringify([item.boardId,item.name,item.traces,item.boardFingerprint,item.savedTraceIds,item.history]);
+ // The dates of the item do not count: the same set saved twice is still the same set.
+ const contents=item=>JSON.stringify([item.boardId,item.name,item.traces,item.boardFingerprint,item.savedTraceIds,item.history,item.tests,item.unsavedTests,item.probes]);
 
- // A project's history has a store of its own, where the ID of an entry starts with that of its project. This puts
- // each project's into it, as in a file, and leaves out entries that cannot be read. Sets of traces that the project
- // names but that have been deleted, or are not of its board, are left out too.
+ // A project's history and its tests have stores of their own, where the ID of each record starts with that of its
+ // project. This puts each project's into it, as in a file, and leaves out records that cannot be read. Sets of traces
+ // that the project names but that have been deleted, or are not of its board, are left out too.
  const storedId=(projectId,id)=>projectId+':'+id;
- function withParts(records,events){
-  const entries=new Map(),sets=new Map();
-  for(const event of events){
-   if(typeof event.projectId!=='string'||typeof event.id!=='string'||!event.id.startsWith(event.projectId+':'))continue;
-   const entry=cleanEntry({...event,id:event.id.slice(event.projectId.length+1)});
-   if(entry){if(!entries.has(event.projectId))entries.set(event.projectId,[]);entries.get(event.projectId).push(entry);}
-  }
+ function withParts(records,events,tests=[]){
+  const sets=new Map(),byProject=(parts,clean)=>{
+   const found=new Map();
+   for(const part of parts){
+    if(typeof part.projectId!=='string'||typeof part.id!=='string'||!part.id.startsWith(part.projectId+':'))continue;
+    const own=clean({...part,id:part.id.slice(part.projectId.length+1)});
+    if(own){if(!found.has(part.projectId))found.set(part.projectId,[]);found.get(part.projectId).push(own);}
+   }
+   return found;
+  };
+  const entries=byProject(events,cleanEntry),tested=byProject(tests,cleanTest);
   for(const record of records)if(record.kind===SAVED_TRACES)sets.set(record.id,record.boardId);
-  return records.map(record=>record.kind!==REPAIR_PROJECT?record:{...record,history:entries.get(record.id)||[],
+  return records.map(record=>record.kind!==REPAIR_PROJECT?record:{...record,history:entries.get(record.id)||[],tests:tested.get(record.id)||[],
    savedTraceIds:Array.isArray(record.savedTraceIds)?record.savedTraceIds.filter(id=>sets.has(id)&&sets.get(id)===record.boardId):record.savedTraceIds});
  }
- const storedEntries=(project,history)=>history.map(({id,...entry})=>({...entry,id:storedId(project.id,id),projectId:project.id,boardId:project.boardId}));
+ // Records for those stores, from a project's own.
+ const storedParts=(project,parts)=>parts.map(({id,...entry})=>({...entry,id:storedId(project.id,id),projectId:project.id,boardId:project.boardId}));
 
  // Every project in the store, newest change first on each board. problem is why it cannot be opened: 'board', 'newer'
  // or 'damaged'. A project that has one still has what can be read of it, so that it can be listed and deleted.
@@ -230,22 +289,23 @@
  // What to store: {records, parts}, for putAllIfUnchanged() in js/storage.js. newId(item) gives an ID for a copy that
  // is kept beside the one already here. records is what withParts() gave.
  function toStore(rows,names,records,{now,newId}){
-  const written=rows.filter(isWritten),ids=new Map(),parts={projectEvents:[]};
+  const written=rows.filter(isWritten),ids=new Map(),parts={projectEvents:[],verifiedTraces:[]};
   for(const row of written)ids.set(row.item,row.state==='clash'&&row.choice==='both'?newId(row.item):row.item.id);
   // A project follows its sets of traces to their new IDs, and drops one that was left out and is not here either.
   const sets=new Set(records.filter(record=>record.kind===SAVED_TRACES).map(record=>record.id)),moved=new Map();
   for(const [item,id] of ids)if(item.kind===SAVED_TRACES){moved.set(item.id,id);sets.add(id);}
   const out=written.map(row=>{
-   const {history,...item}=row.item,record={...item,id:ids.get(row.item),name:names.get(row).name,createdAt:item.createdAt||now,updatedAt:item.updatedAt||now};
+   const {history,tests,...item}=row.item,record={...item,id:ids.get(row.item),name:names.get(row).name,createdAt:item.createdAt||now,updatedAt:item.updatedAt||now};
    if(item.kind!==REPAIR_PROJECT)return record;
    record.savedTraceIds=item.savedTraceIds.map(id=>moved.get(id)||id).filter(id=>sets.has(id));
    // Higher than the one it replaces, so that another tab with that project open sees that it has changed.
    record.revision=row.choice==='replace'?(records.find(({id})=>id===record.id)?.revision||0)+1:1;
-   parts.projectEvents.push(...storedEntries(record,history));
+   parts.projectEvents.push(...storedParts(record,history));
+   parts.verifiedTraces.push(...storedParts(record,tests));
    return record;
   });
   return {records:out,parts};
  }
 
- window.PCBBackupFormat=Object.freeze({FORMAT,FORMAT_VERSION,EXTENSION,LIMITS,SAVED_TRACES,REPAIR_PROJECT,PROJECT_VERSION,cleanName,compareNames:names.compare,withParts,storedEntries,listStored,listProjects,write,read,review,canTick,isWritten,finalNames,toStore});
+ window.PCBBackupFormat=Object.freeze({FORMAT,FORMAT_VERSION,EXTENSION,LIMITS,SAVED_TRACES,REPAIR_PROJECT,PROJECT_VERSION,cleanName,cleanNote,compareNames:names.compare,withParts,storedParts,listStored,listProjects,write,read,review,canTick,isWritten,finalNames,toStore});
 })();

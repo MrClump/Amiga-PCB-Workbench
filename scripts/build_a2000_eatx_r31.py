@@ -25,6 +25,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import port_pins  # noqa: E402  (names of the port pins, issue #300)
+import probe_points  # noqa: E402  (where to hold a probe, issue #283)
 import source_archive  # noqa: E402  (guarded source-archive extraction, issue #128)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -632,7 +633,7 @@ def main():
     ):
         text = f"// {notice % title}\nconst {constant} = {json.dumps(value, ensure_ascii=False, separators=(',', ':'))};\n"
         (out / name).write_text(text, encoding="utf-8", newline="\n")
-    (out / "adapter.js").write_text(port_pins.add(adapter, "a2000-eatx-r31"), encoding="utf-8", newline="\n")
+    (out / "adapter.js").write_text(probe_points.add(port_pins.add(adapter, "a2000-eatx-r31"), "a2000-eatx-r31"), encoding="utf-8", newline="\n")
     print(json.dumps({"status": "PASS", "board": BOARD_ID, "counts": qa["counts"], "layers": qa["layers"],
                       "bytes": {p.name: p.stat().st_size for p in sorted(out.iterdir())}}, indent=1))
 

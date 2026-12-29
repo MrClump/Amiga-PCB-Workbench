@@ -196,7 +196,7 @@ function startRenderer(){
  if(benchmarkDrawing==='svg'){noteRendering('SVG','benchmark');return;}
  if(!benchmarkDrawing&&APP_PREFERENCES.acceleratedRendering===false){noteRendering('SVG','accelerated off');return;}
  if(!window.PCBCanvasRenderer){noteRendering('SVG','Canvas is not available');return;}
- const useSvg=()=>{renderer=null;noteRendering('SVG','Canvas failed');rendererNotice='Canvas drawing failed, so the board is drawn as SVG';if(svg)svg.style.backgroundColor='#000';writeViewBox();showOverlayValue();};
+ const useSvg=()=>{renderer=null;placeExtras();noteRendering('SVG','Canvas failed');rendererNotice='Canvas drawing failed, so the board is drawn as SVG';if(svg)svg.style.backgroundColor='#000';writeViewBox();showOverlayValue();};
  try{renderer=window.PCBCanvasRenderer.attach({svg,host:$('svgHost'),view:()=>vb,board:readBoardFrame(),fit:readBoardViewBox(),viewScale,mode:benchmarkDrawing,onFail:()=>{useSvg();const status=$('status');if(status)status.textContent=rendererNotice;}});}
  catch(error){console.error('Canvas drawing could not start; drawing the board as SVG.',error);useSvg();return;}
  if(benchmarkDrawing)noteRendering('Canvas, '+benchmarkDrawing.toUpperCase(),'benchmark');
@@ -219,26 +219,32 @@ function showChosenColour(name){const input=document.querySelector(`#pcbColour i
 // The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
 const THEMES={
  // Green is the former "Current" palette and remains the default.
- green:{surface:'#107010',edge:'#076707',trace:'#30c030',pad:'#d0d0d0',padEdge:'#f0f0f0',silk:'#ffffff',highlight:'#fff000',highlightAccent:'#ff18d0',highlightGlow:'#ffffff'},
- black:{surface:'#101010',edge:'#4a4a4a',trace:'#9a9a9a',pad:'#c9c9c9',padEdge:'#eeeeee',silk:'#ffffff',highlight:'#fff000',highlightAccent:'#ff18d0',highlightGlow:'#ffffff'},
+ green:{surface:'#107010',edge:'#076707',trace:'#30c030',pad:'#d0d0d0',padEdge:'#f0f0f0',silk:'#ffffff',highlight:'#fff000',highlightAccent:'#ff18d0',highlightGlow:'#ffffff',verified:'#7dff5a',verifiedEdge:'#f4fff0'},
+ black:{surface:'#101010',edge:'#4a4a4a',trace:'#9a9a9a',pad:'#c9c9c9',padEdge:'#eeeeee',silk:'#ffffff',highlight:'#fff000',highlightAccent:'#ff18d0',highlightGlow:'#ffffff',verified:'#2fff6e',verifiedEdge:'#083d1b'},
  // Deep blue/purple replaces yellow/pink on the white PCB for much stronger contrast.
- white:{surface:'#eeeeea',edge:'#b8b8b2',trace:'#555b60',pad:'#aab0b5',padEdge:'#4d545a',silk:'#101010',highlight:'#0047ab',highlightAccent:'#8a00cc',highlightGlow:'#0047ab'}
+ white:{surface:'#eeeeea',edge:'#b8b8b2',trace:'#555b60',pad:'#aab0b5',padEdge:'#4d545a',silk:'#101010',highlight:'#0047ab',highlightAccent:'#8a00cc',highlightGlow:'#0047ab',verified:'#00a63c',verifiedEdge:'#ffffff',dimTo:255,dimBy:.68}
 };
+// "Show verified" dims the board by mixing its colours with black, or with white on the white PCB (issue #283). What is
+// selected or under the pointer keeps its own colours. Every layer is changed, so it looks as if a sheet lay on the board.
+let boardDimmed=false;
+function dimColour(hex,{dimTo=0,dimBy=.62}){return '#'+[1,3,5].map(at=>Math.round(parseInt(hex.slice(at,at+2),16)*(1-dimBy)+dimTo*dimBy).toString(16).padStart(2,'0')).join('');}
 function applyTheme(name){
  const t=THEMES[name]||THEMES.green;
- const root=document.documentElement;
- root.style.setProperty('--pcb-surface',t.surface);root.style.setProperty('--pcb-edge',t.edge);
- root.style.setProperty('--trace',t.trace);root.style.setProperty('--pad-fill',t.pad);
- root.style.setProperty('--pad-edge',t.padEdge);root.style.setProperty('--silk',t.silk);
+ const root=document.documentElement,own=colour=>boardDimmed?dimColour(colour,t):colour;
+ root.style.setProperty('--pcb-surface',own(t.surface));root.style.setProperty('--pcb-edge',own(t.edge));
+ root.style.setProperty('--trace',own(t.trace));root.style.setProperty('--pad-fill',own(t.pad));
+ root.style.setProperty('--pad-edge',own(t.padEdge));root.style.setProperty('--silk',own(t.silk));
+ root.style.setProperty('--hole',own('#000000'));root.style.setProperty('--hole-edge',own('#d9d9d9'));root.style.setProperty('--overlay-trace',own('#ff9a3c'));
+ root.style.setProperty('--verified',t.verified);root.style.setProperty('--verified-edge',t.verifiedEdge);
  root.style.setProperty('--highlight',t.highlight);root.style.setProperty('--highlight-accent',t.highlightAccent);
  root.style.setProperty('--highlight-glow',t.highlightGlow);
  document.body.setAttribute('data-pcb-colour',THEMES[name]?name:'green'); // The colours of several selected traces.
  // Explicitly pin both the page and the viewer backdrop to black.
  document.body.style.backgroundColor='#000';document.querySelector('.boardarea').style.backgroundColor='#000';
  if(svg)svg.style.backgroundColor=renderer?'transparent':'#000';
- renderer?.stylesChanged();
+ renderer?.stylesChanged();projectPanel?.viewChanged();
 }
-function writeViewBox(){hideTracePin();syncTracePulse();if(renderer)renderer.viewChanged();else if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
+function writeViewBox(){hideTracePin();syncTracePulse();if(renderer)renderer.viewChanged();else if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);projectPanel?.viewChanged();}
 // Keep immediate updates for discrete actions (selection, fit and toolbar zoom),
 // but collapse bursts of wheel/pointer movement into one SVG update per frame.
 function setViewBox(){
@@ -429,6 +435,19 @@ function overlayAnchorId(){
 function refreshOverlay(){
  if(renderer)renderer.setOverlay(overlayOpacity>0?overlayGroupIds():[],overlayOpacity,overlayAnchorId());
 }
+// Verified copper goes where the overlay does, under the holes, and the crosses of failed tests go over everything.
+let boardExtras={under:[],over:[]};
+function placeExtras(){
+ const before=overlayAnchorId(),clip=before&&artworkElement(before).getAttribute('clip-path'),{under,over}=boardExtras,list=[...under,...over].filter(el=>el.childElementCount).map(el=>({el,before:under.includes(el)?before:null}));
+ for(const {el} of list)if(clip)el.setAttribute('clip-path',clip);
+ if(renderer){renderer.setExtras(list);return;}
+ const drawbox=artworkElement('svg_drawbox');for(const old of drawbox.querySelectorAll(':scope>.board-extra'))old.remove();
+ for(const {el,before} of list){el.classList.add('board-extra');drawbox.insertBefore(el,before?artworkElement(before):null);}
+}
+function showExtras({under,over,dim}){
+ boardExtras={under,over};placeExtras();
+ if(dim!==boardDimmed){boardDimmed=dim;applyTheme(document.body.getAttribute('data-pcb-colour'));}
+}
 // With live SVG, or on a one-sided board, there is no overlay to control, so the button is not shown.
 function showOverlayValue(){
  const button=$('overlayToggle');if(!button)return;
@@ -458,6 +477,7 @@ function turnOnGhosts(){
  showGhostControl();refreshOppositeGhosts();
 }
 function refreshOppositeGhosts(){
+ projectPanel?.oppositeChanged();
  const enabled=ghostOpposite||ghostInner;
  // A ground net with a card is shown in the card's colour on the other side too, not in amber.
  const selected=selections.map(item=>[item.els,item.isGround&&selections.length===1&&!item.saved]);
@@ -514,7 +534,7 @@ function applySideMirror(sideKey){
 }
 function setSide(next){const config=BOARD.manifest.sides[next];if(!config)return;const changed=side!==next;hideTracePin();stopTracePulse();side=next;applySideMirror(next);for(const [id,on] of Object.entries(config.groups||{})){const e=artworkElement(id);if(e)e.setAttribute('visibility',on?'visible':'hidden');}
  updateSideToggle();showGhostControl();
- refreshOppositeGhosts();refreshOverlay();if(changed)scheduleBoardViewSave();
+ refreshOppositeGhosts();refreshOverlay();if(changed){scheduleBoardViewSave();projectPanel?.selectionChanged();}
 }
 // The single side control shows the side in view. It is updated here, in setSide(), so it stays
 // correct however the side changes (the control, a search result, a connected-pad jump or reset).
@@ -752,6 +772,45 @@ function showMultiSelect(){
  button.classList.toggle('is-on',on);button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label','Select several traces');
  button.title='Select several traces: '+(on?'on':'off'+(key?` (or hold ${key.name})`:''));
 }
+// What the guided test (js/guided-test.js) can see and do. Places are in the coordinates of the view, which is turned and
+// mirrored as the board is, and a box has its middle, width and height.
+function testView(){
+ const measured=new Map();
+ return {
+  board:BOARD,markCards,
+  selection:()=>activeSelection&&{line:activeSelection.line,dot:activeSelection.dot},
+  title:()=>activeSelection?cardText(activeSelection).signal:'',
+  // What the connection of a pad is called, as if that pad were selected.
+  titleOf(id){const line=canonicalLineId(DOT_MAP.get(id)?.traceId);return cardText({line,dot:id,isGround:BOARD.isGroundLine(line)}).signal;},
+  hidePin:hideTracePin,showPin(){if(activeSelection)showTracePin(activeSelection);},
+  // Selects a pad. On the connection that is already in view, only the pad changes.
+  select(id,center=false){const same=canonicalLineId(DOT_MAP.get(id)?.traceId)===activeSelection?.line;selectDot(id,center&&!same,same);},
+  showPanel(){if(document.querySelector('main').classList.contains('panel-collapsed'))$('panelExpand').click();},
+  pads:line=>PADS_BY_LINE.get(line)||BOARD.relatedTraceIds(line).flatMap(id=>PADS_BY_LINE.get(id)||[]),
+  lineOf:id=>canonicalLineId(DOT_MAP.get(id)?.traceId),
+  side:()=>side,sideOf:id=>BOARD.manifest.layerToSide[DOT_MAP.get(id)?.layer]||BOARD.manifest.defaultSide,sideName:key=>BOARD.manifest.sides[key]?.label||key,turnTo:setSide,
+  previewing:()=>hoverLine!==null,
+  shown:viewBounds,   // a box of the artwork as it is shown, with x and y in its middle
+  box(id){
+   if(!measured.has(id)){const el=artworkElement(id),b=el&&artworkBounds(el);measured.set(id,b?{x:b.x,y:b.y,width:b.width,height:b.height,round:el.tagName.toLowerCase()==='circle'}:null);}
+   const b=measured.get(id);return b&&{...viewBounds(b),round:b.round};
+  },
+  frame(){const rect=viewerRect();return {x:vb.x+vb.w/2,y:vb.y+vb.h/2,scale:viewScale(vb,rect),width:rect.width,height:rect.height};},
+  // Where the undocked connection panel lies over the board area, in pixels from its corner, or null.
+  panelRect(){
+   const own=document.querySelector('main').classList.contains('panel-floating')&&$('infoPanel')?.getBoundingClientRect(),area=viewerRect();if(!own?.width)return null;
+   const x=Math.max(0,own.left-area.left),y=Math.max(0,own.top-area.top),w=Math.min(area.width,own.right-area.left)-x,h=Math.min(area.height,own.bottom-area.top)-y;return w>0&&h>0?{x,y,w,h}:null;
+  },
+  fullWidth:()=>readBoardViewBox().w,
+  move({x,y,w,h}){vb={x:x-w/2,y:y-h/2,w,h};setViewBox();},
+  wheel:event=>svg.dispatchEvent(new WheelEvent('wheel',event)),
+  theme:()=>document.body.getAttribute('data-pcb-colour'),
+  // For "Show verified" (js/verified-copper.js): the artwork's own shapes, in its own coordinates.
+  element:artworkElement,holes:()=>[...artworkElement(overlayAnchorId())?.querySelectorAll('.hole')||[]].map(el=>el.id),ghostSides:()=>Object.keys(BOARD.manifest.sides).filter(isGhostSide),sideOfLayer:layer=>BOARD.manifest.layerToSide[layer]||null,show:showExtras,
+  middle(id){const el=artworkElement(id),b=el&&artworkBounds(el);return b?{x:b.x+b.width/2,y:b.y+b.height/2}:null;},
+  showOrigin(on){selectedOriginElement?.classList.toggle('origin-pulse',on);}
+ };
+}
 let boardMessageTimer=0;
 function showBoardMessage(text){
  const box=$('boardMessage');if(!box)return;
@@ -815,6 +874,16 @@ function makeTraceCard(item){
  open.addEventListener('blur',stopTracePulse);
  card.append(open,close);return card;
 }
+// The card of a net that the open project has tests on has the colour of its result, which its title says in words.
+// resultOf(line): 'pass', 'fail', 'retest' or null.
+const CARD_RESULTS={pass:'Pass',fail:'Fail',retest:'Retest'};
+function markCards(resultOf){
+ for(const {card,line} of selections){
+  if(!card)continue;
+  const result=resultOf(line);if((card.dataset.result||null)===result)continue;
+  if(result){card.dataset.result=result;card.firstChild.title=CARD_RESULTS[result];}else{delete card.dataset.result;card.firstChild.removeAttribute('title');}
+ }
+}
 function showTraceCards(){
  const box=$('traceCards'),clear=$('clearAllTraces');
  if(box&&clear){
@@ -826,7 +895,7 @@ function showTraceCards(){
   clear.hidden=saved.length<2;
  }
  const keep=$('keepTrace');if(keep)keep.hidden=!activeSelection||activeSelection.saved;
- keepCardsClear();
+ keepCardsClear();projectPanel?.selectionChanged();
 }
 // An undocked connection panel can lie over the cards (issue #251). If it would hide any of them, or Clear all,
 // they wrap in the wider space beside it instead. With too little room on both sides they stay as they are.
@@ -876,8 +945,8 @@ function stopTracePulse(){
  for(const item of selections)if(item.els.length<=LARGE_SELECTION)for(const el of item.els)el.classList.remove('trace-dim');
 }
 
-// The pin beside an ordinary selection saves it as a card. It goes after a few seconds, or when the view moves.
-const TRACE_PIN_MS=3000,TRACE_PIN_FADE_MS=350;
+// The pin beside an ordinary selection saves it as a card. It goes after five seconds, or when the view moves.
+const TRACE_PIN_MS=5000,TRACE_PIN_FADE_MS=350;
 let tracePinTimer=0,padPositions=null;
 function hideTracePin(){const pin=$('tracePin');if(!pin||pin.hidden)return;clearTimeout(tracePinTimer);pin.hidden=true;pin.classList.remove('is-leaving');}
 function startTracePinTimer(){
@@ -1286,9 +1355,9 @@ function loadSvg(){
   const target=identifiedTarget(ev);
   if(!target)return;
   const id=target.id,at={x:ev.clientX,y:ev.clientY};
-  if(id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)){ev.stopPropagation();selectDot(id,false,false,false,at);return;}
-  if(ELEMENT_TO_LINE.has(id)){selectSvgTrack(id,at);return;}
-  if(target===svg||id===svg.id||(BOARD.manifest.svg.outlineId&&id===BOARD.manifest.svg.outlineId)){clickEmptyBoard();}
+  if(id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)){ev.stopPropagation();if(!projectPanel?.padClicked(id))selectDot(id,false,false,false,at);return;}
+  if(ELEMENT_TO_LINE.has(id)){if(!projectPanel?.lineClicked(canonicalLineId(ELEMENT_TO_LINE.get(id))))selectSvgTrack(id,at);return;}
+  if(target===svg||id===svg.id||(BOARD.manifest.svg.outlineId&&id===BOARD.manifest.svg.outlineId)){if(!projectPanel?.lineClicked(null))clickEmptyBoard();}
  });
  // A middle click, or a long press on a touch screen, selects like a left click and then zooms to the whole
  // connection. On a connection that is already selected it only zooms: unlike a left click, it never
@@ -1345,6 +1414,7 @@ function loadSvg(){
   else showPadTooltip(row,ev);
   if(hoverPad?.id===hoverTargetId)return;
   if(hoverPad||hoverElements.length)clearHover();
+  if(projectPanel?.isTesting())return;    // the panel has the test, so another net does not take its place
   if(padId&&padId!==selectedDot&&row){
    hoverPad=t;hoverPad.classList.add('pad-hover');traceLine(row.traceId,padId,false,'hover');
   }else if(geometryLineId&&!isLockedNet(geometryLineId)){
@@ -1420,6 +1490,7 @@ function init(){
    const row=ev.target.closest('tr[data-dot]');
    if(!row||!connectedPadsContainer.contains(row))return;
    ev.preventDefault();
+   if(projectPanel?.listClicked(row.dataset.dot)){if(getElementSide(artworkElement(row.dataset.dot))===side)hidePadTooltip();return;}
    selectDot(row.dataset.dot,'preserve-zoom',true);
   });
  }
@@ -1488,10 +1559,10 @@ function init(){
   if(resetViewSettings)resetViewSettings.addEventListener('click',async()=>{
    if(!window.confirm('Reset all view settings to their defaults? This will reset the current board view and connection panel layout, and turn off this board\'s opposite transparency.'))return;
    closeSettings();await flushPreferenceSaves();
-   for(const key of ['panelWidth','panelHeight','panelCollapsed','panelUndocked','panelPosition','padsCollapsed','showOppositeSide','showInnerSides']){
+   for(const key of ['panelWidth','panelHeight','panelCollapsed','panelUndocked','panelPosition','padsCollapsed','showOppositeSide','showInnerSides','testWindow','testMapWindow','powerPointsShown','showVerified']){
     try{await window.PCBStorage.remove('preferences',key);}catch(error){console.warn('Unable to reset view preference '+key,error);}
    }
-   mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');floatingPanel.reset();layoutChanged();
+   mainElement.style.removeProperty('--panel-width');mainElement.style.removeProperty('--panel-height');mainElement.classList.remove('panel-collapsed');floatingPanel.reset();projectPanel?.resetWindows();layoutChanged();
    ghostOpposite=ghostInner=false;showGhostControl();
    setSide(meta.defaultSide);setOverlayOpacity(0);
    fitBoard();clearTrace();multiSelect=false;showMultiSelect();await persistBoardViewNow();settingsToggle.focus();
@@ -1532,7 +1603,7 @@ function init(){
  setupMultiSelect();setupSavedTraces();
  setupKeyboardShortcuts(settingsToggle,closeSettings);
  setupReadingWindow(settingsToggle,closeSettings);
- projectPanel=window.PCBProjects?.attach({board:meta,preferences:prefs,beforeOpen:()=>{closeSettings(false);closeSearchResults();},switchBoard,layoutChanged,say:showBoardMessage})||null;
+ projectPanel=window.PCBProjects?.attach({board:meta,preferences:prefs,beforeOpen:()=>{closeSettings(false);closeSearchResults();},switchBoard,layoutChanged,say:showBoardMessage,view:testView()})||null;
  window.PCBBackup?.attach({opener:settingsToggle,beforeOpen:()=>{closeSettings(false);closeSearchResults();},afterDelete:types=>{if(types.includes('projects'))projectPanel?.drop();if(types.includes('settings'))openAsNew();else window.location.reload();}});
  // The bootstrap loads the selected board's own saved view. Restoring that
  // board's pad is safe on both normal reopen and board switching: a board with
@@ -1619,7 +1690,7 @@ function setupKeyboardShortcuts(settingsToggle,closeSettings){
  updateSideToggle();
  const fillTable=(table,rows,fillFirst)=>{if(!table||typeof document.createElement!=='function')return;table.textContent='';for(const row of rows){const tr=document.createElement('tr'),first=document.createElement('td'),label=document.createElement('td');fillFirst(first,row);label.textContent=row.label;tr.append(first,label);table.append(tr);}};
  const showKeys=(cell,row)=>row.keys.forEach((key,i)=>{if(i)cell.append(' ');const kbd=document.createElement('kbd');kbd.textContent=key;cell.append(kbd);});
- fillTable($('shortcutsBoard'),[...K.SHORTCUTS,{keys:[K.multiSelectKey(platform()).name],label:'Hold to select several traces'}],showKeys);fillTable($('shortcutsSearch'),K.SEARCH_KEYS,showKeys);
+ fillTable($('shortcutsBoard'),[...K.SHORTCUTS,{keys:[K.multiSelectKey(platform()).name],label:'Hold to select several traces'}],showKeys);fillTable($('shortcutsSearch'),K.SEARCH_KEYS,showKeys);fillTable($('shortcutsTest'),K.TEST_KEYS,showKeys);
  fillTable($('touchControls'),K.TOUCH_CONTROLS,(cell,row)=>{cell.textContent=row.gesture;});
  // A help panel: its dialog, its close button and the Settings menu item that opens it.
  const helpPanel=(dialogId,closeId,menuItemId)=>{

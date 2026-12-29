@@ -369,10 +369,11 @@ function attach({svg,host,view,board,fit=board,viewScale,mode,onFail}){
   const area=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
   const shown=Math.max(0,Math.min(area[2],board.x+board.w)-Math.max(area[0],board.x))*Math.max(0,Math.min(area[3],board.y+board.h)-Math.max(area[1],board.y));
   const byTile=useTiles&&shown<TILE_VIEW*board.w*board.h;
-  let pending=overlay.opacity>0&&overlay.groups.size>0;
+  let pending=overlay.opacity>0&&overlay.groups.size>0,added=extras;
   c.setTransform(scale*m.a,scale*m.b,scale*m.c,scale*m.d,scale*m.e+left,scale*m.f+top);
   for(const group of groups){
    if(pending&&group.el.id===overlay.before){pending=false;drawOverlay(c,width,height,area);}
+   if(added.length&&added.some(one=>one.before===group.el.id)){for(const one of added)if(one.before===group.el.id)drawExtra(c,one,area);added=added.filter(one=>one.before!==group.el.id);}
    let open=false;
    const begin=()=>{if(!open){open=true;c.save();if(group.clip)c.clip(group.clip);}};
    for(const run of group.runs){
@@ -385,6 +386,29 @@ function attach({svg,host,view,board,fit=board,viewScale,mode,onFail}){
    if(open)c.restore();
   }
   if(pending)drawOverlay(c,width,height,area);
+  for(const one of added)drawExtra(c,one,area);
+ }
+
+ // -- Groups of shapes that are not part of the artwork, such as verified copper (issue #283) --
+ // They are drawn in the board's own coordinates and with the stylesheet's colours, and the pointer does not see them.
+ let extras=[];
+ function drawExtra(c,{group,recs},area){
+  c.save();if(group.clip)c.clip(group.clip);
+  for(const r of recs){
+   const s=styleOf(r);if(!paints(s)||!overlaps(r.box,widen(area,s.strokeAlpha>0?s.width/2:0)))continue;
+   if(!r.path)r.path=buildPath([r]);
+   // Where the whole shape is see-through, the browser hides the fill under the stroke. See setsOf().
+   paint(c,s,s.opacity<1&&s.fillAlpha>0&&s.strokeAlpha>0?buildPath([r],s.width/2):r.path,r.path);
+  }
+  c.restore();
+ }
+ // list: {el, before}: a <g> of shapes, and the ID of the group that it goes under. Without one it goes over everything.
+ function setExtras(list){
+  extras=list.map(({el,before},index)=>{
+   const group={el,index:'extra-'+index+'-'+(el.getAttribute('class')||''),clip:clipOf(el)};
+   return {before,group,recs:Array.from(el.children,child=>({...readShape(child),el:child,group,cls:classOf(child),width:child.getAttribute('stroke-width')||'',style:'',vis:'',path:null})).filter(r=>r.box)};
+  });
+  changed();
  }
 
  // -- The opposite layer overlay (issue #58) --
@@ -616,6 +640,7 @@ function attach({svg,host,view,board,fit=board,viewScale,mode,onFail}){
   settled:guard(request),
   stylesChanged:guard(restyle),
   setOverlay:guard(setOverlay),
+  setExtras:guard(setExtras),
   // For the benchmark.
   drawNow:guard(()=>{const start=performance.now();sharpen();finish();return performance.now()-start;}),
   // For the Settings menu, the benchmark and the tests.
