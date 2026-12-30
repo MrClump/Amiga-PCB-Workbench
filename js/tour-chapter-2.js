@@ -21,7 +21,7 @@
   ['history','History {pause} provides full history of what you did and when.']
  ];
  window.PCBTourChapter=Object.freeze({number:2,poster:{from:6,clip:{x:766,y:96,width:600,height:338}},name:'Start a repair project',keep:[['.project-sections',8]],
-  steps:({point,press,sleep,until,byText,AIM,SEE,STUDY})=>{
+  steps:({board,click,point,press,sleep,until,byText,AIM,SEE,STUDY})=>{
    const element=id=>()=>document.getElementById(id),dialog=()=>document.getElementById('projectsDialog');
    return [
     ['What are projects?','A project keeps your work on one Amiga in one place: completed tests, faults, repairs and notes. To start (or load) a Project, click the icon in the toolbar.',async()=>{
@@ -40,6 +40,11 @@
      await until(()=>!dialog().open&&document.getElementById('project-history'));
     }],
     ['Finding your way round','The top bar shows which Project is open. The Project tab contains everything in your project, your changes are saved as you go. Everything is saved locally in your browser and can be exported/re-imported.',async()=>{
+     // Made-up records, so that each section has something to show. Show verified stays off: it would dim the board.
+     await window.PCBTourFill({board,click});
+     const verified=()=>document.getElementById('showVerified');
+     await until(()=>document.querySelector('#projectBody .test-item'));
+     if(verified()?.checked)click(verified());
      point('#projectStrip');await sleep(STUDY);
      await press(element('projectTab'));
      const words=document.querySelector('.tour-card p');
