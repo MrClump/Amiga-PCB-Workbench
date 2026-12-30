@@ -47,7 +47,7 @@ Do all of this before asking, and fix nothing without asking.
 - `gh auth status` succeeds.
 - No open release issue says a release is running (`gh issue list --label release-report --state open --json number,title,body`). If one does, see [Resuming](#resuming).
 - No open issue with the label `nightly-failure`. If there is one, ask whether to accept it as a known issue, and go no further unless the owner does.
-- On the latest `main` commit, the **Continuous integration** and **Browser tests** runs have succeeded (`gh run list --commit <full SHA> --json databaseId,workflowName,status,conclusion`). Wait for any still running. The development-site and release-report workflows are not tests.
+- On the latest `main` commit, no **Continuous integration** or **Browser tests** run has failed or been cancelled (`gh run list --commit <full SHA> --json databaseId,workflowName,status,conclusion`). **Do not wait for one still running before asking:** the owner should not have to sit through it. Step 3 waits for it. The development-site and release-report workflows are not tests.
 - No `release/...` pull request is already open, and no draft release is left over (`gh release list`). If either is, ask the owner about it.
 - There is something to release: `CHANGELOG.md` has entries under **Unreleased**, or an earlier attempt prepared this version and never published it.
 
@@ -58,6 +58,7 @@ Then collect:
 - **What it leaves out:** the open pull requests.
 - **The release notes as they will group:** generate them, using the version you will suggest (`gh api repos/REPO/releases/generate-notes -f tag_name=vX.Y.Z -f target_commitish=<candidate> -f previous_tag_name=PREV --jq .body`) and group them as in step 6 of the procedure. Many titles here have no type prefix. List any such entry you would put under **Features** or **Fixes** rather than **Everything else**, so that the go-ahead covers it.
 - **Warnings**, each only if true:
+  - Tests on the candidate are still running: they must pass before anything is changed, or the release stops.
   - An open pull request has the label `test on dev site`: the development site shows that branch, not `main`, so it cannot have been used for this candidate's acceptance.
   - `git diff --stat PREV origin/main -- workers` shows changes: the feedback Worker is deployed by hand, and no workflow will do it.
   - It is after 22:00 UTC: the publication date could change before publishing. Dates here are UTC.
@@ -90,6 +91,8 @@ Add one comment to that issue with `gh issue comment <number> --body-file <file>
 ```sh
 gh api -X PATCH repos/REPO/issues/comments/<comment id> -F body=@<file>
 ```
+
+Before step 4, **Continuous integration** and **Browser tests** on the candidate must both have succeeded. Wait for them if they are still running.
 
 ## 4. Prepare the release and merge it
 
