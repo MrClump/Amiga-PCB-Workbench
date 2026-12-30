@@ -12,6 +12,8 @@
 // Every registered board is checked on its last side, which is mirrored, in a landscape window. The maths
 // depends only on the shapes of the view and the viewer, so the first side, a portrait window, and a view
 // that filled the viewer until the window changed shape are checked on a wide and a nearly square board.
+// Issue #327: on the first board, a drag whose first move lands on a pad must not leave that pad's net lit,
+// and a drag that starts on a lit pad, which moves with the pointer, keeps it lit.
 // Positions come from the browser's own getScreenCTM(), not from Loupe's maths. The wheel and drag are
 // real mouse input. The burst and the pinch are events dispatched in the page, so they run Loupe's
 // handlers but are not a test of a touch screen.
@@ -118,6 +120,32 @@ async function checkResized(page,board){
  await follows(page,where,'drag',l.near,to,()=>drag(page,l.near,to));
  await page.locator('#search').fill('');
 }
+// A pad drawn large, with bare board 30 pixels to the left of it.
+const lonelyPad=page=>page.evaluate(()=>{
+ const b=window.PCB_BOARD,side=document.getElementById('sideToggle').dataset.side,padAt=(x,y)=>{let el=testArt.hit(x,y);while(el&&!el.id)el=el.parentNode;return DOT_MAP.has(el?.id)?el.id:null;};
+ for(const p of b.pads){
+  if(p.name==='Via'||b.manifest.layerToSide[p.layer]!==side||b.isGroundLine(p.traceId)||!testArt.el(p.id)||!((PADS_BY_LINE.get(p.traceId)||[]).length>1))continue;
+  centerOnSvgElement(p.id,20);const c=testArt.centre(p.id),x=Math.round(c.x),y=Math.round(c.y);if(padAt(x,y)!==p.id)continue;
+  let edge=x;while(x-edge<200&&padAt(edge,y)===p.id)edge--;
+  if([10,20,30,40].every(d=>!padAt(edge-d,y)))return {id:p.id,on:{x,y},bare:{x:edge-30,y}};
+ }
+ return null;
+});
+async function checkHoverAfterDrag(page,where){
+ const pad=await lonelyPad(page);assert(pad,where+': no pad with bare board beside it');await nextFrames(page);
+ const lit=async()=>{await nextFrames(page);await page.waitForFunction(()=>!pendingHoverFrame);return page.evaluate(()=>[hoverPad?.id||null,hoverElements.length>0]);};
+ const expect=async(what,id)=>{const now=await lit();if(now[0]!==id||now[1]!==Boolean(id))failures.push(`${where}: ${what}: expected ${id||'nothing'} lit, found ${now}`);};
+ const {on,bare}=pad;
+ await page.mouse.move(bare.x,bare.y);await expect('before the drag',null);
+ await page.mouse.down();await page.mouse.move(on.x,on.y);await expect('during a drag that crossed a pad',null);
+ await page.mouse.move(on.x+40,on.y+30);await page.mouse.up();await expect('after a drag that crossed a pad',null);
+ // The pad has moved with the board, by as much as the pointer.
+ const to={x:on.x+(on.x+40-bare.x),y:on.y+30};
+ await page.mouse.move(to.x,to.y);await expect('pointing at the pad after the drag',pad.id);
+ await page.mouse.down();await page.mouse.move(to.x-60,to.y-50,{steps:3});await expect('during a drag by the lit pad',pad.id);
+ await page.mouse.up();await page.mouse.move(to.x-61,to.y-50);await expect('after a drag by the lit pad',pad.id);
+ await page.mouse.move(to.x-60-(on.x-bare.x),to.y-50);await expect('back on the bare board',null);
+}
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
  try{
@@ -137,6 +165,7 @@ async function runBrowser(name,engine,base){
     for(const side of FULL.includes(id)?[sides[0],sides[sides.length-1]]:[sides[sides.length-1]]){await showSide(page,side);views.push(await checkView(page,`${id} ${side} ${size.width}x${size.height}`));}
    }
    if(FULL.includes(id))await checkResized(page,id);
+   if(id===boards[0]){await resizeWindow(page,LANDSCAPE);await checkHoverAfterDrag(page,id);}
   }
   for(const id of FULL)assert(registered.includes(id),'Board no longer registered: '+id);
   // Both kinds of margin have been covered: left and right, and above and below. A few boards are nearly the
