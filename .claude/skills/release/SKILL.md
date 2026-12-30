@@ -72,7 +72,7 @@ First write a short message with the candidate commit (full SHA), what is in the
 Then call `AskUserQuestion` **once**, with these four questions:
 
 1. **Version**: your suggestion first, with the reason, and one alternative.
-2. **Name**: several suggestions, at least one of them silly.
+2. **Name**: several suggestions, at least one of them silly. Check any fact a name states, such as a number of boards, against the repository first.
 3. **Manual acceptance**: "Have your manual checks for release vX.Y.Z, on commit `<short SHA>`, passed?" (your suggested version) Options: passed with no exceptions; not done yet. Exceptions come in the owner's own words. If `workers/` changed, the question also asks whether the deployed Worker is the one in this commit.
 4. **Go-ahead**: "Publish this release without asking again?" Options: yes, go ahead; no, stop here.
 
@@ -86,7 +86,7 @@ gh workflow run release-report.yml --ref main -f action=start -f version=vX.Y.Z
 
 Within five minutes there must be an open issue `Release report: vX.Y.Z`, opened by GitHub's bot, **and** its run's **Watch the release** job in progress (`gh run list --workflow=release-report.yml --limit=3`, then `gh run view <id> --json jobs`). If not, the release does not begin: tell the owner, and send a `stopped` report if that still works.
 
-Add one comment to that issue with `gh issue comment <number> --body-file <file>`. Its first line must be exactly `<!-- release-progress -->`. Below it put the time of the update (UTC), a list of steps 4 to 10 with their state, and the facts so far, including the owner's answers. It is public. From now on **edit that comment**, never add another:
+Add one comment to that issue with `gh issue comment <number> --body-file <file>`. Its first line must be exactly `<!-- release-progress -->`. Check that it posted before going on: it is the watcher's sign of life. Below the first line put the time of the update (UTC), a list of steps 4 to 10 with their state, and the facts so far, including the owner's answers. It is public. From now on **edit that comment**, never add another:
 
 ```sh
 gh api -X PATCH repos/REPO/issues/comments/<comment id> -F body=@<file>
