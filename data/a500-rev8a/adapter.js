@@ -28,8 +28,12 @@
  const canonicalTraceId=id=>id;
  const relatedTraceIds=id=>[id];
  const good=s=>s&&s!=='null'&&s!=='-'&&s!=='unknown'?s:'';
+ // P1B pin 20 (issue #321). The builder lists it, and the other pins it adds, in QA_DATA.addedFromArtwork.
+ const isUnconnectedTrace=id=>String(id).startsWith('NULL_PAD:');
+ const unconnectedTraceLabel=()=>'No track, via or hole in the artwork';
  const signalName=row=>row&&isGroundLine(row.traceId)?'GROUND':good(row&&row.signalLabel)||good(row&&row.signal)||'Unlabelled source net';
  function traceWarnings(id,relatedIds){
+  if(isUnconnectedTrace(id))return ['<li><strong>Not connected (N/C).</strong> No track or via joins this pin, and it has no hole. The source lists its finger on GROUND, but nothing joins the two.</li>'];
   const qa=QA_DATA,out=[];
   const missing=qa.missingSvgPadIdsByLine[id]||[];
   if(missing.length)out.push('<li><strong>'+missing.length+' source pad record(s) have no matching SVG element.</strong> Their source records are retained; no replacement geometry is inferred.</li>');
@@ -55,7 +59,7 @@
  }
  for(const p of pads){const name=rgbNets.get(p.traceId);if(name)p.signal=p.signalLabel=name;}
  const rgbNote=id=>rgbNets.has(id)?['<li><strong>The source does not name this connection.</strong> The name is that of the RGB video port pin it reaches.</li>']:[];
- window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,signalName,traceWarnings:(...args)=>[...rgbNote(args[0]),...traceWarnings(...args)]};
+ window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings:(...args)=>[...rgbNote(args[0]),...traceWarnings(...args)]};
  // Probe points for continuity tests, written by scripts/probe_points.py: change them there.
  {
   const PROBE_POINTS={"ground":["MT1","MT2","MT4","MT5","MT6","MT7"],"supply":["LF1",7,"CN8"]};

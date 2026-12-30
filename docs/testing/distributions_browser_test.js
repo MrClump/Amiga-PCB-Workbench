@@ -380,13 +380,15 @@ async function analytics(browser,{offline,online}){
 }
 
 // When a policy blocks style="…", the attribute stays but its declarations are empty.
+// The side that is not shown is hidden and takes no pointer, whatever its shapes' own styles say (css/explorer.css).
 const inlineStyles=page=>page.evaluate(()=>testArt.inPage(()=>{
  const styled=[...document.querySelectorAll('#pcbSvg[style],#pcbSvg [style]')].filter(element=>element.getAttribute('style').trim());
  const wrong=[];let checked=0;
  for(const element of styled){
   if(!element.style.length)wrong.push((element.id||element.tagName)+' style ignored');
   for(const property of ['visibility','pointer-events']){
-   const value=element.style.getPropertyValue(property);if(!value)continue;
+   const own=element.style.getPropertyValue(property);if(!own)continue;
+   const value=element.closest('.pcb-side-layer[visibility="hidden"]')?{visibility:'hidden','pointer-events':'none'}[property]:own;
    checked++;const computed=getComputedStyle(element).getPropertyValue(property);
    if(computed!==value)wrong.push(`${element.id||element.tagName} ${property}: ${computed}, not ${value}`);
   }
@@ -404,7 +406,11 @@ async function offlineBoards(browser,folder){
   assert.ok(styles.count>0,id+': the artwork has inline styles');
   assert.deepEqual(styles.wrong,[],id+': inline styles in the artwork must apply');
   await flushViolations(tab,id); // Before the next board reloads the page.
-  if(id==='a500-rev8a')assert.ok(styles.checked>100,'A500: inline visibility and pointer-events checked: '+styles.checked);
+  if(id==='a500-rev8a'){
+   assert.ok(styles.checked>100,'A500: inline visibility and pointer-events checked: '+styles.checked);
+   // Its edge connector has such styles on both sides, so the bottom is checked as well (issue #321).
+   await showSide(tab.page,'BOT');assert.deepEqual((await inlineStyles(tab.page)).wrong,[],'A500, bottom: inline styles in the artwork must apply');await showSide(tab.page,'TOP');
+  }
  }
  assert.equal(await developmentNotice(tab.page),null,'offline ZIP: no development notice');
  assert.deepEqual(await publicItems(tab.page),[],'offline ZIP: no public site items');

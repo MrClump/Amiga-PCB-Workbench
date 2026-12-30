@@ -411,13 +411,14 @@ If you hold rights in this material and have a concern, please [open an issue](h
 - **Locator2's data** is used with John Hertell's permission, given for this project. It is not a licence for others.
 - **aliastra's files** have no formal licence.
 - **Pictures of a board**, including those in this README, have the same terms as that board's data.
+- **The walkthrough's voice** is computer-generated: it was made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad, a text-to-speech model licensed under Apache-2.0. Only the recordings are included, not the model or its software.
 - **Names and logos** of Amiga and Commodore, including the Boing Ball, are not licensed here.
 
 Everything is provided without warranty. The [licence table](https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/docs/provenance/LICENCES.md) lists every source, its terms and the evidence.
 
 ## AI disclosure, attribution and latest release
 
-> **AI disclosure:** The application and project documentation are 100% AI-generated. The PCB source data is the exception and is attributed to the original repositories below.
+> **AI disclosure:** The application and project documentation are 100% AI-generated. The PCB source data is the exception and is attributed to the original repositories below. The walkthrough's spoken voice is also AI-generated, with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad.
 >
 > **PCB source data attribution:** Chris (Scrat), author of the original Amiga PCB Explorer at amigapcb.org: board artwork and connections of the eight Commodore boards, published by Stefan Skotte in [stefanskotte/amigapcb-data](https://github.com/stefanskotte/amigapcb-data) under CC BY-SA 4.0 · [benur75/Amiga-PCB-explorer-Custom](https://github.com/benur75/Amiga-PCB-explorer-Custom): the databases made from them, with additions, and the Amiga 2000 Remake's · [Locator2](https://locator2.reamiga.info/) by John Hertell: some ground and power connections, and checks, used with permission · [aliastra/Amiga-4000D-Rev-B](https://github.com/aliastra/Amiga-4000D-Rev-B): files used for the Amiga 4000D's inner planes · [aliastra/Amiga-600-Rev-2A](https://github.com/aliastra/Amiga-600-Rev-2A): files used by the earliest versions · [Floppie209/Amiga2000-remake](https://github.com/Floppie209/Amiga2000-remake) (Amiga 2000 Remake Rev 1.7 by Floppie209, a re-trace of the Commodore B2000 Rev 6.2, dedicated to the public domain under CC0-1.0) · [jasonsbeer/Amiga-2000-EATX](https://github.com/jasonsbeer/Amiga-2000-EATX) (Amiga 2000 EATX Rev 3.1 by jasonsbeer; design and board data licensed under GPL-3.0) · [ReAmiga 4000CR](https://www.reamiga.info/?page_id=165) by John Hertell and Róbert Tihanyi: layout and inner-layer files, on the designers' own terms
 
