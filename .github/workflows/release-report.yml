@@ -1,0 +1,140 @@
+name: Release report
+
+# Emails the owner about a release, through an issue that GitHub's own bot opens and assigns to them
+# (issue #317). Started by hand, on main, by whatever runs the release:
+#   action "start" opens the issue and then watches it, so that a release that goes silent is reported;
+#   action "report" adds the report and marks the release finished or stopped.
+# The rules are in scripts/release_report.js. The issue is public: a report must hold nothing private.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "start a release, or report how it ended"
+        required: true
+        type: choice
+        options:
+          - start
+          - report
+      version:
+        description: "The release, for example v0.31.00"
+        required: true
+        type: string
+      outcome:
+        description: "For report: how the release ended"
+        required: false
+        type: choice
+        options:
+          - finished
+          - stopped
+      report:
+        description: "For report: the text to email, in Markdown"
+        required: false
+        type: string
+      quiet_minutes:
+        description: "For start: minutes without progress before a warning (45)"
+        required: false
+        type: string
+      total_minutes:
+        description: "For start: minutes before the release counts as not finished (120)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# No concurrency group: a report must never wait for the watcher to end.
+
+jobs:
+  start:
+    name: Open the release issue
+    if: inputs.action == 'start' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      issue: ${{ steps.open.outputs.issue }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Open the issue
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          QUIET_MINUTES: ${{ inputs.quiet_minutes }}
+          TOTAL_MINUTES: ${{ inputs.total_minutes }}
+        run: node scripts/release_report.js start
+
+  watch:
+    name: Watch the release
+    needs: start
+    runs-on: ubuntu-latest
+    # Above the longest total_minutes that the script accepts.
+    timeout-minutes: 165
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Wait for the release to end
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          ISSUE: ${{ needs.start.outputs.issue }}
+          QUIET_MINUTES: ${{ inputs.quiet_minutes }}
+          TOTAL_MINUTES: ${{ inputs.total_minutes }}
+        run: node scripts/release_report.js watch
+
+  # A watcher that stops working cannot say so itself.
+  watcher-failed:
+    name: Report a failed watcher
+    needs: [start, watch]
+    if: always() && needs.start.result == 'success' && needs.watch.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Say that the watcher failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: node scripts/release_report.js failed
+
+  report:
+    name: Send the report
+    if: inputs.action == 'report' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Add the report to the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          OUTCOME: ${{ inputs.outcome }}
+          REPORT: ${{ inputs.report }}
+        run: node scripts/release_report.js report
