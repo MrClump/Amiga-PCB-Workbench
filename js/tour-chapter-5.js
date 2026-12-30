@@ -3,7 +3,7 @@
  'use strict';
  // A made-up failed test: a net of three pads, all on the top of the A600 (U31, R215B and E255R).
  const START='click_TOP_5184',CHIP='U31',NOTE='Cleaned the board before testing.';
- const FIRST='A failed test can become a fault, with its pads already filled in. You decide whether it is one.';
+ const FIRST='You can turn a failed test into a fault, this then allows you to track its repair.';
  window.PCBTourChapter=Object.freeze({number:5,poster:[4,-1],name:'Record what you find and fix',project:true,keep:[['#partMarks .part-mark',8]],
   steps:({view,selectPad,point,press,sleep,until,shown,byText,click,passing,AIM,STUDY})=>{
    const wait=ms=>new Promise(done=>setTimeout(done,ms));
@@ -50,7 +50,7 @@
      point(select(0));await sleep(STUDY);
      await press(inWindow('Add fault'));
     }],
-    ['Record the repair','Record what you did and which fault it fixes.',async()=>{
+    ['Log the repair','Allows you to record the repair you completed and which fault it fixed. This allows you to keep track of work if you have multiple faults.',async()=>{
      await press(()=>byText('Record its repair'));
      await set(select(0),()=>'Wire link');
      point(select(1));await sleep(AIM);
@@ -61,7 +61,7 @@
      for(let n=0;n<4&&passing();n++)await press(passing);
      await press(()=>byText('Save test'));
     }],
-    ['Mark a component','Mark parts as good, suspect or bad, and note whether each is original or replaced.',async()=>{
+    ['Mark a component','Record the status of components as good, suspect or bad, and note whether each is original or replaced for future reference.',async()=>{
      if(!$('#project-parts'))await press(()=>document.getElementById('projectTab'));
      await press(()=>$('#project-parts'));
      await press(()=>byText('Set a component\u2019s status'));
@@ -71,7 +71,7 @@
      await press(inWindow('Save'));
      point('#partMarks .part-mark');await sleep(STUDY);
     }],
-    ['Add a note','Use notes for anything else worth remembering about this Amiga.',async()=>{
+    ['Add a note','Use notes for anything else worth remembering about this Amiga board.',async()=>{
      await press(()=>$('#project-notes'));
      await press(()=>byText('Add a note'));
      const box=()=>document.querySelector('#projectsDialog textarea');
@@ -82,7 +82,7 @@
      }
      await press(inWindow('Add note'));
     }],
-    ['Look back at the history','History shows what you did and when. Changes are added to it, not written over.',async()=>{
+    ['Look back at the history','History shows what you did and when. Completed tasks are automatically added.',async()=>{
      await press(()=>$('#project-history'));
      // Down the entries, one at a time, scrolling to any that are out of view.
      const lines=()=>[...document.querySelectorAll('#projectBody .history-line')].filter(shown);
