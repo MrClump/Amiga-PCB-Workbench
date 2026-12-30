@@ -1,4 +1,4 @@
-// DEMO ONLY (issue #322): chapter 3 of the walkthrough, Test a connection. js/tour.js plays it.
+// DEMO ONLY (issue #322): chapter 3 of the walkthrough, Test a connection. tour-player/tour.js plays it.
 (function(){
  'use strict';
  const START='click_TOP_5774';           // U5 /IORD: pads on both sides of the A600

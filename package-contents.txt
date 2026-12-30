@@ -22,7 +22,8 @@ CHANGELOG.md
 assets/
 css/
 js/
-# The walkthrough (issue #335). Issue #353 puts it in a ZIP of its own.
+# The walkthrough (issue #335). It is left out of the default ZIP and put in the one whose name ends
+# _with_walkthrough (issue #353); the website has it too.
 tour-slides/
 data/
 # Licence texts and notices that must travel with the application and the boards' data (issue #60).

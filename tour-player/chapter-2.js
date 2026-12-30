@@ -1,4 +1,4 @@
-// DEMO ONLY (issues #322, #331): chapter 2 of the walkthrough, Start a repair project. js/tour.js plays it.
+// DEMO ONLY (issues #322, #331): chapter 2 of the walkthrough, Start a repair project. tour-player/tour.js plays it.
 (function(){
  'use strict';
  const BOARD='a600-rev2a',NAME='Demo Amiga 600';

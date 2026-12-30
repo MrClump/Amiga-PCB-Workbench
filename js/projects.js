@@ -268,8 +268,8 @@
    }
    if(!list.length)content.push(make('div','backup-box',make('b','','No projects yet'),make('p','backup-muted','Create one to record continuity tests, faults and repairs. You can still look at boards and save circuits without one.')));
    // The walkthrough (issue #335) has a window of its own, which takes this one's place.
-   const toTour=button('Take the tour',()=>{close();window.PCBWalkthrough?.open(opener);});toTour.classList.add('tour-open');
-   show('Projects','Each project groups work for one Amiga. You can create multiple projects, each linked to a board type. Projects stay saved in this browser until you delete them. You can export projects and load them again later.',content,[toTour,add],{first,closesOutside:true,status});
+   const toTour=window.PCBWalkthrough?.available?button('Take the tour',()=>{close();window.PCBWalkthrough.open(opener);}):null;toTour?.classList.add('tour-open');
+   show('Projects','Each project groups work for one Amiga. You can create multiple projects, each linked to a board type. Projects stay saved in this browser until you delete them. You can export projects and load them again later.',content,toTour?[toTour,add]:[add],{first,closesOutside:true,status});
   }
 
   function showNew(){

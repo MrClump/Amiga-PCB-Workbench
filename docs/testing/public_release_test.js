@@ -16,11 +16,15 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'pcb-public-release-'));
 
 let folders = 0;
-function source({ release = '1.2.3', development = false, onlineBuild = true } = {}) {
+function source({ release = '1.2.3', development = false, onlineBuild = true, walkthrough = false } = {}) {
   const folder = path.join(work, String(++folders));
   for (const name of ['js', 'scripts']) fs.mkdirSync(path.join(folder, name), { recursive: true });
   const version = read('js/version.js').replace(/const APP_VERSION = \{[^}]*\};/, `const APP_VERSION = { release: '${release}', development: ${development} };`);
   fs.writeFileSync(path.join(folder, 'js/version.js'), version);
+  if (walkthrough) {
+    fs.mkdirSync(path.join(folder, 'tour-slides'));
+    fs.writeFileSync(path.join(folder, 'tour-slides/present.js'), '');
+  }
   if (onlineBuild) fs.writeFileSync(path.join(folder, 'scripts/build_online.js'), '');
   return folder;
 }
@@ -39,6 +43,10 @@ try {
   refused(check({ assets: [] }), /zip is not attached/, 'no ZIP');
   refused(check({ assets: [{ ...zip, name: 'Source.zip' }] }), /zip is not attached/, 'another ZIP');
   refused(check({ assets: [{ ...zip, state: 'starter' }] }), /zip is not attached/, 'unfinished upload');
+  // A release with the walkthrough needs both ZIPs (issue #353).
+  const second = { ...zip, name: 'Amiga_PCB_Workbench_v1.2.3_with_walkthrough.zip' };
+  refused(check({}, { walkthrough: true }), /with_walkthrough\.zip is not attached/, 'no ZIP with the walkthrough');
+  assert.deepEqual(check({ assets: [zip, second] }, { walkthrough: true }), []);
   refused(check({}, { onlineBuild: false }), /before the website build existed/, 'release without the online build');
   refused(check({}, { release: '1.2.2' }), /says v1\.2\.2, not v1\.2\.3/, 'wrong version');
   refused(check({}, { development: true }), /says v1\.2\.3\+dev/, 'development build');

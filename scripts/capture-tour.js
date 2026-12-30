@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TRIAL (issue #322): plays a chapter of the walkthrough in headless Chromium and saves what the slide viewer
+// Issue #322: plays a chapter of the walkthrough in headless Chromium and saves what the slide viewer
 // (js/walkthrough.js) needs: a picture at each pause of the demo, with where the ring and the card were.
 // Usage: node scripts/capture-tour.js [chapter]
 'use strict';
@@ -16,11 +16,14 @@ const quality = 0.75;
 const settle = 900; // Real time for the board to be drawn and the card to find its place.
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'tour-slides', `chapter-${chapter}`);
+// Added to the app before its own scripts: the app itself does not load the player (issue #353).
+const player = {path: path.join(root, 'tour-player', 'tour.js')};
 
 (async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({viewport: size, deviceScaleFactor: scale});
+    await page.addInitScript(player);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (/Tour .*failed/.test(message.text())) errors.push(message.text()); });
@@ -75,6 +78,7 @@ const out = path.join(root, 'tour-slides', `chapter-${chapter}`);
     async function closeUp({from, clip}) {
       // Sharp enough to fill the slide.
       const near = await browser.newPage({viewport: size, deviceScaleFactor: size.width * scale / clip.width});
+      await near.addInitScript(player);
       await near.addInitScript(() => { window.PCBTourShot = (ms, press) => new Promise(done => { window.tourPause = {ms, press, done}; }); });
       await near.goto(`${pathToFileURL(path.join(root, 'index.html')).href}?board=a600-rev2a&tour=${from}`);
       // The chapter's first pause: its records are in place.

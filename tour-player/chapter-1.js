@@ -1,4 +1,4 @@
-// DEMO ONLY (issue #352): chapter 1 of the walkthrough, Saved circuits. js/tour.js plays it.
+// DEMO ONLY (issue #352): chapter 1 of the walkthrough, Saved circuits. tour-player/tour.js plays it.
 (function(){
  'use strict';
  const BOARD='a600-rev2a',NAME='RGB Green';

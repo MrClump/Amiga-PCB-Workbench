@@ -2,11 +2,11 @@
 'use strict';
 // Checks that the public website serves a release (issue #317).
 //
-//   node scripts/check_public_site.js --tag=vX.Y.Z [--zip=<published ZIP>] [--site=<address>] [--folder=<folder>] [--no-browser]
+//   node scripts/check_public_site.js --tag=vX.Y.Z [--zip=<published ZIP>]... [--site=<address>] [--folder=<folder>] [--no-browser]
 //
 // The site is built here from the tag, with the tag's own build script, as the publishing workflow does,
 // and every file is compared with what the address serves. The one difference allowed is the Cloudflare
-// Web Analytics script that the host adds to pages. With --zip, every file of the published ZIP but its
+// Web Analytics script that the host adds to pages. With --zip, given once for each published ZIP, every file of it but its
 // pages (which the online build changes) must also be the file built. Then, in Chromium: each board's
 // address, the version and release links in Settings, and the new-version message (#191).
 // --folder answers the address from a built folder instead, to try the check without the site.
@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { git, resolveCommit, listFolder, parseRegistry, readZip, REGISTRY, NOT_FOUND } = require('./online_build');
+const { git, resolveCommit, listFolder, parseRegistry, readZip, zipName, REGISTRY, NOT_FOUND } = require('./online_build');
 
 const root = path.resolve(__dirname, '..');
 const SITE = 'https://amigapcbworkbench.app';
@@ -97,9 +97,12 @@ async function checkInBrowser({ site, tag, expected, folder }) {
     const shown = await page.evaluate(() => ({
       version: document.getElementById('appVersion')?.textContent,
       download: document.getElementById('downloadOffline')?.href,
+      walkthrough: document.getElementById('downloadWalkthrough')?.href,
       notes: document.getElementById('releaseNotes')?.href
     }));
-    for (const [name, wanted] of [['version', tag], ['download', `${RELEASES}/download/${tag}/Amiga_PCB_Workbench_${tag}.zip`], ['notes', `${RELEASES}/tag/${tag}`]]) {
+    const links = [['version', tag], ['download', `${RELEASES}/download/${tag}/${zipName(tag)}`], ['notes', `${RELEASES}/tag/${tag}`]];
+    if (expected.has('tour-slides/present.js')) links.push(['walkthrough', `${RELEASES}/download/${tag}/${zipName(tag, true)}`]);
+    for (const [name, wanted] of links) {
       if (shown[name] !== wanted) problems.push(`Settings: the ${name} ${name === 'version' ? '' : 'link '}is ${shown[name] || 'missing'}, not ${wanted}`);
     }
     // As if this browser last used an older release.
@@ -141,17 +144,18 @@ module.exports = { compareFiles, compareZip, samePage, fromFolder };
 
 if (require.main === module) {
   (async () => {
-    const options = { site: SITE, browser: true };
+    const options = { site: SITE, browser: true }, zips = [];
     for (const argument of process.argv.slice(2)) {
       if (argument === '--no-browser') { options.browser = false; continue; }
       const match = argument.match(/^--(tag|zip|site|folder)=(.+)$/);
       if (!match) throw new Error(`unknown option ${argument}; use --tag=vX.Y.Z [--zip=<file>] [--site=<address>] [--folder=<folder>] [--no-browser]`);
-      options[match[1]] = match[2];
+      if (match[1] === 'zip') zips.push(match[2]);
+      else options[match[1]] = match[2];
     }
     if (!/^v\d+\.\d+(\.\d+)?$/.test(options.tag || '')) throw new Error('give the release as --tag=vX.Y.Z');
     const site = options.site.replace(/\/*$/, '/'), folder = options.folder && path.resolve(options.folder);
     const expected = buildExpected(root, resolveCommit(root, options.tag));
-    const problems = options.zip ? compareZip(fs.readFileSync(options.zip), expected) : [];
+    const problems = zips.flatMap(zip => compareZip(fs.readFileSync(zip), expected));
     problems.push(...await compareFiles(expected, folder ? fromFolder(folder) : overNetwork(site)));
     if (options.browser) problems.push(...await checkInBrowser({ site, tag: options.tag, expected, folder }));
     if (problems.length) throw new Error(`the site does not match ${options.tag}:\n- ${problems.join('\n- ')}`);

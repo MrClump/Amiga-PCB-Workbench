@@ -3,8 +3,8 @@
   'use strict';
 
   // Legacy database and localStorage keys are intentionally stable: renaming them would hide existing saved preferences and board views.
-  // Demo of the walkthrough (issue #322): ?tour= uses a database of its own, emptied first, so nothing of the user's is read or written.
-  const TOUR = /[?&]tour=/.test(global.location?.search || '');
+  // Capturing the walkthrough (issue #322): its player uses a database of its own, emptied first, so nothing of the user's is read or written.
+  const TOUR = Boolean(global.PCBTour); // Set only by tour-player/tour.js, which the app does not load.
   const DB_NAME = TOUR ? 'amiga-pcb-prowler-tour' : 'amiga-pcb-prowler';
   const DB_VERSION = 1;
   // The types of data that the user can delete. typesOf() says which of them each record belongs to.

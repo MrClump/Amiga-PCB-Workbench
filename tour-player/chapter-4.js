@@ -1,4 +1,4 @@
-// DEMO ONLY (issue #332): chapter 4 of the walkthrough, Test every pin of an IC. js/tour.js plays it.
+// DEMO ONLY (issue #332): chapter 4 of the walkthrough, Test every pin of an IC. tour-player/tour.js plays it.
 (function(){
  'use strict';
  const CHIP='U21';                       // a 74LS245: 20 pins, one ground and one supply, all reached from one side

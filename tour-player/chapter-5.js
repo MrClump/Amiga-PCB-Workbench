@@ -1,4 +1,4 @@
-// DEMO ONLY (issue #333): chapter 5 of the walkthrough, Record what you find and fix. js/tour.js plays it.
+// DEMO ONLY (issue #333): chapter 5 of the walkthrough, Record what you find and fix. tour-player/tour.js plays it.
 (function(){
  'use strict';
  // A made-up failed test: a net of three pads, all on the top of the A600 (U31, R215B and E255R).

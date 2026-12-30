@@ -1,9 +1,10 @@
-// DEMO ONLY (issue #322): the player of the walkthrough. Open index.html?board=a600-rev2a&tour=<chapter>.
+// The player of the walkthrough (issue #322), used only to capture its slides: it is not part of the app (issue #353).
+// scripts/capture-tour.js adds it to index.html?board=a600-rev2a&tour=<chapter> before the app's own scripts.
 // js/storage.js gives a tour its own, empty database. Classic script: defines window.PCBTour.
 (function(){
  'use strict';
  if(!/[?&]tour=/.test(location.search))return;
- // Each chapter has a file of its own, js/tour-chapter-<number>.js, so that they can be built side by side. It defines
+ // Each chapter has a file of its own, tour-player/chapter-<number>.js, so that they can be built side by side. It defines
  // window.PCBTourChapter = {number, name, project, keep, steps(tools)}. project: a made-up project is set up out of sight
  // before the first step, and setup(tools), if there is one, then fills it. keep: more things the card must not cover, as in
  // KEEP. steps: [heading, caption, act, beside] each; beside, if given, is a selector: the card stays just left of that, so
@@ -83,7 +84,7 @@
  window.PCBTourFill=fill;
 
  function attach({board,selectPad,view}){
-  const style=make('link');style.rel='stylesheet';style.href='css/tour.css';document.head.append(style);
+  const style=make('link');style.rel='stylesheet';style.href='tour-player/tour.css';document.head.append(style);
   const block=make('div','tour-block'),ring=make('div','tour-ring'),card=make('div','tour-card');
   const kicker=make('small'),title=make('h2'),words=make('p');
   // The controls, like those of a video recorder: a drawing over a word for each.
@@ -172,7 +173,7 @@
   }
 
   // The number is digits only, so the address cannot make this load anything else.
-  const load=()=>new Promise((done,fail)=>{const script=make('script');script.src=`js/tour-chapter-${CHAPTER}.js`;script.onload=()=>done(window.PCBTourChapter);script.onerror=()=>fail(new Error('There is no chapter '+CHAPTER+' yet.'));document.body.append(script);});
+  const load=()=>new Promise((done,fail)=>{const script=make('script');script.src=`tour-player/chapter-${CHAPTER}.js`;script.onload=()=>done(window.PCBTourChapter);script.onerror=()=>fail(new Error('There is no chapter '+CHAPTER+' yet.'));document.body.append(script);});
   // A made-up project, made through the app's own windows while the card waits.
   async function makeProject(){
    document.body.classList.add('tour-setup');   // the window is above the dark screen, so it is hidden too

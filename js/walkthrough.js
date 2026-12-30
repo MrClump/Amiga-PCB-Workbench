@@ -9,7 +9,10 @@
  const dialog=document.getElementById('tourDialog');if(!dialog||typeof dialog.showModal!=='function')return;
  const ROOT=document.body.dataset.appRoot||'',FOLDER=ROOT+'tour-slides/';
  const phone=Boolean(window.PCBBoardMenu?.isPhone(navigator.userAgent));
- const item=document.getElementById('takeTour');if(item)item.hidden=phone;
+ const item=document.getElementById('takeTour');
+ // The ZIP without the walkthrough has no tour-slides/ folder (issue #353). Its button stays hidden unless a small
+ // script there loads; the browser allows no other way to ask about a file on a disk.
+ let present=false;
 
  const at_=id=>document.getElementById(id),stage=at_('walkStage'),screen=at_('walkScreen'),main=screen.parentNode;
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
@@ -165,8 +168,13 @@
  exit.addEventListener('click',()=>{ready();start.focus();});at_('tourClose').addEventListener('click',close);
  dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
  dialog.addEventListener('close',()=>{++run;voice.pause();const target=returnFocus;returnFocus=null;if(target?.isConnected)target.focus();});
- window.PCBWalkthrough=Object.freeze({open(from){
-  if(phone||dialog.open)return;
+ if(!phone){
+  const probe=make('script');probe.src=FOLDER+'present.js';
+  probe.onload=()=>{present=true;if(item)item.hidden=false;};probe.onerror=()=>probe.remove();
+  document.body.append(probe);
+ }
+ window.PCBWalkthrough=Object.freeze({get available(){return present;},open(from){
+  if(!present||dialog.open)return;
   returnFocus=from||null;dialog.showModal();at_('tourClose').focus();load();
  }});
 })();

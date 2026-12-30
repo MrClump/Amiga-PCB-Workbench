@@ -1,4 +1,4 @@
-// DEMO ONLY (issue #334): chapter 6 of the walkthrough, Reports, exports and imports. js/tour.js plays it.
+// DEMO ONLY (issue #334): chapter 6 of the walkthrough, Reports, exports and imports. tour-player/tour.js plays it.
 (function(){
  'use strict';
  // A plain element over the part of the report's preview that is in view, for the ring: the preview is far taller than

@@ -3,8 +3,9 @@
 // - Settings and the Projects window open it in a window of the app, which closes again; a phone is offered neither;
 // - it plays a step with the voice, under the app's content policy, and Forward flashes only when it can be pressed,
 //   and not for a device that asks for reduced motion;
+// - a copy without the walkthrough, as in the default ZIP, offers it nowhere (issue #353);
 // - the last step leads to "End of the demo", and a screen held upright has the card under the picture.
-const path=require('node:path');const {pathToFileURL}=require('node:url');
+const fs=require('node:fs');const os=require('node:os');const path=require('node:path');const {pathToFileURL}=require('node:url');
 const engines=require('playwright');
 const root=path.resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:'.');
 const option=(name,otherwise)=>(process.argv.find(a=>a.startsWith('--'+name+'='))||'--'+name+'='+otherwise).slice(name.length+3);
@@ -97,12 +98,32 @@ async function phone(browser){
  await context.close();
 }
 
+// The default ZIP has everything but tour-slides/ (issue #353).
+async function without(browser){
+ const copy=fs.mkdtempSync(path.join(os.tmpdir(),'pcb-no-tour-'));
+ try{
+  for(const name of ['index.html','assets','css','js','data'])fs.cpSync(path.join(root,name),path.join(copy,name),{recursive:true});
+  const context=await browser.newContext({viewport:{width:1366,height:768}}),page=await context.newPage(),errors=[];
+  page.setDefaultTimeout(30000);page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(pathToFileURL(path.join(copy,'index.html')).href);
+  await ready(page);
+  await page.locator('#settingsToggle').click();
+  await page.locator('#openReadme').waitFor();
+  assert(!await page.locator('#takeTour').isVisible(),'Settings offers a walkthrough that is not there');
+  await page.keyboard.press('Escape');
+  await page.locator('#projects').click();
+  await page.locator('#projectsDialog[open] .backup-box, #projectsDialog[open] .project-row').first().waitFor();
+  assert(!await page.locator('#projectsDialog .tour-open').count(),'the Projects window offers a walkthrough that is not there');
+  assert(!errors.length,'errors without the walkthrough',errors);await context.close();
+ }finally{fs.rmSync(copy,{recursive:true,force:true});}
+}
+
 (async()=>{
  const results=[];
  for(const name of option('browsers','chromium,firefox').split(',')){
   assert(engines[name],'Unknown browser: '+name);
   const browser=await engines[name].launch({headless:true});
-  try{for(const check of [entries,slides,phone])await check(browser);}finally{await browser.close();}
+  try{for(const check of [entries,slides,phone,without])await check(browser);}finally{await browser.close();}
   results.push(name);
  }
  console.log('Walkthrough: passed in '+results.join(' and '));

@@ -115,7 +115,7 @@ async function developmentNotice(page){
 
 const RELEASES='https://github.com/MrClump/Amiga-PCB-Workbench/releases';
 // What online-public-site.js adds, in menu order. The link to a new issue is on every website (#183).
-const PUBLIC_IDS=['reportIssue','downloadOffline','releaseNotes','analyticsNotice'];
+const PUBLIC_IDS=['reportIssue','downloadOffline','downloadWalkthrough','releaseNotes','analyticsNotice'];
 const NEW_ISSUE='https://github.com/MrClump/Amiga-PCB-Workbench/issues/new';
 const ANALYTICS_TEXT='This site counts visits, including which board is opened, with Cloudflare Web Analytics. It uses no cookies and does not track individual visitors.';
 const publicItems=page=>page.evaluate(ids=>ids.filter(id=>document.getElementById(id)),PUBLIC_IDS);
@@ -143,6 +143,7 @@ async function publicSite(browser,folder){
    assert.deepEqual(issue,{text:'Raise GitHub Issue',href:NEW_ISSUE,target:'_blank',rel:'noopener noreferrer',after:'GitHub project ↗'},origin+': link to a new issue');
    if(expected.includes('downloadOffline')){
     assert.equal(await page.locator('#downloadOffline').getAttribute('href'),RELEASES+'/download/v9.8.7/Amiga_PCB_Workbench_v9.8.7.zip');
+    assert.equal(await page.locator('#downloadWalkthrough').getAttribute('href'),RELEASES+'/download/v9.8.7/Amiga_PCB_Workbench_v9.8.7_with_walkthrough.zip');
     assert.equal(await page.locator('#releaseNotes').getAttribute('href'),RELEASES+'/tag/v9.8.7');
    }
    if(expected.includes('analyticsNotice'))assert.equal((await page.locator('#analyticsNotice').textContent()).trim(),ANALYTICS_TEXT);

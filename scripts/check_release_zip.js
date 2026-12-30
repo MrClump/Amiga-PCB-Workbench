@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
-// Checks the application ZIP against the commit it was built from (issue #317).
+// Checks an application ZIP against the commit it was built from (issue #317). Its name says whether it is the
+// one with the walkthrough (issue #353).
 //
 //   node scripts/check_release_zip.js --zip=<file> --commit=<sha or tag> [--no-browser]
 //
@@ -15,7 +16,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { pathToFileURL } = require('node:url');
 const { spawnSync } = require('node:child_process');
-const { git, resolveCommit, offlineContents, parseRegistry, readZip, REGISTRY } = require('./online_build');
+const { git, resolveCommit, offlineContents, parseRegistry, readZip, zipName, REGISTRY } = require('./online_build');
 
 const root = path.resolve(__dirname, '..');
 const PACKAGE_TEST = /^docs\/testing\/(?:\w+_package_smoke_test|board_loader_smoke_test)\.js$/;
@@ -50,7 +51,7 @@ function packageTests(repository, commit, extracted, packaged, work) {
   });
 }
 
-async function drawBoards(extracted, boards) {
+async function drawBoards(extracted, boards, walkthrough) {
   const { chromium } = require('playwright');
   const browser = await chromium.launch(), problems = [];
   try {
@@ -73,6 +74,9 @@ async function drawBoards(extracted, boards) {
           const draw = small.getContext('2d', { willReadFrequently: true }); draw.drawImage(canvas, 0, 0, 64, 64);
           return new Set(new Uint32Array(draw.getImageData(0, 0, 64, 64).data.buffer)).size > 8;
         }), null, { timeout: 30000 });
+        // Take the tour is offered by the ZIP with the walkthrough, and only by that one (issue #353).
+        await page.waitForFunction(offered => { const button = document.getElementById('takeTour'); return !button || button.hidden !== offered; }, walkthrough, { timeout: 10000 })
+          .catch(() => found.push(`Take the tour is ${walkthrough ? 'hidden' : 'offered'}`));
       } catch (error) { found.push('not drawn: ' + error.message.split('\n')[0]); }
       problems.push(...found.map(text => `${id}: ${text}`));
       await context.close();
@@ -86,7 +90,8 @@ async function drawBoards(extracted, boards) {
 async function problemsWith({ repository = root, zip, commit, browser = true }) {
   let actual;
   try { actual = readZip(fs.readFileSync(zip)); } catch (error) { return ['the ZIP cannot be read: ' + error.message]; }
-  const expected = offlineContents(repository, commit), problems = differences(actual, expected);
+  const walkthrough = zip.endsWith(zipName('', true).slice('Amiga_PCB_Workbench_'.length));
+  const expected = offlineContents(repository, commit, { walkthrough }), problems = differences(actual, expected);
   // A name that would be written outside the empty folder is already a difference, and is not extracted.
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'pcb-release-zip-'));
   try {
@@ -100,7 +105,7 @@ async function problemsWith({ repository = root, zip, commit, browser = true }) 
     problems.push(...packageTests(repository, commit, extracted, [...expected.keys()], work));
     if (browser) {
       const boards = parseRegistry(expected.get(REGISTRY).toString('utf8'));
-      problems.push(...await drawBoards(extracted, boards));
+      problems.push(...await drawBoards(extracted, boards, walkthrough));
     }
   } finally { fs.rmSync(work, { recursive: true, force: true }); }
   return problems;
