@@ -268,6 +268,9 @@ async function checkKept(browser){
  await page.evaluate(()=>clearTrace());await t.press('#multiSelect');await viewSaved(page);await page.reload();await waitForApp(page,60000);s=await t.state();
  assert(s.on&&!s.lines.length&&!s.cards.length,'an empty set should come back empty, with multi-select as it was',s);
  page.once('dialog',d=>d.accept());await page.locator('#settingsToggle').click();await page.locator('#resetViewSettings').click();await page.waitForFunction(()=>!multiSelect);await viewSaved(page);
+ // The reset saves the view at once, and again 250 ms after its last change. That second save would replace the view written
+ // below, if it came before the reload, so wait until none is due. A change of the viewer's size is only seen in the next frame.
+ await t.frames();await page.waitForFunction(()=>boardViewSaveTimer===null);
  // A view saved by an earlier version has only a pad.
  await page.evaluate(async id=>{const view=await PCBStorage.getBoardView(BOARD.manifest.id);delete view.selections;await PCBStorage.setBoardView(BOARD.manifest.id,{...view,lastSelectedPad:id});},await t.pad(0));
  await page.reload();await waitForApp(page,60000);s=await t.state();assert(s.lines.join()===NETS[0][0]&&!s.saved.length&&!s.on,'the pad in an older saved view should come back',s);
