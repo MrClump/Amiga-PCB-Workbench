@@ -88,7 +88,10 @@
  back.addEventListener('click',()=>play(at-1));
  repeat.addEventListener('click',()=>play(Math.min(at,steps.length-1)));
  restart.addEventListener('click',()=>play(0));
- const leave=()=>{location.href=document.getElementById('leave').href;};
+ // Back to the page the tour was taken from, if that is a page of this app.
+ const exitLink=document.getElementById('leave');
+ try{const from=sessionStorage.getItem('pcb-tour-from');if(from?.startsWith(new URL('../',location.href).href))exitLink.href=from;}catch{}
+ const leave=()=>{location.href=exitLink.href;};
  exit.addEventListener('click',leave);
  addEventListener('keydown',event=>{if(event.key==='Escape')leave();});
 

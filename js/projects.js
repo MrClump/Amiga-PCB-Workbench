@@ -29,7 +29,12 @@
   // The walkthrough is a page of its own (issue #335). Not on a phone, for the same reason as the projects. mayGo: asks
   // before a change that is not saved is left behind.
   const tour=at('takeTour'),phone=window.PCBBoardMenu?.isPhone(navigator.userAgent);let mayGo=async()=>true;
-  const takeTour=async()=>{if(await mayGo())location.href='tour-slides/index.html';};
+  // The website puts a board's page two folders down, and says where the top is. Where to come back to is kept for this tab.
+  const takeTour=async()=>{
+   if(!await mayGo())return;
+   try{sessionStorage.setItem('pcb-tour-from',location.href);}catch{}
+   location.href=(document.body.dataset.appRoot||'')+'tour-slides/index.html';
+  };
   if(tour){tour.hidden=Boolean(phone);tour.addEventListener('click',takeTour);}
   // Not on a phone, whose screen is too small for it, unless it asks for the desktop site. What is stored is left alone, and
   // the Settings menu says where projects can be used.

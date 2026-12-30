@@ -152,6 +152,16 @@ function extendPolicy(file, html, tags = '') {
   return changed.slice(0, end) + tags + changed.slice(end);
 }
 
+// The walkthrough page (#335) keeps the offline app's policy, with the voice allowed: it has no analytics and no
+// feedback form, so it is given nothing of the website's but the tags that say what it is.
+const WALKTHROUGH = 'tour-slides/index.html';
+function addAfterPolicy(file, html, tags) {
+  const at = html.indexOf('http-equiv="Content-Security-Policy"');
+  if (at < 0) throw new Error(`${file} must have a content security policy`);
+  const end = html.indexOf('>', html.indexOf('content="', at) + 'content="'.length + html.slice(html.indexOf('content="', at) + 'content="'.length).indexOf('"')) + 1;
+  return html.slice(0, end) + tags + html.slice(end);
+}
+
 // Website-only files: anything in online-only/, and any script named like one wherever it is.
 function isOnlineOnly(file) {
   return file.startsWith('online-only/') || /(^|\/)online-[^/]*\.js$/i.test(file);
@@ -255,7 +265,8 @@ function onlineContents(root, commit, { noIndex = false, developmentSource, main
   for (const [file, html] of pages) contents.set(file, Buffer.from(html, 'utf8'));
   for (const file of [...contents.keys()].filter(name => name.endsWith('.html'))) {
     const tags = (noIndex ? '\n' + NO_INDEX_TAG : '') + tagsFor(file);
-    contents.set(file, Buffer.from(extendPolicy(file, contents.get(file).toString('utf8'), tags), 'utf8'));
+    const html = contents.get(file).toString('utf8');
+    contents.set(file, Buffer.from(file === WALKTHROUGH ? addAfterPolicy(file, html, tags) : extendPolicy(file, html, tags), 'utf8'));
   }
   return contents;
 }
