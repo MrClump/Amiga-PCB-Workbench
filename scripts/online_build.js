@@ -51,9 +51,9 @@ const CHANGELOG = 'CHANGELOG.md';
 // The content security policy in every page, and what the online build changes it to, in its own copies:
 // the same, plus Cloudflare Web Analytics, which the public website's host adds (issue #151), and where the
 // feedback form sends (issue #323). The owner approved both. The offline application keeps the first.
-const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'";
+const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'";
 const ONLINE_POLICY = POLICY.replace("script-src 'self'", "script-src 'self' https://static.cloudflareinsights.com")
-  .replace("img-src 'self'", "img-src 'self'; connect-src 'self' https://cloudflareinsights.com https://api.amigapcbworkbench.app");
+  .replace("media-src 'self'", "media-src 'self'; connect-src 'self' https://cloudflareinsights.com https://api.amigapcbworkbench.app");
 // Cloudflare Pages refuses a file larger than 25 MiB.
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 

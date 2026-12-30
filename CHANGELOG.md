@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changes
+- **Take the tour**, in the Projects window and in Settings, opens a window with a voiced walkthrough and a list of chapters; so far **Test a connection** can be watched ([#335](https://github.com/MrClump/Amiga-PCB-Workbench/issues/335)). It works with no network and is not offered on phones.
 - The border of board colour round each board is gone: only the board itself is in your PCB colour, with black outside its edge, and **Fit board** now fills more of the screen ([#313](https://github.com/MrClump/Amiga-PCB-Workbench/issues/313)). Where you had left each board zoomed is forgotten once, so each opens fitted.
 - The website now has a **feedback form**: choose **Send feedback** in Settings, or at the foot of the front page, to report a bug, suggest an idea or say something else, without a GitHub account ([#323](https://github.com/MrClump/Amiga-PCB-Workbench/issues/323)). Your email address is optional. The offline app does not have the form.
 - The website has a **Privacy** statement, in the same places, saying what it receives and keeps ([#323](https://github.com/MrClump/Amiga-PCB-Workbench/issues/323)).

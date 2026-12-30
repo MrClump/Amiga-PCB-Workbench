@@ -21,7 +21,8 @@
  // While Repeat or Back catches up, only what the app needs: after a press, longer than it takes a second press for a
  // double click.
  let catchingUp=false;
- const sleep=ms=>wait(catchingUp?(ms===SEE?420:30):ms);
+ // scripts/capture-tour.js sets PCBTourShot: it takes a picture at each pause instead of waiting.
+ const sleep=ms=>window.PCBTourShot&&!catchingUp?window.PCBTourShot(ms):wait(catchingUp?(ms===SEE?420:30):ms);
  // Repeat loads the demo afresh and runs quickly, out of sight, up to the step to be shown again, so that it starts as before.
  const REPEAT=Number(new URLSearchParams(location.search).get('step'))||0;
  const shown=el=>Boolean(el&&el.getClientRects().length>0);
@@ -45,7 +46,7 @@
   const veil=make('div','tour-veil');veil.hidden=false;card.append(kicker,title,words,buttons);
   ring.hidden=true;document.body.append(block,veil,ring,card);
   let ringOn=null,advance=null,shownStep=0;
-  (function follow(){const host=document.querySelector('dialog[open]:not(.tour-hidden)')||document.body;if(card.parentNode!==host||!card.isConnected)host.append(ring,card);const el=ringOn?.();ring.hidden=!shown(el);if(!ring.hidden){const r=el.getBoundingClientRect();Object.assign(ring.style,{left:r.left-7+'px',top:r.top-7+'px',width:r.width+8+'px',height:r.height+8+'px'});}requestAnimationFrame(follow);})();
+  (function follow(){const host=document.querySelector('dialog[open]:not(.tour-hidden)')||document.body;if(card.parentNode!==host||!card.isConnected)host.append(ring,card);const el=ringOn?.();ring.hidden=!shown(el);if(!ring.hidden){const r=el.getBoundingClientRect();Object.assign(ring.style,{left:r.left-7+'px',top:r.top-7+'px',width:r.width+14+'px',height:r.height+14+'px'});}requestAnimationFrame(follow);})();
   // The card keeps clear of what is being shown: each of these has a box that it must not cover, the higher the number the
   // more it matters. It moves only when it covers one, to the nearest place that covers least, so that it stays put.
   const KEEP=[['.tour-ring',20],['#testMarks .test-label',10],['#testMarks .test-probe',10],['#testMarks circle',10],['#traceTest',10],

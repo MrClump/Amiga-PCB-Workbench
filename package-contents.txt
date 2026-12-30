@@ -22,6 +22,8 @@ CHANGELOG.md
 assets/
 css/
 js/
+# The walkthrough (issue #335). Issue #353 puts it in a ZIP of its own.
+tour-slides/
 data/
 # Licence texts and notices that must travel with the application and the boards' data (issue #60).
 licenses/

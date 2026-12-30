@@ -274,6 +274,7 @@ main{height:auto;flex:1 1 0;min-height:0}
 .settings-menu[hidden]{display:none}
 .settings-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 11px;color:var(--text);text-decoration:none;border-radius:5px;font-size:14px}
 .settings-link:hover,.settings-link:focus{background:#263746;outline:none}
+.tour-open{margin-right:auto}
 .settings-action{width:100%;border:0;background:transparent;text-align:left;font:inherit;cursor:pointer}
 .settings-divider{height:1px;margin:5px 4px;background:var(--line)}
 .settings-link[hidden]{display:none}
