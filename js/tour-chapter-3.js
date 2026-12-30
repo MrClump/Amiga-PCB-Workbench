@@ -1,49 +1,38 @@
-// DEMO ONLY (issue #332): chapter 3 of the walkthrough, Test every pin of an IC. js/tour.js plays it.
+// DEMO ONLY (issue #322): chapter 3 of the walkthrough, Test a connection. js/tour.js plays it.
 (function(){
  'use strict';
- const CHIP='U21';                       // a 74LS245: 20 pins, one ground and one supply, all reached from one side
- const FAIL_AT=4;                        // which of the pins filled in gets a cross, so that there is a red pad to see
- const GAP_MS=450;                       // longer than the app takes a second press for a double click
- window.PCBTourChapter=Object.freeze({number:3,name:'Test every pin of an IC',project:true,
-  keep:[['#testMarks .test-ic-pad',10],['#partMarks .part-mark',6],['.ic-pins',1]],
-  steps:({point,press,sleep,until,byText,click,passing,AIM,SEE,STUDY})=>{
-   // A button that may be further down the tab than can be seen.
-   const inView=find=>()=>{const el=find();el?.scrollIntoView({block:'nearest'});return el;};
-   // The tick at the chip, on the board. The marks are drawn again while the board moves, so it is found afresh each time.
-   const tick=()=>document.querySelector('#testMarks .test-choice.is-pass');
-   const pressTick=async()=>{if(!await until(tick,3000))return;point(tick);await sleep(AIM);const el=await until(tick,3000);if(el)click(el);await sleep(SEE);};
-   return [
-    ['Choose a chip','To check a whole chip, search in the side pane or directly select it on the board. There is no need to find each net yourself, this is automatic.',async()=>{
-     await press(()=>document.getElementById('project-parts'));
-     await press(inView(()=>byText('Test the pins of an IC')));
-     await press(inView(()=>document.querySelector(`.ic-choice[data-key="${CHIP}"]`)));
-    },{near:'#projectBody'}],   // the list that is being chosen from
-    ['Pin by pin','The app takes you from pin to pin, test continuity at the points indicated; tick connections that are good and cross those that are not. You are verifying the chip has a connection to the closest component, not the pin\u2019s entire net (Although you can do this separately).',async()=>{
-     await press(inView(()=>byText('Test the next pin')));
-     // By the pins that have a result, not the presses: on the supply the app first has the held probe checked with a tick.
-     const tested=()=>parseInt(document.querySelector('.test-run .muted')?.textContent,10)||0;
-     for(let n=0;n<6&&tested()<3;n++)await pressTick();
-    },{near:'#testMarks .test-label:has(.test-choice)'}],   // the tick and cross at the chip
-    ['Skip, undo and stop','Skip a pin to leave it until last. Each result is saved as you give it, so you can stop at any time.',async()=>{
-     for(const find of [()=>byText('Skip pin'),()=>byText('Undo last test'),()=>document.getElementById('testStop')]){
-      const el=await until(inView(find),3000);if(!el)continue;
-      point(()=>el);await sleep(AIM+1500);
-     }
-     point(null);
-    },{near:'#testStop'}],   // the buttons that are pointed at
-    ['Read the results','Here is the whole chip at a glance. We have filled in the rest for you.',async()=>{
-     point(null);
-     // The app has no way to give many results at once, so the other pins are answered one by one behind the dark screen.
-     // The wait is a real one also while Repeat or Back catches up, as the app ignores a press that comes too soon.
-     const veil=document.querySelector('.tour-veil'),was=veil.hidden;veil.hidden=false;
-     try{
-      for(let n=0;n<40&&passing();n++){
-       click(n===FAIL_AT&&byText('\u00d7 Fail')||passing());
-       await new Promise(done=>setTimeout(done,GAP_MS));
-      }
-     }finally{veil.hidden=was;}
-     await sleep(STUDY);
-    },{near:'#partMarks .part-mark'}]   // the chip on the board
-   ];
-  }});
+ const START='click_TOP_5774';           // U5 /IORD: pads on both sides of the A600
+ window.PCBTourChapter=Object.freeze({number:3,name:'Test a connection',project:true,
+  steps:({board,point,press,choosePad,sleep,until,shown,byText,passing,moved,AIM,SEE,STUDY})=>[
+   ['Pick a net','Click any pad to see what it connects to. This button starts a continuity test of that net.',()=>choosePad(START)],
+   ['Hold the black probe, touch with the red','Keep your black probe on HOLD and touch the red one to TOUCH. Your multimeter does the measuring; the app keeps track.',async()=>{
+    const labels=()=>[...document.querySelectorAll('#testMarks .test-label')];
+    await until(()=>labels().length>1);
+    for(const n of [0,1]){point(()=>labels()[n]);await sleep(STUDY);}
+    point('.test-map-home');
+   }],
+   ['Pass, fail or skip','Pass if you have continuity, Fail if not, or Skip. Undo goes back a step. Results are saved in your project, so on a long repair you can pick up where you left off with a record of what you tested.',async()=>{
+    for(const text of ['\u2713 Pass','\u00d7 Fail','Undo last test','\u00d7 Fail'])await press(()=>byText(text));
+   }],
+   ['The other side of the board','One side is tested first. Then, where possible, your HOLD probe moves to the other side, so both probes are on the same side.',async()=>{
+    for(let n=0;n<8&&!moved()&&passing();n++)await press(passing);
+    if(moved()){point(moved);await sleep(STUDY+2000);}
+    if(byText('Turn the board over')){await press(()=>byText('Turn the board over'));await sleep(STUDY-SEE);}
+    for(let n=0;n<8&&passing();n++)await press(passing);
+    await press(()=>byText('Save test'));
+   }],
+   ['See what you have verified','Green is copper you have tested. A red pad failed. Everything dimmed is still to be checked.',async()=>{
+    const box=await until(()=>document.getElementById('showVerified'));if(!box)return;
+    if(box.checked)box.click();
+    point(()=>box.closest('label'));await sleep(AIM+1000,true);box.click();await sleep(STUDY);
+   }],
+   ['Ground and 5 V','Ground and 5 V are too large to test in one go, so you test them one part at a time.',async()=>{
+    point(null);
+    const row=board.pads.find(pad=>pad.name==='U5'&&pad.layer==='TOP'&&pad.traceId&&board.isGroundLine(board.canonicalTraceId(pad.traceId)));
+    if(!row)return;
+    await choosePad(row.id);
+    for(let n=0;n<3;n++)await press(passing);
+    point('.test-map-home');
+   }]
+  ]});
 })();

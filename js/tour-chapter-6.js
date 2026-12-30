@@ -1,95 +1,106 @@
-// DEMO ONLY (issue #352): chapter 6 of the walkthrough, Saved circuits. js/tour.js plays it. It is shown fifth in the
-// script; the numbers are settled with issue #351.
+// DEMO ONLY (issue #334): chapter 6 of the walkthrough, Share it and keep it safe. js/tour.js plays it.
 (function(){
  'use strict';
- const BOARD='a600-rev2a',NAME='RGB Green';
- // The A600's green video signal, from the RGB socket back to the encoder, U12, as the owner gave it. Each pad is on a
- // connection of its own, so no click takes an earlier one off.
- const PADS=[
-  'click_TOP_4002',     // CN9 pin 4
-  'click_TOP_6295',     // E259R pin 1
-  'click_BOT_12026',    // R234B pin 1
-  'click_TOP_6107',     // Q232 pin 1
-  'click_TOP_6252'      // R231B pin 1
- ];
- // The demo's empty database would open another board, so the board is named in the address first, as in chapter 1.
- if(document.body.dataset.pcbBoard!==BOARD){
-  const url=new URL(location.href);url.searchParams.set('board',BOARD);
-  const card=document.querySelector('.tour-card');if(card)card.hidden=true;   // only the dark screen until then
-  location.replace(url.toString());
-  window.PCBTourChapter=Object.freeze({number:6,name:'Saved circuits',steps:()=>[]});
-  return;
+ // Fills the tour's own project with made-up records, so that the report has something in it. It is saved through the
+ // app's storage, into the database of the tour, and the Project tab then reads it back.
+ async function fill({board,click}){
+  const storage=window.PCBStorage,F=window.PCBBackupFormat,rules=window.PCBContinuity.create(board),parts=window.PCBComponentParts.create(board);
+  const project=(await storage.getAll('projects')).find(one=>one.kind===F.REPAIR_PROJECT);if(!project)return;
+  const pads=new Map(board.pads.map(pad=>[pad.id,pad]));
+  // Some ordinary nets of U5, each tested from its pin there to one other.
+  const nets=[],seen=new Set();
+  for(const pad of board.pads){
+   const net=pad.name==='U5'&&rules.netOf(pad.id);
+   if(!net||net.large||seen.has(net.id))continue;
+   seen.add(net.id);
+   const other=[...net.pins.values()].map(ids=>ids[0]).find(id=>net.pinOf.get(id)!==net.pinOf.get(pad.id));
+   if(other)nets.push({net,start:pad.id,other});
+   if(nets.length===6)break;
+  }
+  // The story, over one morning: the last net failed, a wire link mended it and it then passed.
+  const day=new Date(Date.now()-86400000);day.setHours(10,0,0,0);
+  const at=minutes=>new Date(day.getTime()+minutes*60000).toISOString();
+  const id=(()=>{let n=0;return prefix=>`demo-${prefix}-${++n}`;})();
+  const tests=[];
+  const test=({net,start,other},result,minutes)=>{
+   for(const one of rules.results({net,start,[result==='pass'?'good':'bad']:[other]}))tests.push({id:id('test'),...one,note:'',testedAt:at(minutes),withdrawnAt:null,ic:null});
+  };
+  const broken=nets.pop();
+  // The project itself was started before any of that, and the history must say so.
+  const events=[{id:id('created'),type:'created',createdAt:at(0)}];
+  nets.forEach((one,n)=>test(one,'pass',2+n));
+  const refs=(ids=[],components=[])=>({pads:ids,nets:[],components});
+  const entry=(type,minutes,details,about,note='')=>{const one={id:id(type),type,createdAt:at(minutes),details,refs:about,note};events.push(one);return one;};
+  if(broken){
+   const name=pads.get(broken.start).value||'the signal';
+   test(broken,'fail',10);
+   const fault=entry('fault',12,{kind:'Open circuit',where:`Between U5 and ${pads.get(broken.other).name}`},refs([broken.start,broken.other]),`No continuity on ${name}.`);
+   entry('repair',30,{kind:'Wire link',where:'Underside of the board',fixes:fault.id},refs([broken.start,broken.other]),'Fitted a short wire link over the break.');
+   test(broken,'pass',35);
+  }
+  const part=parts.all().find(one=>/^C\d/.test(one.id)&&one.box&&one.pads.length===2);
+  if(part)entry('component',40,{label:part.label,condition:'Suspect',fitted:'Original'},refs([],[{id:part.id,pads:part.pads}]),'Looks damaged. Check it again.');
+  entry('note',45,{},refs(),'Bought as not booting. Case and keyboard are clean.');
+  // History is only added to, so the empty project is made again under the same ID, and stays the one that is open.
+  await storage.deleteProject(project.id);
+  await storage.setPreference(storage.OPEN_PROJECT+board.id,project.id);
+  await storage.saveProject({...project,revision:0,createdAt:at(0),updatedAt:at(45)},{events:F.storedParts(project,events),tests:F.storedParts(project,tests)});
+  // Choosing the tab has the project read again.
+  click(document.getElementById('projectTab'));
  }
- window.PCBTourChapter=Object.freeze({number:6,name:'Saved circuits',project:true,
-  // A project opens with Show verified on. Nothing is tested in this chapter, so it is switched off out of sight.
-  setup:async({until})=>{const box=await until(()=>document.getElementById('showVerified'));if(box?.checked)box.click();},
-  keep:[['.tour-pad',8],['#savedMenu',8],['#traceCards',4],['#multiSelect',4]],
-  steps:({view,selectPad,make,point,press,sleep,until,shown,byText,AIM,SEE,STUDY})=>{
-   const element=id=>()=>document.getElementById(id);
-   const bookmark=element('savedTraces');
-   // Brings the whole of the signal close enough to see, on whichever side is in view.
-   async function frame(){
-    const boxes=await until(()=>{const all=PADS.map(id=>view.box(id));return all.every(Boolean)&&all;});if(!boxes)return;
-    const xs=boxes.map(box=>box.x),ys=boxes.map(box=>box.y),f=view.frame(),shape=f.width/f.height;
-    const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
-    const w=Math.max((right-left)*1.35,(bottom-top)*1.35*shape);
-    view.move({x:(left+right)/2,y:(top+bottom)/2,w,h:w/shape});
-   }
-   // A plain element over each pad, kept in place as the view moves: the card stays off all of them, and the ring goes
-   // round one before it is clicked.
-   const spots=new Map(PADS.map(id=>[id,make('div','tour-spot tour-pad')]));
-   function follow(){
-    const f=view.frame();
-    for(const [id,spot] of spots){
-     const box=view.box(id);if(!box)continue;
-     if(!spot.isConnected)document.querySelector('.boardarea').append(spot);
-     const size=Math.max(14,box.width*f.scale);
-     Object.assign(spot.style,{left:(box.x-f.x)*f.scale+f.width/2-size/2+'px',top:(box.y-f.y)*f.scale+f.height/2-size/2+'px',width:size+'px',height:size+'px'});
-    }
-   }
-   setInterval(follow,100);
-   // Rings a pad and clicks it. The player's choosePad would also start a continuity test.
-   async function pick(id){
-    const spot=spots.get(id);
-    await until(()=>view.box(id));
-    // A pad on the other side: the board is turned over first, so that the ring is seen on it.
-    if(view.sideOf(id)!==view.side()){point(null);view.turnTo(view.sideOf(id));await sleep(SEE);}
-    follow();point(()=>spot);await sleep(AIM);
-    const r=spot.getBoundingClientRect();selectPad(id,{x:r.left+r.width/2,y:r.top+r.height/2});await sleep(SEE-1500);
-   }
-   return [
-    ['Follow the green signal','We are going to bookmark the RGB green circuit on the Amiga 600, from the RGB socket back to the video encoder chip. Click the \u201cSelect several traces\u201d icon in the toolbar, or hold Ctrl (Cmd on a Mac), and click each part of it in turn.',async()=>{
-     await press(element('multiSelect'));point(null);
-     await frame();await sleep(SEE);
-     for(const id of PADS)await pick(id);
-     point(null);
-    }],
-    ['Save them under a name','Click the bookmark icon, name the circuit and press Save. They are kept in this browser, for this board. Saved circuits can be exported and re-imported.',async()=>{
-     await press(bookmark);
-     const input=await until(()=>document.querySelector('#savedMenu input'));if(!input)return;
-     point(()=>input);await sleep(AIM);
-     for(let n=1;n<=NAME.length;n++){input.value=NAME.slice(0,n);input.dispatchEvent(new Event('input',{bubbles:true}));await sleep(90);}
-     await press(()=>document.querySelector('#savedMenu form button'));
-     point(()=>document.querySelector('#savedMenu .saved-item'));await sleep(STUDY);
-    }],
-    ['Bring them back','Open the bookmark and click the name to bring those circuits back. They replace whatever is selected.',async()=>{
-     const menu=document.getElementById('savedMenu');
-     if(!menu.hidden)bookmark().click();
-     await press(element('clearAllTraces'));
-     await press(bookmark);
-     await press(()=>document.querySelector('#savedMenu .saved-open'));
-     point(element('traceCards'));await sleep(STUDY);
-    }],
-    ['Add them to a project','You can add saved circuits to a repair project, which we will learn more about in the next chapter. In the Project tab, click Saved circuits and tick the ones you want. You can still open them without the project.',async()=>{
-     await press(element('projectTab'));
-     // The bookmark is also called Saved circuits, so this one is looked for in the Project tab only.
-     const button=()=>[...document.querySelectorAll('#projectBody button')].find(el=>shown(el)&&el.textContent.startsWith('Saved circuits'));
-     await press(button);
-     const box=await until(()=>document.querySelector('dialog[open] .backup-pick input'));if(!box)return;
-     await press(()=>box.closest('label').querySelector('input'));
-     await press(()=>byText('Done'));
-     point(button);await sleep(SEE);
-    }]
-   ];
-  }});
+
+ // A plain element over the part of the report's preview that is in view, for the ring: the preview is far taller than
+ // the window.
+ function inView(make){
+  const spot=make('div','tour-spot');
+  return ()=>{
+   const preview=document.querySelector('.report-preview'),dialog=preview?.closest('dialog');if(!dialog)return null;
+   if(spot.parentNode!==dialog)dialog.append(spot);
+   const a=preview.getBoundingClientRect(),b=dialog.getBoundingClientRect();
+   // Between the window's title and its buttons, which stay where they are while it scrolls.
+   const edge=(name,side,other)=>dialog.querySelector(name)?.getBoundingClientRect()[side]??other;
+   const top=Math.max(a.top,edge('.backup-head','bottom',b.top+8)),bottom=Math.min(a.bottom,edge('.backup-foot','top',b.bottom-8));
+   Object.assign(spot.style,{position:'fixed',left:a.left+'px',top:top+'px',width:a.width+'px',height:Math.max(0,bottom-top)+'px'});
+   return spot;
+  };
+ }
+ // The nearest element round the preview that scrolls.
+ function scroller(){
+  for(let el=document.querySelector('.report-preview')?.parentElement;el;el=el.parentElement)
+   if(el.scrollHeight>el.clientHeight+4&&/auto|scroll/.test(getComputedStyle(el).overflowY))return el;
+  return null;
+ }
+
+ window.PCBTourChapter=Object.freeze({number:6,name:'Share it and keep it safe',project:true,setup:fill,
+  keep:[['#settingsMenu',4]],
+  steps:({make,point,press,sleep,until,shown,byText,AIM,SEE,STUDY})=>[
+   ['Create a report','Choose what goes into your report and check it before saving.',async()=>{
+    await press(()=>document.getElementById('projectReport'));
+    if(!await until(()=>shown(document.querySelector('.report-preview'))))return;
+    const sections=[...document.querySelectorAll('.report-options label')].filter(label=>!label.textContent.startsWith('Preview'));
+    for(const label of sections){point(()=>label);await sleep(AIM-500);}
+    point(inView(make));await sleep(STUDY);
+   }],
+   ['What the report is for','A report is a single web page that opens without the app. Read it, print it or send it to someone.',async()=>{
+    // Nothing is saved: Save report is never pressed.
+    const box=scroller();point(inView(make));
+    if(box)for(const part of [.25,.5,.75,1]){box.scrollTo({top:(box.scrollHeight-box.clientHeight)*part,behavior:'smooth'});await sleep(SEE);}
+   }],
+   ['Keep a copy with Save and Import','Projects are kept in this browser only. Export a copy to keep it safe or move it to another computer.',async()=>{
+    scroller()?.scrollTo({top:0});
+    await press(()=>[...document.querySelectorAll('dialog[open] button')].find(el=>shown(el)&&el.textContent.trim()==='Close'));
+    await press(()=>document.getElementById('settingsToggle'));
+    await press(()=>document.getElementById('openBackup'));
+    const dialog=document.getElementById('backupDialog'),exporting=()=>dialog.querySelector('.backup-foot button.is-primary');
+    if(!await until(()=>shown(exporting())))return;
+    // What would go into the file, then the button that saves it. Export is never pressed, so nothing is saved.
+    point(()=>dialog.querySelector('.backup-items'));await sleep(STUDY);
+    point(exporting);await sleep(STUDY);
+    point(()=>byText('Import a file'));await sleep(SEE);
+   }],
+   ['Your turn','That is the tour. Nothing in it was saved. Now make a project for your own Amiga.',async()=>{
+    point(null);
+    const dialog=document.getElementById('backupDialog');if(dialog.open)dialog.close();
+   }]
+  ]});
 })();

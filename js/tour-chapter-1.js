@@ -1,53 +1,94 @@
-// DEMO ONLY (issues #322, #331): chapter 1 of the walkthrough, Start a repair project. js/tour.js plays it.
+// DEMO ONLY (issue #352): chapter 1 of the walkthrough, Saved circuits. js/tour.js plays it.
 (function(){
  'use strict';
- const BOARD='a600-rev2a',NAME='Demo Amiga 600';
- // The tour is for the A600, and its empty database would open another board. Switching boards reloads the page and would
- // start the tour again, so the board is named in the address before the first step.
+ const BOARD='a600-rev2a',NAME='RGB Green';
+ // The A600's green video signal, from the RGB socket back to the encoder, U12, as the owner gave it. Each pad is on a
+ // connection of its own, so no click takes an earlier one off.
+ const PADS=[
+  'click_TOP_4002',     // CN9 pin 4
+  'click_TOP_6295',     // E259R pin 1
+  'click_BOT_12026',    // R234B pin 1
+  'click_TOP_6107',     // Q232 pin 1
+  'click_TOP_6252'      // R231B pin 1
+ ];
+ // The demo's empty database would open another board, so the board is named in the address first, as in chapter 1.
  if(document.body.dataset.pcbBoard!==BOARD){
   const url=new URL(location.href);url.searchParams.set('board',BOARD);
   const card=document.querySelector('.tour-card');if(card)card.hidden=true;   // only the dark screen until then
   location.replace(url.toString());
-  window.PCBTourChapter=Object.freeze({number:1,name:'Start a repair project',steps:()=>[]});
+  window.PCBTourChapter=Object.freeze({number:1,name:'Saved circuits',steps:()=>[]});
   return;
  }
- // What each of the Project tab's buttons is for, in the order that they are in.
- const SECTIONS=[
-  ['tests','Tests: continuity tests you have made, and which passed, failed or need repeating.'],
-  ['power','Verified Ground and Power: verified ground and power supply points that can be used for testing.'],
-  ['repairs','Faults and repairs: logs faults and issues and what you have done to fix them.'],
-  ['parts','Components: the condition of parts, tracks the testing of every pin of an IC.'],
-  ['notes','Notes: anything else worth remembering about this Amiga.'],
-  ['history','History: full history of what you did and when.']
- ];
- window.PCBTourChapter=Object.freeze({number:1,name:'Start a repair project',keep:[['.project-sections',8]],
-  steps:({point,press,sleep,until,byText,AIM,SEE,STUDY})=>{
-   const element=id=>()=>document.getElementById(id),dialog=()=>document.getElementById('projectsDialog');
+ window.PCBTourChapter=Object.freeze({number:1,name:'Saved circuits',project:true,
+  // A project opens with Show verified on. Nothing is tested in this chapter, so it is switched off out of sight.
+  setup:async({until})=>{const box=await until(()=>document.getElementById('showVerified'));if(box?.checked)box.click();},
+  keep:[['.tour-pad',8],['#savedMenu',8],['#traceCards',4],['#multiSelect',4]],
+  steps:({view,selectPad,make,point,press,sleep,until,shown,byText,AIM,SEE,STUDY})=>{
+   const element=id=>()=>document.getElementById(id);
+   const bookmark=element('savedTraces');
+   // Brings the whole of the signal close enough to see, on whichever side is in view.
+   async function frame(){
+    const boxes=await until(()=>{const all=PADS.map(id=>view.box(id));return all.every(Boolean)&&all;});if(!boxes)return;
+    const xs=boxes.map(box=>box.x),ys=boxes.map(box=>box.y),f=view.frame(),shape=f.width/f.height;
+    const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+    const w=Math.max((right-left)*1.35,(bottom-top)*1.35*shape);
+    view.move({x:(left+right)/2,y:(top+bottom)/2,w,h:w/shape});
+   }
+   // A plain element over each pad, kept in place as the view moves: the card stays off all of them, and the ring goes
+   // round one before it is clicked.
+   const spots=new Map(PADS.map(id=>[id,make('div','tour-spot tour-pad')]));
+   function follow(){
+    const f=view.frame();
+    for(const [id,spot] of spots){
+     const box=view.box(id);if(!box)continue;
+     if(!spot.isConnected)document.querySelector('.boardarea').append(spot);
+     const size=Math.max(14,box.width*f.scale);
+     Object.assign(spot.style,{left:(box.x-f.x)*f.scale+f.width/2-size/2+'px',top:(box.y-f.y)*f.scale+f.height/2-size/2+'px',width:size+'px',height:size+'px'});
+    }
+   }
+   setInterval(follow,100);
+   // Rings a pad and clicks it. The player's choosePad would also start a continuity test.
+   async function pick(id){
+    const spot=spots.get(id);
+    await until(()=>view.box(id));
+    // A pad on the other side: the board is turned over first, so that the ring is seen on it.
+    if(view.sideOf(id)!==view.side()){point(null);view.turnTo(view.sideOf(id));await sleep(SEE);}
+    follow();point(()=>spot);await sleep(AIM,true);
+    const r=spot.getBoundingClientRect();selectPad(id,{x:r.left+r.width/2,y:r.top+r.height/2});await sleep(SEE-1500);
+   }
    return [
-    ['What a project is for','A project keeps the work on one Amiga together: your tests, faults, repairs and notes.',async()=>{
-     await press(element('projects'));point(null);
+    ['Follow the green signal','We are going to bookmark the RGB green circuit on the Amiga 600, from the RGB socket back to the video encoder chip. Click the \u201cSelect several traces\u201d icon in the toolbar, or hold Ctrl (Cmd on a Mac), and click each part of it in turn.',async()=>{
+     await press(element('multiSelect'));point(null);
+     await frame();await sleep(SEE);
+     for(const id of PADS)await pick(id);
+     point(null);
     }],
-    ['Name it and choose the board','Give your project a name and choose your board. A project\u2019s board cannot be changed later, although the name can.',async()=>{
-     await press(()=>byText('New project'));
-     const name=await until(()=>dialog().querySelector('input[type="text"]'));
-     point(()=>name);await sleep(AIM);
-     for(let n=1;n<=NAME.length;n++){name.value=NAME.slice(0,n);name.dispatchEvent(new Event('input',{bubbles:true}));await sleep(120);}
-     await sleep(SEE);
-     // A script cannot show the list dropped down, so the choice is made with the ring on it.
-     const board=dialog().querySelector('select');
-     point(()=>board);await sleep(AIM);board.value=BOARD;board.dispatchEvent(new Event('change',{bubbles:true}));await sleep(SEE);
-     await press(()=>byText('Create and open'));point(null);
-     await until(()=>!dialog().open&&document.getElementById('project-history'));
+    ['Save them under a name','Click the bookmark icon, name the circuit and press Save. They are kept in this browser, for this board. Saved circuits can be exported and re-imported.',async()=>{
+     await press(bookmark);
+     const input=await until(()=>document.querySelector('#savedMenu input'));if(!input)return;
+     point(()=>input);await sleep(AIM,true);
+     for(let n=1;n<=NAME.length;n++){input.value=NAME.slice(0,n);input.dispatchEvent(new Event('input',{bubbles:true}));await sleep(90);}
+     await press(()=>document.querySelector('#savedMenu form button'));
+     point(()=>document.querySelector('#savedMenu .saved-item'));await sleep(STUDY);
     }],
-    ['Find your way round','The strip shows which project is open. The Project tab holds everything in it, and your changes are saved as you go. Everything is saved locally in your browser and can be exported/re-imported.',async()=>{
-     point('#projectStrip');await sleep(STUDY);
+    ['Bring them back','Open the bookmark and click the name to bring those circuits back. They replace whatever is selected.',async()=>{
+     const menu=document.getElementById('savedMenu');
+     if(!menu.hidden)bookmark().click();
+     await press(element('clearAllTraces'));
+     await press(bookmark);
+     await press(()=>document.querySelector('#savedMenu .saved-open'));
+     point(element('traceCards'));await sleep(STUDY);
+    }],
+    ['Add them to a project','You can add saved circuits to a repair project, which we will learn more about in the next chapter. In the Project tab, click Saved circuits and tick the ones you want. You can still open them without the project.',async()=>{
      await press(element('projectTab'));
-     const words=document.querySelector('.tour-card p');
-     for(const [section,text] of SECTIONS){
-      words.textContent=text;point(element('project-'+section));
-      await sleep(Math.max(SEE,text.length/15*1000));
-     }
-    },'#projectBody']   // the card stays beside the Project tab, where this step points
+     // The bookmark is also called Saved circuits, so this one is looked for in the Project tab only.
+     const button=()=>[...document.querySelectorAll('#projectBody button')].find(el=>shown(el)&&el.textContent.startsWith('Saved circuits'));
+     await press(button);
+     const box=await until(()=>document.querySelector('dialog[open] .backup-pick input'));if(!box)return;
+     await press(()=>box.closest('label').querySelector('input'));
+     await press(()=>byText('Done'));
+     point(button);await sleep(SEE);
+    }]
    ];
   }});
 })();

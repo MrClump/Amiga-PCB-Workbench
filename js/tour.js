@@ -22,7 +22,8 @@
  // double click.
  let catchingUp=false;
  // scripts/capture-tour.js sets PCBTourShot: it takes a picture at each pause instead of waiting.
- const sleep=ms=>window.PCBTourShot&&!catchingUp?window.PCBTourShot(ms):wait(catchingUp?(ms===SEE?420:30):ms);
+ // press: something is pressed when this pause ends, and the slide viewer shows it.
+ const sleep=(ms,press)=>window.PCBTourShot&&!catchingUp?window.PCBTourShot(ms,press):wait(catchingUp?(ms===SEE?420:30):ms);
  // Repeat loads the demo afresh and runs quickly, out of sight, up to the step to be shown again, so that it starts as before.
  const REPEAT=Number(new URLSearchParams(location.search).get('step'))||0;
  const shown=el=>Boolean(el&&el.getClientRects().length>0);
@@ -108,14 +109,14 @@
   place();setInterval(place,300);
   const point=find=>{ringOn=typeof find==='string'?()=>document.querySelector(find):find;};
   // Points at a control, waits long enough to see which, and presses it.
-  async function press(find,aim=AIM){const el=await until(find,3000);if(!el)return false;point(()=>el);await sleep(aim);click(el);await sleep(SEE);return true;}
+  async function press(find,aim=AIM){const el=await until(find,3000);if(!el)return false;point(()=>el);await sleep(aim,true);click(el);await sleep(SEE);return true;}
   const passing=()=>byText('\u2713 Pass'),moved=()=>[...document.querySelectorAll('.test-info.is-move,.test-info.is-apart')].find(shown);
   async function choosePad(id){
    // Where the pad is on the screen. The board may be drawn on a canvas, so it has no element to ask.
    const area=document.querySelector('.boardarea'),spot=make('div','tour-spot');area.append(spot);
    const box=await until(()=>view.box(id)),f=view.frame(),a=area.getBoundingClientRect(),at={x:a.left+(box.x-f.x)*f.scale+f.width/2,y:a.top+(box.y-f.y)*f.scale+f.height/2};
    const size=Math.max(14,box.width*f.scale);Object.assign(spot.style,{left:at.x-a.left-size/2+'px',top:at.y-a.top-size/2+'px',width:size+'px',height:size+'px'});
-   point(()=>spot);await sleep(AIM+1000);selectPad(id,at);await sleep(SEE);
+   point(()=>spot);await sleep(AIM+1000,true);selectPad(id,at);await sleep(SEE);
    await press(()=>[document.getElementById('traceTest'),document.querySelector('.test-begin')].find(shown));
   }
 
@@ -129,7 +130,7 @@
    click(await until(()=>byText('New project')));
    const name=await until(()=>dialog.querySelector('input'));name.value='Demo Amiga 600';name.dispatchEvent(new Event('input',{bubbles:true}));
    click(await until(()=>byText('Create and open')));
-   await until(()=>!dialog.open);await sleep(600);document.body.classList.remove('tour-setup');dialog.classList.remove('tour-hidden');
+   await until(()=>!dialog.open);await wait(600);document.body.classList.remove('tour-setup');dialog.classList.remove('tour-hidden');
   }
   async function play(){
    chapter=await load();catchingUp=REPEAT>0;

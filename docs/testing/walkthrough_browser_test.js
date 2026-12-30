@@ -46,9 +46,9 @@ async function slides(browser){
  const {context,page,errors}=await open(browser,'index.html');
  await ready(page);
  await openTour(page,'#settingsToggle','#takeTour');
- assert(await page.locator('#walkChapters button').count()===6&&await page.locator('#walkChapters button:enabled').count()===1,'one of six chapters can be chosen');
+ assert(await page.locator('#walkChapters button').count()===6&&await page.locator('#walkChapters button:enabled').count()===6,'all six chapters can be chosen');
  // The voice loads under the app's content policy.
- const sound=await page.evaluate(()=>new Promise(done=>{const a=new Audio('tour-slides/chapter-2/fable-1.wav');a.onloadeddata=()=>done('loaded');a.onerror=()=>done('refused');a.load();}));
+ const sound=await page.evaluate(()=>new Promise(done=>{const a=new Audio('tour-slides/chapter-1/fable-1.mp3');a.onloadeddata=()=>done('loaded');a.onerror=()=>done('refused');a.load();}));
  assert(sound==='loaded','the voice does not load',sound);
  await page.locator('.walk-start-quiet').click();
  assert(await page.locator('.walk-sound').getAttribute('aria-pressed')==='true','Start without sound starts muted');
@@ -59,7 +59,7 @@ async function slides(browser){
  await page.locator('.walk-start').click();
  assert(await page.locator('.walk-sound').getAttribute('aria-pressed')==='false','Start with sound starts with it');
  await page.locator('.walk-buttons button.is-main:enabled').waitFor();
- assert((await page.locator('.walk-card small').textContent()).startsWith('CHAPTER 3 '),'the card has the number the script gives the chapter');
+ assert((await page.locator('.walk-card small').textContent()).startsWith('CHAPTER 1 '),'the card has the number the script gives the chapter');
  assert(await animation(page)==='walk-flash','Forward should flash');
  await page.emulateMedia({reducedMotion:'reduce'});
  assert(await animation(page)==='none','Forward should stay still with reduced motion');
