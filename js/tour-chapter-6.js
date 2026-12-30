@@ -21,6 +21,8 @@
   return;
  }
  window.PCBTourChapter=Object.freeze({number:6,name:'Saved circuits',project:true,
+  // A project opens with Show verified on. Nothing is tested in this chapter, so it is switched off out of sight.
+  setup:async({until})=>{const box=await until(()=>document.getElementById('showVerified'));if(box?.checked)box.click();},
   keep:[['.tour-pad',8],['#savedMenu',8],['#traceCards',4],['#multiSelect',4]],
   steps:({view,selectPad,make,point,press,sleep,until,shown,byText,AIM,SEE,STUDY})=>{
    const element=id=>()=>document.getElementById(id);
