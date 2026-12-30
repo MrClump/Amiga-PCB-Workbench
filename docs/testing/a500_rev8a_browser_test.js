@@ -43,8 +43,8 @@ async function checkEdgeConnector(page,side,name,count){
  assert(found.ids.length===count,name+': expected '+count+' pads, found '+found.ids.length);
  assert(!found.failures.length,name+': '+found.failures.slice(0,8).join('; '));
  assert(found.left===0,name+': the hover did not clear');assert(found.outlined,name+' has no outline');
- // Pin 22's net names its shape differently from the others; the source has no records for pins 12, 20 and 86.
- const sample=[...new Set([found.ids[0],found.ids[count>>1],found.ids[count-1],...found.ids.filter(id=>/^click_BOT_CONNB(12|20|22|86)$/.test(id))])];
+ // Pin 22's net names its shape differently from the others; the source has no records for the others here.
+ const sample=[...new Set([found.ids[0],found.ids[count>>1],found.ids[count-1],...found.ids.filter(id=>/^click_(BOT_CONNB(04|12|20|22|86)|TOP_CONNT(09|11|13))$/.test(id))])];
  for(const id of sample){
   // The pin label that a click leaves for a moment can cover the next pad.
   if(await page.locator('#clearTrace').isEnabled())await page.locator('#clearTrace').click();
@@ -71,7 +71,12 @@ async function runBrowser(name,engine,base){
   // P9 pin 1's top shape is a copy of its bottom one.
   await showSide(page,'TOP');await clickShape(page,'click_TOP_3300');
   await page.waitForFunction(()=>selectedDot==='click_TOP_3300'&&document.getElementById('selectedInfo').textContent.includes('VCC'),null,{timeout:5000});await page.locator('#clearTrace').click();
-  const connectors=[await checkEdgeConnector(page,'BOT','P1B',41),await checkEdgeConnector(page,'TOP','P1A',32)];
+  // Vias the source has no record for: one on both sides, and one under a jumper pad (issue #321).
+  for(const [side,id,text] of [['TOP','click_TOP_1063','N$7022'],['BOT','click_BOT_7557','N$7022'],['BOT','click_BOT_8214','AUDIN']]){
+   await showSide(page,side);await clickShape(page,id);
+   await page.waitForFunction(({id,text})=>selectedDot===id&&document.getElementById('selectedInfo').textContent.includes(text),{id,text},{timeout:5000});await page.locator('#clearTrace').click();
+  }
+  const connectors=[await checkEdgeConnector(page,'BOT','P1B',43),await checkEdgeConnector(page,'TOP','P1A',43)];
   // Three P1A fingers are on the net of their copper, not the source's (issue #364): each lights with its CPU pin, and not with the source's net.
   for(const [pin,net,wrong] of [[65,'D_14','LINE243'],[67,'D_13','LINE340'],[69,'D_12','LINE397']]){
    const id='click_TOP_CONNT'+pin;await clickShape(page,id);

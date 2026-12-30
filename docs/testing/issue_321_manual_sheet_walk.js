@@ -1,12 +1,12 @@
 'use strict';
-// Issue #321 manual test sheet walk: the pads of edge connector P1B on the Amiga 500 Rev 8A.
+// Issue #321 manual test sheet walk: the pads of edge connector P1 on the Amiga 500 Rev 8A.
 // It follows each automated check of the owner's sheet in headless Chromium, in a fresh browser opened from disk, on the
 // new version and on the latest release. A pass means that version did what the sheet's expected column for it says.
 // Checks 1 and 2 (the look, and a tablet) are the owner's, and are not walked.
 //
 // Usage: node docs/testing/issue_321_manual_sheet_walk.js <v0.30.00 dir> [new version dir] [--control] [--shots=<dir>] [--only=<numbers>]
 // Make the release copy with: git archive v0.30.00 | tar -x -C <v0.30.00 dir>
-// --control puts the release in the new version's slot: checks 3 to 8, 11 and 13 must then fail.
+// --control puts the release in the new version's slot: checks 3 to 8, 11 and 13 to 16 must then fail.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
@@ -26,6 +26,8 @@ const near=async(page,id)=>{await page.evaluate(id=>centerOnSvgElement(id,8),id)
 const clear=async page=>{if(await page.locator('#clearTrace').isEnabled())await page.locator('#clearTrace').click();};
 async function clickAt(page,id){const at=await page.evaluate(id=>testArt.centre(id),id);await page.mouse.click(at.x,at.y);}
 async function find(page,text,id){await page.locator('#search').fill(text);await page.locator(`#searchResults [data-dot="${id}"]`).first().click();await viewDrawn(page);}
+// The finger's solder-mask opening, which both versions have, for the pins that have no shape in the release.
+const mask=pin=>pin%2?'flash_SMT_'+(6874+(pin-1)/2):'flash_SMB_'+(13296+(pin-2)/2);
 const lit=(page,id)=>page.evaluate(id=>testArt.has(id,'net-selected'),id);
 const shot=async(page,name)=>{if(shots)await page.screenshot({path:path.join(shots,name+'.png')});};
 const same=run=>({fixed:run,release:run});
@@ -39,7 +41,7 @@ const CHECKS=[
  {n:5,side:'BOT',...(()=>{const all=async(page,right)=>{
    const pads=await page.evaluate(()=>PCB_BOARD.pads.filter(p=>p.name==='P1B').map(p=>({pin:p.pinInfo,net:p.traceId})));assert.equal(pads.length,right.count);
    for(const {pin,net} of pads){await clear(page);await clickAt(page,await finger(page,pin));const text=await panel(page);assert(right(text,pin,net),'pin '+pin+': '+text);}};
-  return {fixed:page=>all(page,Object.assign((text,pin,net)=>text.includes('P1B · pin '+pin+' ')&&(pin==='20'||text.includes('· '+net)),{count:41})),release:page=>all(page,Object.assign(text=>text.startsWith(NOTHING),{count:38}))};})()},
+  return {fixed:page=>all(page,Object.assign((text,pin,net)=>text.includes('P1B · pin '+pin+' ')&&(pin==='20'||text.includes('· '+net)),{count:43})),release:page=>all(page,Object.assign(text=>text.startsWith(NOTHING),{count:38}))};})()},
  {n:6,side:'BOT',fixed:async page=>{const id=await finger(page,22);await near(page,id);await clickAt(page,id);const text=await panel(page);assert(text.includes('PCB net: _INT6')&&text.includes('P1B · pin 22'),text);},
   release:async page=>{const id=await finger(page,22);await near(page,id);await clickAt(page,id);assert((await panel(page)).startsWith(NOTHING));}},
  {n:7,side:'BOT',...(()=>{const other=async page=>{const id=await page.evaluate(()=>PCB_BOARD.pads.find(p=>p.name==='U1'&&p.layer==='BOT'&&/^36\b/.test(p.pinInfo)).id);await find(page,'U1',id);assert((await panel(page)).includes('PCB net: A_8'));
@@ -64,7 +66,17 @@ const CHECKS=[
   release:async page=>assert.equal(await page.locator('#projects').count(),0)},
  {n:12,board:'a600-rev2a',side:'TOP',...same(async page=>{const pad=await page.evaluate(()=>{const p=PCB_BOARD.pads.find(p=>p.name==='U2'&&p.layer==='TOP'&&!PCB_BOARD.isGroundLine(p.traceId));return {id:p.id,net:p.traceId};});await near(page,pad.id);await clickAt(page,pad.id);const text=await panel(page);assert(text.includes('· '+pad.net)&&text.includes('U2 ·'),text);})},
  {n:13,side:'TOP',...(()=>{const click=async page=>{await near(page,'flash_TOP_3300');await clickAt(page,'flash_TOP_3300');return panel(page);};
-  return {fixed:async page=>{const text=await click(page);await shot(page,'p9-pin-1');assert(text.includes('PCB net: VCC')&&text.includes('P9 · pin 1'),text);},release:async page=>{const text=await click(page);assert(text.startsWith(NOTHING),text);}};})()}
+  return {fixed:async page=>{const text=await click(page);await shot(page,'p9-pin-1');assert(text.includes('PCB net: VCC')&&text.includes('P9 · pin 1'),text);},release:async page=>{const text=await click(page);assert(text.startsWith(NOTHING),text);}};})()},
+ // The 13 fingers that the owner marked: 11 on GROUND and two not connected.
+ ...[[14,[1,3,13,25,37,49,61,73,85,2,4],'GROUND'],[15,[9,11],'Not connected (N/C)']].map(([n,pins,net])=>{
+  const each=async(page,name,right)=>{let side='';for(const pin of pins){const on=pin%2?'TOP':'BOT';if(on!==side){await showSide(page,on);side=on;}
+   await clear(page);await near(page,mask(pin));await clickAt(page,mask(pin));const text=await panel(page);await shot(page,name+'-finger-'+pin);assert(right(text,pin),'pin '+pin+': '+text);}};
+  return {n,side:'TOP',fixed:page=>each(page,'new',(text,pin)=>text.includes((pin%2?'P1A':'P1B')+' \u00b7 pin '+pin+' ')&&text.includes(net)),release:page=>each(page,'release',text=>/^Click a component pad (on the PCB|or trace)/.test(text))};}),
+ // The six vias with no record in the source: one on both sides, and the bottom of five in jumper pads.
+ {n:16,side:'TOP',...(()=>{const VIAS=[['TOP','click_TOP_1063','N$7022'],['BOT','click_BOT_7557','N$7022'],['BOT','click_BOT_7337','_BRAS_1'],['BOT','click_BOT_7338','N$7844'],['BOT','click_BOT_8214','AUDIN'],['BOT','click_BOT_8215','N$7327'],['BOT','click_BOT_9552','N$7564']];
+  const each=async(page,name,right)=>{let side='';for(const [on,id,net] of VIAS){if(on!==side){await showSide(page,on);side=on;}
+   await clear(page);await near(page,id);await clickAt(page,id);const text=await panel(page);await shot(page,name+'-via-'+id);assert(right(text,net),id+': '+text);}};
+  return {fixed:page=>each(page,'new',(text,net)=>text.includes('PCB net: '+net)),release:page=>each(page,'release',text=>/^Click a component pad (on the PCB|or trace)/.test(text))};})()}
 ];
 async function walk(browser,root,check,run){
  const context=await boardContext(browser,{viewport:{width:1440,height:900}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(15000);

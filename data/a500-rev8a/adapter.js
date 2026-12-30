@@ -33,7 +33,7 @@
  const canonicalTraceId=id=>id;
  const relatedTraceIds=id=>[id];
  const good=s=>s&&s!=='null'&&s!=='-'&&s!=='unknown'?s:'';
- // P1B pin 20 (issue #321). The builder lists it, and the other pins it adds, in QA_DATA.addedFromArtwork.
+ // P1A pins 9 and 11 and P1B pin 20 (issue #321). The builder lists them, and the other pins it adds, in QA_DATA.addedFromArtwork.
  const isUnconnectedTrace=id=>String(id).startsWith('NULL_PAD:');
  const unconnectedTraceLabel=()=>'No track, via or hole in the artwork';
  const signalName=row=>row&&isGroundLine(row.traceId)?'GROUND':good(row&&row.signalLabel)||good(row&&row.signal)||'Unlabelled source net';
