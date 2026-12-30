@@ -17,20 +17,20 @@
      await press(()=>document.getElementById('project-parts'));
      await press(inView(()=>byText('Test the pins of an IC')));
      await press(inView(()=>document.querySelector(`.ic-choice[data-key="${CHIP}"]`)));
-    }],
-    ['Pin by pin','The app takes you from pin to pin. Tick a connection that is good and cross one that is not. You are verifying the chip has a connection to the closest component, not the entire net on the pin.',async()=>{
+    },{near:'#projectBody'}],   // the list that is being chosen from
+    ['Pin by pin','The app takes you from pin to pin, test continuity at the points indicated; tick connections that are good and cross those that are not. You are verifying the chip has a connection to the closest component, not the pin\u2019s entire net (Although you can do this separately).',async()=>{
      await press(inView(()=>byText('Test the next pin')));
      // By the pins that have a result, not the presses: on the supply the app first has the held probe checked with a tick.
      const tested=()=>parseInt(document.querySelector('.test-run .muted')?.textContent,10)||0;
      for(let n=0;n<6&&tested()<3;n++)await pressTick();
-    }],
+    },{near:'#testMarks .test-label:has(.test-choice)'}],   // the tick and cross at the chip
     ['Skip, undo and stop','Skip a pin to leave it until last. Each result is saved as you give it, so you can stop at any time.',async()=>{
      for(const find of [()=>byText('Skip pin'),()=>byText('Undo last test'),()=>document.getElementById('testStop')]){
       const el=await until(inView(find),3000);if(!el)continue;
       point(()=>el);await sleep(AIM+1500);
      }
      point(null);
-    }],
+    },{near:'#testStop'}],   // the buttons that are pointed at
     ['Read the results','Here is the whole chip at a glance. We have filled in the rest for you.',async()=>{
      point(null);
      // The app has no way to give many results at once, so the other pins are answered one by one behind the dark screen.
@@ -43,7 +43,7 @@
       }
      }finally{veil.hidden=was;}
      await sleep(STUDY);
-    }]
+    },{near:'#partMarks .part-mark'}]   // the chip on the board
    ];
   }});
 })();
