@@ -6,7 +6,7 @@
 //
 // Usage: node docs/testing/issue_321_manual_sheet_walk.js <v0.30.00 dir> [new version dir] [--control] [--shots=<dir>] [--only=<numbers>]
 // Make the release copy with: git archive v0.30.00 | tar -x -C <v0.30.00 dir>
-// --control puts the release in the new version's slot: checks 3 to 7 and 11 must then fail.
+// --control puts the release in the new version's slot: checks 3 to 8, 11 and 13 must then fail.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
@@ -37,15 +37,16 @@ const CHECKS=[
  {n:4,side:'BOT',fixed:async page=>{await find(page,'P1B','click_BOT_CONNB30');assert((await panel(page)).includes('PCB net: A_8'));assert(await lit(page,'click_BOT_CONNB30'),'the finger is not lit');},
   release:async page=>{await find(page,'P1B','click_BOT_CONNB30');assert((await panel(page)).includes('PCB net: A_8'));assert.equal(await page.evaluate(()=>Boolean(testArt.el('click_BOT_CONNB30'))),false);}},
  {n:5,side:'BOT',...(()=>{const all=async(page,right)=>{
-   const pads=await page.evaluate(()=>PCB_BOARD.pads.filter(p=>p.name==='P1B').map(p=>({pin:p.pinInfo,net:p.traceId})));assert.equal(pads.length,38);
+   const pads=await page.evaluate(()=>PCB_BOARD.pads.filter(p=>p.name==='P1B').map(p=>({pin:p.pinInfo,net:p.traceId})));assert.equal(pads.length,right.count);
    for(const {pin,net} of pads){await clear(page);await clickAt(page,await finger(page,pin));const text=await panel(page);assert(right(text,pin,net),'pin '+pin+': '+text);}};
-  return {fixed:page=>all(page,(text,pin,net)=>text.includes('P1B · pin '+pin+' ')&&text.includes('· '+net)),release:page=>all(page,text=>text.startsWith(NOTHING))};})()},
+  return {fixed:page=>all(page,Object.assign((text,pin,net)=>text.includes('P1B · pin '+pin+' ')&&(pin==='20'||text.includes('· '+net)),{count:41})),release:page=>all(page,Object.assign(text=>text.startsWith(NOTHING),{count:38}))};})()},
  {n:6,side:'BOT',fixed:async page=>{const id=await finger(page,22);await near(page,id);await clickAt(page,id);const text=await panel(page);assert(text.includes('PCB net: _INT6')&&text.includes('P1B · pin 22'),text);},
   release:async page=>{const id=await finger(page,22);await near(page,id);await clickAt(page,id);assert((await panel(page)).startsWith(NOTHING));}},
  {n:7,side:'BOT',...(()=>{const other=async page=>{const id=await page.evaluate(()=>PCB_BOARD.pads.find(p=>p.name==='U1'&&p.layer==='BOT'&&/^36\b/.test(p.pinInfo)).id);await find(page,'U1',id);assert((await panel(page)).includes('PCB net: A_8'));
    return page.evaluate(()=>{const el=testArt.el('click_BOT_CONNB30')||testArt.el('click_TOP_CONNB30');return testArt.inPage(()=>getComputedStyle(el).visibility)==='visible'&&el.classList.contains('net-selected');});};
   return {fixed:async page=>assert(await other(page),'P1B pin 30 is not lit'),release:async page=>assert(!await other(page),'P1B pin 30 is lit')};})()},
- {n:8,side:'BOT',...same(async page=>{for(const pin of [12,20,86]){const id=await finger(page,pin);await near(page,id);await clickAt(page,id);const text=await panel(page);assert(text.startsWith(NOTHING),'pin '+pin+': '+text);}})},
+ {n:8,side:'BOT',...(()=>{const each=async(page,right)=>{for(const [pin,net] of [[12,'GROUND'],[20,'Not connected (N/C)'],[86,'D_5']]){const id=await finger(page,pin);await near(page,id);await clickAt(page,id);const text=await panel(page);await shot(page,'pin-'+pin+(right(text,pin,net)?'':'-failed'));assert(right(text,pin,net),'pin '+pin+': '+text);}};
+  return {fixed:page=>each(page,(text,pin,net)=>text.includes('P1B · pin '+pin)&&text.includes(net)),release:async page=>{for(const pin of [12,20,86]){const id=await finger(page,pin);await near(page,id);await clickAt(page,id);const text=await panel(page);assert(text.startsWith(NOTHING),'pin '+pin+': '+text);}}};})()},
  {n:9,side:'TOP',...same(async page=>{await near(page,'click_TOP_CONNT31');await clickAt(page,'click_TOP_CONNT31');const text=await panel(page);assert(text.includes('P1A · pin 31')&&text.includes('LINE457'),text);})},
  {n:10,side:'TOP',...same(async page=>{const id=await finger(page,6);await near(page,id);await clickAt(page,id);const text=await panel(page);assert(text.includes('P1A · pin 5')&&!text.includes('P1B'),text);})},
  {n:11,side:'BOT',fixed:async page=>{
@@ -61,7 +62,9 @@ const CHECKS=[
    const [box,first,last]=await page.evaluate(()=>{const r=document.querySelector('#partMarks .part-line').getBoundingClientRect();return [[r.top,r.bottom,r.left,r.right],testArt.centre('click_BOT_CONNB06'),testArt.centre('click_BOT_CONNB84')];});
    assert(box[0]<first.y&&box[1]>last.y&&box[2]<first.x&&box[3]>first.x,'the outline is not round P1B: '+JSON.stringify([box,first,last]));},
   release:async page=>assert.equal(await page.locator('#projects').count(),0)},
- {n:12,board:'a600-rev2a',side:'TOP',...same(async page=>{const pad=await page.evaluate(()=>{const p=PCB_BOARD.pads.find(p=>p.name==='U2'&&p.layer==='TOP'&&!PCB_BOARD.isGroundLine(p.traceId));return {id:p.id,net:p.traceId};});await near(page,pad.id);await clickAt(page,pad.id);const text=await panel(page);assert(text.includes('· '+pad.net)&&text.includes('U2 ·'),text);})}
+ {n:12,board:'a600-rev2a',side:'TOP',...same(async page=>{const pad=await page.evaluate(()=>{const p=PCB_BOARD.pads.find(p=>p.name==='U2'&&p.layer==='TOP'&&!PCB_BOARD.isGroundLine(p.traceId));return {id:p.id,net:p.traceId};});await near(page,pad.id);await clickAt(page,pad.id);const text=await panel(page);assert(text.includes('· '+pad.net)&&text.includes('U2 ·'),text);})},
+ {n:13,side:'TOP',...(()=>{const click=async page=>{await near(page,'flash_TOP_3300');await clickAt(page,'flash_TOP_3300');return panel(page);};
+  return {fixed:async page=>{const text=await click(page);await shot(page,'p9-pin-1');assert(text.includes('PCB net: VCC')&&text.includes('P9 · pin 1'),text);},release:async page=>{const text=await click(page);assert(text.startsWith(NOTHING),text);}};})()}
 ];
 async function walk(browser,root,check,run){
  const context=await boardContext(browser,{viewport:{width:1440,height:900}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(15000);

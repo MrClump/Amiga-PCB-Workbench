@@ -161,6 +161,80 @@ def match_p1b_pads(svg, pads, source_lines):
     return svg[:group.start(1)] + body + svg[group.end(1):], renamed
 
 
+# Fingers of P1B that the source draws but has no pad record for (issue #321). Each one's net is that of the copper drawn
+# in it. Pin 20's copper is listed on GROUND, but no track, via or other copper touches it, and Locator2 has it on a net
+# of its own. So it is not connected, as the same kind of pin is on the Amiga 1200 Rev 2B.
+NULL_PAD = "NULL_PAD:"
+ADDED_PINS = {
+    # pin: (net of its copper in the source, net of the new record, signal, signal label, copper, end pad, mask opening)
+    12: ("LINE1", "LINE1", "GROUND", "", "255a949e3ce0cd42e31b1012297ece03", "flash_BOT_9835", "flash_SMB_13301"),
+    20: ("LINE1", NULL_PAD + "click_BOT_CONNB20", "N/C", "", "e12090ba2ca1dccc3b2cede897d07faf", "flash_BOT_9839", "flash_SMB_13305"),
+    86: ("LINE441", "LINE441", "D_5", "D_5", "e65d6fe100304b86471370a4d74f2c0e", "flash_BOT_9872", "flash_SMB_13338"),
+}
+
+
+def add_missing_pins(svg, pads, source_lines):
+    """Add pad records for P1B pins 12, 20 and 86, and the click shape of P9 pin 1 on the top (issue #321).
+
+    Returns the artwork and what was added, for the QA data. pads and source_lines are added to in place.
+    """
+    lines = {row["_LINE"]: row for row in source_lines}
+    bottom = re.search(r'<g [^>]*\bid="layer_bot"[^>]*>(.*?)</g>', svg, re.S).group(1)
+    points = {}
+    for tag, text in re.findall(r"<(path|circle)\b([^>]*)>", bottom):
+        ident = re.search(r'\bid="([^"]+)"', text)
+        if not ident or 'class="draw' not in text:
+            continue
+        if tag == "circle":
+            points[ident.group(1)] = [tuple(float(re.search(r'\b' + k + '="([^"]+)"', text).group(1)) for k in ("cx", "cy"))]
+        else:
+            path = re.search(r'\bd="([^"]+)"', text).group(1)
+            points[ident.group(1)] = [(float(x), float(y)) for x, y in re.findall(r"(-?[\d.]+)[ ,]+(-?[\d.]+)", path)]
+
+    def add_refs(row, field, refs):
+        row[field] = ",".join(split_refs(row[field]) + [ref for ref in refs if ref not in split_refs(row[field])])
+
+    added = []
+    for pin, (source_net, net, signal, label, copper, end_pad, mask) in ADDED_PINS.items():
+        old, new = "click_TOP_CONNB%d" % pin, "click_BOT_CONNB%d" % pin
+        y = 937.9 + (pin - 6) * 10 + 5
+        # Everything drawn with a corner or an end in the finger: its own copper and end pad, and any track to it.
+        touching = {ident for ident, at in points.items() if any(41 < px < 116 and abs(py - y) < 7 for px, py in at)}
+        owners = {line for line, row in lines.items() if copper in split_refs(row["LINEBOT"])}
+        if not {copper, end_pad} <= touching or owners != {source_net} or (touching == {copper, end_pad}) != (pin == 20):
+            raise RuntimeError("The copper of P1B pin %d has changed; review the source before rebuilding" % pin)
+        shape = P1B_HIDDEN + ' class="pads" id="' + old + '"'
+        if svg.count(shape) != 1 or any(pad["_DOT"] == new for pad in pads):
+            raise RuntimeError("Unexpected P1B shape or record for pin %d" % pin)
+        svg = svg.replace(shape, P1B_SHOWN + ' class="pads" id="' + new + '"')
+        if net not in lines:
+            lines[net] = dict.fromkeys(source_lines[0], "")
+            lines[net]["_LINE"] = net
+            source_lines.append(lines[net])
+            source = lines[source_net]
+            source["LINEBOT"] = ",".join(ref for ref in split_refs(source["LINEBOT"]) if ref != copper)
+        row = lines[net]
+        row["CPB"] = ",".join(new if ref == old else ref for ref in split_refs(row["CPB"]))
+        for field, refs in (("LINEBOT", [copper]), ("flash_BOT", [end_pad]), ("flash_SMB", [mask]), ("CPB", [new, old + "C"])):
+            add_refs(row, field, refs)
+        pads.append({"_DOT": new, "_NAME": "P1B", "_PARTVALUE": "CONN", "_PININFO": str(pin), "_LAYER": "BOT",
+                     "_FINGER": "", "_SIGNAL": signal, "SIGNAL_LINE": label, "_LINE": net})
+        added.append({"padId": new, "component": "P1B", "pin": str(pin), "lineId": net, "sourceLineOfCopper": source_net,
+                      "copper": copper})
+
+    # P9 pin 1 is a through-hole pad: its bottom click shape is over the same copper, so the top one is a copy of it.
+    def box(ident):
+        text = re.search(r'<rect ([^>]*)\bid="' + ident + '"', svg).group(1)
+        return [re.search(r'\b' + k + '="([^"]+)"', text).group(1) for k in ("x", "y", "width", "height")]
+    if box("flash_TOP_3300") != box("flash_BOT_9797") or 'id="click_TOP_3300"' in svg:
+        raise RuntimeError("P9 pin 1 has changed; review the source before rebuilding")
+    shape = re.search(r'<rect [^>]*\bid="click_BOT_9797"[^>]*></rect>', svg).group(0).replace("click_BOT_9797", "click_TOP_3300")
+    svg, count = re.subn(r'(<g [^>]*\bid="layer_CLT"[^>]*>)', lambda m: m.group(1) + "\n" + shape, svg)
+    if count != 1:
+        raise RuntimeError("layer_CLT is missing")
+    return svg, {"pads": added, "clickShapes": [{"padId": "click_TOP_3300", "component": "P9", "pin": "1", "copiedFrom": "click_BOT_9797"}]}
+
+
 def line_sort(value):
     match = re.fullmatch(r"LINE(\d+)", value)
     return (0, int(match.group(1))) if match else (1, value)
@@ -225,7 +299,7 @@ def main():
 
     svg, p1b_renamed = match_p1b_pads(svg, pads, source_lines)
     p1b_new_ids = {old: new for new, old in p1b_renamed.items()}
-    p1b_unused = sorted(set(re.findall(r'\bid="(click_TOP_CONNB\d\d)"', svg)))
+    svg, added_pins = add_missing_pins(svg, pads, source_lines)
 
     svg_root = ET.fromstring(svg)
     if svg_root.attrib.get("pcbrev") != "A500_REV8A":
@@ -251,7 +325,7 @@ def main():
     for row in source_lines:
         ident = row["_LINE"]
         line_map[ident] = {canonical: [p1b_new_ids.get(ref, ref) for ref in split_refs(row[source])] for canonical, source in GEOMETRY.items()}
-    if len(line_map) != 491:
+    if len(line_map) != 492:  # 491 in the source, and that of P1B pin 20
         raise RuntimeError("Unexpected LINE row count")
 
     pads_by_line = collections.defaultdict(list)
@@ -415,10 +489,11 @@ def main():
             "ground": "LINE1 has 1,132 FULL_SET records, all labelled GROUND in the source.",
             "padArrays": "PAD_TOP/PAD_BOT are sparse source arrays (33 unique references); FULL_SET is the canonical pad index.",
             "physicalOutline": "No separately identified closed physical board perimeter is present. pcb_board contains the full-canvas frame rectangle; no viewport clip is inferred.",
+            "added": "Three pad records and one click shape are not in the source. P1B pins 12 (GROUND) and 86 (D_5) are on the net of the copper drawn in their fingers. Pin 20's finger is listed on GROUND, but nothing touches it, so it is not connected and its copper is no longer on GROUND. P9 pin 1's top click shape is a copy of its bottom one, over the same copper.",
             "p1b": "The artwork names the 38 pad shapes of edge connector P1B click_TOP_CONNBnn and hides them with an inline style, though they are in the bottom group. They are given the IDs of their pads, click_BOT_CONNBnn, and shown as P1A's are. Each net's own LINE record confirms its shape.",
         },
         "p1bShapesRenamed": p1b_renamed,
-        "p1bShapesWithoutPads": p1b_unused,
+        "addedFromArtwork": added_pins,
         "componentIndexSupplements": component_supplements,
         "componentIndexGapsNotSupplemented": unresolved_component_gaps,
         "missingSvgPadIdsByLine": dict(sorted(missing_svg_pads_by_line.items(), key=lambda item: line_sort(item[0]))),
@@ -438,7 +513,7 @@ def main():
     out = root / "data" / "a500-rev8a"
     out.mkdir(parents=True, exist_ok=True)
     (out / "board.js").write_text(
-        "// Amiga 500 Rev 8A SVG artwork; one documented source attribute corrected, board class added and P1B pad shapes matched to their pads.\n"
+        "// Amiga 500 Rev 8A SVG artwork; one documented source attribute corrected, board class added and connector pad shapes matched to their pads.\n"
         "const SVG_MARKUP = " + json.dumps(svg, ensure_ascii=False) + ";\n",
         encoding="utf-8",
     )
@@ -477,8 +552,12 @@ def main():
  const canonicalTraceId=id=>id;
  const relatedTraceIds=id=>[id];
  const good=s=>s&&s!=='null'&&s!=='-'&&s!=='unknown'?s:'';
+ // P1B pin 20 (issue #321). The builder lists it, and the other pins it adds, in QA_DATA.addedFromArtwork.
+ const isUnconnectedTrace=id=>String(id).startsWith('NULL_PAD:');
+ const unconnectedTraceLabel=()=>'No track, via or hole in the artwork';
  const signalName=row=>row&&isGroundLine(row.traceId)?'GROUND':good(row&&row.signalLabel)||good(row&&row.signal)||'Unlabelled source net';
  function traceWarnings(id,relatedIds){
+  if(isUnconnectedTrace(id))return ['<li><strong>Not connected (N/C).</strong> No track or via joins this pin, and it has no hole. The source lists its finger on GROUND, but nothing joins the two.</li>'];
   const qa=QA_DATA,out=[];
   const missing=qa.missingSvgPadIdsByLine[id]||[];
   if(missing.length)out.push('<li><strong>'+missing.length+' source pad record(s) have no matching SVG element.</strong> Their source records are retained; no replacement geometry is inferred.</li>');
@@ -504,7 +583,7 @@ def main():
  }
  for(const p of pads){const name=rgbNets.get(p.traceId);if(name)p.signal=p.signalLabel=name;}
  const rgbNote=id=>rgbNets.has(id)?['<li><strong>The source does not name this connection.</strong> The name is that of the RGB video port pin it reaches.</li>']:[];
- window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,signalName,traceWarnings:(...args)=>[...rgbNote(args[0]),...traceWarnings(...args)]};
+ window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings:(...args)=>[...rgbNote(args[0]),...traceWarnings(...args)]};
 })();
 """
     (out / "adapter.js").write_text(probe_points.add(port_pins.add(adapter, "a500-rev8a"), "a500-rev8a"), encoding="utf-8")

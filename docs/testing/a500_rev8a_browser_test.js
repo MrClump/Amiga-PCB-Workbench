@@ -43,9 +43,12 @@ async function checkEdgeConnector(page,side,name,count){
  assert(found.ids.length===count,name+': expected '+count+' pads, found '+found.ids.length);
  assert(!found.failures.length,name+': '+found.failures.slice(0,8).join('; '));
  assert(found.left===0,name+': the hover did not clear');assert(found.outlined,name+' has no outline');
- // Pin 22 is the one whose net names its shape differently from the others.
- const sample=[...new Set([found.ids[0],found.ids[count>>1],found.ids[count-1],...found.ids.filter(id=>id==='click_BOT_CONNB22')])];
+ // Pin 22's net names its shape differently from the others; the source has no records for pins 12, 20 and 86.
+ const sample=[...new Set([found.ids[0],found.ids[count>>1],found.ids[count-1],...found.ids.filter(id=>/^click_BOT_CONNB(12|20|22|86)$/.test(id))])];
  for(const id of sample){
+  // The pin label that a click leaves for a moment can cover the next pad.
+  if(await page.locator('#clearTrace').isEnabled())await page.locator('#clearTrace').click();
+  await page.locator('#tracePin').waitFor({state:'hidden'});
   await hoverShape(page,id);await page.waitForFunction(id=>testArt.has(id,'pad-hover'),id,{timeout:5000});
   await clickShape(page,id);
   await page.waitForFunction(({id,name})=>selectedDot===id&&testArt.has(id,'net-selected')&&document.getElementById('selectedInfo').textContent.includes(name),{id,name},{timeout:5000});
@@ -65,7 +68,10 @@ async function runBrowser(name,engine,base){
   await waitBoard(page,'a600-rev2a');
   await page.locator('#boardSelect').selectOption('a500-rev8a');
   await waitBoard(page,'a500-rev8a');
-  const connectors=[await checkEdgeConnector(page,'BOT','P1B',38),await checkEdgeConnector(page,'TOP','P1A',32)];
+  // P9 pin 1's top shape is a copy of its bottom one.
+  await showSide(page,'TOP');await clickShape(page,'click_TOP_3300');
+  await page.waitForFunction(()=>selectedDot==='click_TOP_3300'&&document.getElementById('selectedInfo').textContent.includes('VCC'),null,{timeout:5000});await page.locator('#clearTrace').click();
+  const connectors=[await checkEdgeConnector(page,'BOT','P1B',41),await checkEdgeConnector(page,'TOP','P1A',32)];
   const source=await page.evaluate(()=>{
    const b=window.PCB_BOARD;
    const pad=b.pads.find(p=>p.layer==='TOP'&&p.name!=='Via'&&p.traceId!=='LINE1'&&
