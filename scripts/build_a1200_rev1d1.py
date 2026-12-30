@@ -566,7 +566,7 @@ The builder joins the fragments into virtual plane groups through the adapter's 
 """+"".join("| `"+k+"` | "+v+" |\n" for k,v in CONNECTIVITY_ALLOWANCES["padLineMismatches"].items())+"""
 ## Rebuilding
 
-Install the pinned build dependency with python -m pip install -r requirements-build.txt (py7zr==1.1.4), then run python scripts/build_a1200_rev1d1.py. The script reads the archive committed unchanged at docs/provenance/A1200_REV1D1.7z, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.
+Install the pinned build dependency with python -m pip install -r requirements-build.txt (py7zr==1.1.5), then run python scripts/build_a1200_rev1d1.py. The script reads the archive committed unchanged at docs/provenance/A1200_REV1D1.7z, verifies its SHA-256, extracts the SQL dump and rebuilds the static offline package.
 
 ## P1 expansion edge connector
 
