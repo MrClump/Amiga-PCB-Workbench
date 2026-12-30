@@ -1,0 +1,138 @@
+// The walkthrough, "Take the tour" (issue #335): a window of the app with the chapter list down its side and the
+// chapter as captured slides. The pictures change; the ring, the presses and the card are drawn here. A chapter's
+// data, tour-slides/chapter-<n>.js, is written by scripts/capture-tour.js and loaded the first time it is shown.
+// Classic script: defines window.PCBWalkthrough.
+(function(){
+ 'use strict';
+ const PRESSES=[2000,3000];               // the holds after which the demo presses what the ring is on
+ // The chapters in the order of the script. captured: the number of the files that hold it, until #351 renumbers them.
+ const CHAPTERS=[['Saved circuits'],['Start a repair project'],['Test a connection',2],['Test every pin of an IC'],['Record what you find and fix'],['Share it and keep it safe']];
+ const dialog=document.getElementById('tourDialog');if(!dialog||typeof dialog.showModal!=='function')return;
+ const ROOT=document.body.dataset.appRoot||'',FOLDER=ROOT+'tour-slides/';
+ const phone=Boolean(window.PCBBoardMenu?.isPhone(navigator.userAgent));
+ const item=document.getElementById('takeTour');if(item)item.hidden=phone;
+
+ const at_=id=>document.getElementById(id),stage=at_('walkStage'),screen=at_('walkScreen'),main=screen.parentNode;
+ const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
+ const images=[make('img'),make('img')],ring=make('div','walk-ring'),card=make('div','walk-card');
+ const kicker=make('small'),title=make('h3'),words=make('p'),buttons=make('div','walk-buttons');
+ const control=(name,path,cls='')=>{
+  const el=make('button',cls),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),shape=document.createElementNS('http://www.w3.org/2000/svg','path');
+  el.type='button';svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');shape.setAttribute('d',path);svg.append(shape);el.append(svg,make('span','',name));buttons.append(el);return el;
+ };
+ const restart=control('Restart','M5 5h2.5v14H5zM19 5v14L8.5 12z'),back=control('Back','M11.5 6v12L3 12zM20.5 6v12L12 12z'),
+  repeat=control('Repeat','M12 5V2L7.5 6 12 10V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z'),next=control('Forward','M3.5 6v12L12 12zM12.5 6v12L21 12z','is-main'),
+  exit=control('Exit','M12 5l8 9H4zM4 16h16v3H4z');
+ images.forEach(img=>img.alt='');
+ const sound=make('button','walk-sound','Sound on'),start=make('button','walk-start','Start with sound');
+ sound.type=start.type='button';
+ card.append(kicker,title,words,buttons,sound);stage.append(...images,ring,card,start);
+
+ let chapter=2,data=null,progress=null,at=0,run=0,front=0,said=Promise.resolve(),returnFocus=null;
+ const voice=new Audio();
+ const number=()=>CHAPTERS.findIndex(([,captured])=>captured===chapter)+1;
+
+ // The pictures are scaled to the room there is. Held upright they are too small for the card to be read on them, so it
+ // goes underneath at its own size.
+ const upright=window.matchMedia('(orientation:portrait)');
+ function fit(){
+  if(!dialog.open||!data)return;
+  const {width,height}=data.size;
+  (upright.matches?main:stage).append(card);
+  const room=main.clientHeight-(upright.matches?card.offsetHeight+36:24),scale=Math.max(.1,Math.min((main.clientWidth-24)/width,room/height));
+  Object.assign(stage.style,{width:width+'px',height:height+'px',transform:`scale(${scale})`});
+  Object.assign(screen.style,{width:width*scale+'px',height:height*scale+'px'});
+ }
+ window.addEventListener('resize',fit);upright.addEventListener('change',fit); // Firefox can report the turn after the resize
+
+ // The voiceover: one file a step, written by scripts/narrate-tour.py. The demo waits for it before it moves.
+ function speak(n){
+  voice.src=`${FOLDER}chapter-${chapter}/fable-${n+1}.wav`;
+  said=new Promise(done=>{voice.onended=voice.onerror=voice.onpause=done;voice.play().catch(done);});
+ }
+ sound.addEventListener('click',()=>{voice.muted=!voice.muted;sound.textContent=voice.muted?'Sound off':'Sound on';});
+ const wait=ms=>new Promise(done=>setTimeout(done,ms));
+ async function show(src){
+  src=FOLDER+src;
+  if(images[front].getAttribute('src')===src)return;
+  const other=images[1-front];other.src=src;await other.decode().catch(()=>{});
+  other.classList.add('is-shown');images[front].classList.remove('is-shown');front=1-front;
+ }
+ const place=box=>{card.style.left=box.x+'px';card.style.top=box.y+'px';card.style.width=upright.matches?'':box.w+'px';};
+ function point(box){
+  ring.hidden=!box;
+  if(box)Object.assign(ring.style,{left:box.x+'px',top:box.y+'px',width:box.w+'px',height:box.h+'px'});
+ }
+ function press(box){
+  const dot=make('div','walk-press');dot.style.left=box.x+box.w/2+'px';dot.style.top=box.y+box.h/2+'px';
+  dot.addEventListener('animationend',()=>dot.remove());stage.append(dot);
+ }
+ async function play(n){
+  const mine=++run;at=n;
+  const step=data.steps[n];
+  kicker.textContent=step.kicker.replace(/^CHAPTER \d+/,`CHAPTER ${number()}`);title.textContent=step.title;words.textContent=step.words;
+  back.disabled=n===0;next.disabled=true;repeat.disabled=false;
+  progress.textContent=`Step ${n+1} of ${data.steps.length}`;
+  voice.pause();speak(n);
+  // The time the demo allows for reading the card, before anything moves.
+  const reading=Math.max(3000,step.words.length/15*1000);let read=false;
+  for(const frame of step.frames){
+   await show(frame.image);
+   if(mine!==run)return;
+   point(frame.ring);place(frame.card||step.card);
+   if(!frame.hold)break;
+   const isReading=!read&&Math.abs(frame.hold-reading)<1;
+   // Muted, the card is read at the demo's own pace; spoken, it moves on when the voice has finished.
+   if(isReading){read=true;await (voice.muted||voice.paused?wait(frame.hold):said.then(()=>wait(400)));}
+   else await wait(frame.hold);
+   if(mine!==run)return;
+   if(frame.ring&&PRESSES.includes(frame.hold)){press(frame.ring);await wait(250);if(mine!==run)return;}
+  }
+  await said;
+  if(mine!==run)return;
+  next.disabled=false;
+ }
+ function end(){
+  ++run;at=data.steps.length;voice.pause();
+  kicker.textContent=`CHAPTER ${number()} \u00b7 ${CHAPTERS[number()-1][0].toUpperCase()}`;title.textContent='End of the demo';words.textContent='Your own projects are unchanged.';
+  ring.hidden=true;next.disabled=true;repeat.disabled=back.disabled=false;progress.textContent='Finished';
+ }
+ next.addEventListener('click',()=>at+1<data.steps.length?play(at+1):end());
+ back.addEventListener('click',()=>play(at-1));
+ repeat.addEventListener('click',()=>play(Math.min(at,data.steps.length-1)));
+ restart.addEventListener('click',()=>play(0));
+ const begin=()=>{if(!data)return;start.hidden=true;card.hidden=false;fit();play(0);};
+ start.addEventListener('click',begin);
+
+ // Before the start, the first picture without a card.
+ function ready(){
+  ++run;voice.pause();
+  start.hidden=false;card.hidden=true;ring.hidden=true;
+  progress.textContent=`${data.steps.length} steps`;
+  show(data.steps[0].frames[0].image);fit();
+ }
+ function load(){
+  if(data){ready();return;}
+  const script=make('script');script.src=`${FOLDER}chapter-${chapter}.js`;
+  script.onload=()=>{data=window.PCBSlides;if(dialog.open)ready();};
+  script.onerror=()=>{script.remove();progress.textContent='Unable to load this chapter.';};
+  document.body.append(script);
+ }
+
+ // The chapter list. A chapter that has no slides yet cannot be chosen.
+ CHAPTERS.forEach(([name,captured],i)=>{
+  const row=make('li'),button=make('button'),text=make('span','',name),small=make('small','',captured?'':'Coming soon');
+  button.type='button';text.append(small);button.append(make('b','',String(i+1)),text);row.append(button);
+  if(captured){progress=small;button.setAttribute('aria-current','true');button.addEventListener('click',begin);}else button.disabled=true;
+  at_('walkChapters').append(row);
+ });
+
+ const close=()=>{if(dialog.open)dialog.close();};
+ exit.addEventListener('click',close);at_('tourClose').addEventListener('click',close);
+ dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
+ dialog.addEventListener('close',()=>{++run;voice.pause();const target=returnFocus;returnFocus=null;if(target?.isConnected)target.focus();});
+ window.PCBWalkthrough=Object.freeze({open(from){
+  if(phone||dialog.open)return;
+  returnFocus=from||null;dialog.showModal();at_('tourClose').focus();load();
+ }});
+})();

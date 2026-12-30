@@ -125,7 +125,7 @@ Choose which of your saved circuits belong to it:
 
 ![The window of saved circuits in a project, with two of three sets ticked](assets/readme/projects-circuits.png)
 
-**Take the tour**, in the Projects window and in **Settings**, shows how it works: a walkthrough with a voice, one step at a time, with a list of chapters. **Forward** flashes when the next step is ready, and **Exit** returns to the app. So far only **Test a connection** can be watched. It is not offered on phones.
+**Take the tour**, in the Projects window and in **Settings**, opens a window that shows how it works: a walkthrough with a voice, one step at a time, with a list of chapters. **Forward** flashes when the next step is ready, and **Exit** closes the window. So far only **Test a connection** can be watched. It is not offered on phones.
 
 ### Continuity tests
 

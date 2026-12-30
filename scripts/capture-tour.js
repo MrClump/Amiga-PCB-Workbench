@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // TRIAL (issue #322): plays a chapter of the walkthrough in headless Chromium and saves what the slide viewer
-// (tour-slides/index.html) needs: a picture at each pause of the demo, with where the ring and the card were.
+// (js/walkthrough.js) needs: a picture at each pause of the demo, with where the ring and the card were.
 // Usage: node scripts/capture-tour.js [chapter]
 'use strict';
 const fs = require('node:fs');

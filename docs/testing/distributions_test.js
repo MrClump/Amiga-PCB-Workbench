@@ -27,13 +27,11 @@ const { buildReleaseZip } = require('../../scripts/build_release_zip');
 const { unreleased, unreleasedHtml } = require('../../scripts/unreleased');
 
 // Approved by the owner on 22 December 2026 (#149). Any change to it needs the owner's approval.
-const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'";
+const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'";
 // Approved by the owner on 22 December 2026 (#151), for the website only: the same, plus Cloudflare Web Analytics.
-const ONLINE_POLICY = "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; connect-src 'self' https://cloudflareinsights.com https://api.amigapcbworkbench.app; base-uri 'none'; form-action 'none'";
+const ONLINE_POLICY = "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; media-src 'self'; connect-src 'self' https://cloudflareinsights.com https://api.amigapcbworkbench.app; base-uri 'none'; form-action 'none'";
 const policyTag = policy => `<meta http-equiv="Content-Security-Policy" content="${policy}">`;
 const POLICY_TAG = policyTag(POLICY);
-// The walkthrough page (#335): the offline policy, and its voice.
-const WALKTHROUGH_POLICY = POLICY.replace("img-src 'self';", "img-src 'self'; media-src 'self';");
 
 const root = path.resolve(process.argv[2] || '.');
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'pcb-distributions-'));
@@ -56,7 +54,6 @@ async function build(script, args) {
 }
 
 function checkPolicy(name, html, policy = POLICY) {
-  if (name.endsWith('tour-slides/index.html')) policy = WALKTHROUGH_POLICY; // the same on the website and offline
   const tag = policyTag(policy);
   assert.equal(html.split(tag).length, 2, `${name} must have the approved content security policy exactly once`);
   assert.equal((html.match(/content-security-policy/gi) || []).length, 1, `${name} must have only one policy`);
@@ -75,7 +72,7 @@ assert.throws(() => checkEmptySlot(page + LOADER_TAG), /already loads an online-
 // --- The working copy ---
 checkEmptySlot(fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
 const workingPages = pagesIn(selectFiles(readList(root), trackedFiles(root)).included);
-assert.deepEqual(workingPages, ['index.html', 'tour-slides/index.html'], 'the app is one page, and the walkthrough another');
+assert.deepEqual(workingPages, ['index.html'], 'the app is one page');
 for (const file of workingPages) checkPolicy(file, fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n'));
 assert.doesNotMatch(POLICY, /https?:|\*|\/\//, 'the policy must name no external address');
 if (fs.existsSync(path.join(root, NOT_FOUND_SOURCE))) {

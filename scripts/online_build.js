@@ -51,9 +51,9 @@ const CHANGELOG = 'CHANGELOG.md';
 // The content security policy in every page, and what the online build changes it to, in its own copies:
 // the same, plus Cloudflare Web Analytics, which the public website's host adds (issue #151), and where the
 // feedback form sends (issue #323). The owner approved both. The offline application keeps the first.
-const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'";
+const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'";
 const ONLINE_POLICY = POLICY.replace("script-src 'self'", "script-src 'self' https://static.cloudflareinsights.com")
-  .replace("img-src 'self'", "img-src 'self'; connect-src 'self' https://cloudflareinsights.com https://api.amigapcbworkbench.app");
+  .replace("media-src 'self'", "media-src 'self'; connect-src 'self' https://cloudflareinsights.com https://api.amigapcbworkbench.app");
 // Cloudflare Pages refuses a file larger than 25 MiB.
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
@@ -150,16 +150,6 @@ function extendPolicy(file, html, tags = '') {
   const changed = html.replace(`content="${POLICY}"`, () => `content="${ONLINE_POLICY}"`);
   const end = changed.indexOf('>', changed.indexOf(`content="${ONLINE_POLICY}"`)) + 1;
   return changed.slice(0, end) + tags + changed.slice(end);
-}
-
-// The walkthrough page (#335) keeps the offline app's policy, with the voice allowed: it has no analytics and no
-// feedback form, so it is given nothing of the website's but the tags that say what it is.
-const WALKTHROUGH = 'tour-slides/index.html';
-function addAfterPolicy(file, html, tags) {
-  const at = html.indexOf('http-equiv="Content-Security-Policy"');
-  if (at < 0) throw new Error(`${file} must have a content security policy`);
-  const end = html.indexOf('>', html.indexOf('content="', at) + 'content="'.length + html.slice(html.indexOf('content="', at) + 'content="'.length).indexOf('"')) + 1;
-  return html.slice(0, end) + tags + html.slice(end);
 }
 
 // Website-only files: anything in online-only/, and any script named like one wherever it is.
@@ -265,8 +255,7 @@ function onlineContents(root, commit, { noIndex = false, developmentSource, main
   for (const [file, html] of pages) contents.set(file, Buffer.from(html, 'utf8'));
   for (const file of [...contents.keys()].filter(name => name.endsWith('.html'))) {
     const tags = (noIndex ? '\n' + NO_INDEX_TAG : '') + tagsFor(file);
-    const html = contents.get(file).toString('utf8');
-    contents.set(file, Buffer.from(file === WALKTHROUGH ? addAfterPolicy(file, html, tags) : extendPolicy(file, html, tags), 'utf8'));
+    contents.set(file, Buffer.from(extendPolicy(file, contents.get(file).toString('utf8'), tags), 'utf8'));
   }
   return contents;
 }

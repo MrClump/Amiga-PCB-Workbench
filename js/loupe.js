@@ -1732,7 +1732,7 @@ function setupKeyboardShortcuts(settingsToggle,closeSettings){
   help:()=>shortcutsPanel.open(null)
  };
  document.addEventListener('keydown',event=>{
-  if(shortcutsPanel.isOpen()||touchPanel.isOpen()||$('reportDialog')?.open||$('backupDialog')?.open||$('projectsDialog')?.open)return; // An open window handles its own keys; Esc closes it.
+  if(shortcutsPanel.isOpen()||touchPanel.isOpen()||$('reportDialog')?.open||$('backupDialog')?.open||$('projectsDialog')?.open||$('tourDialog')?.open)return; // An open window handles its own keys; Esc closes it.
   const action=K.boardAction(event);if(!action)return;
   // Space must not scroll the page, / must not open the browser's quick find, and the key must not
   // also type into the search box that / focuses.
@@ -1796,6 +1796,7 @@ function setupReadingWindow(settingsToggle,closeSettings){
  for(const [id,name] of [['openReadme','readme'],['openChangelog','changelog'],['qualityReportLink','report']]){
   const item=$(id);if(item)item.addEventListener('click',()=>{closeSettings(false);openWindow(name,settingsToggle,'');});
  }
+ $('takeTour')?.addEventListener('click',()=>{closeSettings(false);window.PCBWalkthrough?.open(settingsToggle);});
  $('selectedInfo').addEventListener('click',event=>{const link=event.target.closest('[data-report-line]');if(link)openWindow('report',link,'line-'+link.dataset.reportLine);});
 }
 init();
