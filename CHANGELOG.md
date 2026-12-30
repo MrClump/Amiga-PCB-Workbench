@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changes
+- The website's front page has a **Projects tour** tile, first among the boards, which opens the app with the walkthrough already open, and the app's menu of board pictures has the same entry first. It shows until 31 March 2027, and not on phones. The offline app is unchanged ([#360](https://github.com/MrClump/Amiga-PCB-Workbench/issues/360)).
 - **Take the tour**, in the Projects window and in Settings, opens a window with a voiced walkthrough and a list of chapters; its six chapters cover saved circuits and repair projects ([#335](https://github.com/MrClump/Amiga-PCB-Workbench/issues/335), [#351](https://github.com/MrClump/Amiga-PCB-Workbench/issues/351)). It works with no network and is not offered on phones.
 - There are now two offline downloads: the usual ZIP, without the walkthrough, and a larger one whose name ends `_with_walkthrough.zip`. The website has the walkthrough and links to both ([#353](https://github.com/MrClump/Amiga-PCB-Workbench/issues/353)).
 - You can now choose the **Background** colour behind the board, with the squares under **PCB colour** in Settings: black, near black, charcoal, slate, green or white ([#329](https://github.com/MrClump/Amiga-PCB-Workbench/issues/329)). The square that matches your PCB colour cannot be chosen. The background is now the black board's black rather than pure black, or charcoal behind a black board. The colour squares are smaller.

@@ -39,6 +39,12 @@ const REGISTRY = 'js/board-registry.js';
 const BOARD_PICTURES = 'assets/boards/';
 const PICTURE_COLOURS = Object.freeze(['green', 'black', 'white']);
 const boardPage = id => `board/${id}/index.html`;
+// The "Projects tour" tile, first among the boards: a temporary way in to the walkthrough. A commit dated after
+// its last day is built without the tile and its picture; online-only/online-landing.js hides it in a site that
+// is already published.
+const TOUR_LAST_DAY = '2027-03-31';
+const TOUR_PICTURE = 'online-only/projects-tour.jpg';
+const TOUR_BLOCK = /<!-- projects tour -->[\s\S]*?<!-- \/projects tour -->\r?\n/;
 // What a development build was made from (issue #206). online-only/online-development-notice.js shows it.
 const SOURCE_NAME = 'development-source';
 // The development site's page of what is not yet in a release, made from CHANGELOG.md. A development build
@@ -124,7 +130,7 @@ function parseRegistry(text) {
 const plainLabel = label => label.replace(' — ', ' ');
 
 // The landing page with a link to each board. They are ordinary links, so they work without scripts.
-function fillBoards(html, boards) {
+function fillBoards(html, boards, { tour = false } = {}) {
   const found = count(html, BOARDS_SLOT);
   if (found !== 1) throw new Error(`${LANDING} must have the slot for the boards exactly once, but has it ${found} times: ${BOARDS_SLOT}`);
   const links = boards.map(({ id, label }) => {
@@ -132,7 +138,10 @@ function fillBoards(html, boards) {
     const words = revision.length ? `${name} <span class="revision">— ${revision.join(' — ')}</span>` : name;
     return `<a class="board" href="board/${id}/"><span class="picture"><img src="${BOARD_PICTURES}${PICTURE_COLOURS[0]}/${id}.jpg" alt=""></span><span class="name">${words}</span></a>`;
   });
-  return html.replace(BOARDS_SLOT, () => links.join('\n'));
+  // The tile is written in the landing page itself, so that a site built by an earlier version of this script
+  // (the development site is built by main's) has it too. Without `tour` it is taken out.
+  const page = tour ? html : html.replace(TOUR_BLOCK, '');
+  return page.replace(BOARDS_SLOT, () => links.join('\n'));
 }
 
 // The viewer's page for one board, from index.html: its title, its board, where the site's top level is, and
@@ -222,7 +231,9 @@ function onlineContents(root, commit, { noIndex = false, developmentSource, main
   }
   if (!tracked.includes(LOADER)) throw new Error(`online-only/ has scripts but no ${LOADER}`);
   // The build itself uses the others: they are not files of the website under their own names.
-  const published = tracked.filter(file => /^online-only\/.+\.(?:js|css|jpg|png|svg)$/.test(file));
+  // The commit's own date, so that a commit always builds to the same files.
+  const tour = tracked.includes(TOUR_PICTURE) && git(root, ['show', '-s', '--format=%cs', commit]).trim() <= TOUR_LAST_DAY;
+  const published = tracked.filter(file => /^online-only\/.+\.(?:js|css|jpg|png|svg)$/.test(file) && (tour || file !== TOUR_PICTURE));
   for (const [file, bytes] of readCommitted(root, commit, published)) contents.set(file, bytes);
   for (const [source, target] of Object.entries(TOP_LEVEL)) {
     if (tracked.includes(source)) contents.set(target, readCommitted(root, commit, [source]).get(source));
@@ -234,7 +245,7 @@ function onlineContents(root, commit, { noIndex = false, developmentSource, main
     const missing = boards.flatMap(({ id }) => PICTURE_COLOURS.map(colour => `${BOARD_PICTURES}${colour}/${id}.jpg`)).filter(file => !contents.has(file));
     if (missing.length) throw new Error(`no picture of a board: ${missing.join(', ')}`);
     for (const board of boards) pages.set(boardPage(board.id), boardViewer(pages.get('index.html'), board));
-    pages.set('index.html', fillBoards(fillSlot(readText(LANDING)), boards));
+    pages.set('index.html', fillBoards(fillSlot(readText(LANDING)), boards, { tour }));
   }
 
   const search = tracked.includes(SEARCH) ? parseSearch(readText(SEARCH)) : null;
@@ -341,6 +352,6 @@ function writeOutput(out, contents, { limit = MAX_FILE_BYTES } = {}) {
 }
 
 module.exports = {
-  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, PICTURE_COLOURS, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, SOURCE_NAME, sourceTag, UNRELEASED, UNRELEASED_PAGE, UNRELEASED_NAME, parseSearch, searchTags, sitemap, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
+  SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, PICTURE_COLOURS, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, SOURCE_NAME, sourceTag, UNRELEASED, UNRELEASED_PAGE, UNRELEASED_NAME, TOUR_LAST_DAY, TOUR_PICTURE, parseSearch, searchTags, sitemap, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
   offlineContents, onlineContents, WALKTHROUGH, zipName, hasWalkthrough, listFolder, checkSameFiles, checkSizes, contentsHash, readZip, writeOutput
 };
