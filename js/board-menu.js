@@ -17,6 +17,9 @@
   return /iPhone|iPod/.test(name)||(/Android/.test(name)&&/Mobile/.test(name));
  }
 
+ // Entries that are not boards, shown before them: {element, shown(), run()}. The website adds one.
+ const extras=[];
+
  function attach(select,{root='',colour}){
   const wide=window.matchMedia?.(GRID_QUERY);
   if(!wide||isPhone(navigator.userAgent))return;
@@ -49,7 +52,13 @@
   }
   function open(){
    const name=colour();
+   for(const extra of extras){
+    const item=extra.element,at=items.indexOf(item),shown=extra.shown();
+    if(shown&&at<0){items.unshift(item);grid.prepend(item);}
+    if(!shown&&at>=0){items.splice(at,1);item.remove();}
+   }
    for(const item of items){
+    if(!item.dataset.board)continue;
     const current=item.dataset.board===select.value;
     item.setAttribute('aria-selected',String(current));
     // Set here, so that only the pictures in the colour in use are ever loaded.
@@ -93,6 +102,8 @@
   grid.addEventListener('click',event=>{
    const item=event.target.closest('.board-menu-item');
    if(!item)return;
+   const extra=extras.find(entry=>entry.element===item);
+   if(extra){close(false);extra.run();return;}
    const changed=item.dataset.board!==select.value;
    close(true);
    if(changed){select.value=item.dataset.board;select.dispatchEvent(new Event('change',{bubbles:true}));}
@@ -118,5 +129,8 @@
   window.addEventListener('pagehide',()=>close(false));
  }
 
- window.PCBBoardMenu=Object.freeze({GRID_QUERY,isPhone,attach});
+ window.PCBBoardMenu=Object.freeze({GRID_QUERY,isPhone,attach,addEntry({element,shown,run}){
+  element.type='button';element.classList.add('board-menu-item');element.tabIndex=-1;element.setAttribute('role','option');element.setAttribute('aria-selected','false');
+  extras.push({element,shown,run});
+ }});
 })();

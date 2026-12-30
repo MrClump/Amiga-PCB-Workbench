@@ -267,6 +267,16 @@ async function landingPage(browser,folder){
    assert.equal(at(page),`/board/${boards[0].id}/`,'the word that opened the walkthrough is taken out of the address');
    await page.goto(site+'/');await home(page);await lastBoardRead(page);
    await page.waitForFunction(id=>document.getElementById('projectsTour').getAttribute('href')===`board/${id}/?tour`,boards[0].id);
+   // The same entry, first in the app's board menu: there until the day ends, and opening the tour where it is.
+   await page.goto(`${site}/board/${boards[1].id}/`);await viewer(page,boards[1].id);
+   await page.locator('#boardSelect').click();await page.locator('#boardMenuTour').click();
+   await page.locator('#tourDialog[open] .walk-start').waitFor();
+   assert.equal(at(page),`/board/${boards[1].id}/`);
+   await page.locator('#tourClose').click();
+   await page.clock.setFixedTime(new Date('2027-04-01T01:00:00'));
+   await page.locator('#boardSelect').click();await page.locator('#boardMenu').waitFor();
+   assert.equal(await page.locator('#boardMenuTour').count(),0,'no entry in the menu after its last day');
+   await page.keyboard.press('Escape');
    await close(tab,'Projects tour tile, '+why);
   }
  }

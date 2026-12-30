@@ -1,7 +1,8 @@
 // ONLINE-ONLY. The website's landing page and the way back to it (#268).
 // - On the landing page: sends an old ?board= link to that board's own address, or says that there is no such
 //   board; offers to continue with the board last used; and shows the pictures of the features in turn.
-// - On a board's page: makes the logo a link to the landing page.
+// - On a board's page: makes the logo a link to the landing page, opens the walkthrough when asked to, and puts
+//   "Projects tour" first in the board menu.
 // Depends on: window.PCB_ENVIRONMENT (js/environment.js); in landing.html, window.PCB_BOARD_REGISTRY
 // (js/board-registry.js), window.PCBStorage (js/storage.js), #landingNotices, #continueBoard, #features with
 // #featureCaption, and the links the build adds; in index.html, #appLogo, and the data-app-root that the build gives a board's page. Nothing in
@@ -35,13 +36,53 @@
     else document.addEventListener('pcb-walkthrough-ready', openTour, { once: true });
   }
 
-  const landing = document.getElementById('landing');
-  if (!landing) return;
-  // The "Projects tour" tile shows up to the end of 31 March 2027, by the visitor's clock, and not on a phone,
-  // where the walkthrough is not offered. A build made after that day has no tile (scripts/online_build.js).
+  // "Projects tour" shows up to the end of 31 March 2027, by the visitor's clock: first on the landing page and in
+  // the app's board menu. A build made after that day has no tile and no picture (scripts/online_build.js).
   const TOUR_OVER = new Date(2027, 3, 1);
+  const tourOver = () => Date.now() >= TOUR_OVER.getTime();
+
+  const landing = document.getElementById('landing');
+  if (!landing) {
+    // The board menu's entry. Phones have no such menu. Styles are set here: the page has no stylesheet of ours.
+    const make = (tag, style) => {
+      const element = document.createElement(tag);
+      Object.assign(element.style, style);
+      return element;
+    };
+    const entry = make('button', { background: '#7ed7b1', borderColor: '#7ed7b1' });
+    entry.id = 'boardMenuTour';
+    const frame = make('span', { position: 'relative', padding: '0' });
+    frame.className = 'board-menu-picture';
+    const picture = make('img', { width: '100%', height: '100%', maxHeight: 'none', objectFit: 'cover', opacity: '.55' });
+    picture.alt = '';
+    const svg = tag => document.createElementNS('http://www.w3.org/2000/svg', tag);
+    const play = svg('svg'), circle = svg('circle'), arrow = svg('path');
+    play.setAttribute('viewBox', '0 0 64 64');
+    play.setAttribute('aria-hidden', 'true');
+    Object.assign(play.style, { position: 'absolute', width: '52px', height: '52px' });
+    Object.entries({ cx: 32, cy: 32, r: 30, fill: '#7ed7b1' }).forEach(([key, value]) => circle.setAttribute(key, value));
+    arrow.setAttribute('d', 'M25 18l22 14-22 14z');
+    arrow.setAttribute('fill', '#0b1a14');
+    play.append(circle, arrow);
+    frame.append(picture, play);
+    const name = make('span', { color: '#0b1a14' });
+    name.className = 'board-menu-name';
+    name.textContent = 'Projects tour';
+    entry.append(frame, name);
+    window.PCBBoardMenu.addEntry({
+      element: entry,
+      shown: () => {
+        const show = !tourOver() && Boolean(window.PCBWalkthrough?.available);
+        // Fetched only when it is to be seen.
+        if (show && !picture.src) picture.src = `${root || ''}online-only/projects-tour.jpg`;
+        return show;
+      },
+      run: () => window.PCBWalkthrough.open(document.getElementById('boardSelect'))
+    });
+    return;
+  }
   const tour = document.getElementById('projectsTour');
-  if (tour) tour.hidden = Date.now() >= TOUR_OVER.getTime() || window.PCBBoardMenu.isPhone(navigator.userAgent);
+  if (tour) tour.hidden = tourOver() || window.PCBBoardMenu.isPhone(navigator.userAgent);
   // The ID comes from the address or from storage, so it is only ever compared with the registry's own.
   const find = id => window.PCB_BOARD_REGISTRY.find(board => board.id === id);
   const query = new URLSearchParams(window.location.search);
