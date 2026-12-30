@@ -65,14 +65,14 @@ Then collect:
 
 ## 2. Ask once
 
-First write a short message with the candidate commit (full SHA), what is in the release, what is left out, the grouping choices, the warnings, and these words about what happens next:
+First write a short message with the candidate commit (full SHA), what is in the release, what is left out, the grouping choices, the warnings, the numbered list of names (see **Name** below), and these words about what happens next:
 
 > After your answers I will not ask again unless something stops the release. The go-ahead lets me merge the preparation pull request into `main`, publish the release and with it the public website, merge the close-out pull request and delete its branch. Keep this laptop awake with the Claude app open, and do not merge anything else until the report arrives.
 
 Then call `AskUserQuestion` **once**, with these four questions:
 
 1. **Version**: your suggestion first, with the reason, and one alternative.
-2. **Name**: several suggestions, at least one of them silly. Check any fact a name states, such as a number of boards, against the repository first.
+2. **Name**: offer **at least seven**: three serious ones and at least four silly ones. The card holds only four choices, so list them all in the message, numbered and marked serious or silly; put one serious and three silly on the card; and say that any other can be chosen by typing its number. Check any fact a name states, such as a number of boards, against the repository first.
 3. **Manual acceptance**: "Have your manual checks for release vX.Y.Z, on commit `<short SHA>`, passed?" (your suggested version) Options: passed with no exceptions; not done yet. Exceptions come in the owner's own words. If `workers/` changed, the question also asks whether the deployed Worker is the one in this commit.
 4. **Go-ahead**: "Publish this release without asking again?" Options: yes, go ahead; no, stop here.
 
