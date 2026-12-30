@@ -170,7 +170,7 @@
  dialog.addEventListener('close',()=>{++run;voice.pause();const target=returnFocus;returnFocus=null;if(target?.isConnected)target.focus();});
  if(!phone){
   const probe=make('script');probe.src=FOLDER+'present.js';
-  probe.onload=()=>{present=true;if(item)item.hidden=false;};probe.onerror=()=>probe.remove();
+  probe.onload=()=>{present=true;if(item)item.hidden=false;document.dispatchEvent(new Event('pcb-walkthrough-ready'));};probe.onerror=()=>probe.remove();
   document.body.append(probe);
  }
  window.PCBWalkthrough=Object.freeze({get available(){return present;},open(from){

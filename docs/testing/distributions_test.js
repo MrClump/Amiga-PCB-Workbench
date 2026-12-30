@@ -21,7 +21,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { spawn, spawnSync } = require('node:child_process');
 const { readList, selectFiles, trackedFiles } = require('../../scripts/package_contents');
-const { SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, sourceTag, UNRELEASED, UNRELEASED_PAGE, parseSearch, searchTags, sitemap, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, listFolder, readZip } = require('../../scripts/online_build');
+const { SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, sourceTag, UNRELEASED, UNRELEASED_PAGE, TOUR_LAST_DAY, TOUR_PICTURE, onlineContents, parseSearch, searchTags, sitemap, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, listFolder, readZip } = require('../../scripts/online_build');
 const { buildOnline } = require('../../scripts/build_online');
 const { buildReleaseZip } = require('../../scripts/build_release_zip');
 const { unreleased, unreleasedHtml } = require('../../scripts/unreleased');
@@ -298,7 +298,19 @@ async function main() {
   assert.deepEqual([...plain.keys()].sort(), included.filter(file => !file.startsWith('tour-slides/')), 'the default ZIP must leave out the walkthrough, and only that');
   assert.deepEqual([...offline.keys()].filter(isOnlineOnly), []);
 
-  const onlineOnly = tracked.filter(file => /^online-only\/.+\.(?:js|css|jpg|png|svg)$/.test(file));
+  // The "Projects tour" tile (#360) is in a commit dated up to its last day, and not in one dated later.
+  const tour = tracked.includes(TOUR_PICTURE) && spawnSync('git', ['show', '-s', '--format=%cs', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim() <= TOUR_LAST_DAY;
+  const onlineOnly = tracked.filter(file => /^online-only\/.+\.(?:js|css|jpg|png|svg)$/.test(file) && (tour || file !== TOUR_PICTURE));
+  if (tracked.includes(TOUR_PICTURE)) {
+    for (const [date, there] of [['2027-03-31T12:00:00Z', true], ['2027-04-01T12:00:00Z', false]]) {
+      // A commit of HEAD's files with that date, on no branch.
+      const dated = spawnSync('git', ['commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', 'dated'], { cwd: root, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 'test', GIT_AUTHOR_EMAIL: 'test@example.invalid', GIT_COMMITTER_NAME: 'test', GIT_COMMITTER_EMAIL: 'test@example.invalid', GIT_COMMITTER_DATE: date } });
+      assert.equal(dated.status, 0, dated.stderr);
+      const built = onlineContents(root, dated.stdout.trim());
+      assert.equal(built.has(TOUR_PICTURE), there, `${date}: the tile's picture`);
+      assert.equal(built.get('index.html').includes('id="projectsTour"'), there, `${date}: the tile`);
+    }
+  }
   const site = new Map(listFolder(inWork('online-1')).map(file => [file, fs.readFileSync(path.join(inWork('online-1'), file))]));
   const topLevel = Object.entries(TOP_LEVEL).filter(([source]) => tracked.includes(source)).map(([, target]) => target);
   const search = tracked.includes(SEARCH) ? parseSearch(spawnSync('git', ['show', 'HEAD:' + SEARCH], { cwd: root, encoding: 'utf8' }).stdout) : null;
@@ -316,7 +328,7 @@ async function main() {
   if (!onlineOnly.length) assert.equal(offlineAgain('index.html'), offlineIndex);
   else if (!boards.length) assert.equal(offlineAgain('index.html').replace(homeTags, ''), fillSlot(offlineIndex), 'only the slot, the policy and the search tags may differ');
   else {
-    assert.equal(offlineAgain('index.html').replace(homeTags, ''), fillBoards(fillSlot(show(LANDING)), boards), 'the home page is the landing page');
+    assert.equal(offlineAgain('index.html').replace(homeTags, ''), fillBoards(fillSlot(show(LANDING)), boards, { tour }), 'the home page is the landing page');
     for (const board of boards) {
       const file = boardPage(board.id), html = offlineAgain(file).replace(/\n<meta name="description" content="[^"]*">/, '').replace(/\n<link rel="canonical" href="[^"]*">/, '');
       assert.equal(html, boardViewer(fillSlot(offlineIndex), board), `${file}: only the title, board, addresses, slot, policy and search tags may differ`);
@@ -326,7 +338,7 @@ async function main() {
     for (const file of ['index.html', ...boards.map(({ id }) => boardPage(id))]) {
       for (const [, address] of site.get(file).toString('utf8').replace(/<link rel="canonical"[^>]*>/, '').matchAll(/\s(?:src|href)="([^"#]+)"/g)) {
         if (/^https:/.test(address)) continue;
-        const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), address)).replace(/\/$/, '/index.html').replace(/^\.\/index/, 'index');
+        const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), address.split('?')[0])).replace(/\/$/, '/index.html').replace(/^\.\/index/, 'index');
         assert.ok(!address.startsWith('/') && site.has(target), `${file} refers to ${address}, which is not in the output`);
       }
     }
