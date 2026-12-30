@@ -56,6 +56,7 @@ async function build(script, args) {
 }
 
 function checkPolicy(name, html, policy = POLICY) {
+  if (name.endsWith('tour-slides/index.html')) policy = WALKTHROUGH_POLICY; // the same on the website and offline
   const tag = policyTag(policy);
   assert.equal(html.split(tag).length, 2, `${name} must have the approved content security policy exactly once`);
   assert.equal((html.match(/content-security-policy/gi) || []).length, 1, `${name} must have only one policy`);
@@ -75,7 +76,7 @@ assert.throws(() => checkEmptySlot(page + LOADER_TAG), /already loads an online-
 checkEmptySlot(fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
 const workingPages = pagesIn(selectFiles(readList(root), trackedFiles(root)).included);
 assert.deepEqual(workingPages, ['index.html', 'tour-slides/index.html'], 'the app is one page, and the walkthrough another');
-for (const file of workingPages) checkPolicy(file, fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n'), file === 'index.html' ? POLICY : WALKTHROUGH_POLICY);
+for (const file of workingPages) checkPolicy(file, fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n'));
 assert.doesNotMatch(POLICY, /https?:|\*|\/\//, 'the policy must name no external address');
 if (fs.existsSync(path.join(root, NOT_FOUND_SOURCE))) {
   const html = fs.readFileSync(path.join(root, NOT_FOUND_SOURCE), 'utf8').replace(/\r\n/g, '\n');
