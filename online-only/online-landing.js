@@ -22,8 +22,26 @@
     link.append(logo);
   }
 
+  // A board's page asked for with ?tour opens the walkthrough, once js/walkthrough.js has found it. The word is
+  // then taken out of the address, so that loading the page again does not.
+  if (root && new URLSearchParams(window.location.search).has('tour')) {
+    const openTour = () => {
+      const address = new URL(window.location.href);
+      address.searchParams.delete('tour');
+      window.history.replaceState(window.history.state, '', address.href);
+      window.PCBWalkthrough.open(null);
+    };
+    if (window.PCBWalkthrough?.available) openTour();
+    else document.addEventListener('pcb-walkthrough-ready', openTour, { once: true });
+  }
+
   const landing = document.getElementById('landing');
   if (!landing) return;
+  // The "Projects tour" tile shows up to the end of 31 March 2027, by the visitor's clock, and not on a phone,
+  // where the walkthrough is not offered. A build made after that day has no tile (scripts/online_build.js).
+  const TOUR_OVER = new Date(2027, 3, 1);
+  const tour = document.getElementById('projectsTour');
+  if (tour) tour.hidden = Date.now() >= TOUR_OVER.getTime() || window.PCBBoardMenu.isPhone(navigator.userAgent);
   // The ID comes from the address or from storage, so it is only ever compared with the registry's own.
   const find = id => window.PCB_BOARD_REGISTRY.find(board => board.id === id);
   const query = new URLSearchParams(window.location.search);
@@ -58,6 +76,7 @@
     button.replaceChildren(card.querySelector('img').cloneNode(), words);
     button.href = card.getAttribute('href');
     button.hidden = false;
+    if (tour) tour.href = `${card.getAttribute('href')}?tour`;
   }
   const offer = () => offerLastBoard().catch(error => console.warn('Unable to find the last board used.', error));
   offer();

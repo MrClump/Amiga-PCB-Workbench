@@ -49,8 +49,8 @@ function valueFrom(folder,file,name){
 // A page that records errors, policy violations and requests. With `site`, http(s) requests are
 // answered from that folder; the external address always answers, so only the policy can stop it.
 // `answer` may deal with a request first, by returning true. `viewport` is the window size.
-async function open(browser,{site,networkOff=false,answer,viewport={width:1440,height:900},reducedMotion}={}){
- const context=await browser.newContext({viewport,reducedMotion}),requests=[],errors=[],violations=[];
+async function open(browser,{site,networkOff=false,answer,viewport={width:1440,height:900},reducedMotion,userAgent}={}){
+ const context=await browser.newContext({viewport,reducedMotion,userAgent}),requests=[],errors=[],violations=[];
  await context.addInitScript(pageTools,drawing);
  await context.exposeBinding('__violation',(source,text)=>{violations.push(text);});
  await context.addInitScript(()=>document.addEventListener('securitypolicyviolation',event=>window.__violation(event.effectiveDirective+' '+event.blockedURI)));
@@ -253,6 +253,22 @@ async function landingPage(browser,folder){
   assert.equal(await page.locator('#appVersion').textContent(),'v9.8.7');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,origin+': nothing is wider than a phone');
   await close(tab,origin+': landing page');
+ }
+ // The "Projects tour" tile (#360): up to the end of 31 March 2027 it opens a board with the walkthrough; then it is
+ // hidden, and on a phone it always is. A build made after that day has none.
+ if(fs.readFileSync(path.join(folder,'index.html'),'utf8').includes('id="projectsTour"')){
+  for(const [why,when,options,shown] of [['its last day','2027-03-31T23:00:00',{},true],['the day after','2027-04-01T01:00:00',{},false],['a phone','2027-03-01T12:00:00',{viewport:{width:390,height:844},userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148'},false]]){
+   const tab=await open(browser,{site:folder,answer:asRelease(folder,'9.8.7'),...options}),{page}=tab,tile=page.locator('#projectsTour');
+   await page.clock.setFixedTime(new Date(when));await page.goto(site+'/');await home(page);await lastBoardRead(page);
+   if(!shown){assert.equal(await tile.isVisible(),false,why+': no tile');await close(tab,'Projects tour tile, '+why);continue;}
+   assert.equal((await tile.innerText()).trim(),'Projects tour');
+   await tile.click();await viewer(page,boards[0].id);
+   await page.locator('#tourDialog[open] .walk-start').waitFor();
+   assert.equal(at(page),`/board/${boards[0].id}/`,'the word that opened the walkthrough is taken out of the address');
+   await page.goto(site+'/');await home(page);await lastBoardRead(page);
+   await page.waitForFunction(id=>document.getElementById('projectsTour').getAttribute('href')===`board/${id}/?tour`,boards[0].id);
+   await close(tab,'Projects tour tile, '+why);
+  }
  }
  // The pictures of the features change by themselves, in order and round again, and there is nothing to press. The
  // page's clock is wound on instead of waited for.
