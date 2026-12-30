@@ -230,7 +230,7 @@ function onlineContents(root, commit, { noIndex = false, developmentSource, main
   if (!tracked.includes(LOADER)) throw new Error(`online-only/ has scripts but no ${LOADER}`);
   // The build itself uses the others: they are not files of the website under their own names.
   // The commit's own date, so that a commit always builds to the same files.
-  const tour = git(root, ['show', '-s', '--format=%cs', commit]).trim() <= TOUR_LAST_DAY;
+  const tour = tracked.includes(TOUR_PICTURE) && git(root, ['show', '-s', '--format=%cs', commit]).trim() <= TOUR_LAST_DAY;
   const published = tracked.filter(file => /^online-only\/.+\.(?:js|css|jpg|png|svg)$/.test(file) && (tour || file !== TOUR_PICTURE));
   for (const [file, bytes] of readCommitted(root, commit, published)) contents.set(file, bytes);
   for (const [source, target] of Object.entries(TOP_LEVEL)) {

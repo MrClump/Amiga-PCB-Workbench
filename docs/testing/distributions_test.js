@@ -299,7 +299,7 @@ async function main() {
   assert.deepEqual([...offline.keys()].filter(isOnlineOnly), []);
 
   // The "Projects tour" tile (#360) is in a commit dated up to its last day, and not in one dated later.
-  const tour = spawnSync('git', ['show', '-s', '--format=%cs', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim() <= TOUR_LAST_DAY;
+  const tour = tracked.includes(TOUR_PICTURE) && spawnSync('git', ['show', '-s', '--format=%cs', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim() <= TOUR_LAST_DAY;
   const onlineOnly = tracked.filter(file => /^online-only\/.+\.(?:js|css|jpg|png|svg)$/.test(file) && (tour || file !== TOUR_PICTURE));
   if (tracked.includes(TOUR_PICTURE)) {
     for (const [date, there] of [['2027-03-31T12:00:00Z', true], ['2027-04-01T12:00:00Z', false]]) {
