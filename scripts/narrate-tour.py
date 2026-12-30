@@ -11,6 +11,7 @@ import numpy as np
 from kokoro_onnx import Kokoro
 
 PAUSE = 0.8  # seconds between the heading and the caption
+BREATH = 0.4  # seconds for {pause} in the script; {pause 2} is two seconds
 model = Path(sys.argv[1])
 chapter = int(sys.argv[2]) if len(sys.argv) > 2 else 1
 root = Path(__file__).resolve().parent.parent / 'tour-slides'
@@ -24,7 +25,15 @@ def speak(text):
     # Said as words, not as the card writes them.
     for written, said in ((r'\b5 V\b', '5 volts'), (r'\bCtrl\b', 'Control'), (r'\bCmd\b', 'Command'), ('/re-', ' and re-')):
         text = re.sub(written, said, text)
-    return kokoro.create(text, voice='bm_fable', speed=1.0, lang='en-gb')
+    spoken, rate = [], 24000
+    # Every other piece is the length given with a pause, or None.
+    for index, piece in enumerate(re.split(r'\{pause(?: ([\d.]+))?\}', text)):
+        if index % 2:
+            spoken.append(np.zeros(int(rate * float(piece or BREATH)), dtype=np.float32))
+        elif piece.strip():
+            samples, rate = kokoro.create(piece.strip(), voice='bm_fable', speed=1.0, lang='en-gb')
+            spoken.append(samples)
+    return np.concatenate(spoken), rate
 
 
 def save(name, samples, rate):

@@ -13,21 +13,21 @@
  }
  // What each of the Project tab's buttons is for, in the order that they are in.
  const SECTIONS=[
-  ['tests','Tests: continuity tests you have made, and which passed, failed or need repeating.'],
-  ['power','Verified Ground and Power: verified ground and power supply points that can be used for testing.'],
-  ['repairs','Faults and repairs: logs faults and issues and what you have done to fix them.'],
-  ['parts','Components: the condition of parts, tracks the testing of every pin of an IC.'],
-  ['notes','Notes: anything else worth remembering about this Amiga.'],
-  ['history','History: full history of what you did and when.']
+  ['tests','Tests: {pause} stores continuity tests you have completed, and which passed, failed or need repeating.'],
+  ['power','Verified Ground and Power: {pause} stores verified ground and power supply points that can be used for testing. This is pre-populated with a selection for each board, but you can add your own during testing.'],
+  ['repairs','Faults and repairs: {pause} logs faults and issues, and what you have done to fix them.'],
+  ['parts','Components: {pause} logs the condition of components for future work and tracks the continuity testing of every pin on selected ICs.'],
+  ['notes','Notes: {pause} allows you to record anything else worth remembering about this Amiga board.'],
+  ['history','History: {pause} provides full history of what you did and when.']
  ];
  window.PCBTourChapter=Object.freeze({number:2,poster:[2,19],name:'Start a repair project',keep:[['.project-sections',8]],
   steps:({point,press,sleep,until,byText,AIM,SEE,STUDY})=>{
    const element=id=>()=>document.getElementById(id),dialog=()=>document.getElementById('projectsDialog');
    return [
-    ['What a project is for','A project keeps the work on one Amiga together: your tests, faults, repairs and notes.',async()=>{
+    ['What are projects?','A project keeps your work on one Amiga in one place: completed tests, faults, repairs and notes. To start (or load) a Project, click the icon in the toolbar.',async()=>{
      await press(element('projects'));point(null);
     }],
-    ['Name it and choose the board','Give your project a name and choose your board. A project\u2019s board cannot be changed later, although the name can.',async()=>{
+    ['Creating a new project','Click the New Project icon, give your project a name and choose your board. You cannot change the board once you have started a project, although you can rename it.',async()=>{
      await press(()=>byText('New project'));
      const name=await until(()=>dialog().querySelector('input[type="text"]'));
      point(()=>name);await sleep(AIM,true);
@@ -39,7 +39,7 @@
      await press(()=>byText('Create and open'));point(null);
      await until(()=>!dialog().open&&document.getElementById('project-history'));
     }],
-    ['Find your way round','The strip shows which project is open. The Project tab holds everything in it, and your changes are saved as you go. Everything is saved locally in your browser and can be exported/re-imported.',async()=>{
+    ['Find your way round','The top bar shows which project is open. The Project tab contains everything in your project, your changes are saved as you go. Everything is saved locally in your browser and can be exported/re-imported.',async()=>{
      point('#projectStrip');await sleep(STUDY);
      await press(element('projectTab'));
      const words=document.querySelector('.tour-card p');

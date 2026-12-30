@@ -61,13 +61,17 @@
  mute(false);
  sound.addEventListener('click',()=>mute(!voice.muted));
  const wait=ms=>new Promise(done=>setTimeout(done,ms));
+ // {pause} in the script is a breath for the voice (scripts/narrate-tour.py), not something to read.
+ const shownText=text=>text.replace(/\s*\{pause(?: [\d.]+)?\}/g,'');
  async function show(src){
   src=FOLDER+src;
   if(images[front].getAttribute('src')===src)return;
   const other=images[1-front];other.src=src;await other.decode().catch(()=>{});
   other.classList.add('is-shown');images[front].classList.remove('is-shown');front=1-front;
  }
- const place=box=>{card.style.left=box.x+'px';card.style.top=box.y+'px';card.style.width=upright.matches?'':box.w+'px';};
+ const place=box=>{card.style.left=box.x+'px';card.style.width=upright.matches?'':box.w+'px';
+  // It can be taller here than when it was captured, so it is kept inside the picture.
+  card.style.top=Math.max(12,Math.min(box.y,data.size.height-card.offsetHeight-12))+'px';};
  function point(box){
   ring.hidden=!box;
   if(box)Object.assign(ring.style,{left:box.x+'px',top:box.y+'px',width:box.w+'px',height:box.h+'px'});
@@ -79,7 +83,7 @@
  async function play(n){
   const mine=++run;at=n;
   const step=data.steps[n];
-  kicker.textContent=step.kicker;title.textContent=step.title;words.textContent=step.words;
+  kicker.textContent=step.kicker;title.textContent=shownText(step.title);words.textContent=shownText(step.words);
   back.disabled=n===0;next.disabled=true;repeat.disabled=false;
   progress.textContent=`Step ${n+1} of ${data.steps.length}`;
   voice.pause();speak(n+1);
@@ -88,9 +92,10 @@
   for(const frame of step.frames){
    await show(frame.image);
    if(mine!==run)return;
-   point(frame.ring);place(frame.card||step.card);
+   point(frame.ring);
    // A card whose words change within the step, each with a voice of its own.
-   words.textContent=frame.words||step.words;
+   words.textContent=shownText(frame.words||step.words);
+   place(frame.card||step.card);
    if(frame.say){await said;if(mine!==run)return;speak(`${n+1}-${frame.say}`);}
    if(!frame.hold)break;
    const isReading=!read&&Math.abs(frame.hold-reading)<1;
