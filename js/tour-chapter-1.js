@@ -57,7 +57,7 @@
     const r=spot.getBoundingClientRect();selectPad(id,{x:r.left+r.width/2,y:r.top+r.height/2});await sleep(SEE-1500);
    }
    return [
-    ['Defining a circuit','We are going to bookmark the circuit RGB green video output on the Amiga 600, from the RGB socket all the way back to the video encoder chip. You can either click the \u201cSelect several traces\u201d icon in the toolbar, hold Ctrl {pause} (or Cmd on a Mac) and click each pad in turn, or select the pin icon when you click on an individual pad.',async()=>{
+    ['Defining a circuit','We are going to bookmark the circuit RGB green video output on the Amiga 600, from the RGB socket all the way back to the video encoder chip. You can either click the \u201cSelect several traces\u201d icon in the toolbar, {pause} hold Ctrl {pause} (or Cmd on a Mac) and click each pad in turn, or select the pin icon when you click on an individual pad.',async()=>{
      await press(element('multiSelect'));point(null);
      await frame();await sleep(SEE);
      for(const id of PADS)await pick(id);
