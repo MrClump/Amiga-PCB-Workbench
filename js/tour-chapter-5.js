@@ -73,7 +73,7 @@
 
  window.PCBTourChapter=Object.freeze({number:5,name:'Share it and keep it safe',project:true,setup:fill,
   keep:[['#settingsMenu',4]],
-  steps:({make,point,press,sleep,until,shown,AIM,SEE,STUDY})=>[
+  steps:({make,point,press,sleep,until,shown,byText,AIM,SEE,STUDY})=>[
    ['Create a report','Choose what goes into your report and check it before saving.',async()=>{
     await press(()=>document.getElementById('projectReport'));
     if(!await until(()=>shown(document.querySelector('.report-preview'))))return;
@@ -90,11 +90,17 @@
     scroller()?.scrollTo({top:0});
     await press(()=>[...document.querySelectorAll('dialog[open] button')].find(el=>shown(el)&&el.textContent.trim()==='Close'));
     await press(()=>document.getElementById('settingsToggle'));
-    point('#openBackup');await sleep(STUDY);
+    await press(()=>document.getElementById('openBackup'));
+    const dialog=document.getElementById('backupDialog'),exporting=()=>dialog.querySelector('.backup-foot button.is-primary');
+    if(!await until(()=>shown(exporting())))return;
+    // What would go into the file, then the button that saves it. Export is never pressed, so nothing is saved.
+    point(()=>dialog.querySelector('.backup-items'));await sleep(STUDY);
+    point(exporting);await sleep(STUDY);
+    point(()=>byText('Import a file'));await sleep(SEE);
    }],
    ['Your turn','That is the tour. Nothing in it was saved. Now make a project for your own Amiga.',async()=>{
     point(null);
-    const menu=document.getElementById('settingsMenu');if(!menu.hidden)document.getElementById('settingsToggle').click();
+    const dialog=document.getElementById('backupDialog');if(dialog.open)dialog.close();
    }]
   ]});
 })();
