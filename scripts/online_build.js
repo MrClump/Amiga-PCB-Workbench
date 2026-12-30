@@ -44,6 +44,7 @@ const boardPage = id => `board/${id}/index.html`;
 // is already published.
 const TOUR_LAST_DAY = '2027-03-31';
 const TOUR_PICTURE = 'online-only/projects-tour.jpg';
+const TOUR_BLOCK = /<!-- projects tour -->[\s\S]*?<!-- \/projects tour -->\r?\n/;
 // What a development build was made from (issue #206). online-only/online-development-notice.js shows it.
 const SOURCE_NAME = 'development-source';
 // The development site's page of what is not yet in a release, made from CHANGELOG.md. A development build
@@ -137,9 +138,10 @@ function fillBoards(html, boards, { tour = false } = {}) {
     const words = revision.length ? `${name} <span class="revision">— ${revision.join(' — ')}</span>` : name;
     return `<a class="board" href="board/${id}/"><span class="picture"><img src="${BOARD_PICTURES}${PICTURE_COLOURS[0]}/${id}.jpg" alt=""></span><span class="name">${words}</span></a>`;
   });
-  // Hidden until online-landing.js shows it: the walkthrough needs scripts, and is not offered on phones.
-  if (tour) links.unshift(`<a id="projectsTour" class="tour-tile" href="board/${boards[0].id}/?tour" hidden><span class="picture"><img src="${TOUR_PICTURE}" alt=""><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><path d="M25 18l22 14-22 14z"/></svg></span><span class="name">Projects tour</span></a>`);
-  return html.replace(BOARDS_SLOT, () => links.join('\n'));
+  // The tile is written in the landing page itself, so that a site built by an earlier version of this script
+  // (the development site is built by main's) has it too. Without `tour` it is taken out.
+  const page = tour ? html : html.replace(TOUR_BLOCK, '');
+  return page.replace(BOARDS_SLOT, () => links.join('\n'));
 }
 
 // The viewer's page for one board, from index.html: its title, its board, where the site's top level is, and
