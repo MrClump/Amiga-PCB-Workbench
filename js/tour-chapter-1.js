@@ -57,7 +57,7 @@
     const r=spot.getBoundingClientRect();selectPad(id,{x:r.left+r.width/2,y:r.top+r.height/2});await sleep(SEE-1500);
    }
    return [
-    ['Defining a circuit','We are going to bookmark the circuit RGB green video output on the Amiga 600, from the RGB socket all the way back to the video encoder chip. You can either click the \u201cSelect several traces\u201d icon in the toolbar, hold Ctrl (Cmd on a Mac) and click each pad in turn, or select the pin icon when you click on an individual pad.',async()=>{
+    ['Defining a circuit','We are going to bookmark the circuit RGB green video output on the Amiga 600, from the RGB socket all the way back to the video encoder chip. You can either click the \u201cSelect several traces\u201d icon in the toolbar, hold Ctrl {pause} (or Cmd on a Mac) and click each pad in turn, or select the pin icon when you click on an individual pad.',async()=>{
      await press(element('multiSelect'));point(null);
      await frame();await sleep(SEE);
      for(const id of PADS)await pick(id);
@@ -71,7 +71,7 @@
      await press(()=>document.querySelector('#savedMenu form button'));
      point(()=>document.querySelector('#savedMenu .saved-item'));await sleep(STUDY);
     }],
-    ['Re-load previous circuits','To view a saved circuit, click the bookmark icon and click the name to load your chosen circuit. Whatever you previously had selected will be replaced.',async()=>{
+    ['Load previous circuits','To view a saved circuit, click the bookmark icon and click the name to load your chosen circuit. Whatever you previously had selected will be replaced.',async()=>{
      const menu=document.getElementById('savedMenu');
      if(!menu.hidden)bookmark().click();
      await press(element('clearAllTraces'));
