@@ -83,7 +83,9 @@ async function checkRecords(browser){
  // A note.
  await section(page,'notes');await inTab(page,'Add a note');await title(page,'Add a note');await press(page,'Add note');assert(/Write the note/.test(await win(page).innerText()),'an empty note is not saved');
  await note(page).fill('Bought as faulty.');await press(page,'Add note');await closed(page);assert(/Bought as faulty/.test((await cards(page,'notes'))[0]),'the note is listed');
- const before=await cards(page,'notes');await page.reload({waitUntil:'load'});await waitForApp(page,90000);await section(page,'notes');await card(page,'Bought').waitFor();equal(await cards(page,'notes'),before,'and is there after a reload');
+ // The app finds out whether a note is cut short in the frame that first shows the list, before it is painted, and only then
+ // takes "Show more" away. The text can be read before that, so wait for the button to go.
+ const before=await cards(page,'notes');await page.reload({waitUntil:'load'});await waitForApp(page,90000);await section(page,'notes');await card(page,'Bought').waitFor();await card(page,'Bought').locator('.show-more').waitFor({state:'hidden'});equal(await cards(page,'notes'),before,'and is there after a reload');
  await done(at);
 }
 
