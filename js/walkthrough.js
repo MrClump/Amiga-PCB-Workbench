@@ -5,7 +5,7 @@
 (function(){
  'use strict';
   // The chapters in the order of the script. Chapter n is in tour-slides/chapter-<n>.js.
- const CHAPTERS=['Saved circuits','Start a repair project','Test a connection','Test every pin of an IC','Record what you find and fix','Share it and keep it safe'];
+ const CHAPTERS=['Saved circuits','Start a repair project','Test a connection','Test every pin of an IC','Record what you find and fix','Reports, exports and imports'];
  const dialog=document.getElementById('tourDialog');if(!dialog||typeof dialog.showModal!=='function')return;
  const ROOT=document.body.dataset.appRoot||'',FOLDER=ROOT+'tour-slides/';
  const phone=Boolean(window.PCBBoardMenu?.isPhone(navigator.userAgent));

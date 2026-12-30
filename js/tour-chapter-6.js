@@ -1,4 +1,4 @@
-// DEMO ONLY (issue #334): chapter 6 of the walkthrough, Share it and keep it safe. js/tour.js plays it.
+// DEMO ONLY (issue #334): chapter 6 of the walkthrough, Reports, exports and imports. js/tour.js plays it.
 (function(){
  'use strict';
  // A plain element over the part of the report's preview that is in view, for the ring: the preview is far taller than
@@ -23,22 +23,22 @@
   return null;
  }
 
- window.PCBTourChapter=Object.freeze({number:6,poster:[1,-1],name:'Share it and keep it safe',project:true,setup:({board,click})=>window.PCBTourFill({board,click}),
+ window.PCBTourChapter=Object.freeze({number:6,poster:[1,-1],name:'Reports, exports and imports',project:true,setup:({board,click})=>window.PCBTourFill({board,click}),
   keep:[['#settingsMenu',4]],
   steps:({make,point,press,sleep,until,shown,byText,AIM,SEE,STUDY})=>[
-   ['Create a report','Choose what goes into your report and check it before saving.',async()=>{
+   ['Create a report','Choose what goes into your report before saving.',async()=>{
     await press(()=>document.getElementById('projectReport'));
     if(!await until(()=>shown(document.querySelector('.report-preview'))))return;
     const sections=[...document.querySelectorAll('.report-options label')].filter(label=>!label.textContent.startsWith('Preview'));
     for(const label of sections){point(()=>label);await sleep(AIM-500);}
     point(inView(make));await sleep(STUDY);
    }],
-   ['What the report is for','A report is a single web page that opens without the app. Read it, print it or send it to someone.',async()=>{
+   ['How does the report work?','A report is a single web page that opens without the app. Read it, print it or send it to someone.',async()=>{
     // Nothing is saved: Save report is never pressed.
     const box=scroller();point(inView(make));
     if(box)for(const part of [.25,.5,.75,1]){box.scrollTo({top:(box.scrollHeight-box.clientHeight)*part,behavior:'smooth'});await sleep(SEE);}
    }],
-   ['Keep a copy with Save and Import','Projects are kept in this browser only. Export a copy to keep it safe or move it to another computer.',async()=>{
+   ['Export and Import Data','Your data is stored in your browser\u2019s local storage. Save and import allows you to back data up, and also move it between computers.',async()=>{
     scroller()?.scrollTo({top:0});
     await press(()=>[...document.querySelectorAll('dialog[open] button')].find(el=>shown(el)&&el.textContent.trim()==='Close'));
     await press(()=>document.getElementById('settingsToggle'));
@@ -50,7 +50,7 @@
     point(exporting);await sleep(STUDY);
     point(()=>byText('Import a file'));await sleep(SEE);
    }],
-   ['Your turn','That is the tour. Nothing in it was saved. Now make a project for your own Amiga.',async()=>{
+   ['The End','This now completes the demonstration, thank you for watching and please provide feedback.',async()=>{
     point(null);
     const dialog=document.getElementById('backupDialog');if(dialog.open)dialog.close();
    }]
