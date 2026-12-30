@@ -1416,7 +1416,9 @@ function loadSvg(){
  // Hover previews are limited to source pads plus explicitly declared board-specific
  // pad-shaped copper paths. Ordinary copper-track hover remains disabled.
  svg.addEventListener('pointermove',ev=>{
-  if(drag?.moved){hidePadTooltip();return;}
+  // The board moves with the pointer during a drag, so what was under it at the press still is. A lookup here
+  // would be made before the first move has panned the view, and could light a net that nothing clears (issue #327).
+  if(drag)return;
   let t=artworkTarget(ev);while(t&&t!==svg&&!t.id)t=t.parentNode;
   const id=t?.id||'';
   const padId=id.startsWith(BOARD.manifest.svg.padIdPrefix)&&DOT_MAP.has(id)?id:null;
@@ -1473,6 +1475,7 @@ function loadSvg(){
   if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
   if(drag.moved){
    svg.classList.add('dragging');
+   hidePadTooltip();
    const s=viewScale(drag.view,rect);
    vb.x=drag.view.x-dx/s;
    vb.y=drag.view.y-dy/s;
