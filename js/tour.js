@@ -5,9 +5,10 @@
  if(!/[?&]tour=/.test(location.search))return;
  // Each chapter has a file of its own, js/tour-chapter-<number>.js, so that they can be built side by side. It defines
  // window.PCBTourChapter = {number, name, project, keep, steps(tools)}. project: a made-up project is set up out of sight
- // before the first step. keep: more things the card must not cover, as in KEEP. steps: [heading, caption, act, beside]
- // each; beside, if given, is a selector: the card stays just left of that, so the eyes need not travel between them. As
- // {near: selector} it may be on any side of that, as close as it can be without covering what matters.
+ // before the first step, and setup(tools), if there is one, then fills it. keep: more things the card must not cover, as in
+ // KEEP. steps: [heading, caption, act, beside] each; beside, if given, is a selector: the card stays just left of that, so
+ // the eyes need not travel between them. As {near: selector} it may be on any side of that, as close as it can be without
+ // covering what matters.
  const CHAPTER=Number(new URLSearchParams(location.search).get('tour'))||0;
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
  const wait=ms=>new Promise(done=>setTimeout(done,ms));
@@ -134,6 +135,7 @@
    const label=`CHAPTER ${chapter.number} \u00b7 `,steps=chapter.steps({board,view,selectPad,make,point,press,choosePad,sleep,until,shown,byText,click,passing,moved,AIM,SEE,STUDY});
    kicker.textContent=label+'DEMO';title.textContent=chapter.name;words.textContent=REPEAT?'Going back to the start of this step\u2026':'Setting up the demo\u2026';
    if(chapter.project)await makeProject();
+   if(chapter.setup)await chapter.setup({board,until,byText,click,sleep});
    for(const [n,[heading,text,act,nextTo]] of steps.entries()){
     beside=nextTo||null;
     kicker.textContent=label+`${chapter.name.toUpperCase()} \u00b7 STEP ${n+1} OF ${steps.length}`;title.textContent=heading;words.textContent=text;next.disabled=repeat.disabled=true;back.disabled=n===0||n<REPEAT;
