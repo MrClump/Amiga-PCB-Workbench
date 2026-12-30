@@ -22,3 +22,6 @@
 .tour-buttons svg{width:20px;height:20px;fill:currentColor}
 .tour-setup dialog{visibility:hidden}
 .tour-setup dialog::backdrop{background:transparent}
+/* A window of the app sits above .tour-block, so it is told to ignore the mouse; the demo's own presses are not the mouse. */
+dialog[open],dialog[open] *,dialog[open]::backdrop{pointer-events:none}
+dialog[open] .tour-card,dialog[open] .tour-card *{pointer-events:auto}
