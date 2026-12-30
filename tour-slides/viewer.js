@@ -1,9 +1,12 @@
-// TRIAL (issue #322): shows a captured chapter. The pictures change; the ring, the presses and the card are drawn here.
+// The walkthrough page (issue #335): the chapter list, and the chapter as captured slides. The pictures change; the ring, the presses and the card are drawn here.
 (function(){
  'use strict';
  const {chapter,size,steps}=window.PCBSlides;
  const PRESSES=[2000,3000];               // the holds after which the demo presses what the ring is on
- const stage=document.getElementById('stage');
+ const stage=document.getElementById('stage'),screen=document.getElementById('screen');
+ // The chapters in the order of the script. captured: the number of the files that hold it, until #351 renumbers them.
+ const CHAPTERS=[['Saved circuits'],['Start a repair project'],['Test a connection',2],['Test every pin of an IC'],['Record what you find and fix'],['Share it and keep it safe']];
+ const number=CHAPTERS.findIndex(([,captured])=>captured===chapter)+1,name=CHAPTERS[number-1][0];
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
  const images=[make('img'),make('img')],ring=make('div','tour-ring'),card=make('div','tour-card');
  const kicker=make('small'),title=make('h2'),words=make('p'),buttons=make('div','tour-buttons');
@@ -12,12 +15,20 @@
   el.type='button';svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');shape.setAttribute('d',path);svg.append(shape);el.append(svg,make('span','',name));buttons.append(el);return el;
  };
  const restart=control('Restart','M5 5h2.5v14H5zM19 5v14L8.5 12z'),back=control('Back','M11.5 6v12L3 12zM20.5 6v12L12 12z'),
-  repeat=control('Repeat','M12 5V2L7.5 6 12 10V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z'),next=control('Forward','M3.5 6v12L12 12zM12.5 6v12L21 12z','is-main');
+  repeat=control('Repeat','M12 5V2L7.5 6 12 10V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z'),next=control('Forward','M3.5 6v12L12 12zM12.5 6v12L21 12z','is-main'),
+  exit=control('Exit','M12 5l8 9H4zM4 16h16v3H4z');
  images.forEach(img=>img.alt='');
  card.append(kicker,title,words,buttons);stage.append(...images,ring,card);
  Object.assign(stage.style,{width:size.width+'px',height:size.height+'px'});
- const fit=()=>{const scale=Math.min(innerWidth/size.width,innerHeight/size.height);stage.style.transform=`scale(${scale}) translate(-50%,-50%)`;};
- addEventListener('resize',fit);fit();
+ // Held upright, the pictures are too small for the card to be read on them, so it goes underneath at its own size.
+ const upright=matchMedia('(orientation:portrait)');
+ function fit(){
+  (upright.matches?screen.parentNode:stage).append(card);
+  const main=screen.parentNode,scale=Math.max(.1,Math.min((main.clientWidth-24)/size.width,(main.clientHeight-24)/size.height));
+  Object.assign(screen.style,{width:size.width*scale+'px',height:size.height*scale+'px'});
+  stage.style.transform=`scale(${scale})`;
+ }
+ addEventListener('resize',fit);upright.addEventListener('change',fit);fit();
 
  // The voiceover: one file a step, written by scripts/narrate-tour.py. The demo waits for it before it moves.
  const voice=new Audio(),sound=make('button','tour-sound','Sound on');
@@ -46,8 +57,9 @@
  async function play(n){
   const mine=++run;at=n;
   const step=steps[n];
-  kicker.textContent=step.kicker;title.textContent=step.title;words.textContent=step.words;
-  back.disabled=n===0;next.disabled=true;
+  kicker.textContent=step.kicker.replace(/^CHAPTER \d+/,`CHAPTER ${number}`);title.textContent=step.title;words.textContent=step.words;
+  back.disabled=n===0;next.disabled=true;repeat.disabled=false;
+  mark(`Step ${n+1} of ${steps.length}`);
   voice.pause();speak(n);
   // The time the demo allows for reading the card, before anything moves.
   const reading=Math.max(3000,step.words.length/15*1000);let read=false;
@@ -65,13 +77,35 @@
   }
   await said;
   if(mine!==run)return;
-  next.disabled=n===steps.length-1;
+  next.disabled=false;
  }
- next.addEventListener('click',()=>play(at+1));
+ function end(){
+  ++run;at=steps.length;voice.pause();
+  kicker.textContent=`CHAPTER ${number} \u00b7 ${name.toUpperCase()}`;title.textContent='End of the demo';words.textContent='Your own projects are unchanged.';
+  ring.hidden=true;next.disabled=true;repeat.disabled=back.disabled=false;mark('Finished');
+ }
+ next.addEventListener('click',()=>at+1<steps.length?play(at+1):end());
  back.addEventListener('click',()=>play(at-1));
- repeat.addEventListener('click',()=>play(at));
+ repeat.addEventListener('click',()=>play(Math.min(at,steps.length-1)));
  restart.addEventListener('click',()=>play(0));
+ const leave=()=>{location.href=document.getElementById('leave').href;};
+ exit.addEventListener('click',leave);
+ addEventListener('keydown',event=>{if(event.key==='Escape')leave();});
+
  const start=make('button','tour-start','Start with sound');
  start.type='button';stage.append(start);
- start.addEventListener('click',()=>{start.remove();play(0);});
+ const begin=()=>{start.remove();card.hidden=false;play(0);};
+ start.addEventListener('click',begin);
+ // Before the start, the first picture without a card.
+ card.hidden=true;ring.hidden=true;show(steps[0].frames[0].image);
+
+ // The chapter list. A chapter that has no slides yet cannot be chosen.
+ let progress=null;
+ function mark(text){progress.textContent=text;}
+ CHAPTERS.forEach(([title_,captured],i)=>{
+  const row=make('li'),button=make('button'),words_=make('span','',title_),small=make('small','',captured===chapter?`${steps.length} steps`:'Coming soon');
+  button.type='button';words_.append(small);button.append(make('b','',String(i+1)),words_);row.append(button);
+  if(captured===chapter){progress=small;button.setAttribute('aria-current','true');button.addEventListener('click',begin);}else button.disabled=true;
+  document.getElementById('chapters').append(row);
+ });
 })();

@@ -2,14 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Walkthrough slides (trial)</title>
+<title>Take the tour — Amiga PCB Workbench</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/tour.css">
 <link rel="stylesheet" href="viewer.css">
 </head>
 <body>
-<div id="stage"></div>
-<!-- TRIAL (issue #322): the chapter's pictures, written by scripts/capture-tour.js -->
+<header><h1>Take the tour</h1><span>Amiga PCB Workbench</span><a id="leave" href="../index.html">✕ Exit to the app</a></header>
+<div class="tour-page">
+ <nav aria-label="Chapters"><ol id="chapters"></ol></nav>
+ <main><div id="screen"><div id="stage"></div></div></main>
+</div>
+<!-- The chapter's pictures, written by scripts/capture-tour.js -->
 <script src="chapter-2.js"></script>
 <script src="viewer.js"></script>
 </body>
