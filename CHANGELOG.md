@@ -48,6 +48,7 @@
 - When you select a pin that has no name of its own, the large text in **Connection details** is now its signal ([#295](https://github.com/MrClump/Amiga-PCB-Workbench/issues/295)). Before, it could be the name of a pin on another part of the same signal, such as `1` for a slot pin on the Amiga 2000 Remake. This is on every board, in both the website and the offline app.
 - The tab that hides the connection panel and the tab that shows it again are now the same size, and the first no longer covers the edge of **Connection details**.
 - With **Accelerated rendering** on, pointing or clicking just outside the edge of some copper, by up to half a unit of the artwork, no longer finds that copper ([#287](https://github.com/MrClump/Amiga-PCB-Workbench/issues/287)). The two ways of drawing the board now agree there. This is on every board.
+- **Save and Import** checks a file quickly even when hundreds of its items have the same name, which could otherwise freeze the page ([#280](https://github.com/MrClump/Amiga-PCB-Workbench/issues/280)).
 
 ## v0.30.00 — Twelve traces and a front door
 

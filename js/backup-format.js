@@ -25,7 +25,15 @@
   repairs:['Cleaned contacts','Cleaned corrosion','Fitted socket','Modification','Reflowed joint','Removed part','Removed short','Repaired connector','Repaired pad','Repaired track','Repaired via','Replaced battery','Replaced capacitor','Replaced connector','Replaced part','Replaced socket','Reseated part','Wire link','Other'],conditions:['Not checked','Good','Suspect','Bad'],fitted:['Original','Replaced','Removed']});
  // The same rule as the saved traces menu, which finds the set to replace by its name.
  const names=new Intl.Collator('en-GB',{sensitivity:'base',numeric:true});
- const sameName=(a,b)=>names.compare(a,b)===0;
+ // Where a name is, or would go, in a list kept in the order of that rule. A file can give every item the same name, so
+ // looking through the whole list for each number that is tried would freeze the page.
+ function placeOf(list,name){
+  let from=0,to=list.length;
+  while(from<to){const middle=(from+to)>>1;if(names.compare(list[middle],name)<0)from=middle+1;else to=middle;}
+  return from;
+ }
+ const hasName=(list,name)=>{const at=placeOf(list,name);return at<list.length&&names.compare(list[at],name)===0;};
+ const addName=(list,name)=>{list.splice(placeOf(list,name),0,name);};
 
  const isObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
  // Control characters, half characters, and invisible ones that hide text or change its direction.
@@ -287,12 +295,13 @@
  const canTick=row=>row.state==='new'||row.state==='clash';
  const isWritten=row=>canTick(row)&&row.ticked;
 
- // "Name (2)", or the first number that is free, short enough to be a name.
- function numbered(name,isTaken){
+ // "Name (2)", or the first number that is free, short enough to be a name. tried has the number that was reached for
+ // each name. Names are only ever added to the lists, so the numbers before it are still taken.
+ function numbered(name,isTaken,tried){
   const base=name.replace(/ \(\d{1,4}\)$/,'')||name;
-  for(let n=2;;n++){
+  for(let n=tried.get(base)||2;;n++){
    const end=` (${n})`,next=cut(base,LIMITS.name-end.length)+end;
-   if(!isTaken(next))return next;
+   if(!isTaken(next)){tried.set(base,n);return next;}
   }
  }
  // The name each item would get. Each kind has its own list of names on each board. Sets of traces must keep different
@@ -301,24 +310,24 @@
  // Returns a map from each row that would be written to {name, renamed, problem}; problem is 'empty' or 'taken'.
  function finalNames(rows,records,boards){
   const written=rows.filter(isWritten),replaced=new Set(written.filter(row=>row.choice==='replace').map(row=>row.item.id));
-  const used=new Map(),inFile=new Map(),result=new Map();
-  const on=(map,{kind,boardId})=>{const list=JSON.stringify([kind,boardId]);if(!map.has(list))map.set(list,[]);return map.get(list);};
-  const has=(map,item,name)=>on(map,item).some(other=>sameName(other,name));
+  const used=new Map(),inFile=new Map(),tried=new Map(),result=new Map();
+  const on=(map,{kind,boardId},empty=()=>[])=>{const list=JSON.stringify([kind,boardId]);if(!map.has(list))map.set(list,empty());return map.get(list);};
+  const has=(map,item,name)=>hasName(on(map,item),name),add=(map,item,name)=>addName(on(map,item),name);
   // A record this version cannot use still has its name, if it can be read.
-  for(const record of records)if(!replaced.has(record.id)&&cleanName(record.name))on(used,record).push(cleanName(record.name));
-  for(const row of written)on(inFile,row.item).push(row.item.name);
+  for(const record of records)if(!replaced.has(record.id)&&cleanName(record.name))add(used,record,cleanName(record.name));
+  for(const row of written)add(inFile,row.item,row.item.name);
   // Typed names first, so that a proposed name never takes one of them.
   const typed=written.filter(row=>typeof row.typed==='string'),others=written.filter(row=>typeof row.typed!=='string');
   for(const row of typed){
    const name=cleanName(row.typed);
    result.set(row,{name,renamed:true,problem:!name?'empty':row.item.kind===SAVED_TRACES&&has(used,row.item,name)?'taken':null});
-   if(name)on(used,row.item).push(name);
+   if(name)add(used,row.item,name);
   }
   for(const row of others){
    const free=!has(used,row.item,row.item.name);
-   const name=free?row.item.name:numbered(row.item.name,next=>has(used,row.item,next)||has(inFile,row.item,next));
+   const name=free?row.item.name:numbered(row.item.name,next=>has(used,row.item,next)||has(inFile,row.item,next),on(tried,row.item,()=>new Map()));
    result.set(row,{name,renamed:!free,problem:null});
-   on(used,row.item).push(name);
+   add(used,row.item,name);
   }
   return result;
  }

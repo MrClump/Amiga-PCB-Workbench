@@ -111,6 +111,13 @@ for(const name of ['__proto__','constructor','toString'])assert.deepEqual([state
 
 // --- Limits ---
 const many=Array.from({length:F.LIMITS.items},(_,i)=>record('id'+i,'Set '+i));
+// As many items as a file can hold, all with one name, or with one name written differently each time. The names were
+// once looked for in a way that took half a minute here, with the page frozen. It now takes well under a second, so the
+// limit only fails if that comes back.
+for(const [what,nameOf] of [['one name',()=>'Audio'],['one name in different letters',i=>[...'audiocircuit'].map((letter,bit)=>i>>bit&1?letter.toUpperCase():letter).join('')]]){
+ const rows=review(many.map((one,i)=>({...one,name:nameOf(i)}))),began=performance.now(),given=namesOf(rows,[]),took=performance.now()-began;
+ assert.deepEqual(given.map(one=>one.name),plain(rows.map((row,i)=>i?`${nameOf(i)} (${i+1})`:nameOf(i))),what);assert.ok(took<5000,`${what}: naming ${rows.length} items took ${Math.round(took)} ms`);
+}
 assert.ok(!F.read(file(many)).problem);assert.equal(F.read(file([...many,record('one-more','X')])).problem,'refused');
 assert.ok(F.write(many,about));assert.equal(F.write([...many,record('one-more','X')],about),null,'a file that could not be read back is not written');
 const huge=Array.from({length:12},(_,i)=>trace('L'.repeat(200),{colour:i,dot:'d'.repeat(200),origin:'o'.repeat(200),home:'h'.repeat(200)}));
