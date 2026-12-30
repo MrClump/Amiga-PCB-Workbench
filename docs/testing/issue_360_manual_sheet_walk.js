@@ -32,7 +32,10 @@ const CHECKS=[
   await page.evaluate(async()=>{await window.PCBStorage.init();await window.PCBStorage.setPreference('testBarrier',1);});await page.goto(SITE);await page.locator('#continueBoard').waitFor();
   if(!isNew)return await tile(page).count()===0;await tile(page).click();return tourOpens(page,'a600-rev2a');}},
  {n:5,context:PHONE,walk:hidden},
- {n:6,when:'2027-04-01T12:00:00',walk:hidden},
+ {n:6,walk:async(page,isNew)=>{await page.click('.board[href="board/a600-rev2a/"]');await page.waitForFunction(()=>Boolean(window.PCB_BOARD?.manifest),null,{timeout:90000});await page.waitForLoadState('load');
+  await page.click('#boardSelect');await page.locator('#boardMenu').waitFor();if(!isNew)return await page.locator('#boardMenuTour').count()===0;
+  await page.click('#boardMenuTour');return tourOpens(page,'a600-rev2a');}},
+ {n:7,when:'2027-04-01T12:00:00',walk:hidden},
 ];
 (async()=>{
  const browser=await chromium.launch();
