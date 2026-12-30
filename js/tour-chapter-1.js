@@ -16,7 +16,7 @@
   ['tests','Tests: continuity tests you have made, and which passed, failed or need repeating.'],
   ['power','Verified Ground and Power: verified ground and power supply points that can be used for testing.'],
   ['repairs','Faults and repairs: logs faults and issues and what you have done to fix them.'],
-  ['parts','Components: the condition of parts, tracks the testing every pin of an IC.'],
+  ['parts','Components: the condition of parts, tracks the testing of every pin of an IC.'],
   ['notes','Notes: anything else worth remembering about this Amiga.'],
   ['history','History: full history of what you did and when.']
  ];
