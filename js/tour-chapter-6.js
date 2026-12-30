@@ -80,7 +80,7 @@
      await press(()=>document.querySelector('#savedMenu .saved-open'));
      point(element('traceCards'));await sleep(STUDY);
     }],
-    ['Add them to a project','You can add saved circuits to a repair project. In the Project tab, click Saved circuits and tick the ones you want. You can still open them without the project.',async()=>{
+    ['Add them to a project','You can add saved circuits to a repair project, which we will learn more about in the next chapter. In the Project tab, click Saved circuits and tick the ones you want. You can still open them without the project.',async()=>{
      await press(element('projectTab'));
      // The bookmark is also called Saved circuits, so this one is looked for in the Project tab only.
      const button=()=>[...document.querySelectorAll('#projectBody button')].find(el=>shown(el)&&el.textContent.startsWith('Saved circuits'));
