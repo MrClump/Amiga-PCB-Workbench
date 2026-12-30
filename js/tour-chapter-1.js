@@ -47,7 +47,7 @@
       words.textContent=text;point(element('project-'+section));
       await sleep(Math.max(SEE,text.length/15*1000));
      }
-    }]
+    },'#projectBody']   // the card stays beside the Project tab, where this step points
    ];
   }});
 })();
