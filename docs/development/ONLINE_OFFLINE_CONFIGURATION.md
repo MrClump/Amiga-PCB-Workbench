@@ -271,7 +271,7 @@ Separately from Web Analytics, Cloudflare adds `NEL` and `Report-To` headers to 
 `index.html` carries a content security policy: one line that tells the browser what the page may load. This is the one in the repository and the offline application.
 
 ```html
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
 ```
 
 | Part | What it does |
@@ -281,6 +281,7 @@ Separately from Web Analytics, Cloudflare adds `NEL` and `Report-To` headers to 
 | `style-src 'self'` | Uses only the application's own style sheets |
 | `style-src-attr 'unsafe-inline'` | Allows `style="…"` attributes, which the board artwork needs. It does not allow inline scripts |
 | `img-src 'self'` | Shows only the application's own pictures |
+| `media-src 'self'` | Plays only the application's own sound |
 | `base-uri 'none'`, `form-action 'none'` | Stops added markup from redirecting the application's file addresses or sending a form anywhere |
 
 It does not affect links that the user clicks.

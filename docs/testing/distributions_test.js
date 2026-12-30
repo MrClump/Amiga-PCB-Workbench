@@ -27,9 +27,9 @@ const { buildReleaseZip } = require('../../scripts/build_release_zip');
 const { unreleased, unreleasedHtml } = require('../../scripts/unreleased');
 
 // Approved by the owner on 22 December 2026 (#149). Any change to it needs the owner's approval.
-const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'";
+const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'";
 // Approved by the owner on 22 December 2026 (#151), for the website only: the same, plus Cloudflare Web Analytics.
-const ONLINE_POLICY = "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; connect-src 'self' https://cloudflareinsights.com https://api.amigapcbworkbench.app; base-uri 'none'; form-action 'none'";
+const ONLINE_POLICY = "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; media-src 'self'; connect-src 'self' https://cloudflareinsights.com https://api.amigapcbworkbench.app; base-uri 'none'; form-action 'none'";
 const policyTag = policy => `<meta http-equiv="Content-Security-Policy" content="${policy}">`;
 const POLICY_TAG = policyTag(POLICY);
 
