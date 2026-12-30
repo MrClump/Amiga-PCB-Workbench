@@ -33,6 +33,7 @@ const CHECKS=[
  {n:9,walk:async(page,isNew)=>{if(!isNew){await page.click('#settingsToggle');return await count(page,'#takeTour')===0;}await openTour(page);await page.click('.walk-start');await page.locator('.walk-buttons button.is-main:enabled').waitFor();
   await page.emulateMedia({reducedMotion:'reduce'});return await page.locator('.walk-buttons button.is-main').evaluate(el=>getComputedStyle(el).animationName)==='none';}},
  {n:10,context:PHONE,walk:async page=>{await page.click('#settingsToggle');await page.locator('#openReadme').waitFor();return !await page.locator('#takeTour').isVisible()&&!await page.locator('#projects').isVisible();}},
+ {n:12,walk:async(page,isNew)=>{if(!isNew){await page.click('#settingsToggle');return await count(page,'#takeTour')===0;}await openTour(page);await page.click('.walk-start');await page.locator('.walk-buttons button',{hasText:'Exit'}).click();await page.locator('.walk-start:visible').waitFor();return await count(page,'#tourDialog[open]')===1;}},
  {n:11,walk:async page=>{await page.click('#settingsToggle');await page.click('#openReadme');await page.locator('dialog[open]').waitFor();return true;}}
 ];
 (async()=>{

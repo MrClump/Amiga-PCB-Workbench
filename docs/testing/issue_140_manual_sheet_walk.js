@@ -105,7 +105,7 @@ const checks=[
   // The version shown must be the one js/version.js sets, so the check holds for release builds
   // (vX.Y.Z) and development builds (vX.Y.Z+dev) alike.
   const want_ver=await page.evaluate(()=>window.APP_VERSION&&window.APP_VERSION.label);
-  const want=['Reset view settings',...(items.includes('Accelerated rendering')?['Accelerated rendering']:[]),...(items.includes('Save and Import')?['Save and Import']:[]),...(items.includes('Keyboard shortcuts')?['Keyboard shortcuts']:[]),...(items.includes('Touch controls')?['Touch controls']:[]),'README','Changelog','Data quality report','GitHub project'];
+  const want=['Reset view settings',...(items.includes('Accelerated rendering')?['Accelerated rendering']:[]),...(items.includes('Save and Import')?['Save and Import']:[]),...(items.includes('Keyboard shortcuts')?['Keyboard shortcuts']:[]),...(items.includes('Touch controls')?['Touch controls']:[]),...(items.includes('Take the tour')?['Take the tour']:[]),'README','Changelog','Data quality report','GitHub project'];
   return {pass:open&&JSON.stringify(items)===JSON.stringify(want)&&label==='Application version'&&ver===want_ver,detail:`items: ${items.join(', ')}; "${label}" ${ver} (js/version.js: ${want_ver})`};}},
  {id:6,name:'Escape closes Settings',async run(page,v){
   if(v==='release')return {pass:await count(page,'#settingsToggle')===0,detail:'No cog in the release'};

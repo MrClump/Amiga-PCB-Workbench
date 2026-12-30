@@ -24,7 +24,7 @@
   repeat=control('Repeat','M12 5V2L7.5 6 12 10V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z'),next=control('Forward','M3.5 6v12L12 12zM12.5 6v12L21 12z','is-main'),
   exit=control('Exit','M12 5l8 9H4zM4 16h16v3H4z');
  images.forEach(img=>img.alt='');
- const sound=make('button','walk-sound','Sound on'),start=make('button','walk-start','Start with sound'),quiet=make('button','walk-start-quiet','Start without sound'),starts=make('div','walk-starts');
+ const sound=make('button','walk-sound'),start=make('button','walk-start','Start with sound'),quiet=make('button','walk-start-quiet','Start without sound'),starts=make('div','walk-starts');
  sound.type=start.type=quiet.type='button';starts.append(start,quiet);
  card.append(kicker,title,words,buttons,sound);stage.append(...images,ring,card,starts);
 
@@ -50,7 +50,16 @@
   voice.src=`${FOLDER}chapter-${chapter}/fable-${n+1}.wav`;
   said=new Promise(done=>{voice.onended=voice.onerror=voice.onpause=done;voice.play().catch(done);});
  }
- const mute=muted=>{voice.muted=muted;sound.textContent=muted?'Sound off':'Sound on';};
+ // A speaker, with waves while the voice is heard and a cross while it is muted.
+ const SPEAKER='M3 9v6h4l5 5V4L7 9z',WAVES='M15 8.5a4.5 4.5 0 0 1 0 7v-2a2.6 2.6 0 0 0 0-3zM15 4a8.5 8.5 0 0 1 0 16v-2.1a6.5 6.5 0 0 0 0-11.8z',
+  CROSS='M14.5 9.9l1.4-1.4 2.1 2.1 2.1-2.1 1.4 1.4-2.1 2.1 2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1z';
+ const speaker=document.createElementNS('http://www.w3.org/2000/svg','svg'),shape=document.createElementNS('http://www.w3.org/2000/svg','path');
+ speaker.setAttribute('viewBox','0 0 24 24');speaker.setAttribute('aria-hidden','true');speaker.append(shape);sound.append(speaker);
+ const mute=muted=>{
+  voice.muted=muted;shape.setAttribute('d',SPEAKER+(muted?CROSS:WAVES));
+  sound.title=muted?'Unmute':'Mute';sound.setAttribute('aria-label','Mute');sound.setAttribute('aria-pressed',String(muted));
+ };
+ mute(false);
  sound.addEventListener('click',()=>mute(!voice.muted));
  const wait=ms=>new Promise(done=>setTimeout(done,ms));
  async function show(src){
@@ -130,7 +139,8 @@
  });
 
  const close=()=>{if(dialog.open)dialog.close();};
- exit.addEventListener('click',close);at_('tourClose').addEventListener('click',close);
+ // Exit leaves the chapter, back to where it is started; the X and Esc close the window.
+ exit.addEventListener('click',()=>{ready();start.focus();});at_('tourClose').addEventListener('click',close);
  dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
  dialog.addEventListener('close',()=>{++run;voice.pause();const target=returnFocus;returnFocus=null;if(target?.isConnected)target.focus();});
  window.PCBWalkthrough=Object.freeze({open(from){

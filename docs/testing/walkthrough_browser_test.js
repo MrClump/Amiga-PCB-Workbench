@@ -51,11 +51,13 @@ async function slides(browser){
  const sound=await page.evaluate(()=>new Promise(done=>{const a=new Audio('tour-slides/chapter-2/fable-1.wav');a.onloadeddata=()=>done('loaded');a.onerror=()=>done('refused');a.load();}));
  assert(sound==='loaded','the voice does not load',sound);
  await page.locator('.walk-start-quiet').click();
- assert(await page.locator('.walk-sound').textContent()==='Sound off','Start without sound starts muted');
+ assert(await page.locator('.walk-sound').getAttribute('aria-pressed')==='true','Start without sound starts muted');
+ await page.locator('.walk-sound').click();
+ assert(await page.locator('.walk-sound').getAttribute('aria-pressed')==='false','the sound can be put on after the start');
  await page.locator('#tourClose').click();await shut(page);
  await openTour(page,'#settingsToggle','#takeTour');
  await page.locator('.walk-start').click();
- assert(await page.locator('.walk-sound').textContent()==='Sound on','Start with sound starts with it');
+ assert(await page.locator('.walk-sound').getAttribute('aria-pressed')==='false','Start with sound starts with it');
  await page.locator('.walk-buttons button.is-main:enabled').waitFor();
  assert((await page.locator('.walk-card small').textContent()).startsWith('CHAPTER 3 '),'the card has the number the script gives the chapter');
  assert(await animation(page)==='walk-flash','Forward should flash');
@@ -75,7 +77,9 @@ async function slides(browser){
  const refused=await page.evaluate(()=>window.refused);
  assert(!refused.length,'the content policy refused something',refused);
  assert(!errors.length,'errors in the walkthrough',errors);
- await page.locator('.walk-buttons button',{hasText:'Exit'}).click();await shut(page);
+ await page.locator('.walk-buttons button',{hasText:'Exit'}).click();
+ await page.locator('.walk-start:visible').waitFor();
+ assert(await page.locator('#tourDialog').isVisible(),'Exit leaves the chapter, not the window');
  await context.close();
 }
 
