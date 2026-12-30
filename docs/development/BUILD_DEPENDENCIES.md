@@ -4,7 +4,7 @@ The app itself has no dependencies: it runs from static files. The **board build
 
 ## The pin
 
-- `requirements-build.txt` pins `py7zr==1.1.4`. It is the only place the version is set; the builders refuse to extract with any other installed version.
+- `requirements-build.txt` pins `py7zr==1.1.5`. It is the only place the version is set; the builders refuse to extract with any other installed version.
 - Every workflow that runs a builder installs it with `python -m pip install -r requirements-build.txt`: `ci.yml`, `browser-tests.yml`, `build-a1200-rev1d1.yml`, `build-cd32-rev3.yml` and `build-cd32-rev4-1.yml`.
 - Locally, run the same command before running a builder. The [testing guide](../testing/TESTING_GUIDE.md#board-package-build) has the rebuild steps for each board.
 - The pin is exact because CI rebuilds every board and requires byte-identical output.
@@ -21,12 +21,12 @@ Every builder checks the archive's SHA-256 against a constant in the script befo
 
 GitHub's advisory database lists these advisories for py7zr. `docs/testing/build_dependencies_test.py` holds the same list, and `npm run test:core` fails if the pinned version is affected by any advisory with a fixed release.
 
-| Advisory | Severity | Affects | Fixed in | Status at `py7zr==1.1.4` |
+| Advisory | Severity | Affects | Fixed in | Status at `py7zr==1.1.5` |
 |---|---|---|---|---|
 | [GHSA-q6rc-2cgv-63h7](https://github.com/advisories/GHSA-q6rc-2cgv-63h7) (CVE-2026-23879): arbitrary file write | High | ≤ 1.1.2 | 1.1.3 | Fixed |
 | [GHSA-gjrg-mpp7-g774](https://github.com/advisories/GHSA-gjrg-mpp7-g774) (CVE-2026-55195): decompression bomb | Medium | ≤ 1.1.2 | 1.1.3 | Fixed; also bounded by the 32 MiB limit |
 | [GHSA-h4gh-22qq-72r7](https://github.com/advisories/GHSA-h4gh-22qq-72r7) (CVE-2026-55206): O(n²) header parsing | Medium | ≤ 1.1.2 | 1.1.3 | Fixed |
-| [GHSA-mjwp-h3r7-gr32](https://github.com/advisories/GHSA-mjwp-h3r7-gr32) (CVE-2026-152865): path traversal through a symlink race | Medium | through 1.1.4 | none | **Accepted risk**, below |
+| [GHSA-mjwp-h3r7-gr32](https://github.com/advisories/GHSA-mjwp-h3r7-gr32) (CVE-2026-152865): path traversal through a symlink race | Medium | through 1.1.4 (1.1.5 not yet checked) | none | **Accepted risk**, below |
 
 ## Accepted risk: GHSA-mjwp-h3r7-gr32
 
