@@ -19,7 +19,8 @@
  // While Repeat or Back catches up, only what the app needs: after a press, longer than it takes a second press for a
  // double click.
  let catchingUp=false;
- const sleep=ms=>wait(catchingUp?(ms===SEE?420:30):ms);
+ // scripts/capture-tour.js sets PCBTourShot: it takes a picture at each pause instead of waiting.
+ const sleep=ms=>window.PCBTourShot&&!catchingUp?window.PCBTourShot(ms):wait(catchingUp?(ms===SEE?420:30):ms);
  // Repeat loads the demo afresh and runs quickly, out of sight, up to the step to be shown again, so that it starts as before.
  const REPEAT=Number(new URLSearchParams(location.search).get('step'))||0;
  const shown=el=>Boolean(el&&el.getClientRects().length>0);
