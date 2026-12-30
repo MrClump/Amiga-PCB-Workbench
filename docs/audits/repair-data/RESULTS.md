@@ -76,7 +76,7 @@ If a board's fingerprint differs from the last release, some of its nets have ch
 
 | Board | Pad records | Without artwork | Nets with 2 or more pads | Fingerprint |
 | --- | --- | --- | --- | --- |
-| Amiga 500 Rev 8A | 5,878 | none | 453 | `1-051fd4fc9904d1e2` |
+| Amiga 500 Rev 8A | 5,891 | none | 453 | `1-52e85357aef0d3ae` |
 | Amiga 600 Rev 2A | 5,844 | none | 579 | `1-30d9bc5792fac02c` |
 | Amiga 1200 Rev 1D.1 | 7,759 | 2 | 611 | `1-3ce60ea12ac19e3d` |
 | Amiga 1200 Rev 2B | 8,146 | none | 676 | `1-f02d96801af9f3c7` |

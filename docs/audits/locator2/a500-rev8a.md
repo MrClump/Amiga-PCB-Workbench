@@ -20,9 +20,9 @@ x mm = 0.127000 × x SVG +0.0005; y mm = 0.127000 × y SVG -275.6540.
 
 Every Workbench pad and via is matched to the nearest Locator2 pad on its side, or hole, within 0.35 mm.
 
-- Workbench pad records: 5,878; matched: 5,878.
+- Workbench pad records: 5,891; matched: 5,878.
 - Without an SVG click target, so they can't be placed: 0.
-- With a target but no Locator2 pad or hole within 0.35 mm: 0.
+- With a target but no Locator2 pad or hole within 0.35 mm: 13.
 - Locator2 holes with no Workbench pad within 0.35 mm: 13.
 - Locator2 top and bottom copper pads with no Workbench pad on that side: 97.
 - Locator2 inner-layer pads (not compared; the Workbench has no inner layers): 0.
@@ -35,7 +35,21 @@ None.
 
 *Locator2 pin* is the distance to the Locator2 component pin with the same reference designator and pin number. A small distance there, with no pad nearby, means Locator2 places the pin but has no copper pad for it.
 
-None.
+| Pad | Side | Position (mm) | Nearest Locator2 pad or hole (mm) | Its net | Locator2 pin (mm) |
+|---|---|---|---|---|---|
+| P1A 1 (`click_TOP_CONNT01`) | TOP | 9.830, -160.986 | none within 2 mm |  | no such pin |
+| P1B 2 (`click_BOT_CONNB02`) | BOT | 9.830, -160.986 | none within 2 mm |  | no such pin |
+| P1A 3 (`click_TOP_CONNT03`) | TOP | 9.830, -158.446 | none within 2 mm |  | no such pin |
+| P1B 4 (`click_BOT_CONNB04`) | BOT | 9.830, -158.446 | none within 2 mm |  | no such pin |
+| P1A 9 (`click_TOP_CONNT09`) | TOP | 9.830, -150.826 | none within 2 mm |  | no such pin |
+| P1A 11 (`click_TOP_CONNT11`) | TOP | 9.830, -148.286 | none within 2 mm |  | no such pin |
+| P1A 13 (`click_TOP_CONNT13`) | TOP | 9.830, -145.746 | 2.541 | net 32 CDAC | no such pin |
+| P1A 25 (`click_TOP_CONNT25`) | TOP | 9.830, -130.506 | none within 2 mm |  | no such pin |
+| P1A 37 (`click_TOP_CONNT37`) | TOP | 9.830, -115.266 | 2.539 | net 23 FC_2 | no such pin |
+| P1A 49 (`click_TOP_CONNT49`) | TOP | 9.830, -100.026 | 2.539 | net 18 A_17 | no such pin |
+| P1A 61 (`click_TOP_CONNT61`) | TOP | 9.830, -84.786 | 2.541 | net 12 D_15 | no such pin |
+| P1A 73 (`click_TOP_CONNT73`) | TOP | 9.830, -69.546 | 2.541 | net 7 D_0 | no such pin |
+| P1A 85 (`click_TOP_CONNT85`) | TOP | 9.830, -54.306 | 2.539 | net 3 D_4 | no such pin |
 
 ### Locator2 holes with no Workbench pad within 0.35 mm
 
@@ -206,8 +220,8 @@ Values are compared ignoring case, spaces and Ω, where Locator2 gives one. Pin 
 
 | Reference | Type | Value | Side | Pins |
 |---|---|---|---|---|
-| P1A | CONN | CONN | TOP | 32 |
-| P1B | CONN | CONN | BOT | 41 |
+| P1A | CONN | CONN | TOP | 43 |
+| P1B | CONN | CONN | BOT | 43 |
 
 ### Only in Locator2
 
