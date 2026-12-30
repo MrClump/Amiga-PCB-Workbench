@@ -57,13 +57,13 @@
     const r=spot.getBoundingClientRect();selectPad(id,{x:r.left+r.width/2,y:r.top+r.height/2});await sleep(SEE-1500);
    }
    return [
-    ['Follow the green signal','We are going to bookmark the RGB green circuit on the Amiga 600, from the RGB socket back to the video encoder chip. Click the \u201cSelect several traces\u201d icon in the toolbar, or hold Ctrl (Cmd on a Mac), and click each part of it in turn.',async()=>{
+    ['Defining a circuit','We are going to bookmark the circuit RGB green video output on the Amiga 600, from the RGB socket all the way back to the video encoder chip. You can either click the \u201cSelect several traces\u201d icon in the toolbar, hold Ctrl (Cmd on a Mac) and click each pad in turn, or select the pin icon when you click on an individual pad.',async()=>{
      await press(element('multiSelect'));point(null);
      await frame();await sleep(SEE);
      for(const id of PADS)await pick(id);
      point(null);
     }],
-    ['Save them under a name','Click the bookmark icon, name the circuit and press Save. They are kept in this browser, for this board. Saved circuits can be exported and re-imported.',async()=>{
+    ['Save your defined circuits','To save your circuit, click the bookmark icon in the right-hand pane, name the circuit and press save. This will be kept in your browser\u2019s local storage, for this board. Saved circuits may be exported and re-imported.',async()=>{
      await press(bookmark);
      const input=await until(()=>document.querySelector('#savedMenu input'));if(!input)return;
      point(()=>input);await sleep(AIM,true);
@@ -71,7 +71,7 @@
      await press(()=>document.querySelector('#savedMenu form button'));
      point(()=>document.querySelector('#savedMenu .saved-item'));await sleep(STUDY);
     }],
-    ['Bring them back','Open the bookmark and click the name to bring those circuits back. They replace whatever is selected.',async()=>{
+    ['Re-load previous circuits','To view a saved circuit, click the bookmark icon and click the name to load your chosen circuit. Whatever you previously had selected will be replaced.',async()=>{
      const menu=document.getElementById('savedMenu');
      if(!menu.hidden)bookmark().click();
      await press(element('clearAllTraces'));
@@ -79,7 +79,7 @@
      await press(()=>document.querySelector('#savedMenu .saved-open'));
      point(element('traceCards'));await sleep(STUDY);
     }],
-    ['Add them to a project','You can add saved circuits to a repair project, which we will learn more about in the next chapter. In the Project tab, click Saved circuits and tick the ones you want. You can still open them without the project.',async()=>{
+    ['Add saved circuits to a project','You can add saved circuits to a repair project, which we will learn more about in the next chapter. In the Project tab, click Saved circuits and tick the circuits you want to add. This is optional, you do not need to save circuits to a project to store and re-load them.',async()=>{
      await press(element('projectTab'));
      // The bookmark is also called Saved circuits, so this one is looked for in the Project tab only.
      const button=()=>[...document.querySelectorAll('#projectBody button')].find(el=>shown(el)&&el.textContent.startsWith('Saved circuits'));
