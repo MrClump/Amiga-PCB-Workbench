@@ -33,7 +33,8 @@ const RUNTIME_TYPES = {
   'css/': ['.css'],
   'js/': ['.js'],
   'data/': ['.js'],
-  'licenses/': ['.txt']
+  'licenses/': ['.txt'],
+  'tour-slides/': ['.html', '.css', '.js', '.webp', '.mp3']
 };
 // Never packaged, whatever the list says. Licence texts in licenses/ are the only .txt files that are.
 const NEVER_PACKAGED = [/^docs\//, /^scripts\//, /^\.github\//, /\.(py|json|xz|7z|zip)$/i, /^(?!licenses\/).*\.txt$/i];

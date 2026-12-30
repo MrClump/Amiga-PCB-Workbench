@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Amiga PCB Workbench</title>
 <link rel="stylesheet" href="css/explorer.css">
+<link rel="stylesheet" href="css/walkthrough.css">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
 <body data-pcb-board="a500-rev8a">
@@ -42,7 +43,8 @@
    <div class="settings-divider" role="separator"></div>
    <button class="settings-link settings-action" id="openShortcuts" type="button" aria-haspopup="dialog" aria-keyshortcuts="?">Keyboard shortcuts <kbd aria-hidden="true">?</kbd></button>
    <button class="settings-link settings-action" id="openTouchControls" type="button" aria-haspopup="dialog" hidden>Touch controls</button>
-   <button class="settings-link settings-action" id="openReadme" type="button" aria-haspopup="dialog">README</button>
+   <button class="settings-link settings-action" id="takeTour" type="button" hidden>Take the tour</button>
+  <button class="settings-link settings-action" id="openReadme" type="button" aria-haspopup="dialog">README</button>
    <button class="settings-link settings-action" id="openChangelog" type="button" aria-haspopup="dialog">Changelog</button>
    <button class="settings-link settings-action" id="qualityReportLink" type="button" aria-haspopup="dialog">Data quality report</button>
    <a class="settings-link" href="https://github.com/MrClump/Amiga-PCB-Workbench" target="_blank" rel="noopener noreferrer">GitHub project <span aria-hidden="true">↗</span></a>
@@ -103,6 +105,10 @@
   <div id="changelogDocument" class="report-body document-body" tabindex="0" role="region" aria-labelledby="reportTitle" hidden></div>
  </div>
 </dialog>
+<dialog id="tourDialog" class="tour-dialog" aria-labelledby="tourTitle">
+ <div class="report-head"><div><h2 id="tourTitle">Take the tour</h2></div><button id="tourClose" class="icon-button dialog-close" type="button" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="walk-page"><nav aria-label="Chapters"><ol id="walkChapters"></ol></nav><div class="walk-main"><div id="walkScreen"><div id="walkStage"></div></div></div></div>
+</dialog>
 <dialog id="projectsDialog" class="backup-dialog" aria-labelledby="projectsTitle"></dialog>
 <dialog id="backupDialog" class="backup-dialog" aria-labelledby="backupTitle"></dialog>
 <div id="padTooltip" class="pad-tooltip" role="tooltip" aria-hidden="true" hidden></div>
@@ -145,6 +151,7 @@
 <script src="js/report.js"></script>
 <script src="js/report-picture.js"></script>
 <script src="js/report-window.js"></script>
+<script src="js/walkthrough.js"></script>
 <script src="js/projects.js"></script>
 <script src="js/canvas-renderer.js"></script>
 <script src="js/bootstrap.js"></script>

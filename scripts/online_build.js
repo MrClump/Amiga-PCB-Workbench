@@ -54,6 +54,11 @@ const CHANGELOG = 'CHANGELOG.md';
 const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'";
 const ONLINE_POLICY = POLICY.replace("script-src 'self'", "script-src 'self' https://static.cloudflareinsights.com")
   .replace("media-src 'self'", "media-src 'self'; connect-src 'self' https://cloudflareinsights.com https://api.amigapcbworkbench.app");
+// The walkthrough, Take the tour (issues #335 and #353). It is on the website and in the second offline ZIP;
+// the first ZIP, the default download, leaves it out, and the app then hides its button.
+const WALKTHROUGH = 'tour-slides/';
+const zipName = (version, walkthrough = false) => `Amiga_PCB_Workbench_${version}${walkthrough ? '_with_walkthrough' : ''}.zip`;
+const hasWalkthrough = (root, commit) => trackedFiles(root, commit).some(file => file.startsWith(WALKTHROUGH));
 // Cloudflare Pages refuses a file larger than 25 MiB.
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
@@ -185,21 +190,21 @@ function readCommitted(root, commit, files) {
   return contents;
 }
 
-// The files of the offline ZIP at a commit, as a Map of path -> bytes. Throws if the list is wrong,
+// The files of an offline ZIP at a commit, as a Map of path -> bytes: without the walkthrough unless asked for. Throws if the list is wrong,
 // if it selects anything website-only, or if the slot in index.html is not empty.
-function offlineContents(root, commit) {
+function offlineContents(root, commit, { walkthrough = false } = {}) {
   const entries = parseList(git(root, ['show', `${commit}:${LIST_FILE}`]));
   const { included, unmatchedEntries } = selectFiles(entries, trackedFiles(root, commit));
   if (unmatchedEntries.length) throw new Error(`${LIST_FILE} entries match no file at ${commit}: ${unmatchedEntries.join(', ')}`);
   if (!included.includes('index.html')) throw new Error('index.html is not in the package');
   const wrong = included.filter(isOnlineOnly);
   if (wrong.length) throw new Error(`online-only files would be packaged offline: ${wrong.join(', ')}`);
-  const contents = readCommitted(root, commit, included);
+  const contents = readCommitted(root, commit, walkthrough ? included : included.filter(file => !file.startsWith(WALKTHROUGH)));
   checkEmptySlot(contents.get('index.html').toString('utf8'));
   return contents;
 }
 
-// The files of the online output at a commit: the offline files plus the files in online-only/, with
+// The files of the online output at a commit: the offline files, with the walkthrough, plus the files in online-only/, with
 // the slot filled, the online policy in every page, the TOP_LEVEL files, the landing page and a page for each
 // board if there is a landing page, and the search tags and sitemap. With `noIndex`, for a copy that search
 // engines should leave out, every page says so instead, and there is no canonical address or sitemap;
@@ -208,7 +213,7 @@ function offlineContents(root, commit) {
 // online-only/; the slot then stays empty and the output is the offline application.
 function onlineContents(root, commit, { noIndex = false, developmentSource, main = commit } = {}) {
   if (developmentSource !== undefined && !noIndex) throw new Error('--development-source needs --noindex; it is not for the public website');
-  const contents = offlineContents(root, commit);
+  const contents = offlineContents(root, commit, { walkthrough: true });
   const tracked = trackedFiles(root, commit);
   const readText = file => readCommitted(root, commit, [file]).get(file).toString('utf8');
   if (!tracked.some(file => file.startsWith('online-only/') && file.endsWith('.js'))) {
@@ -337,5 +342,5 @@ function writeOutput(out, contents, { limit = MAX_FILE_BYTES } = {}) {
 
 module.exports = {
   SLOT, LOADER, LOADER_TAG, NOT_FOUND_SOURCE, NOT_FOUND, TOP_LEVEL, SEARCH, SITEMAP, LANDING, BOARDS_SLOT, REGISTRY, BOARD_PICTURES, PICTURE_COLOURS, boardPage, parseRegistry, plainLabel, fillBoards, boardViewer, NO_INDEX_TAG, SOURCE_NAME, sourceTag, UNRELEASED, UNRELEASED_PAGE, UNRELEASED_NAME, parseSearch, searchTags, sitemap, POLICY, ONLINE_POLICY, MAX_FILE_BYTES, checkEmptySlot, fillSlot, isOnlineOnly, git, resolveCommit,
-  offlineContents, onlineContents, listFolder, checkSameFiles, checkSizes, contentsHash, readZip, writeOutput
+  offlineContents, onlineContents, WALKTHROUGH, zipName, hasWalkthrough, listFolder, checkSameFiles, checkSizes, contentsHash, readZip, writeOutput
 };

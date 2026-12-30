@@ -27,7 +27,7 @@
     // A blank issue. /issues/new/choose would show the list with the Add a board form instead.
     project.after(link('reportIssue', 'Raise GitHub Issue', repository + '/issues/new'));
 
-    // The release's own ZIP and page, so that after a rollback they match the version being served.
+    // The release's own ZIPs and page, so that after a rollback they match the version being served.
     // A development build has no release, so it gets no links.
     const version = window.APP_VERSION;
     if (origin !== developmentOrigin && version && !version.development) {
@@ -35,6 +35,7 @@
       const releases = repository + '/releases';
       const links = [
         link('downloadOffline', 'Download offline version', `${releases}/download/${tag}/Amiga_PCB_Workbench_${tag}.zip`),
+        link('downloadWalkthrough', 'Download with walkthrough', `${releases}/download/${tag}/Amiga_PCB_Workbench_${tag}_with_walkthrough.zip`),
         link('releaseNotes', 'Release notes', `${releases}/tag/${tag}`)
       ];
       // Last in the menu, but first on the landing page, where a visitor may be looking for the download.

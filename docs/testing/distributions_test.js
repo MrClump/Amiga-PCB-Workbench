@@ -253,6 +253,12 @@ function checkFailures() {
   assert.throws(() => buildReleaseZip({ root: good, version: 'v1.0', outDir: zips }), /already exists/);
   assert.deepEqual(fs.readdirSync(zips), ['Amiga_PCB_Workbench_v1.0.zip']);
 
+  // The walkthrough is left out of the first ZIP and is in the second (issue #353).
+  const toured = repository({ 'package-contents.txt': fs.readFileSync(path.join(good, 'package-contents.txt'), 'utf8') + 'tour-slides/\n', 'tour-slides/present.js': '' });
+  const names = walkthrough => [...readZip(buildReleaseZip({ root: toured, version: 'v1.0', outDir: inWork('toured'), walkthrough }).zip).keys()];
+  assert.ok(!names(false).includes('tour-slides/present.js') && names(true).includes('tour-slides/present.js'));
+  assert.deepEqual(fs.readdirSync(inWork('toured')).sort(), ['Amiga_PCB_Workbench_v1.0.zip', 'Amiga_PCB_Workbench_v1.0_with_walkthrough.zip']);
+
   // A damaged ZIP is noticed.
   const zip = fs.readFileSync(path.join(zips, 'Amiga_PCB_Workbench_v1.0.zip'));
   assert.throws(() => readZip(zip.subarray(0, zip.length - 30)), /incomplete/);
@@ -279,14 +285,17 @@ async function main() {
     tracksOnlineOnly ? build('build_online.js', ['--noindex', '--out=' + inWork('hidden')]) : null,
     tracksOnlineOnly ? build('build_online.js', ['--noindex', '--commit=HEAD', '--development-source=main', '--out=' + inWork('sourced')]) : null
   ]);
-  const checksum = output => output.match(/SHA-256:\s+([0-9a-f]{64})/)[1];
+  const checksum = output => output.match(/(?<=SHA-256:\s+)[0-9a-f]{64}/g).join();
   assert.equal(checksum(online), checksum(onlineAgain), 'two online builds must be identical');
   assert.equal(checksum(zipped), checksum(zippedAgain), 'two ZIP builds must be identical');
 
-  const offline = readZip(fs.readFileSync(path.join(inWork('zip-1'), 'Amiga_PCB_Workbench_v0.0.zip')));
+  // Two ZIPs: the one with the walkthrough has the whole list, and the default one has all but it (issue #353).
+  const zipped1 = name => readZip(fs.readFileSync(path.join(inWork('zip-1'), name)));
+  const offline = zipped1('Amiga_PCB_Workbench_v0.0_with_walkthrough.zip'), plain = zipped1('Amiga_PCB_Workbench_v0.0.zip');
   const committedList = spawnSync('git', ['show', 'HEAD:package-contents.txt'], { cwd: root, encoding: 'utf8' }).stdout;
   const { included } = selectFiles(committedList.split(/\r?\n/).filter(line => line && !line.startsWith('#')), tracked);
   assert.deepEqual([...offline.keys()].sort(), included, 'the ZIP must hold exactly the package list');
+  assert.deepEqual([...plain.keys()].sort(), included.filter(file => !file.startsWith('tour-slides/')), 'the default ZIP must leave out the walkthrough, and only that');
   assert.deepEqual([...offline.keys()].filter(isOnlineOnly), []);
 
   const onlineOnly = tracked.filter(file => /^online-only\/.+\.(?:js|css|jpg|png|svg)$/.test(file));

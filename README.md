@@ -12,7 +12,7 @@ An offline, browser-based Amiga PCB inspection tool for component, pad and elect
 
 **Offline:**
 
-1. Extract the release archive.
+1. Download a release archive and extract it. There are two: `Amiga_PCB_Workbench_vX.Y.Z.zip`, and the larger `..._with_walkthrough.zip`, which also has [the walkthrough](#repair-projects).
 2. Open `index.html` in a modern browser.
 3. No web server, network connection or installation is required.
 
@@ -124,6 +124,8 @@ An open project has its own strip under the toolbar and a **Project** tab:
 Choose which of your saved circuits belong to it:
 
 ![The window of saved circuits in a project, with two of three sets ticked](assets/readme/projects-circuits.png)
+
+**Take the tour**, in the Projects window and in **Settings**, opens a window that shows how it works: a walkthrough with a voice, one step at a time, with a list of chapters. **Forward** flashes when the next step is ready, and **Exit** leaves the chapter. It covers saved circuits and repair projects. It is on the website and in the offline download whose name ends `_with_walkthrough.zip`; the other download leaves it out, to stay small, and does not show the button. It is not offered on phones.
 
 ### Continuity tests
 

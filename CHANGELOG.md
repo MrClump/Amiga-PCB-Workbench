@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Changes
+- **Take the tour**, in the Projects window and in Settings, opens a window with a voiced walkthrough and a list of chapters; its six chapters cover saved circuits and repair projects ([#335](https://github.com/MrClump/Amiga-PCB-Workbench/issues/335), [#351](https://github.com/MrClump/Amiga-PCB-Workbench/issues/351)). It works with no network and is not offered on phones.
+- There are now two offline downloads: the usual ZIP, without the walkthrough, and a larger one whose name ends `_with_walkthrough.zip`. The website has the walkthrough and links to both ([#353](https://github.com/MrClump/Amiga-PCB-Workbench/issues/353)).
 - You can now choose the **Background** colour behind the board, with the squares under **PCB colour** in Settings: black, near black, charcoal, slate, green or white ([#329](https://github.com/MrClump/Amiga-PCB-Workbench/issues/329)). The square that matches your PCB colour cannot be chosen. The background is now the black board's black rather than pure black, or charcoal behind a black board. The colour squares are smaller.
 - The border of board colour round each board is gone: only the board itself is in your PCB colour, with black outside its edge, and **Fit board** now fills more of the screen ([#313](https://github.com/MrClump/Amiga-PCB-Workbench/issues/313)). Where you had left each board zoomed is forgotten once, so each opens fitted.
 - The website now has a **feedback form**: choose **Send feedback** in Settings, or at the foot of the front page, to report a bug, suggest an idea or say something else, without a GitHub account ([#323](https://github.com/MrClump/Amiga-PCB-Workbench/issues/323)). Your email address is optional. The offline app does not have the form.

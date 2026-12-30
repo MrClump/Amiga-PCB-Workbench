@@ -106,6 +106,7 @@ Check that `origin/main` is still the candidate. In the worktree: `git switch -c
 - `js/version.js`: the new `release`, and `development: false`.
 - `README.md`: the **Latest published release** line, with that date; and check the board list, features, data attribution, licence table and overview diagram.
 - `docs/history/VERSION_HISTORY.md`.
+- Chapter 6 of the walkthrough, whose pictures show the version, after `js/version.js` is set: `node scripts/capture-tour.js 6`, then `& "C:\Claude Code\kokoro-tts\.venv\Scripts\python.exe" scripts/narrate-tour.py "C:\Claude Code\kokoro-tts" 6` (PowerShell). Look at the report's picture: it must show `vX.Y.Z`. Commit all of `tour-slides/chapter-6*`.
 - `assets/readme/`: retake the pictures if the interface changed since `PREV`, and look at each one.
 - `node scripts/build_documents.js`.
 
@@ -141,12 +142,14 @@ With `origin/main` at the release commit: `gh workflow run nightly.yml --ref mai
 
 `gh run view <id>` lists flaky tests among the annotations. Note each.
 
-## 6. Build and check the ZIP, write the notes
+## 6. Build and check the ZIPs, write the notes
 
 ```sh
 node scripts/build_release_zip.js --version=vX.Y.Z --commit=<release commit> --out=../pcb-release-files/vX.Y.Z
-node scripts/check_release_zip.js --zip=<that ZIP> --commit=<release commit>
+node scripts/check_release_zip.js --zip=<each of the two ZIPs> --commit=<release commit>
 ```
+
+The build makes two ZIPs, the default one and `..._with_walkthrough.zip`. Check each. From here, "the ZIP" means both: attach both, and verify and record each one's figures.
 
 Keep the file count, sizes and SHA-256. Generate the release notes again as in step 1, with the release commit as the target, and group them the same way. Use the previous release's text (`gh release view PREV --json body`) as the pattern: its first line, the headings, **Full Changelog**, known issues, forthcoming boards and its last line, with this release's version. Compare the entries with `git log --first-parent PREV..<release commit>`. A missing or wrong entry is a stop.
 
@@ -155,7 +158,7 @@ Keep the file count, sizes and SHA-256. Generate the release notes again as in s
 Just before, check all of these again: `origin/main` is the release commit; no open `nightly-failure` issue beyond one already accepted; `git ls-remote --tags origin vX.Y.Z` shows nothing and no release has that tag; the date in `CHANGELOG.md` is still today's (UTC).
 
 ```sh
-gh release create vX.Y.Z <ZIP> --draft --target <release commit> --title "<Name>" --notes-file <notes file>
+gh release create vX.Y.Z <ZIP> <ZIP with walkthrough> --draft --target <release commit> --title "<Name>" --notes-file <notes file>
 gh release view vX.Y.Z --json isDraft,targetCommitish,assets
 ```
 
@@ -172,7 +175,7 @@ Fetch the tags: `git rev-list -n 1 vX.Y.Z` must be the release commit.
 Publishing starts **Publish public site**. Find its run (`gh run list --workflow=deploy-public-site.yml --event=release --limit=1`), wait, and require every job to have succeeded. Then:
 
 ```sh
-node scripts/check_public_site.js --tag=vX.Y.Z --zip=<ZIP>
+node scripts/check_public_site.js --tag=vX.Y.Z --zip=<ZIP> --zip=<ZIP with walkthrough>
 ```
 
 The host can take a few minutes to serve a new release: if the check fails, run it once more after five minutes. A second failure is a stop, after publishing: see [Stopping](#stopping). The script covers step 7 of the procedure.

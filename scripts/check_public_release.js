@@ -28,10 +28,14 @@ function problemsWith({ tag, release, source, testRelease = false }) {
     if (!testRelease) problems.push('it is a pre-release; only an official release goes on the public website');
     return problems;
   }
-  // The website links to this ZIP, by this name.
-  const name = `Amiga_PCB_Workbench_${tag}.zip`;
-  if (!(release.assets || []).some(asset => asset.name === name && asset.state === 'uploaded' && asset.size > 0)) {
-    problems.push(`${name} is not attached to the release`);
+  // The website links to these ZIPs, by these names. Releases made before the walkthrough have only the first,
+  // and can still be rolled back to (issue #353).
+  const names = [`Amiga_PCB_Workbench_${tag}.zip`];
+  if (fs.existsSync(path.join(source, 'tour-slides/present.js'))) names.push(`Amiga_PCB_Workbench_${tag}_with_walkthrough.zip`);
+  for (const name of names) {
+    if (!(release.assets || []).some(asset => asset.name === name && asset.state === 'uploaded' && asset.size > 0)) {
+      problems.push(`${name} is not attached to the release`);
+    }
   }
   const context = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(source, 'js/version.js'), 'utf8'), context);

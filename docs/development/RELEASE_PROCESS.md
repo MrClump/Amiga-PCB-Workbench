@@ -52,7 +52,7 @@ The owner can run it all with `/release` in Claude Code ([the release skill](../
 #### Manual acceptance confirmed in chat
 - The user may confirm release manual acceptance directly in the assistant chat session. That confirmation stands in for a separate manual acceptance record for the release.
 - The assistant must ask for it explicitly, naming the release version and source commit. It must not infer acceptance from a request to build, a go-ahead to publish, silence or automated test results.
-- The confirmation applies only to the release and commit named when it was given, and only to what the user says they checked. The one exception is a release commit made after it, which keeps the confirmation if `node scripts/check_release_commit.js --tested=<named commit> --commit=<release commit>` passes: the two then differ only in Markdown, the generated README and changelog scripts, README pictures and the version number. If it fails, ask again. If the user reports exceptions or failed checks, record them as known issues.
+- The confirmation applies only to the release and commit named when it was given, and only to what the user says they checked. The one exception is a release commit made after it, which keeps the confirmation if `node scripts/check_release_commit.js --tested=<named commit> --commit=<release commit>` passes: the two then differ only in Markdown, the generated README and changelog scripts, README pictures, the version number and the re-captured chapter 6 of the walkthrough. If it fails, ask again. If the user reports exceptions or failed checks, record them as known issues.
 - Record it in [`docs/history/RELEASES.md`](../history/RELEASES.md) under the release's verification as "Manual acceptance: confirmed by the owner in the assistant chat on YYYY-MM-DD", followed by any scope or exceptions the user stated.
 - This applies to release acceptance only. Board-issue manual acceptance tables (see `ADDING_A_BOARD.md`) are still completed by the person who performed the test.
 
@@ -65,7 +65,7 @@ The owner can run it all with `/release` in Claude Code ([the release skill](../
    - `npm run test:core` already checks that the list covers every file the app loads or links (`docs/testing/package_contents_test.js`). Change the list in an ordinary pull request, never while building a release.
    - The script stops with an error if a website-only file would be packaged or the online-only slot in `index.html` is not empty. It writes the ZIP under a temporary `.partial-` name, compares every file in it with the commit, and only then gives it the release name, so a failed build leaves no ZIP with that name ([#149](https://github.com/MrClump/Amiga-PCB-Workbench/issues/149)).
    - `README.md` and `CHANGELOG.md` are in the ZIP and must be fully usable offline. Their pictures are in `assets/readme/`, which is packaged, never on the web. Only developer documents, which a user of the app does not need, stay outside the ZIP; link to those by absolute GitHub URL (`https://github.com/MrClump/Amiga-PCB-Workbench/blob/main/<path>`, or `.../tree/main/<path>` for a folder). The same check fails on a relative link to a file the ZIP leaves out and on an image from the web ([#122](https://github.com/MrClump/Amiga-PCB-Workbench/issues/122)).
-4. Preserve the application directory structure so `index.html` is at the package root. The script names the archive using the established convention, `Amiga_PCB_Workbench_vX.Y.Z.zip`.
+4. Preserve the application directory structure so `index.html` is at the package root. The script builds two archives from the same commit ([#353](https://github.com/MrClump/Amiga-PCB-Workbench/issues/353)): `Amiga_PCB_Workbench_vX.Y.Z.zip`, without the walkthrough, and `Amiga_PCB_Workbench_vX.Y.Z_with_walkthrough.zip`, with it. Steps 3 to 6 apply to both.
 5. Byte-compare the extracted files with the commit.
 6. Do not substitute GitHub's automatically generated source archive for the application ZIP.
 
@@ -86,6 +86,7 @@ The owner can run it all with `/release` in Claude Code ([the release skill](../
 ### 5. Prepare version and handover documentation
 1. Update `CHANGELOG.md` with the changes included in the release.
    - The app shows the README and changelog from generated scripts. After the last change to either file, run `node scripts/build_documents.js` and commit the result; `npm run test:core` fails if they are out of date ([#164](https://github.com/MrClump/Amiga-PCB-Workbench/issues/164)).
+   - After setting the version, capture and voice chapter 6 of the walkthrough again, because its pictures show the version: `node scripts/capture-tour.js 6`, then `scripts/narrate-tour.py` with the Python that has Kokoro (see [the release skill](../../.claude/skills/release/SKILL.md)). `check_release_commit.js` allows these files to change after manual acceptance.
    - Set the app version in `js/version.js` to the release, with `development: false`, in the same change that moves the Unreleased entries under the release heading. The app then shows `vX.Y.Z` beside the logo. `npm run test:core` fails if the version and the changelog disagree.
    - After the release, the first change that adds an Unreleased entry also sets `development: true`, so builds of `main` show `vX.Y.Z+dev`. The same test enforces it.
 2. Update release/version references in `README.md` and version-history documentation as appropriate.
@@ -106,7 +107,7 @@ The owner can run it all with `/release` in Claude Code ([the release skill](../
 3. **Use GitHub's “Generate release notes” feature. This is the standard release-notes method for this project.** It automatically cross-links merged pull requests and associated issues, preserving traceability of the work included in the release.
 4. Group the generated entries under a heading per section, in this order: **Features**, **Fixes**, **Docs**, **Security**, then **Everything else**. Entries of any other type (for example `ci:`, `test:`, `data:` or entries with no type prefix) go under **Everything else**, unless the owner agrees that a change the user can see belongs under **Features** or **Fixes**. Keep every generated entry, with its pull request link and author, and leave out empty sections. The **Full Changelog** link, known issues and forthcoming boards follow the sections unchanged.
 5. Apart from that grouping, do not replace the generated notes with a manually compiled change list by default. Review the generated notes for obvious omissions or incorrect entries; if they are materially wrong, investigate the PR/issue metadata or ask the user before making a manual correction.
-6. Attach the separately built `Amiga_PCB_Workbench_vX.Y.Z.zip` application archive as a release asset.
+6. Attach both separately built application archives as release assets.
 7. Publish only after the user has explicitly approved publication. Attach the ZIP first: publishing the release also publishes it to the public site (step 7), which needs the ZIP.
 8. If connected GitHub permissions do not allow tag/release creation or binary upload, provide the user with the exact tag target, verified ZIP and required GitHub steps. Do not claim those actions have been completed.
 
@@ -116,7 +117,7 @@ The owner can run it all with `/release` in Claude Code ([the release skill](../
 Publishing an official release starts the **Publish public site** workflow, which builds the online version from the release's tag and publishes it at `https://amigapcbworkbench.app` ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151)). How it works and its one-time setup are in [online/offline configuration](ONLINE_OFFLINE_CONFIGURATION.md#publishing-the-public-site). Until that setup is done, the run fails and nothing is published.
 
 1. Check that the run for the release's tag succeeded. If it failed, the previous release is still on the site: read the run, fix the cause, then publish the same tag by hand as described under *Rolling back the public site*.
-2. Open the site. **Settings** must show the new version, and **Download offline version** and **Release notes** must open this release's ZIP and page.
+2. Open the site. **Settings** must show the new version, and **Download offline version**, **Download with walkthrough** and **Release notes** must open this release's ZIPs and page. **Take the tour** must open the walkthrough.
 3. In a browser that last used the previous release, the message about the new version must appear once ([#191](https://github.com/MrClump/Amiga-PCB-Workbench/issues/191)).
 4. Do not mark the site as updated until all are confirmed.
 

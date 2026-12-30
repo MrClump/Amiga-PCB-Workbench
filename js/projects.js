@@ -26,8 +26,6 @@
   const at=id=>document.getElementById(id),dialog=at('projectsDialog'),opener=at('projects'),strip=at('projectStrip');
   const nothing={showConnection(){},mayLeave:async()=>true,drop(){},selectionChanged(){},oppositeChanged(){},viewChanged(){},resetWindows(){},isNetVerified:()=>false,isTesting:()=>false,boardClicked:()=>false,padClicked:()=>false,lineClicked:()=>false,listClicked:()=>false};
   if(!opener)return nothing;
-  // Not on a phone, whose screen is too small for it, unless it asks for the desktop site. What is stored is left alone, and
-  // the Settings menu says where projects can be used.
   if(window.PCBBoardMenu?.isPhone(navigator.userAgent)){opener.hidden=true;const note=at('projectsNote');if(note)note.hidden=false;return nothing;}
   if(!F||!W||!dialog||!strip||typeof dialog.showModal!=='function'){opener.hidden=true;return nothing;}
   const {make,iconButton,button,count,quoted,day,info,statusLine,notStoring}=W;
@@ -269,7 +267,9 @@
     content.push(make('div','project-row',words,make('div','project-icons',enter,rename,remove)));
    }
    if(!list.length)content.push(make('div','backup-box',make('b','','No projects yet'),make('p','backup-muted','Create one to record continuity tests, faults and repairs. You can still look at boards and save circuits without one.')));
-   show('Projects','Each project groups work for one Amiga. You can create multiple projects, each linked to a board type. Projects stay saved in this browser until you delete them. You can export projects and load them again later.',content,[add],{first,closesOutside:true,status});
+   // The walkthrough (issue #335) has a window of its own, which takes this one's place.
+   const toTour=window.PCBWalkthrough?.available?button('Take the tour',()=>{close();window.PCBWalkthrough.open(opener);}):null;toTour?.classList.add('tour-open');
+   show('Projects','Each project groups work for one Amiga. You can create multiple projects, each linked to a board type. Projects stay saved in this browser until you delete them. You can export projects and load them again later.',content,toTour?[toTour,add]:[add],{first,closesOutside:true,status});
   }
 
   function showNew(){

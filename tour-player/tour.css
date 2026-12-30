@@ -1,0 +1,27 @@
+/* DEMO ONLY (issue #322): the walkthrough's card and ring. */
+ .tour-block{position:fixed;inset:0;z-index:2000}
+ .tour-ring{position:fixed;z-index:2001;border:3px solid #ffb000;border-radius:10px;box-shadow:0 0 0 4px rgba(255,176,0,.25);pointer-events:none;transition:all .35s}
+ .tour-card{position:fixed;z-index:2002;left:12px;top:0;transition:left .5s ease,top .5s ease;max-height:calc(100vh - 24px);overflow:auto;width:min(440px,calc(100vw - 48px));box-sizing:border-box;padding:16px 18px;border-radius:14px;background:#14181d;color:#f4f6f8;border:1px solid #3a434e;box-shadow:0 14px 40px rgba(0,0,0,.55);font:15px/1.45 system-ui,sans-serif}
+ .tour-card small{display:block;color:#ffb000;font-weight:600;letter-spacing:.03em}
+ .tour-card h2{margin:4px 0 6px;font-size:18px;color:#fff;text-transform:none}
+ .tour-card p{margin:0 0 12px;min-height:66px}
+ .tour-buttons{display:flex;gap:8px}
+ .tour-buttons button{font:inherit;padding:6px 14px;border-radius:8px;border:1px solid #4a545f;background:#222931;color:#f4f6f8;cursor:pointer}
+ .tour-buttons button:disabled{opacity:.45;cursor:default}
+ .tour-buttons button.is-main{background:#ffb000;border-color:#ffb000;color:#14181d;font-weight:600}
+ .tour-buttons button:last-child{margin-left:auto}
+.tour-spot{position:absolute;pointer-events:none}
+.tour-veil{position:fixed;inset:0;z-index:2001;background:#0d1014}
+.tour-card p{min-height:0}
+
+.tour-buttons{display:flex;gap:6px}
+.tour-buttons button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:7px 0 5px;border-radius:8px;border:1px solid #4a545f;background:linear-gradient(#2c343e,#1d232a);box-shadow:0 2px 0 #0b0e11;color:#f4f6f8;font:12px system-ui,sans-serif;cursor:pointer}
+.tour-buttons button:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+.tour-buttons button:disabled{opacity:.4;cursor:default}
+.tour-buttons button.is-main{background:#ffb000;border-color:#ffb000;color:#14181d;font-weight:600}
+.tour-buttons svg{width:20px;height:20px;fill:currentColor}
+.tour-setup dialog{visibility:hidden}
+.tour-setup dialog::backdrop{background:transparent}
+/* A window of the app sits above .tour-block, so it is told to ignore the mouse; the demo's own presses are not the mouse. */
+dialog[open],dialog[open] *,dialog[open]::backdrop{pointer-events:none}
+dialog[open] .tour-card,dialog[open] .tour-card *{pointer-events:auto}
