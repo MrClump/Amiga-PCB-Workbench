@@ -7,7 +7,8 @@
  // window.PCBTourChapter = {number, name, project, keep, steps(tools)}. project: a made-up project is set up out of sight
  // before the first step, and setup(tools), if there is one, then fills it. keep: more things the card must not cover, as in
  // KEEP. steps: [heading, caption, act, beside] each; beside, if given, is a selector: the card stays just left of that, so
- // the eyes need not travel between them.
+ // the eyes need not travel between them. As {near: selector} it may be on any side of that, as close as it can be without
+ // covering what matters.
  const CHAPTER=Number(new URLSearchParams(location.search).get('tour'))||0;
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
  const wait=ms=>new Promise(done=>setTimeout(done,ms));
@@ -70,12 +71,29 @@
    for(const x of along(right))for(const y of along(bottom)){const one={x,y,width,cost:cost(x,y),far:from?Math.hypot(x-from.x,y-from.y):Math.hypot(x-GAP,y-bottom)};if(!best||one.cost<best.cost||one.cost===best.cost&&one.far<best.far)best=one;}
    return {...best,now:from?cost(Math.min(right,from.x),Math.min(bottom,from.y)):Infinity};
   }
+  // The place beside an object: on any side of it, where covering least and being close are weighed against each other, so
+  // that a sliver of something is covered before the card goes to the far side of the screen.
+  const NEAR_PULL=60,NEAR_HOLD=1500;      // what a pixel of distance is worth, and how much better a new place must be
+  function nearTo(boxes,t){
+   let best=null,held=null;
+   for(const width of [440,360,300]){
+    card.style.width=Math.min(width,innerWidth-2*GAP)+'px';
+    const w=card.offsetWidth,h=card.offsetHeight,right=Math.max(GAP,innerWidth-w-GAP),bottom=Math.max(GAP,innerHeight-h-GAP);
+    const score=(x,y)=>boxes.reduce((sum,{r,weight})=>sum+weight*Math.max(0,Math.min(x+w,r.right+GAP)-Math.max(x,r.left-GAP))*Math.max(0,Math.min(y+h,r.bottom+GAP)-Math.max(y,r.top-GAP)),0)
+     +NEAR_PULL*Math.hypot(Math.max(0,t.left-x-w,x-t.right),Math.max(0,t.top-y-h,y-t.bottom));
+    const along=(end,more)=>{const all=[end,...more.map(at=>Math.max(GAP,Math.min(end,at)))];for(let at=GAP;at<end;at+=30)all.push(at);return all;};
+    for(const x of along(right,[t.left-w-GAP,t.right+GAP,t.left]))for(const y of along(bottom,[t.top-h-GAP,t.bottom+GAP,t.top])){const one={x,y,width:w,score:score(x,y)};if(!best||one.score<best.score)best=one;}
+    if(spot&&spot.width===w)held=score(spot.x,spot.y);
+   }
+   return held!==null&&held<best.score+NEAR_HOLD?spot:best;
+  }
   function place(){
    const boxes=[...[...KEEP,...(chapter?.keep||[])].flatMap(([name,weight])=>[...document.querySelectorAll(name)].filter(shown).map(el=>({r:el.getBoundingClientRect(),weight}))),...net()];
    // Something passing under it for a moment, as the ring does on its way, is not worth a move.
-   const edge=beside&&[...document.querySelectorAll(beside)].find(shown)?.getBoundingClientRect();
-   const held=!edge&&spot&&find(boxes,spot.width,spot);
-   if(held&&held.now===0)covering=0;
+   const object=beside&&[...document.querySelectorAll(beside.near||beside)].find(shown)?.getBoundingClientRect(),edge=!beside?.near&&object;
+   const held=!object&&spot&&find(boxes,spot.width,spot);
+   if(beside?.near&&object){spot=nearTo(boxes.filter(one=>one.weight>=1),object);covering=0;}
+   else if(held&&held.now===0)covering=0;
    else if(edge||!spot||++covering>1){
     // As wide as it can be without covering anything; a narrower card if that is what it takes.
     let best=null;
