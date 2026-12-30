@@ -122,7 +122,7 @@
     if(n<REPEAT)continue;
     next.disabled=repeat.disabled=false;await new Promise(done=>{advance=done;});
    }
-   point(null);kicker.textContent=label+'DEMO';title.textContent='End of the demo';words.textContent='Nothing here was saved with your own projects.';next.disabled=true;repeat.disabled=back.disabled=false;
+   point(null);kicker.textContent=label+'DEMO';title.textContent='End of the demo';words.textContent='Your own projects are unchanged.';next.disabled=true;repeat.disabled=back.disabled=false;
   }
   const leave=()=>{const url=new URL(location.href);url.searchParams.delete('tour');url.searchParams.delete('board');url.searchParams.delete('step');location.href=url.toString();};
   next.addEventListener('click',()=>{advance?.();advance=null;});

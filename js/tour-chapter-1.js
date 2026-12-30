@@ -39,7 +39,7 @@
      await press(()=>byText('Create and open'));point(null);
      await until(()=>!dialog().open&&document.getElementById('project-history'));
     }],
-    ['Find your way round','The strip shows which project is open. The Project tab holds everything in it, and your changes are saved as you go.',async()=>{
+    ['Find your way round','The strip shows which project is open. The Project tab holds everything in it, and your changes are saved as you go. Everything is saved locally in your browser and can be exported/re-imported.',async()=>{
      point('#projectStrip');await sleep(STUDY);
      await press(element('projectTab'));
      const words=document.querySelector('.tour-card p');
