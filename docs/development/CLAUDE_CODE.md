@@ -22,6 +22,17 @@ How to run Claude Code sessions on this project, with ready-to-use prompts. The 
 - Run only the one or two checks that cover your change, one test command at a time, and let CI run the full suites. See [Local testing](../testing/TESTING_GUIDE.md#local-testing) in the testing guide.
 - Commit small, coherent steps with descriptive messages, and push the branch regularly so that work is not lost.
 
+## Releasing
+
+`/release` runs a release ([the skill](../../.claude/skills/release/SKILL.md); [the procedure](RELEASE_PROCESS.md)). Only the owner can start it: Claude does not load it by itself. `/release rehearsal` does the same work but merges, tags and publishes nothing.
+
+1. Update your copy of `main`, so that the current skill is loaded, and start a new session in the repository root. It runs on your own computer, with your GitHub sign-in, not in a cloud session.
+2. Have your manual checks done on the latest `main` commit. Use high effort.
+3. Type `/release` and answer the questions: version, name, manual acceptance and the go-ahead.
+4. Leave the computer awake with the Claude app open, and merge nothing else until the report arrives.
+
+GitHub emails you when the release starts and when it finishes or stops. It also emails you if the release goes silent for 45 minutes. Close the report issue after reading it.
+
 ## Prompt: start a session
 
 ```text
