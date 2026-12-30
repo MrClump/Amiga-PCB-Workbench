@@ -56,14 +56,18 @@ async function slides(browser){
  assert(await page.locator('.walk-sound').getAttribute('aria-pressed')==='false','the sound can be put on after the start');
  await page.locator('#tourClose').click();await shut(page);
  await openTour(page,'#settingsToggle','#takeTour');
- await page.locator('.walk-start').click();
+ await page.locator('#walkChapters button').nth(2).click();
+ await page.locator('.walk-start-quiet:visible').waitFor();
+ assert(!await page.locator('.walk-card').isVisible(),'choosing a chapter does not start it');
+ await page.locator('#walkChapters button').nth(0).click();
+ await page.locator('.walk-start:visible').click();
  assert(await page.locator('.walk-sound').getAttribute('aria-pressed')==='false','Start with sound starts with it');
  await page.locator('.walk-buttons button.is-main:enabled').waitFor();
  assert((await page.locator('.walk-card small').textContent()).startsWith('CHAPTER 1 '),'the card has the number the script gives the chapter');
  assert(await animation(page)==='walk-flash','Forward should flash');
  await page.emulateMedia({reducedMotion:'reduce'});
  assert(await animation(page)==='none','Forward should stay still with reduced motion');
- const steps=await page.evaluate(()=>window.PCBSlides.steps.length);
+ const steps=Number((await page.locator('.walk-card small').textContent()).split(' OF ')[1]);
  for(let n=1;n<=steps;n++){
   await forward(page).click();
   if(n<steps)await page.locator('.walk-card small',{hasText:'STEP '+(n+1)+' OF'}).waitFor();

@@ -71,7 +71,7 @@
   return null;
  }
 
- window.PCBTourChapter=Object.freeze({number:6,name:'Share it and keep it safe',project:true,setup:fill,
+ window.PCBTourChapter=Object.freeze({number:6,poster:[1,-1],name:'Share it and keep it safe',project:true,setup:fill,
   keep:[['#settingsMenu',4]],
   steps:({make,point,press,sleep,until,shown,byText,AIM,SEE,STUDY})=>[
    ['Create a report','Choose what goes into your report and check it before saving.',async()=>{

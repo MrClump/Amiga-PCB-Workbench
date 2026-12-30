@@ -4,7 +4,7 @@
  const CHIP='U21';                       // a 74LS245: 20 pins, one ground and one supply, all reached from one side
  const FAIL_AT=4;                        // which of the pins filled in gets a cross, so that there is a red pad to see
  const GAP_MS=450;                       // longer than the app takes a second press for a double click
- window.PCBTourChapter=Object.freeze({number:4,name:'Test every pin of an IC',project:true,
+ window.PCBTourChapter=Object.freeze({number:4,poster:[4,-1],name:'Test every pin of an IC',project:true,
   keep:[['#testMarks .test-ic-pad',10],['#partMarks .part-mark',6],['.ic-pins',1]],
   steps:({point,press,sleep,until,byText,click,passing,AIM,SEE,STUDY})=>{
    // A button that may be further down the tab than can be seen.

@@ -114,7 +114,10 @@ const out = path.join(root, 'tour-slides', `chapter-${chapter}`);
       await page.evaluate(() => { const pause = window.tourPause; window.tourPause = null; pause.done(); });
     }
     if (errors.length) throw new Error(`The demo reported: ${errors.join('; ')}`);
-    const data = {chapter, size, steps};
+    // The chapter names the picture that stands for it, as [step, picture of the step], -1 for the step's last.
+    const [step, at] = await page.evaluate(() => window.PCBTourChapter.poster);
+    const poster = steps[step - 1].frames.at(at < 0 ? at : at - 1).image;
+    const data = {chapter, size, poster, steps};
     fs.writeFileSync(path.join(root, 'tour-slides', `chapter-${chapter}.js`), `window.PCBSlides=${JSON.stringify(data)};\n`);
     const bytes = [...saved.values()].reduce((sum, name) => sum + fs.statSync(path.join(out, name)).size, 0);
     console.log(`${steps.length} steps, ${steps.reduce((n, s) => n + s.frames.length, 0)} frames, ${saved.size} pictures, ${(bytes / 1048576).toFixed(2)} MB`);

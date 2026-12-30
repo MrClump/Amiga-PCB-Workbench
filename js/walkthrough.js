@@ -118,16 +118,16 @@
  start.addEventListener('click',()=>{mute(false);begin();});
  quiet.addEventListener('click',()=>{mute(true);begin();});
 
- // Before the start, the first picture of the app without a card.
+ // Before the start, the chapter's chosen picture, without a card.
  function ready(){
   ++run;voice.pause();
   starts.hidden=false;card.hidden=true;ring.hidden=true;
   progress.textContent=`${data.steps.length} steps`;
-  show(data.steps[0].frames[0].image);fit();
+  show(data.poster);fit();
  }
- // Shows the chosen chapter; then, if it was asked for from the list, plays it. Each chapter's file sets PCBSlides.
- function load(then=ready){
-  const wanted=chapter,use=()=>{if(wanted!==chapter)return;data=loaded.get(wanted);if(dialog.open)then();};
+ // Shows the chosen chapter, ready to start. Each chapter's file sets PCBSlides.
+ function load(){
+  const wanted=chapter,use=()=>{if(wanted!==chapter)return;data=loaded.get(wanted);if(dialog.open)ready();};
   if(loaded.has(wanted)){use();return;}
   const script=make('script');script.src=`${FOLDER}chapter-${wanted}.js`;
   script.onload=()=>{loaded.set(wanted,window.PCBSlides);use();};
@@ -144,7 +144,7 @@
  CHAPTERS.forEach((name,i)=>{
   const row=make('li'),button=make('button'),text=make('span','',name),small=make('small');
   button.type='button';text.append(small);button.append(make('b','',String(i+1)),text);row.append(button);
-  button.addEventListener('click',()=>{choose(i+1);load(begin);});
+  button.addEventListener('click',()=>{choose(i+1);load();});
   rows.push([button,small]);at_('walkChapters').append(row);
  });
  choose(1);

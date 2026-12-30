@@ -20,7 +20,7 @@
   ['notes','Notes: anything else worth remembering about this Amiga.'],
   ['history','History: full history of what you did and when.']
  ];
- window.PCBTourChapter=Object.freeze({number:2,name:'Start a repair project',keep:[['.project-sections',8]],
+ window.PCBTourChapter=Object.freeze({number:2,poster:[2,19],name:'Start a repair project',keep:[['.project-sections',8]],
   steps:({point,press,sleep,until,byText,AIM,SEE,STUDY})=>{
    const element=id=>()=>document.getElementById(id),dialog=()=>document.getElementById('projectsDialog');
    return [

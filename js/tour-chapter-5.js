@@ -4,7 +4,7 @@
  // A made-up failed test: a net of three pads, all on the top of the A600 (U31, R215B and E255R).
  const START='click_TOP_5184',CHIP='U31',NOTE='Cleaned the board before testing.';
  const FIRST='A failed test can become a fault, with its pads already filled in. You decide whether it is one.';
- window.PCBTourChapter=Object.freeze({number:5,name:'Record what you find and fix',project:true,keep:[['#partMarks .part-mark',8]],
+ window.PCBTourChapter=Object.freeze({number:5,poster:[4,-1],name:'Record what you find and fix',project:true,keep:[['#partMarks .part-mark',8]],
   steps:({view,selectPad,point,press,sleep,until,shown,byText,click,passing,AIM,STUDY})=>{
    const wait=ms=>new Promise(done=>setTimeout(done,ms));
    const $=selector=>[...document.querySelectorAll(selector)].find(shown);

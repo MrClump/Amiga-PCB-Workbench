@@ -2,7 +2,7 @@
 (function(){
  'use strict';
  const START='click_TOP_5774';           // U5 /IORD: pads on both sides of the A600
- window.PCBTourChapter=Object.freeze({number:3,name:'Test a connection',project:true,
+ window.PCBTourChapter=Object.freeze({number:3,poster:[2,-1],name:'Test a connection',project:true,
   steps:({board,point,press,choosePad,sleep,until,shown,byText,passing,moved,AIM,SEE,STUDY})=>[
    ['Pick a net','Click any pad to see what it connects to. This button starts a continuity test of that net.',()=>choosePad(START)],
    ['Hold the black probe, touch with the red','Keep your black probe on HOLD and touch the red one to TOUCH. Your multimeter does the measuring; the app keeps track.',async()=>{
