@@ -1,6 +1,10 @@
 # Amiga PCB Workbench — Changelog
 
-## Unreleased
+## v0.40.00 — Twelve boards walk into a workshop
+
+Published 2026-12-30.
+
+Known issue: it is not certain whether two vias on the Amiga 1200 boards connect to VCC, because the sources disagree ([#113](https://github.com/MrClump/Amiga-PCB-Workbench/issues/113)).
 
 ### Changes
 - You can now choose the **Background** colour behind the board, with the squares under **PCB colour** in Settings: black, near black, charcoal, slate, green or white ([#329](https://github.com/MrClump/Amiga-PCB-Workbench/issues/329)). The square that matches your PCB colour cannot be chosen. The background is now the black board's black rather than pure black, or charcoal behind a black board. The colour squares are smaller.
