@@ -36,7 +36,7 @@ git fetch origin --tags
 git worktree add --detach ../pcb-release origin/main
 ```
 
-If `../pcb-release` already exists and `git -C ../pcb-release status --short` shows nothing, use `git -C ../pcb-release switch --detach origin/main`; otherwise ask. In the worktree run `npm ci` and `npx playwright install chromium`. Read this file and the release procedure again **from the worktree**, and follow those copies.
+If `../pcb-release` already exists and `git -C ../pcb-release status --short` shows nothing, use `git -C ../pcb-release switch --detach origin/main`; otherwise ask. Read this file and the release procedure again **from the worktree**, and follow those copies.
 
 Keep the progress text, notes, report and ZIP in `../pcb-release-files/`, outside the repository.
 
@@ -91,6 +91,8 @@ Add one comment to that issue with `gh issue comment <number> --body-file <file>
 ```sh
 gh api -X PATCH repos/REPO/issues/comments/<comment id> -F body=@<file>
 ```
+
+Then, in the worktree, run `npm ci` and `npx playwright install chromium`: they wait until now so that the questions come sooner.
 
 Before step 4, **Continuous integration** and **Browser tests** on the candidate must both have succeeded. Wait for them if they are still running.
 
