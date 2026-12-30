@@ -11,6 +11,7 @@ What each part of this project comes from, on what terms it is shared, and the e
 | Program code, including the code in each `adapter.js`, build scripts and tests | GPL-3.0-or-later | `LICENSE`, `licenses/application/` |
 | Project documentation | GPL-3.0-or-later | as above |
 | Pictures of a board, including those in the README | that board's terms, below | that board's notice |
+| The walkthrough's recorded voice, `tour-slides/` | made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad (model licensed Apache-2.0; its model card, read 2026-12-30, states no terms for the sound it makes) | `licenses/application/NOTICE.txt` |
 | Amiga and Commodore names, logos and other marks, including the Boing Ball | none granted | `licenses/application/NOTICE.txt` |
 
 An `adapter.js` can hold board data as well as code. The data in it keeps the board's terms.

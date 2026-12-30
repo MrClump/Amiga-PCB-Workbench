@@ -6,7 +6,8 @@
 //   node scripts/check_release_commit.js --tested=<sha> [--commit=<sha>]
 //
 // Allowed: Markdown documents, the two documents the app shows (generated from README.md and CHANGELOG.md),
-// the README's pictures, and the version values in js/version.js. Every problem is named, and any problem
+// the README's pictures, the version values in js/version.js, and chapter 6 of the walkthrough, which is captured
+// again for each release because it shows the version (issue #353): its pictures, its voice and its data. Every problem is named, and any problem
 // is an error. The full run on the release commit is still needed: it checks that the two generated
 // scripts match their Markdown.
 
@@ -16,7 +17,13 @@ const { git, resolveCommit } = require('./online_build');
 const root = path.resolve(__dirname, '..');
 const VERSION = 'js/version.js';
 const VALUES = /const APP_VERSION = \{ release: '\d+\.\d+(?:\.\d+)?', development: (?:true|false) \};/g;
-const ALLOWED = [/\.md$/, /^js\/document-(?:readme|changelog)\.js$/, /^assets\/readme\/[^/]+\.(?:png|jpg|svg)$/];
+const ALLOWED = [/\.md$/, /^js\/document-(?:readme|changelog)\.js$/, /^assets\/readme\/[^/]+\.(?:png|jpg|svg)$/, /^tour-slides\/chapter-6\/[^/]+\.(?:webp|mp3)$/];
+// A script the app runs, so it must still be nothing but data.
+const CHAPTER = 'tour-slides/chapter-6.js';
+function isData(text) {
+  const data = text.match(/^window\.PCBSlides=(\{.*\});\r?\n$/);
+  try { return Boolean(data && JSON.parse(data[1])); } catch { return false; }
+}
 
 // Returns the problems; an empty list means that the manual acceptance of `tested` carries over to `commit`.
 function problemsWith(repository, tested, commit) {
@@ -36,6 +43,8 @@ function problemsWith(repository, tested, commit) {
       };
       const was = status === 'M' ? rest(tested) : null, is = status === 'M' ? rest(commit) : null;
       if (was === null || was !== is) problems.push(`${VERSION}: changed in more than its version values`);
+    } else if (file === CHAPTER) {
+      if (status !== 'M' || !isData(git(repository, ['show', `${commit}:${CHAPTER}`]))) problems.push(`${CHAPTER}: may only be replaced by captured data`);
     } else if (!ALLOWED.some(pattern => pattern.test(file))) problems.push(`${file}: may not change after manual acceptance`);
   }
   return problems;

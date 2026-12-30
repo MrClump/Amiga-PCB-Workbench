@@ -27,7 +27,7 @@ const CHECKS=[
   const names=await page.locator('#walkChapters li span').evaluateAll(all=>all.map(el=>el.firstChild.textContent));
   return names.join('|')==='Saved circuits|Start a repair project|Test a connection|Test every pin of an IC|Record what you find and fix|Reports, exports and imports'&&await count(page,'#walkChapters button:enabled')===6;}},
  {n:7,walk:async(page,isNew)=>{if(!isNew){await page.click('#settingsToggle');return await count(page,'#takeTour')===0;}await openTour(page);await page.click('.walk-start');
-  const next=page.locator('.walk-buttons button.is-main:enabled');for(let i=0;i<6;i++)await next.click();
+  const next=page.locator('.walk-buttons button.is-main:enabled');await next.waitFor();const steps=Number((await page.locator('.walk-card small').textContent()).split(' OF ')[1]);for(let i=0;i<steps;i++)await next.click();
   await page.locator('.walk-card h3',{hasText:'End of the demo'}).waitFor();return true;}},
  {n:8,walk:async(page,isNew)=>{if(!isNew){await page.click('#settingsToggle');return await count(page,'#takeTour')===0;}await openTour(page);await page.click('#tourClose');await page.waitForFunction(()=>!document.getElementById('tourDialog').open);return true;}},
  {n:9,walk:async(page,isNew)=>{if(!isNew){await page.click('#settingsToggle');return await count(page,'#takeTour')===0;}await openTour(page);await page.click('.walk-start');await page.locator('.walk-buttons button.is-main:enabled').waitFor();

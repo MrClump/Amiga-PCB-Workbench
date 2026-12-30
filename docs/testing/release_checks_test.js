@@ -44,6 +44,17 @@ const map = files => new Map(Object.entries(files).map(([name, text]) => [name, 
   const good = commit();
   assert.deepEqual(problemsWith(repository, tested, good), []);
 
+  // Chapter 6 of the walkthrough is captured again for a release; its data file must stay data (issue #353).
+  write('tour-slides/chapter-6.js', 'window.PCBSlides={"chapter":6};\n');
+  const captured = commit();
+  write('tour-slides/chapter-6.js', 'window.PCBSlides={"chapter":6,"steps":[]};\n');
+  write('tour-slides/chapter-6/001.webp', 'picture');
+  const recaptured = commit();
+  assert.deepEqual(problemsWith(repository, captured, recaptured), []);
+  write('tour-slides/chapter-6.js', 'window.PCBSlides={};alert(1);\n');
+  assert.deepEqual(problemsWith(repository, recaptured, commit()), ['tour-slides/chapter-6.js: may only be replaced by captured data']);
+  git(repository, ['checkout', '-q', good]);
+
   write('js/version.js', released + 'alert(1);\n');
   write('js/app.js', 'two');
   write('workers/feedback/feedback.mjs', 'new');

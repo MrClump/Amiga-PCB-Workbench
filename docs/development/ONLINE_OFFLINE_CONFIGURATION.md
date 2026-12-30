@@ -100,7 +100,7 @@ The offline ZIP holds the `developmentOrigin` setting, which it does not use, bu
 `online-only/online-public-site.js` adds to the Settings menu, and to the foot of the [landing page](#the-landing-page-and-board-addresses) ([#151](https://github.com/MrClump/Amiga-PCB-Workbench/issues/151), [#183](https://github.com/MrClump/Amiga-PCB-Workbench/issues/183)):
 
 - **Raise GitHub Issue**, at every online address, including `developmentOrigin`. It opens a new, blank issue at the GitHub project's `/issues/new`. That works while the repository allows blank issues; do not set `blank_issues_enabled: false` in an issue template `config.yml`.
-- **Download offline version** and **Release notes**, at every online address except `developmentOrigin`. They point to the ZIP and the GitHub Release of the version being served (`js/version.js`), so they are still right after a rollback. A development build has no release, so it shows neither.
+- **Download offline version**, **Download with walkthrough** and **Release notes**, at every online address except `developmentOrigin`. They point to the two ZIPs and the GitHub Release of the version being served (`js/version.js`), so they are still right after a rollback. A development build has no release, so it shows neither.
 - The analytics notice, at `webAnalyticsOrigin` only. The setting controls the notice, not analytics itself. If analytics is ever switched off, set it to `null`.
 
 It also lets the menu scroll, at every online address, when it is taller than the screen.
@@ -167,6 +167,8 @@ Of the files in both, only the HTML pages differ: the online build gives each on
 ```
 
 Do not fill the slot in the repository. Both builds fail if it is missing, repeated or filled, or if a website-only file would reach the ZIP. The online build also fails if a file is larger than 25 MiB, the Cloudflare Pages limit.
+
+The walkthrough, `tour-slides/`, is in the online output and in the ZIP whose name ends `_with_walkthrough.zip`, not in the default ZIP ([#353](https://github.com/MrClump/Amiga-PCB-Workbench/issues/353)). The app shows **Take the tour** only when `tour-slides/present.js` loads. `tour-player/`, which plays the demos for `scripts/capture-tour.js`, is in neither.
 
 Each build works under a temporary name (containing `.partial-`), checks the result against the commit, and only then gives it its final name. If a build fails, it exits with an error and nothing has the final name. If a build is interrupted, a `.partial-` file or folder may remain; delete it. Neither build overwrites an existing output.
 

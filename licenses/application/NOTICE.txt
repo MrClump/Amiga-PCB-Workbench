@@ -27,3 +27,14 @@ What it does not cover:
 Amiga PCB Workbench is an unofficial project. It is not affiliated with or
 endorsed by any rights holder. Amiga and Commodore are trademarks of their
 respective owners.
+
+The walkthrough's voice
+-----------------------
+
+The words spoken in the walkthrough (tour-slides/, in the website and in the
+download with the walkthrough) were made with Kokoro-82M by hexgrad, voice
+bm_fable, a text-to-speech model licensed under Apache-2.0:
+
+  https://huggingface.co/hexgrad/Kokoro-82M
+
+Only the recordings are included, not the model or its software.
