@@ -1,6 +1,6 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const {boardContext,hoverShape,clickShape,waitForApp,showSide}=require('./ui_helpers.js');
+const {boardContext,hoverShape,clickShape,waitForApp,showSide,viewDrawn}=require('./ui_helpers.js');
 const {chromium,firefox}=require('playwright');
 const root=path.resolve(process.argv[2]||'.');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.md':'text/markdown; charset=utf-8'};
@@ -19,6 +19,43 @@ async function waitBoard(page,id){
  await page.waitForSelector('#pcbSvg',{timeout:30000});
  await waitForApp(page);
 }
+// Edge connector P1 (issue #321): P1A is on the top and P1B on the bottom, at the same places. They are ordinary pads, so
+// every one is checked in the page, and a sample with the real pointer (see the edge-connector check in ADDING_A_BOARD.md).
+async function checkEdgeConnector(page,side,name,count){
+ await showSide(page,side);await page.locator('#fit').click();await viewDrawn(page);await page.mouse.move(2,2);
+ const found=await page.evaluate(({side,name})=>{
+  const b=window.PCB_BOARD,all=b.pads.filter(p=>/^P1[AB]$/.test(p.name)),pads=all.filter(p=>p.name===name),failures=[],info=document.getElementById('selectedInfo');
+  if(pads.some(p=>p.layer!==side))failures.push('a pad is on the wrong side');
+  const at=new Map(pads.map(p=>[p.id,testArt.centre(p.id)]));
+  // The other side's pads are at the same places, and must not be reached.
+  for(const p of all){const c=testArt.centre(p.id),hit=testArt.hit(c.x,c.y)?.id;if((hit===p.id)!==(p.name===name))failures.push(p.id+' finds '+hit);}
+  for(const p of pads){
+   const {x,y}=at.get(p.id),el=testArt.el(p.id);
+   testArt.receiver(el).dispatchEvent(new PointerEvent('pointermove',{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerType:'mouse'}));
+   const lit=testArt.all('.pad-hover').map(e=>e.id);
+   if(lit.join()!==p.id)failures.push(p.id+' hover lights '+lit);
+   if(!info.textContent.includes(name))failures.push(p.id+' hover does not show '+name);
+  }
+  document.getElementById('pcbSvg').dispatchEvent(new PointerEvent('pointerleave',{bubbles:false,pointerType:'mouse'}));
+  const part=PCBComponentParts.create(b).all().find(p=>p.id===name);
+  return {failures,ids:pads.map(p=>p.id),left:testArt.all('.pad-hover,.net-hover').length,outlined:Boolean(part?.box)&&part.pads.length===pads.length};
+ },{side,name});
+ assert(found.ids.length===count,name+': expected '+count+' pads, found '+found.ids.length);
+ assert(!found.failures.length,name+': '+found.failures.slice(0,8).join('; '));
+ assert(found.left===0,name+': the hover did not clear');assert(found.outlined,name+' has no outline');
+ // Pin 22's net names its shape differently from the others; the source has no records for pins 12, 20 and 86.
+ const sample=[...new Set([found.ids[0],found.ids[count>>1],found.ids[count-1],...found.ids.filter(id=>/^click_BOT_CONNB(12|20|22|86)$/.test(id))])];
+ for(const id of sample){
+  // The pin label that a click leaves for a moment can cover the next pad.
+  if(await page.locator('#clearTrace').isEnabled())await page.locator('#clearTrace').click();
+  await page.locator('#tracePin').waitFor({state:'hidden'});
+  await hoverShape(page,id);await page.waitForFunction(id=>testArt.has(id,'pad-hover'),id,{timeout:5000});
+  await clickShape(page,id);
+  await page.waitForFunction(({id,name})=>selectedDot===id&&testArt.has(id,'net-selected')&&document.getElementById('selectedInfo').textContent.includes(name),{id,name},{timeout:5000});
+ }
+ await page.mouse.move(2,2);await page.locator('#clearTrace').click();
+ return {name,pads:count,clicked:sample.length};
+}
 async function runBrowser(name,engine,base){
  const browser=await engine.launch({headless:true});
  try{
@@ -31,6 +68,10 @@ async function runBrowser(name,engine,base){
   await waitBoard(page,'a600-rev2a');
   await page.locator('#boardSelect').selectOption('a500-rev8a');
   await waitBoard(page,'a500-rev8a');
+  // P9 pin 1's top shape is a copy of its bottom one.
+  await showSide(page,'TOP');await clickShape(page,'click_TOP_3300');
+  await page.waitForFunction(()=>selectedDot==='click_TOP_3300'&&document.getElementById('selectedInfo').textContent.includes('VCC'),null,{timeout:5000});await page.locator('#clearTrace').click();
+  const connectors=[await checkEdgeConnector(page,'BOT','P1B',41),await checkEdgeConnector(page,'TOP','P1A',32)];
   const source=await page.evaluate(()=>{
    const b=window.PCB_BOARD;
    const pad=b.pads.find(p=>p.layer==='TOP'&&p.name!=='Via'&&p.traceId!=='LINE1'&&
@@ -74,7 +115,7 @@ async function runBrowser(name,engine,base){
   assert(restored.search===''&&restored.hoverCount===0,'Transient search/hover state was restored on A500');
   assert(errors.length===0,name+' browser page errors: '+errors.join('; '));
   await context.close();
-  return {browser:name,status:'PASS',board:'a500-rev8a',selectedPad:source.id,sideRestored:'BOT',selectionRestored:true,transientStateCleared:true};
+  return {browser:name,status:'PASS',board:'a500-rev8a',connectors,selectedPad:source.id,sideRestored:'BOT',selectionRestored:true,transientStateCleared:true};
  }finally{await browser.close();}
 }
 (async()=>{

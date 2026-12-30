@@ -26,28 +26,51 @@ corners.forEach(([cx,cy],i)=>{
    'No source corner mark at '+cx+','+cy+' towards '+nx+','+ny);
  }
 });
-assert(board.pads.length===5875,'Wrong FULL_SET pad/via count');
+assert(board.pads.length===5878,'Wrong pad/via count');
 assert(board.components.length===370,'Wrong application component index count');
-assert(Object.keys(board.traces).length===491,'Wrong LINE count');
+assert(Object.keys(board.traces).length===492,'Wrong LINE count');
 assert(board.qa.counts.componentRows===341&&board.qa.counts.componentIndexGapsSupplemented===29,'Wrong component index audit');
-assert(board.qa.counts.missingSvgPadIds===39,'Wrong missing SVG pad count');
+assert(board.qa.counts.missingSvgPadIds===0,'Wrong missing SVG pad count');
 assert(board.qa.counts.unmatchedSvgClickTargets===154,'Wrong unmatched SVG click-target count');
 assert(board.qa.counts.sharedGeometryConflicts===77,'Wrong shared-geometry conflict count');
 assert(board.qa.counts.duplicateGeometryReferences===1,'Wrong duplicate geometry-reference count');
-assert(board.qa.counts.missingGeometryReferences===1,'Wrong missing geometry-reference count');
+assert(board.qa.counts.missingGeometryReferences===0,'Wrong missing geometry-reference count');
 assert(board.qa.counts.linesWithoutCopperGeometry===37,'Wrong no-copper line count');
-assert(board.qa.counts.svgElementsWithIds===70675,'Wrong SVG ID count');
-assert(board.qa.missingGeometryReferences.some(x=>x.lineId==='LINE200'&&x.field==='bottomPadOverlay'&&x.geometryId==='click_BOT_CONNB22'),'Missing LINE200 source exception');
+assert(board.qa.counts.svgElementsWithIds===70676,'Wrong SVG ID count');
 assert(board.qa.duplicateGeometryReferences.some(x=>x.lineId==='LINE303'&&x.field==='topSolderMask'),'Missing LINE303 duplicate-reference exception');
 assert(board.isGroundLine('LINE1')&&!board.isGroundLine('LINE2'),'A500 LINE1 ground convention is not applied correctly');
 assert(board.signalName({traceId:'LINE1'})==='GROUND','LINE1 signal label is not normalised to GROUND');
 assert(board.manifest.sides.TOP.groups.layer_top&&!board.manifest.sides.TOP.groups.layer_bot,'Top-side visibility invalid');
 assert(board.manifest.sides.BOT.groups.layer_bot&&!board.manifest.sides.BOT.groups.layer_top,'Bottom-side visibility invalid');
 const ids=new Set(Array.from(board.svg.matchAll(/\bid="([^"]+)"/g),m=>m[1]));
-assert(ids.size===70675,'Generated SVG ID count mismatch');
+assert(ids.size===70676,'Generated SVG ID count mismatch');
 for(const id of ['pcb_view','pcb_board','layer_top','layer_bot','layer_all','layer_XRT','layer_XRB','layer_CPT','layer_CPB','layer_CLT','layer_CLB'])
  assert(ids.has(id),'Missing SVG element '+id);
 for(const pad of board.pads)assert(Object.prototype.hasOwnProperty.call(board.traces,pad.traceId),'Missing trace for '+pad.id);
-assert(board.traceWarnings('LINE200').some(x=>x.includes('no matching SVG element')),'Missing-pad warning not surfaced');
+assert(!board.traceWarnings('LINE145').some(x=>x.includes('no matching SVG element')),'P9 pin 1 is still reported as missing');
+assert(!board.traceWarnings('LINE200').some(x=>x.includes('no matching SVG element')),'P1B pin 22 is still reported as missing');
+// Edge connector P1B (#321): every pad has its own shape, in the bottom group, not hidden, and on the pad's own net.
+const p1b=board.pads.filter(p=>p.name==='P1B'),bottomTargets=board.svg.match(/<g [^>]*id="layer_CPB"[^>]*>([\s\S]*?)<\/g>/)[1];
+assert(p1b.length===41&&p1b.every(p=>p.layer==='BOT'&&p.id==='click_BOT_CONNB'+p.pinInfo.padStart(2,'0')),'The P1B pad records have changed');
+for(const pad of p1b){
+ const shape=bottomTargets.match(new RegExp('<rect [^>]*id="'+pad.id+'"[^>]*>'))?.[0];
+ assert(shape&&shape.includes('visibility: visible; pointer-events: visible;'),'P1B pin '+pad.pinInfo+' has no visible shape');
+ // The pins are 10 units apart, in order down the edge.
+ assert(Math.abs(Number(shape.match(/ y="([\d.]+)"/)[1])-(937.9+(Number(pad.pinInfo)-6)*10))<0.01,'P1B pin '+pad.pinInfo+' is in the wrong place');
+ const owners=Object.keys(board.traces).filter(id=>board.traces[id].bottomPadOverlay.includes(pad.id));
+ assert(owners.length===1&&owners[0]===pad.traceId,'P1B pin '+pad.pinInfo+' is not drawn on its own net');
+}
+assert(Object.keys(board.qa.p1bShapesRenamed).length===38,'The P1B record in the QA data is wrong');
+assert(!/id="click_TOP_CONNB\d\d"/.test(board.svg),'A P1B shape still has its source name');
+// Pins the source has no pad record for, on the net of the copper in their fingers, and P9 pin 1's top shape.
+const pin=n=>p1b.find(p=>p.pinInfo===String(n)),OPEN='NULL_PAD:click_BOT_CONNB20';
+assert(board.isGroundLine(pin(12).traceId)&&board.signalName(pin(12))==='GROUND','P1B pin 12 should be GROUND');
+assert(pin(86).traceId==='LINE441'&&board.signalName(pin(86))==='D_5','P1B pin 86 should be D_5');
+assert(pin(20).traceId===OPEN&&board.isUnconnectedTrace(OPEN)&&!board.isUnconnectedTrace('LINE1')&&board.traceWarnings(OPEN)[0].includes('Not connected'),'P1B pin 20 should be not connected');
+assert(board.traces[OPEN].bottomCopper.length===1&&!board.traces.LINE1.bottomCopper.includes(board.traces[OPEN].bottomCopper[0]),'The copper of P1B pin 20 is still on GROUND');
+assert(board.qa.addedFromArtwork.pads.map(p=>p.pin).join()==='12,20,86'&&board.qa.addedFromArtwork.clickShapes.map(p=>p.padId).join()==='click_TOP_3300','The pins added are not recorded');
+const place=id=>['x','y','width','height'].map(k=>board.svg.match(new RegExp('<rect [^>]*id="'+id+'"[^>]*>'))[0].match(new RegExp(' '+k+'="([^"]+)"'))[1]);
+// A click shape is 1.2 units larger than its copper on each side.
+assert(place('click_TOP_3300').every((v,i)=>Math.abs(v-place('flash_TOP_3300')[i]-[-1.2,-1.2,2.4,2.4][i])<0.01),'P9 pin 1 is not over its copper');
 assert(board.traceWarnings('LINE303').some(x=>x.includes('deduplicated')),'Duplicate-geometry warning not surfaced');
 console.log(JSON.stringify({status:'PASS',board:board.manifest.id,pads:board.pads.length,components:board.components.length,lines:Object.keys(board.traces).length,qa:board.qa.counts},null,2));
