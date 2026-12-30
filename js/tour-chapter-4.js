@@ -18,7 +18,7 @@
      await press(inView(()=>byText('Test the pins of an IC')));
      await press(inView(()=>document.querySelector(`.ic-choice[data-key="${CHIP}"]`)));
     },{near:'#projectBody'}],   // the list that is being chosen from
-    ['Pin by pin','The app takes you from pin to pin, test continuity at the points indicated; tick connections that are good and cross those that are not. You are verifying the chip has a connection to the closest component, not the pin\u2019s entire net (Although you can do this separately).',async()=>{
+    ['Pin by pin','The app takes you from pin to pin, test continuity at the points indicated; tick connections that are good and cross those that are not. You are verifying the chip has a connection to the closest component, not the pin\u2019s entire net (Although you can do this separately). Pins will change colour as you have tested them.',async()=>{
      await press(inView(()=>byText('Test the next pin')));
      // By the pins that have a result, not the presses: on the supply the app first has the held probe checked with a tick.
      const tested=()=>parseInt(document.querySelector('.test-run .muted')?.textContent,10)||0;
