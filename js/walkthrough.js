@@ -24,9 +24,9 @@
   repeat=control('Repeat','M12 5V2L7.5 6 12 10V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z'),next=control('Forward','M3.5 6v12L12 12zM12.5 6v12L21 12z','is-main'),
   exit=control('Exit','M12 5l8 9H4zM4 16h16v3H4z');
  images.forEach(img=>img.alt='');
- const sound=make('button','walk-sound','Sound on'),start=make('button','walk-start','Start with sound');
- sound.type=start.type='button';
- card.append(kicker,title,words,buttons,sound);stage.append(...images,ring,card,start);
+ const sound=make('button','walk-sound','Sound on'),start=make('button','walk-start','Start with sound'),quiet=make('button','walk-start-quiet','Start without sound'),starts=make('div','walk-starts');
+ sound.type=start.type=quiet.type='button';starts.append(start,quiet);
+ card.append(kicker,title,words,buttons,sound);stage.append(...images,ring,card,starts);
 
  let chapter=2,data=null,progress=null,at=0,run=0,front=0,said=Promise.resolve(),returnFocus=null;
  const voice=new Audio();
@@ -50,7 +50,8 @@
   voice.src=`${FOLDER}chapter-${chapter}/fable-${n+1}.wav`;
   said=new Promise(done=>{voice.onended=voice.onerror=voice.onpause=done;voice.play().catch(done);});
  }
- sound.addEventListener('click',()=>{voice.muted=!voice.muted;sound.textContent=voice.muted?'Sound off':'Sound on';});
+ const mute=muted=>{voice.muted=muted;sound.textContent=muted?'Sound off':'Sound on';};
+ sound.addEventListener('click',()=>mute(!voice.muted));
  const wait=ms=>new Promise(done=>setTimeout(done,ms));
  async function show(src){
   src=FOLDER+src;
@@ -101,15 +102,16 @@
  back.addEventListener('click',()=>play(at-1));
  repeat.addEventListener('click',()=>play(Math.min(at,data.steps.length-1)));
  restart.addEventListener('click',()=>play(0));
- const begin=()=>{if(!data)return;start.hidden=true;card.hidden=false;fit();play(0);};
- start.addEventListener('click',begin);
+ const begin=()=>{if(!data)return;starts.hidden=true;card.hidden=false;fit();play(0);};
+ start.addEventListener('click',()=>{mute(false);begin();});
+ quiet.addEventListener('click',()=>{mute(true);begin();});
 
- // Before the start, the first picture without a card.
+ // Before the start, the first picture of the app without a card. The frame before it is the blank screen of the setting up.
  function ready(){
   ++run;voice.pause();
-  start.hidden=false;card.hidden=true;ring.hidden=true;
+  starts.hidden=false;card.hidden=true;ring.hidden=true;
   progress.textContent=`${data.steps.length} steps`;
-  show(data.steps[0].frames[0].image);fit();
+  const {frames}=data.steps[0];show((frames[1]||frames[0]).image);fit();
  }
  function load(){
   if(data){ready();return;}
