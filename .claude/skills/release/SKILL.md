@@ -36,7 +36,7 @@ git fetch origin --tags
 git worktree add --detach ../pcb-release origin/main
 ```
 
-If `../pcb-release` already exists and `git -C ../pcb-release status --short` shows nothing, use `git -C ../pcb-release switch --detach origin/main`; otherwise ask. In the worktree run `npm ci` and `npx playwright install chromium`. Read this file and the release procedure again **from the worktree**, and follow those copies.
+If `../pcb-release` already exists and `git -C ../pcb-release status --short` shows nothing, use `git -C ../pcb-release switch --detach origin/main`; otherwise ask. Read this file and the release procedure again **from the worktree**, and follow those copies.
 
 Keep the progress text, notes, report and ZIP in `../pcb-release-files/`, outside the repository.
 
@@ -47,7 +47,7 @@ Do all of this before asking, and fix nothing without asking.
 - `gh auth status` succeeds.
 - No open release issue says a release is running (`gh issue list --label release-report --state open --json number,title,body`). If one does, see [Resuming](#resuming).
 - No open issue with the label `nightly-failure`. If there is one, ask whether to accept it as a known issue, and go no further unless the owner does.
-- On the latest `main` commit, the **Continuous integration** and **Browser tests** runs have succeeded (`gh run list --commit <full SHA> --json databaseId,workflowName,status,conclusion`). Wait for any still running. The development-site and release-report workflows are not tests.
+- On the latest `main` commit, no **Continuous integration** or **Browser tests** run has failed or been cancelled (`gh run list --commit <full SHA> --json databaseId,workflowName,status,conclusion`). **Do not wait for one still running before asking:** the owner should not have to sit through it. Step 3 waits for it. The development-site and release-report workflows are not tests.
 - No `release/...` pull request is already open, and no draft release is left over (`gh release list`). If either is, ask the owner about it.
 - There is something to release: `CHANGELOG.md` has entries under **Unreleased**, or an earlier attempt prepared this version and never published it.
 
@@ -58,20 +58,21 @@ Then collect:
 - **What it leaves out:** the open pull requests.
 - **The release notes as they will group:** generate them, using the version you will suggest (`gh api repos/REPO/releases/generate-notes -f tag_name=vX.Y.Z -f target_commitish=<candidate> -f previous_tag_name=PREV --jq .body`) and group them as in step 6 of the procedure. Many titles here have no type prefix. List any such entry you would put under **Features** or **Fixes** rather than **Everything else**, so that the go-ahead covers it.
 - **Warnings**, each only if true:
+  - Tests on the candidate are still running: they must pass before anything is changed, or the release stops.
   - An open pull request has the label `test on dev site`: the development site shows that branch, not `main`, so it cannot have been used for this candidate's acceptance.
   - `git diff --stat PREV origin/main -- workers` shows changes: the feedback Worker is deployed by hand, and no workflow will do it.
   - It is after 22:00 UTC: the publication date could change before publishing. Dates here are UTC.
 
 ## 2. Ask once
 
-First write a short message with the candidate commit (full SHA), what is in the release, what is left out, the grouping choices, the warnings, and these words about what happens next:
+First write a short message with the candidate commit (full SHA), what is in the release, what is left out, the grouping choices, the warnings, the numbered list of names (see **Name** below), and these words about what happens next:
 
 > After your answers I will not ask again unless something stops the release. The go-ahead lets me merge the preparation pull request into `main`, publish the release and with it the public website, merge the close-out pull request and delete its branch. Keep this laptop awake with the Claude app open, and do not merge anything else until the report arrives.
 
 Then call `AskUserQuestion` **once**, with these four questions:
 
 1. **Version**: your suggestion first, with the reason, and one alternative.
-2. **Name**: several suggestions, at least one of them silly.
+2. **Name**: offer **at least seven**: three serious ones and at least four silly ones. The card holds only four choices, so list them all in the message, numbered and marked serious or silly; put one serious and three silly on the card; and say that any other can be chosen by typing its number. Check any fact a name states, such as a number of boards, against the repository first.
 3. **Manual acceptance**: "Have your manual checks for release vX.Y.Z, on commit `<short SHA>`, passed?" (your suggested version) Options: passed with no exceptions; not done yet. Exceptions come in the owner's own words. If `workers/` changed, the question also asks whether the deployed Worker is the one in this commit.
 4. **Go-ahead**: "Publish this release without asking again?" Options: yes, go ahead; no, stop here.
 
@@ -85,11 +86,15 @@ gh workflow run release-report.yml --ref main -f action=start -f version=vX.Y.Z
 
 Within five minutes there must be an open issue `Release report: vX.Y.Z`, opened by GitHub's bot, **and** its run's **Watch the release** job in progress (`gh run list --workflow=release-report.yml --limit=3`, then `gh run view <id> --json jobs`). If not, the release does not begin: tell the owner, and send a `stopped` report if that still works.
 
-Add one comment to that issue with `gh issue comment <number> --body-file <file>`. Its first line must be exactly `<!-- release-progress -->`. Below it put the time of the update (UTC), a list of steps 4 to 10 with their state, and the facts so far, including the owner's answers. It is public. From now on **edit that comment**, never add another:
+Add one comment to that issue with `gh issue comment <number> --body-file <file>`. Its first line must be exactly `<!-- release-progress -->`. Check that it posted before going on: it is the watcher's sign of life. Below the first line put the time of the update (UTC), a list of steps 4 to 10 with their state, and the facts so far, including the owner's answers. It is public. From now on **edit that comment**, never add another:
 
 ```sh
 gh api -X PATCH repos/REPO/issues/comments/<comment id> -F body=@<file>
 ```
+
+Then, in the worktree, run `npm ci` and `npx playwright install chromium`: they wait until now so that the questions come sooner.
+
+Before step 4, **Continuous integration** and **Browser tests** on the candidate must both have succeeded. Wait for them if they are still running.
 
 ## 4. Prepare the release and merge it
 
