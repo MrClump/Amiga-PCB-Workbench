@@ -338,7 +338,7 @@ async function main() {
     for (const file of ['index.html', ...boards.map(({ id }) => boardPage(id))]) {
       for (const [, address] of site.get(file).toString('utf8').replace(/<link rel="canonical"[^>]*>/, '').matchAll(/\s(?:src|href)="([^"#]+)"/g)) {
         if (/^https:/.test(address)) continue;
-        const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), address)).replace(/\/$/, '/index.html').replace(/^\.\/index/, 'index');
+        const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), address.split('?')[0])).replace(/\/$/, '/index.html').replace(/^\.\/index/, 'index');
         assert.ok(!address.startsWith('/') && site.has(target), `${file} refers to ${address}, which is not in the output`);
       }
     }
