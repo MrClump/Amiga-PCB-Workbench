@@ -162,8 +162,8 @@ None.
 A Workbench net is the adapter's canonical net (a source LINE, an alias or a plane net). Endpoints the adapter isolates (for example CD32 `LINE0`) are counted separately. Locator2 net 0 (no net) is left out. Pad counts are pad records: a through-hole pad or via usually has one on each side.
 
 - Workbench nets with matched pads: 490; Locator2 nets with matched pads: 492.
-- Workbench nets whose pads Locator2 puts on more than one net (Workbench joins, Locator2 splits): 6, of which 0 only across Locator2 nets of one name.
-- Locator2 nets whose pads the Workbench spreads over more than one net (Workbench splits, Locator2 joins): 5, 5 extra pieces in all.
+- Workbench nets whose pads Locator2 puts on more than one net (Workbench joins, Locator2 splits): 3, of which 0 only across Locator2 nets of one name.
+- Locator2 nets whose pads the Workbench spreads over more than one net (Workbench splits, Locator2 joins): 2, 2 extra pieces in all.
 - Isolated Workbench endpoints on a Locator2 net with other pads: 0 nets.
 - Workbench pads on a net that match a Locator2 pad or hole with no net: 0.
 
@@ -173,9 +173,6 @@ Locator2 nets are given as `number name (pads)`, the largest first. *Same name* 
 
 | Workbench net | Workbench name | Pads | Locator2 nets | Same name | Pads off the largest Locator2 net |
 |---|---|---|---|---|---|
-| `LINE243` | DRD_14 | 25 | 172 DRD_14 (24), 11 D_14 (1) |  | net 11: P1A 65 (`click_TOP_CONNT65`) |
-| `LINE340` | DRD_13 | 25 | 146 DRD_13 (24), 10 D_13 (1) |  | net 10: P1A 67 (`click_TOP_CONNT67`) |
-| `LINE397` | DRD_12 | 25 | 184 DRD_12 (24), 9 D_12 (1) |  | net 9: P1A 69 (`click_TOP_CONNT69`) |
 | `LINE377` | N$7643 | 8 | 85 (6), 673 (2) |  | net 673: RP403 10 (O1) (`click_BOT_9168`), RP403 10 (O1) (`click_TOP_2672`) |
 | `LINE156` | N$7847 | 3 | 675 (2), 331 _BRAS_1 (1) |  | net 331: JP3B 2 (B) (`click_TOP_3304`) |
 | `LINE374` | N$7844 | 3 | 676 (2), 674 (1) |  | net 674: JP3 1 (A) (`click_TOP_3306`) |
@@ -186,9 +183,6 @@ Workbench nets are given as `net pads: example pad`, the largest first.
 
 | Locator2 net | Name | Workbench nets | Pads | Workbench nets and an example pad |
 |---|---|---|---|---|
-| 9 | D_12 | 2 | 21 | `LINE327` 20: U6 24 (D12) (`click_BOT_7424`); `LINE397` 1: P1A 69 (`click_TOP_CONNT69`) |
-| 10 | D_13 | 2 | 23 | `LINE309` 22: U6 26 (D13) (`click_BOT_7426`); `LINE340` 1: P1A 67 (`click_TOP_CONNT67`) |
-| 11 | D_14 | 2 | 19 | `LINE363` 18: RP108 3 (O8) (`click_BOT_7480`); `LINE243` 1: P1A 65 (`click_TOP_CONNT65`) |
 | 283 | _KBRESET | 2 | 18 | `LINE431` 14: U5 5 (/KBRESET) (`click_BOT_8535`); `LINE432` 4: Q711 3 (C) (`click_BOT_8560`) |
 | 331 | _BRAS_1 | 2 | 6 | `LINE157` 5: RP203 3 (I1) (`click_BOT_7341`); `LINE156` 1: JP3B 2 (B) (`click_TOP_3304`) |
 

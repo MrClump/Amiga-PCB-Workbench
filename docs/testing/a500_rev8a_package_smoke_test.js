@@ -72,5 +72,18 @@ assert(board.qa.addedFromArtwork.pads.map(p=>p.pin).join()==='12,20,86'&&board.q
 const place=id=>['x','y','width','height'].map(k=>board.svg.match(new RegExp('<rect [^>]*id="'+id+'"[^>]*>'))[0].match(new RegExp(' '+k+'="([^"]+)"'))[1]);
 // A click shape is 1.2 units larger than its copper on each side.
 assert(place('click_TOP_3300').every((v,i)=>Math.abs(v-place('flash_TOP_3300')[i]-[-1.2,-1.2,2.4,2.4][i])<0.01),'P9 pin 1 is not over its copper');
+// Edge connector P1A (#364): three fingers are moved to the net of their copper; no other pad changes net, and the records stay.
+const FIXED={65:['LINE243','LINE363','D_14','55'],67:['LINE340','LINE309','D_13','56'],69:['LINE397','LINE327','D_12','57']};
+const records=vm.runInContext('FULL_SET',context),moved=board.pads.filter((p,i)=>p.traceId!==records[i]._LINE);
+assert(board.pads.every((p,i)=>p.id===records[i]._DOT&&p.sourceTraceId===records[i]._LINE),'Pads do not keep their source line');
+assert(moved.map(p=>p.name+' '+p.pinInfo).join()==='P1A 65,P1A 67,P1A 69'&&board.qa.padCorrections.map(c=>c.padId).join()===moved.map(p=>p.id).join(),'The corrected pads are wrong: '+moved.map(p=>p.id));
+for(const pad of moved){
+ const [source,net,name,cpu]=FIXED[pad.pinInfo];
+ assert(pad.sourceTraceId===source&&pad.traceId===net&&board.signalName(pad)===name,'P1A pin '+pad.pinInfo+' should be '+name);
+ assert(board.pads.some(p=>p.name==='U1'&&p.traceId===net&&p.pinInfo.startsWith(cpu+' ')),'P1A pin '+pad.pinInfo+' does not reach U1 pin '+cpu);
+ assert(board.traceWarnings(net).some(x=>x.includes('P1A pin '+pad.pinInfo+' is recorded on DR'+name))&&!board.traceWarnings(source).some(x=>x.includes('P1A')),'The correction of P1A pin '+pad.pinInfo+' is not explained');
+}
+for(const pad of board.pads.filter(p=>p.name==='P1A'))
+ assert(Object.keys(board.traces).filter(id=>board.traces[id].topPadOverlay.includes(pad.id)).join()===pad.traceId,'P1A pin '+pad.pinInfo+' is not drawn on its own net');
 assert(board.traceWarnings('LINE303').some(x=>x.includes('deduplicated')),'Duplicate-geometry warning not surfaced');
 console.log(JSON.stringify({status:'PASS',board:board.manifest.id,pads:board.pads.length,components:board.components.length,lines:Object.keys(board.traces).length,qa:board.qa.counts},null,2));

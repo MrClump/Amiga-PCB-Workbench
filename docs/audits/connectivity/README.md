@@ -10,7 +10,7 @@ Each board is checked twice: **before**, with the source passed straight through
 
 | Board | Result | Reference | Pad/LINE mismatches | Null-line pads listed by a LINE | Catch-all lines | Label fragmentation (pieces) | Locator2 fragmentation (pieces) | Mixed lines before / after | A/B probes | Report |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Amiga 500 Rev 8A | PASS | Locator2 | 0 (0 declared) | 0 | none | none | none | 6 / 6 | 0 | [a500-rev8a](a500-rev8a.md) |
+| Amiga 500 Rev 8A | PASS | Locator2 | 0 (0 declared) | 0 | none | none | none | 6 / 3 | 0 | [a500-rev8a](a500-rev8a.md) |
 | Amiga 600 Rev 2A | PASS | Locator2 | 0 (0 declared) | 0 | none | none | none | 1 / 1 | 0 | [a600-rev2a](a600-rev2a.md) |
 | Amiga 1200 Rev 1D.1 | PASS | Locator2 | 2 (2 declared) | 0 | `LINE1345` | VCC 176→4 | VCC 178→1, GND 22→3, VIDEO 6→6 | 13 / 13 | 13 | [a1200-rev1d1](a1200-rev1d1.md) |
 | Amiga 1200 Rev 2B | PASS | Locator2 | 4 (4 declared) | 0 | none | VCC 172→3 | VCC 171→2 | 36 / 35 | 6 | [a1200-rev2b](a1200-rev2b.md) |
