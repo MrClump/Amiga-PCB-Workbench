@@ -235,6 +235,58 @@ def add_missing_pins(svg, pads, source_lines):
     return svg, {"pads": added, "clickShapes": [{"padId": "click_TOP_3300", "component": "P9", "pin": "1", "copiedFrom": "click_BOT_9797"}]}
 
 
+# Fingers of P1A that the source records on the wrong net (issue #364): _SIGNAL names the net of the copper in the finger,
+# but _LINE and SIGNAL_LINE name another. The owner approved the corrections on issue #364.
+P1A_CORRECTIONS = {
+    # pin: (source net, its label, net of the copper, its label)
+    65: ("LINE243", "DRD_14", "LINE363", "D_14"),
+    67: ("LINE340", "DRD_13", "LINE309", "D_13"),
+    69: ("LINE397", "DRD_12", "LINE327", "D_12"),
+}
+
+
+def correct_p1a_pads(svg, pads, source_lines):
+    """Check every P1A finger against the copper drawn in it, and correct the three that differ (issue #364).
+
+    The pad records are not changed: the adapter applies the corrections returned here. The fingers' own shapes (CPT)
+    are moved to the right net in source_lines, in place, so that each lights up with it.
+    """
+    lines = {row["_LINE"]: row for row in source_lines}
+    top = re.search(r'<g [^>]*\bid="layer_top"[^>]*>(.*?)</g>', svg, re.S).group(1)
+    owners = collections.defaultdict(set)
+    for line, row in lines.items():
+        for ref in split_refs(row["LINETOP"]):
+            owners[ref].add(line)
+    points = []
+    for text in re.findall(r"<path\b([^>]*)>", top):
+        ident, path = re.search(r'\bid="([^"]+)"', text), re.search(r'\bd="([^"]+)"', text)
+        if ident and path and 'class="draw' in text:
+            points += [(float(x), float(y), ident.group(1)) for x, y in re.findall(r"(-?[\d.]+)[ ,]+(-?[\d.]+)", path.group(1))]
+    corrections, wrong = [], {}
+    for pad in (pad for pad in pads if pad["_NAME"] == "P1A"):
+        shape = re.search(r'<rect ([^>]*)\bid="' + pad["_DOT"] + '"', svg).group(1)
+        x, y, width, height = (float(re.search(r'\b' + k + '="([^"]+)"', shape).group(1)) for k in ("x", "y", "width", "height"))
+        nets = set().union(*(owners[ident] for px, py, ident in points if x - 1 < px < x + width + 1 and y < py < y + height))
+        if nets != {pad["_LINE"]}:
+            wrong[int(pad["_PININFO"])] = (pad, nets)
+    if set(wrong) != set(P1A_CORRECTIONS):
+        raise RuntimeError("P1A pins whose copper is on another net have changed: " + repr(sorted(wrong)))
+    for pin, (source_net, source_label, net, label) in P1A_CORRECTIONS.items():
+        pad, nets = wrong[pin]
+        if (pad["_LINE"], pad["SIGNAL_LINE"], pad["_SIGNAL"], nets) != (source_net, source_label, label, {net}):
+            raise RuntimeError("P1A pin %d has changed; review the source before rebuilding" % pin)
+        if {row["SIGNAL_LINE"] for row in pads if row["_LINE"] == net} != {label}:
+            raise RuntimeError("The labels of " + net + " have changed")
+        shapes = [pad["_DOT"], pad["_DOT"] + "C"]
+        source, target = split_refs(lines[source_net]["CPT"]), split_refs(lines[net]["CPT"])
+        if source != shapes or target:
+            raise RuntimeError("The shapes of P1A pin %d have changed; review the source before rebuilding" % pin)
+        lines[source_net]["CPT"], lines[net]["CPT"] = "", ",".join(shapes)
+        corrections.append({"padId": pad["_DOT"], "component": "P1A", "pin": str(pin), "layer": "TOP", "sourceLine": source_net,
+                            "sourceSignal": source_label, "viewerTrace": net, "net": label})
+    return corrections
+
+
 def line_sort(value):
     match = re.fullmatch(r"LINE(\d+)", value)
     return (0, int(match.group(1))) if match else (1, value)
@@ -300,6 +352,7 @@ def main():
     svg, p1b_renamed = match_p1b_pads(svg, pads, source_lines)
     p1b_new_ids = {old: new for new, old in p1b_renamed.items()}
     svg, added_pins = add_missing_pins(svg, pads, source_lines)
+    pad_corrections = correct_p1a_pads(svg, pads, source_lines)
 
     svg_root = ET.fromstring(svg)
     if svg_root.attrib.get("pcbrev") != "A500_REV8A":
@@ -484,6 +537,7 @@ def main():
             "fullSetPadsNotInPadArrays": len(pad_array_omissions),
             "padArrayReferences": len(pad_array_ids), "orphanPadArrayIds": len(pad_array_orphans),
             "componentFingerprintMismatches": len(component_fingerprint_mismatches),
+            "padCorrections": len(pad_corrections),
         },
         "sourceConventions": {
             "ground": "LINE1 has 1,132 FULL_SET records, all labelled GROUND in the source.",
@@ -494,6 +548,7 @@ def main():
         },
         "p1bShapesRenamed": p1b_renamed,
         "addedFromArtwork": added_pins,
+        "padCorrections": pad_corrections,
         "componentIndexSupplements": component_supplements,
         "componentIndexGapsNotSupplemented": unresolved_component_gaps,
         "missingSvgPadIdsByLine": dict(sorted(missing_svg_pads_by_line.items(), key=lambda item: line_sort(item[0]))),
@@ -545,7 +600,12 @@ def main():
   },
   themes:['green','black','white']
  };
- const pads=FULL_SET.map(r=>({id:r._DOT,traceId:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
+ // Pads that the source records on a net other than that of their copper (issue #364). The source records are not changed.
+ const corrections=new Map(QA_DATA.padCorrections.map(c=>[c.padId,c]));
+ const pads=FULL_SET.map(r=>{
+  const fix=corrections.get(r._DOT);
+  return {id:r._DOT,traceId:fix?fix.viewerTrace:r._LINE,sourceTraceId:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:fix?fix.net:r._SIGNAL,signalLabel:fix?fix.net:r.SIGNAL_LINE};
+ });
  const components=COMPONENTS.map(c=>({id:c.ID,fingerprint:c.FINGER,type:c.COMPONENT,value:c.PART_VALUE||''}));
  const traces=LINE_DATA;
  const isGroundLine=id=>id==='LINE1';
@@ -559,6 +619,7 @@ def main():
  function traceWarnings(id,relatedIds){
   if(isUnconnectedTrace(id))return ['<li><strong>Not connected (N/C).</strong> No track or via joins this pin, and it has no hole. The source lists its finger on GROUND, but nothing joins the two.</li>'];
   const qa=QA_DATA,out=[];
+  for(const c of qa.padCorrections)if(c.viewerTrace===id)out.push('<li><strong>'+c.component+' pin '+c.pin+' is recorded on '+c.sourceSignal+' ('+c.sourceLine+') in the source.</strong> Its copper belongs to '+c.net+', so it is shown on '+c.net+'. Locator2 agrees.</li>');
   const missing=qa.missingSvgPadIdsByLine[id]||[];
   if(missing.length)out.push('<li><strong>'+missing.length+' source pad record(s) have no matching SVG element.</strong> Their source records are retained; no replacement geometry is inferred.</li>');
   const shared=qa.sharedGeometryConflictsByLine[id]||[];

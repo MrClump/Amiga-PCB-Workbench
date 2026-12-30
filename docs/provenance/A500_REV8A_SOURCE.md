@@ -54,6 +54,15 @@ All component IDs, FULL_SET pad IDs and LINE IDs are unique. All 5,875 pad recor
   - **Pin 12** is on GROUND (`LINE1`). Its finger is in the source's list for `LINE1`, and a `LINE1` track ends in it.
   - **Pin 86** is on D_5 (`LINE441`). Its finger, end pad, mask opening and click shape are all in the source's lists for `LINE441`, and a `LINE441` track ends in it.
   - **Pin 20** is not connected. The source lists its finger on `LINE1`, but no track, via or other copper on the bottom touches it, and a finger has no hole. Locator2 has it on a net of its own. Its copper is moved from `LINE1` to a net of its own, `NULL_PAD:click_BOT_CONNB20`, as for the unconnected fingers of the Amiga 1200 Rev 2B.
+- **P1A pins 65, 67 and 69** ([#364](https://github.com/MrClump/Amiga-PCB-Workbench/issues/364)): the source records these three pads on the chip RAM data bus, but the copper in their fingers is on the CPU data bus. The records contradict themselves: `_SIGNAL` names the net of the copper, and `SIGNAL_LINE` and `_LINE` the other. Each finger's track runs to the CPU, U1. Locator2 agrees, and the 86-pin CPU slot of the A2000 EATX has D14, D13 and D12 on the same pins. The owner approved the corrections on 30 December 2026.
+
+  | Pin | Source net | Shown on | Copper runs to |
+  |---|---|---|---|
+  | 65 | `LINE243` (DRD_14) | `LINE363` (D_14) | U1 pin 55 (D14) |
+  | 67 | `LINE340` (DRD_13) | `LINE309` (D_13) | U1 pin 56 (D13) |
+  | 69 | `LINE397` (DRD_12) | `LINE327` (D_12) | U1 pin 57 (D12) |
+
+  The FULL_SET records are not changed: the adapter applies the corrections listed in `padCorrections` in `qa.js`, and keeps the source net as `sourceTraceId`. The builder moves the fingers' shapes (CPT) to the corrected nets. It checks every P1A finger against its copper, and stops if any but these three differs.
 - A second set of 43 small circles, `click_TOP_CONNB02C` to `click_TOP_CONNB86C`, has no pad records and is among the unmatched click targets below.
 - **P9 pin 1, top** (`click_TOP_3300`, VCC): the source has its pad record, copper (`flash_TOP_3300`) and solder-mask opening (`flash_SMT_6808`) but no click target. It is a through-hole pad, and its bottom click target, `click_BOT_9797`, is over the same copper outline. The builder adds a copy of that shape to the top click group. It is also listed in `addedFromArtwork`.
 - The source contains 154 `pads_click` elements with no matching FULL_SET row. Preserve these as artwork only; do not create pad, net or component records for them.
@@ -82,6 +91,6 @@ The source COMPONENT index omits 29 names that occur in FULL_SET: MT1, MT2, MT4,
 
 ## Reproducible package generation
 
-The reproducible builder is `scripts/build_a500_rev8a.py`. It accepts the committed archive by default or an already-extracted SQL dump via `--sql`, verifies the recorded SHA-256 hashes, validates the embedded revision marker, applies only the documented SVG attribute repair, `pcb_board` class annotation, P1B shape names and the pins listed in `addedFromArtwork`, and generates the six classic scripts under `data/a500-rev8a/`. The original archive is committed unchanged at `docs/provenance/A500_REV8A.7z`.
+The reproducible builder is `scripts/build_a500_rev8a.py`. It accepts the committed archive by default or an already-extracted SQL dump via `--sql`, verifies the recorded SHA-256 hashes, validates the embedded revision marker, applies only the documented SVG attribute repair, `pcb_board` class annotation, P1B shape names, the pins listed in `addedFromArtwork` and the corrections listed in `padCorrections`, and generates the six classic scripts under `data/a500-rev8a/`. The original archive is committed unchanged at `docs/provenance/A500_REV8A.7z`.
 
 The package is registered as `a500-rev8a`. Pull-request CI builds it from the committed archive, fails if the rebuild differs from the committed package, and runs the board-specific smoke test and shared regression suite. The absence of an explicit physical perimeter remains a limitation for manual review; no viewport clip is inferred.

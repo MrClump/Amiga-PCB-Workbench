@@ -21,7 +21,12 @@
   },
   themes:['green','black','white']
  };
- const pads=FULL_SET.map(r=>({id:r._DOT,traceId:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:r._SIGNAL,signalLabel:r.SIGNAL_LINE}));
+ // Pads that the source records on a net other than that of their copper (issue #364). The source records are not changed.
+ const corrections=new Map(QA_DATA.padCorrections.map(c=>[c.padId,c]));
+ const pads=FULL_SET.map(r=>{
+  const fix=corrections.get(r._DOT);
+  return {id:r._DOT,traceId:fix?fix.viewerTrace:r._LINE,sourceTraceId:r._LINE,name:r._NAME,value:r._PARTVALUE,pinInfo:r._PININFO,layer:r._LAYER,signal:fix?fix.net:r._SIGNAL,signalLabel:fix?fix.net:r.SIGNAL_LINE};
+ });
  const components=COMPONENTS.map(c=>({id:c.ID,fingerprint:c.FINGER,type:c.COMPONENT,value:c.PART_VALUE||''}));
  const traces=LINE_DATA;
  const isGroundLine=id=>id==='LINE1';
@@ -35,6 +40,7 @@
  function traceWarnings(id,relatedIds){
   if(isUnconnectedTrace(id))return ['<li><strong>Not connected (N/C).</strong> No track or via joins this pin, and it has no hole. The source lists its finger on GROUND, but nothing joins the two.</li>'];
   const qa=QA_DATA,out=[];
+  for(const c of qa.padCorrections)if(c.viewerTrace===id)out.push('<li><strong>'+c.component+' pin '+c.pin+' is recorded on '+c.sourceSignal+' ('+c.sourceLine+') in the source.</strong> Its copper belongs to '+c.net+', so it is shown on '+c.net+'. Locator2 agrees.</li>');
   const missing=qa.missingSvgPadIdsByLine[id]||[];
   if(missing.length)out.push('<li><strong>'+missing.length+' source pad record(s) have no matching SVG element.</strong> Their source records are retained; no replacement geometry is inferred.</li>');
   const shared=qa.sharedGeometryConflictsByLine[id]||[];

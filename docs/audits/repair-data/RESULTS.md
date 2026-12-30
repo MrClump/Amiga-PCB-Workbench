@@ -10,7 +10,7 @@ Every pair of component pads on the same net, leaving out power, ground, audio a
 
 | Board | Signal nets | Nets where every pair is certain | Pairs | Certain | Loop | Not drawn | Certain, but using part of a track |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Amiga 500 Rev 8A | 434 | 98.2% | 2,954 | 98.8% | 0.1% | 1.1% | 71.9% |
+| Amiga 500 Rev 8A | 434 | 98.8% | 2,945 | 99.7% | 0.1% | 0.2% | 71.9% |
 | Amiga 600 Rev 2A | 560 | 98.6% | 2,530 | 99.1% | 0.9% | 0.0% | 68.5% |
 | Amiga 1200 Rev 1D.1 | 591 | 99.5% | 3,321 | 96.2% | 3.8% | 0.0% | 75.7% |
 | Amiga 1200 Rev 2B | 661 | 99.8% | 3,988 | 97.0% | 3.0% | 0.0% | 75.2% |
@@ -30,7 +30,7 @@ Every pair of component pads on the same net, leaving out power, ground, audio a
 
 ## Signal nets with a gap in the drawn copper
 
-**Amiga 500 Rev 8A:** 7 — LINE243 (`DRD_14`, 10 pads in 2 pieces), LINE254 (`N$7564`, 2 pads in 2 pieces), LINE302 (`AUDIN`, 2 pads in 2 pieces), LINE303 (`N$7327`, 2 pads in 2 pieces), LINE340 (`DRD_13`, 10 pads in 2 pieces), LINE397 (`DRD_12`, 10 pads in 2 pieces), LINE8 (`N$7058`, 3 pads in 3 pieces).
+**Amiga 500 Rev 8A:** 4 — LINE254 (`N$7564`, 2 pads in 2 pieces), LINE302 (`AUDIN`, 2 pads in 2 pieces), LINE303 (`N$7327`, 2 pads in 2 pieces), LINE8 (`N$7058`, 3 pads in 3 pieces).
 
 **Amiga 600 Rev 2A:** none.
 
@@ -76,7 +76,7 @@ If a board's fingerprint differs from the last release, some of its nets have ch
 
 | Board | Pad records | Without artwork | Nets with 2 or more pads | Fingerprint |
 | --- | --- | --- | --- | --- |
-| Amiga 500 Rev 8A | 5,878 | none | 453 | `1-5c0c77ff314a76c8` |
+| Amiga 500 Rev 8A | 5,878 | none | 453 | `1-051fd4fc9904d1e2` |
 | Amiga 600 Rev 2A | 5,844 | none | 579 | `1-30d9bc5792fac02c` |
 | Amiga 1200 Rev 1D.1 | 7,759 | 2 | 611 | `1-3ce60ea12ac19e3d` |
 | Amiga 1200 Rev 2B | 8,146 | none | 676 | `1-f02d96801af9f3c7` |

@@ -72,6 +72,16 @@ async function runBrowser(name,engine,base){
   await showSide(page,'TOP');await clickShape(page,'click_TOP_3300');
   await page.waitForFunction(()=>selectedDot==='click_TOP_3300'&&document.getElementById('selectedInfo').textContent.includes('VCC'),null,{timeout:5000});await page.locator('#clearTrace').click();
   const connectors=[await checkEdgeConnector(page,'BOT','P1B',41),await checkEdgeConnector(page,'TOP','P1A',32)];
+  // Three P1A fingers are on the net of their copper, not the source's (issue #364): each lights with its CPU pin, and not with the source's net.
+  for(const [pin,net,wrong] of [[65,'D_14','LINE243'],[67,'D_13','LINE340'],[69,'D_12','LINE397']]){
+   const id='click_TOP_CONNT'+pin;await clickShape(page,id);
+   await page.waitForFunction(({id,net})=>selectedDot===id&&testArt.has(id,'net-selected')&&document.getElementById('selectedInfo').textContent.includes('PCB net: '+net),{id,net},{timeout:5000});
+   const cpu=await page.evaluate(id=>{const b=PCB_BOARD,line=b.pads.find(p=>p.id===id).traceId,u1=b.pads.find(p=>p.name==='U1'&&p.layer==='TOP'&&p.traceId===line);return Boolean(u1)&&testArt.has(u1.id,'net-selected');},id);
+   assert(cpu,'P1A pin '+pin+' does not light its CPU pin');await page.locator('#clearTrace').click();
+   const other=await page.evaluate(line=>PCB_BOARD.pads.find(p=>p.name==='U2'&&p.layer==='TOP'&&p.traceId===line).id,wrong);await clickShape(page,other);
+   await page.waitForFunction(id=>selectedDot===id&&testArt.has(id,'net-selected'),other,{timeout:5000});
+   assert(!await page.evaluate(id=>testArt.has(id,'net-selected'),id),'P1A pin '+pin+' still lights with DR'+net);await page.locator('#clearTrace').click();
+  }
   const source=await page.evaluate(()=>{
    const b=window.PCB_BOARD;
    const pad=b.pads.find(p=>p.layer==='TOP'&&p.name!=='Via'&&p.traceId!=='LINE1'&&
