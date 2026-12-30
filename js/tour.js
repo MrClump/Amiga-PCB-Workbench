@@ -6,7 +6,8 @@
  // Each chapter has a file of its own, js/tour-chapter-<number>.js, so that they can be built side by side. It defines
  // window.PCBTourChapter = {number, name, project, keep, steps(tools)}. project: a made-up project is set up out of sight
  // before the first step, and setup(tools), if there is one, then fills it. keep: more things the card must not cover, as in
- // KEEP. steps: [heading, caption, act] each.
+ // KEEP. steps: [heading, caption, act, beside] each; beside, if given, is a selector: the card stays just left of that, so
+ // the eyes need not travel between them.
  const CHAPTER=Number(new URLSearchParams(location.search).get('tour'))||0;
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
  const wait=ms=>new Promise(done=>setTimeout(done,ms));
@@ -49,7 +50,7 @@
   const KEEP=[['.tour-ring',20],['#testMarks .test-label',10],['#testMarks .test-probe',10],['#testMarks circle',10],['#traceTest',10],
    ['.board-message',6],['.test-window',5],['#testPanel',4],['#projectStrip',2],['header',2],['.verified-tools',1],['#infoPanel',1],['dialog[open] > :not(.tour-card):not(.tour-ring)',4]];
   const GAP=12;
-  let spot=null,covering=0,chapter=null;
+  let spot=null,covering=0,chapter=null,beside=null;
   // The connection being shown: one box round all its pads, so that the copper between them is not covered either.
   function net(){
    const area=document.querySelector('.boardarea').getBoundingClientRect(),f=view.frame();
@@ -72,15 +73,18 @@
   function place(){
    const boxes=[...[...KEEP,...(chapter?.keep||[])].flatMap(([name,weight])=>[...document.querySelectorAll(name)].filter(shown).map(el=>({r:el.getBoundingClientRect(),weight}))),...net()];
    // Something passing under it for a moment, as the ring does on its way, is not worth a move.
-   const held=spot&&find(boxes,spot.width,spot);
+   const edge=beside&&[...document.querySelectorAll(beside)].find(shown)?.getBoundingClientRect();
+   const held=!edge&&spot&&find(boxes,spot.width,spot);
    if(held&&held.now===0)covering=0;
-   else if(!spot||++covering>1){
+   else if(edge||!spot||++covering>1){
     // As wide as it can be without covering anything; a narrower card if that is what it takes.
     let best=null;
-    for(const width of [440,360,300]){const one=find(boxes,Math.min(width,innerWidth-2*GAP),spot);if(!best||one.cost<best.cost)best=one;if(!best.cost)break;}
+    for(const width of [440,360,300]){const wide=Math.min(width,innerWidth-2*GAP),one=find(boxes,wide,edge?{x:edge.left-wide-2*GAP,y:edge.top}:spot);if(!best||one.cost<best.cost)best=one;if(!best.cost)break;}
     spot=best;covering=0;
    }
-   card.style.width=spot.width+'px';card.style.left=spot.x+'px';card.style.top=spot.y+'px';
+   card.style.width=spot.width+'px';
+   spot.y=Math.min(spot.y,Math.max(GAP,innerHeight-card.offsetHeight-GAP));   // longer text must not push it off the screen
+   card.style.left=spot.x+'px';card.style.top=spot.y+'px';
   }
   place();setInterval(place,300);
   const point=find=>{ringOn=typeof find==='string'?()=>document.querySelector(find):find;};
@@ -114,7 +118,8 @@
    kicker.textContent=label+'DEMO';title.textContent=chapter.name;words.textContent=REPEAT?'Going back to the start of this step\u2026':'Setting up the demo\u2026';
    if(chapter.project)await makeProject();
    if(chapter.setup)await chapter.setup({board,until,byText,click,sleep});
-   for(const [n,[heading,text,act]] of steps.entries()){
+   for(const [n,[heading,text,act,nextTo]] of steps.entries()){
+    beside=nextTo||null;
     kicker.textContent=label+`${chapter.name.toUpperCase()} \u00b7 STEP ${n+1} OF ${steps.length}`;title.textContent=heading;words.textContent=text;next.disabled=repeat.disabled=true;back.disabled=n===0||n<REPEAT;
     if(n===REPEAT){catchingUp=false;veil.hidden=true;}shownStep=n;point(null);await sleep(readingTime(text));
     try{await act();}catch(error){console.warn('Tour step failed',error);}
@@ -122,7 +127,7 @@
     if(n<REPEAT)continue;
     next.disabled=repeat.disabled=false;await new Promise(done=>{advance=done;});
    }
-   point(null);kicker.textContent=label+'DEMO';title.textContent='End of the demo';words.textContent='Nothing here was saved with your own projects.';next.disabled=true;repeat.disabled=back.disabled=false;
+   point(null);kicker.textContent=label+'DEMO';title.textContent='End of the demo';words.textContent='Your own projects are unchanged.';next.disabled=true;repeat.disabled=back.disabled=false;
   }
   const leave=()=>{const url=new URL(location.href);url.searchParams.delete('tour');url.searchParams.delete('board');url.searchParams.delete('step');location.href=url.toString();};
   next.addEventListener('click',()=>{advance?.();advance=null;});
