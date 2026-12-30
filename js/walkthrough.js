@@ -101,7 +101,7 @@
    const isReading=!read&&Math.abs(frame.hold-reading)<1;
    // Muted, the card is read at the demo's own pace; spoken, it moves on when the voice has finished.
    if(isReading){read=true;await (voice.muted||voice.paused?wait(frame.hold):said.then(()=>wait(400)));}
-   else if(frame.say&&!voice.muted&&!voice.paused)await said.then(()=>wait(400));
+   else if(frame.say&&!frame.press&&!voice.muted&&!voice.paused)await said.then(()=>wait(400));
    else await wait(frame.hold);
    if(mine!==run)return;
    if(frame.ring&&frame.press){press(frame.ring);await wait(250);if(mine!==run)return;}

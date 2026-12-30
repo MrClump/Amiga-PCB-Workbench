@@ -72,6 +72,36 @@ const out = path.join(root, 'tour-slides', `chapter-${chapter}`);
       };
     });
 
+    async function closeUp({from, clip}) {
+      // Sharp enough to fill the slide.
+      const near = await browser.newPage({viewport: size, deviceScaleFactor: size.width * scale / clip.width});
+      await near.addInitScript(() => { window.PCBTourShot = (ms, press) => new Promise(done => { window.tourPause = {ms, press, done}; }); });
+      await near.goto(`${pathToFileURL(path.join(root, 'index.html')).href}?board=a600-rev2a&tour=${from}`);
+      // The chapter's first pause: its records are in place.
+      await near.waitForFunction(() => window.tourPause && !document.querySelector('.tour-card p').textContent.startsWith('Setting up'), null, {timeout: 60000});
+      await near.evaluate(() => {
+        const verified = document.getElementById('showVerified');
+        if (verified.checked) verified.click();
+        document.getElementById('projectTab').click();
+        for (const el of document.querySelectorAll('.tour-card,.tour-ring')) el.style.visibility = 'hidden';
+      });
+      await near.waitForTimeout(settle);
+      const png = await near.screenshot({clip});
+      await near.close();
+      const webp = await converter.evaluate(async ({data, quality}) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+        canvas.getContext('2d').drawImage(image, 0, 0);
+        return canvas.toDataURL('image/webp', quality).split(',')[1];
+      }, {data: png.toString('base64'), quality});
+      fs.writeFileSync(path.join(out, 'poster.webp'), Buffer.from(webp, 'base64'));
+      return `chapter-${chapter}/poster.webp`;
+    }
+
     await page.goto(`${pathToFileURL(path.join(root, 'index.html')).href}?board=a600-rev2a&tour=${chapter}`);
     const steps = [];
     let frames = [];
@@ -115,8 +145,13 @@ const out = path.join(root, 'tour-slides', `chapter-${chapter}`);
     }
     if (errors.length) throw new Error(`The demo reported: ${errors.join('; ')}`);
     // The chapter names the picture that stands for it, as [step, picture of the step], -1 for the step's last.
-    const [step, at] = await page.evaluate(() => window.PCBTourChapter.poster);
-    const poster = steps[step - 1].frames.at(at < 0 ? at : at - 1).image;
+    // Or as {from, clip}: a close-up of the Project tab with the made-up records that chapter `from` sets up.
+    const chosen = await page.evaluate(() => window.PCBTourChapter.poster);
+    let poster;
+    if (Array.isArray(chosen)) {
+      const [step, at] = chosen;
+      poster = steps[step - 1].frames.at(at < 0 ? at : at - 1).image;
+    } else poster = await closeUp(chosen);
     const data = {chapter, size, poster, steps};
     fs.writeFileSync(path.join(root, 'tour-slides', `chapter-${chapter}.js`), `window.PCBSlides=${JSON.stringify(data)};\n`);
     const bytes = [...saved.values()].reduce((sum, name) => sum + fs.statSync(path.join(out, name)).size, 0);

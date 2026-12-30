@@ -13,14 +13,14 @@
  }
  // What each of the Project tab's buttons is for, in the order that they are in.
  const SECTIONS=[
-  ['tests','Tests: {pause} stores continuity tests you have completed, and which passed, failed or need repeating.'],
-  ['power','Verified Ground and Power: {pause} stores verified ground and power supply points that can be used for testing. This is pre-populated with a selection for each board, but you can add your own during testing.'],
+  ['tests','Tests {pause} stores continuity tests you have completed, and which passed, failed or need repeating.'],
+  ['power','Verified Ground and Power {pause} stores verified ground and power supply points that can be used for testing. This is pre-populated with a selection for each board, but you can add your own during testing.'],
   ['repairs','Faults and repairs: {pause} logs faults and issues, and what you have done to fix them.'],
-  ['parts','Components: {pause} logs the condition of components for future work and tracks the continuity testing of every pin on selected ICs.'],
-  ['notes','Notes: {pause} allows you to record anything else worth remembering about this Amiga board.'],
-  ['history','History: {pause} provides full history of what you did and when.']
+  ['parts','Components {pause}: logs the condition of components for future work and tracks the continuity testing of every pin on selected ICs.'],
+  ['notes','Notes {pause} allows you to record anything else worth remembering about this Amiga board.'],
+  ['history','History {pause} provides full history of what you did and when.']
  ];
- window.PCBTourChapter=Object.freeze({number:2,poster:[2,19],name:'Start a repair project',keep:[['.project-sections',8]],
+ window.PCBTourChapter=Object.freeze({number:2,poster:{from:6,clip:{x:766,y:96,width:600,height:338}},name:'Start a repair project',keep:[['.project-sections',8]],
   steps:({point,press,sleep,until,byText,AIM,SEE,STUDY})=>{
    const element=id=>()=>document.getElementById(id),dialog=()=>document.getElementById('projectsDialog');
    return [
@@ -39,13 +39,15 @@
      await press(()=>byText('Create and open'));point(null);
      await until(()=>!dialog().open&&document.getElementById('project-history'));
     }],
-    ['Find your way round','The top bar shows which project is open. The Project tab contains everything in your project, your changes are saved as you go. Everything is saved locally in your browser and can be exported/re-imported.',async()=>{
+    ['Finding your way round','The top bar shows which Project is open. The Project tab contains everything in your project, your changes are saved as you go. Everything is saved locally in your browser and can be exported/re-imported.',async()=>{
      point('#projectStrip');await sleep(STUDY);
      await press(element('projectTab'));
      const words=document.querySelector('.tour-card p');
      for(const [section,text] of SECTIONS){
       words.textContent=text;point(element('project-'+section));
-      await sleep(Math.max(SEE,text.length/15*1000));
+      // Pressed while the voice is still on it, so that what it holds is in view for the rest.
+      await sleep(AIM,true);element('project-'+section)().click();
+      await sleep(Math.max(SEE,text.length/15*1000-AIM));
      }
     },'#projectBody']   // the card stays beside the Project tab, where this step points
    ];
