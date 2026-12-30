@@ -10,7 +10,7 @@ Every pair of component pads on the same net, leaving out power, ground, audio a
 
 | Board | Signal nets | Nets where every pair is certain | Pairs | Certain | Loop | Not drawn | Certain, but using part of a track |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Amiga 500 Rev 8A | 431 | 98.1% | 2,796 | 98.7% | 0.1% | 1.2% | 72.8% |
+| Amiga 500 Rev 8A | 434 | 98.2% | 2,948 | 98.8% | 0.1% | 1.1% | 72.0% |
 | Amiga 600 Rev 2A | 560 | 98.6% | 2,530 | 99.1% | 0.9% | 0.0% | 68.5% |
 | Amiga 1200 Rev 1D.1 | 591 | 99.5% | 3,321 | 96.2% | 3.8% | 0.0% | 75.7% |
 | Amiga 1200 Rev 2B | 661 | 99.8% | 3,988 | 97.0% | 3.0% | 0.0% | 75.2% |
@@ -76,7 +76,7 @@ If a board's fingerprint differs from the last release, some of its nets have ch
 
 | Board | Pad records | Without artwork | Nets with 2 or more pads | Fingerprint |
 | --- | --- | --- | --- | --- |
-| Amiga 500 Rev 8A | 5,875 | 39 | 450 | `1-904e43a429e22fc2` |
+| Amiga 500 Rev 8A | 5,875 | 1 | 453 | `1-c28c02507f49555f` |
 | Amiga 600 Rev 2A | 5,844 | none | 579 | `1-30d9bc5792fac02c` |
 | Amiga 1200 Rev 1D.1 | 7,759 | 2 | 611 | `1-3ce60ea12ac19e3d` |
 | Amiga 1200 Rev 2B | 8,146 | none | 676 | `1-f02d96801af9f3c7` |
@@ -94,7 +94,7 @@ The area to outline for a component is the one that its pads cover, widened to t
 
 | Board | Components | With a printed outline | Pads alone | No pads | ICs |
 | --- | --- | --- | --- | --- | --- |
-| Amiga 500 Rev 8A | 370 | 120 (32.4%) | 249 | 1 | 34 |
+| Amiga 500 Rev 8A | 370 | 120 (32.4%) | 250 | none | 34 |
 | Amiga 600 Rev 2A | 612 | 554 (90.5%) | 58 | none | 33 |
 | Amiga 1200 Rev 1D.1 | 658 | 624 (94.8%) | 34 | none | 32 |
 | Amiga 1200 Rev 2B | 728 | 672 (92.3%) | 56 | none | 32 |
@@ -108,7 +108,7 @@ The area to outline for a component is the one that its pads cover, widened to t
 
 ICs are the components with pads whose names start with U. Boards use a few of these names for other parts, such as clock oscillators.
 
-**No pads,** so they cannot be outlined: Amiga 500 Rev 8A: `P1B`; Amiga 2000 EATX Rev 3.1: `G***`, `REF**`; Amiga 2000 Remake Rev 1.7: `C1`, `R2`; Amiga 4000D Rev 2: `C211B`, `L500`, `U300`; Amiga 4000T Rev 4: `L460`, `RESETSW`, `SCSI_IDE_LED`, `SPKR`, `SPKR_LED`, `SPKR_SW`; Amiga CD32 Rev 4.1: `AG`.
+**No pads,** so they cannot be outlined: Amiga 2000 EATX Rev 3.1: `G***`, `REF**`; Amiga 2000 Remake Rev 1.7: `C1`, `R2`; Amiga 4000D Rev 2: `C211B`, `L500`, `U300`; Amiga 4000T Rev 4: `L460`, `RESETSW`, `SCSI_IDE_LED`, `SPKR`, `SPKR_LED`, `SPKR_SW`; Amiga CD32 Rev 4.1: `AG`.
 
 **Print set aside,** because it is far larger than the component's pads: Amiga 500 Rev 8A: V1; Amiga 600 Rev 2A: V1, V13, V16, V8; Amiga 1200 Rev 2B: V6.
 

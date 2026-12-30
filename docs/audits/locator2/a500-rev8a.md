@@ -20,16 +20,16 @@ x mm = 0.127000 × x SVG +0.0005; y mm = 0.127000 × y SVG -275.6540.
 
 Every Workbench pad and via is matched to the nearest Locator2 pad on its side, or hole, within 0.35 mm.
 
-- Workbench pad records: 5,875; matched: 5,804.
-- Without an SVG click target, so they can't be placed: 71.
+- Workbench pad records: 5,875; matched: 5,874.
+- Without an SVG click target, so they can't be placed: 1.
 - With a target but no Locator2 pad or hole within 0.35 mm: 0.
 - Locator2 holes with no Workbench pad within 0.35 mm: 13.
-- Locator2 top and bottom copper pads with no Workbench pad on that side: 171.
+- Locator2 top and bottom copper pads with no Workbench pad on that side: 101.
 - Locator2 inner-layer pads (not compared; the Workbench has no inner layers): 0.
 
 ### Workbench pads without an SVG target
 
-P1B 6 (`click_BOT_CONNB06`), P1B 8 (`click_BOT_CONNB08`), P1B 10 (`click_BOT_CONNB10`), P1B 14 (`click_BOT_CONNB14`), P1B 16 (`click_BOT_CONNB16`), P1B 18 (`click_BOT_CONNB18`), P1B 22 (`click_BOT_CONNB22`), P1B 24 (`click_BOT_CONNB24`), P1B 26 (`click_BOT_CONNB26`), P1B 28 (`click_BOT_CONNB28`), P1B 30 (`click_BOT_CONNB30`), P1B 32 (`click_BOT_CONNB32`), P1B 34 (`click_BOT_CONNB34`), P1B 36 (`click_BOT_CONNB36`), P1B 38 (`click_BOT_CONNB38`), P1B 40 (`click_BOT_CONNB40`), P1B 42 (`click_BOT_CONNB42`), P1B 44 (`click_BOT_CONNB44`), P1B 46 (`click_BOT_CONNB46`), P1B 48 (`click_BOT_CONNB48`), P1B 50 (`click_BOT_CONNB50`), P1B 52 (`click_BOT_CONNB52`), P1B 54 (`click_BOT_CONNB54`), P1B 56 (`click_BOT_CONNB56`), P1B 58 (`click_BOT_CONNB58`), P1B 60 (`click_BOT_CONNB60`), P1B 62 (`click_BOT_CONNB62`), P1B 64 (`click_BOT_CONNB64`), P1B 66 (`click_BOT_CONNB66`), P1B 68 (`click_BOT_CONNB68`), P1B 70 (`click_BOT_CONNB70`), P1B 72 (`click_BOT_CONNB72`), P1B 74 (`click_BOT_CONNB74`), P1B 76 (`click_BOT_CONNB76`), P1B 78 (`click_BOT_CONNB78`), P1B 80 (`click_BOT_CONNB80`), P1B 82 (`click_BOT_CONNB82`), P1B 84 (`click_BOT_CONNB84`), P9 1 (1) (`click_TOP_3300`), P1A 5 (`click_TOP_CONNT05`), P1A 7 (`click_TOP_CONNT07`), P1A 15 (`click_TOP_CONNT15`), P1A 17 (`click_TOP_CONNT17`), P1A 19 (`click_TOP_CONNT19`), P1A 21 (`click_TOP_CONNT21`), P1A 23 (`click_TOP_CONNT23`), P1A 27 (`click_TOP_CONNT27`), P1A 29 (`click_TOP_CONNT29`), P1A 31 (`click_TOP_CONNT31`), P1A 33 (`click_TOP_CONNT33`), P1A 35 (`click_TOP_CONNT35`), P1A 39 (`click_TOP_CONNT39`), P1A 41 (`click_TOP_CONNT41`), P1A 43 (`click_TOP_CONNT43`), P1A 45 (`click_TOP_CONNT45`), P1A 47 (`click_TOP_CONNT47`), P1A 51 (`click_TOP_CONNT51`), P1A 53 (`click_TOP_CONNT53`), P1A 55 (`click_TOP_CONNT55`), P1A 57 (`click_TOP_CONNT57`), P1A 59 (`click_TOP_CONNT59`), P1A 63 (`click_TOP_CONNT63`), P1A 65 (`click_TOP_CONNT65`), P1A 67 (`click_TOP_CONNT67`), P1A 69 (`click_TOP_CONNT69`), P1A 71 (`click_TOP_CONNT71`), P1A 75 (`click_TOP_CONNT75`), P1A 77 (`click_TOP_CONNT77`), P1A 79 (`click_TOP_CONNT79`), P1A 81 (`click_TOP_CONNT81`), P1A 83 (`click_TOP_CONNT83`)
+P9 1 (1) (`click_TOP_3300`)
 
 ### Workbench pads with no Locator2 pad or hole within 0.35 mm
 
@@ -106,38 +106,6 @@ None.
 | top | 222.567, -21.908 | 1.524 × 1.524 | 51 | VCC | none within 2 mm |  |
 | top | -6.350, 6.350 | 3.810 × 3.810 | 1 |  | none within 2 mm |  |
 | top | -6.350, -273.050 | 3.810 × 3.810 | 42 |  | none within 2 mm |  |
-| top | 9.830, -155.905 | 7.620 × 1.270 | 36 |  | none within 2 mm |  |
-| top | 9.830, -153.365 | 7.620 × 1.270 | 35 | 7MHZ | none within 2 mm |  |
-| top | 9.830, -143.205 | 7.620 × 1.270 | 32 | CDAC | none within 2 mm |  |
-| top | 9.830, -140.665 | 7.620 × 1.270 | 31 | _OVR | none within 2 mm |  |
-| top | 9.830, -138.125 | 7.620 × 1.270 | 30 | _INT2 | none within 2 mm |  |
-| top | 9.830, -135.585 | 7.620 × 1.270 | 29 | A_5 | none within 2 mm |  |
-| top | 9.830, -133.045 | 7.620 × 1.270 | 28 | A_6 | none within 2 mm |  |
-| top | 9.830, -127.965 | 7.620 × 1.270 | 27 | A_2 | none within 2 mm |  |
-| top | 9.830, -125.425 | 7.620 × 1.270 | 26 | A_1 | none within 2 mm |  |
-| top | 9.830, -122.885 | 7.620 × 1.270 | 25 | FC_0 | none within 2 mm |  |
-| top | 9.830, -120.345 | 7.620 × 1.270 | 24 | FC_1 | none within 2 mm |  |
-| top | 9.830, -117.805 | 7.620 × 1.270 | 23 | FC_2 | none within 2 mm |  |
-| top | 9.830, -112.725 | 7.620 × 1.270 | 22 | A_13 | none within 2 mm |  |
-| top | 9.830, -110.185 | 7.620 × 1.270 | 21 | A_14 | none within 2 mm |  |
-| top | 9.830, -107.645 | 7.620 × 1.270 | 20 | A_15 | none within 2 mm |  |
-| top | 9.830, -105.105 | 7.620 × 1.270 | 19 | A_16 | none within 2 mm |  |
-| top | 9.830, -102.565 | 7.620 × 1.270 | 18 | A_17 | none within 2 mm |  |
-| top | 9.830, -97.485 | 7.620 × 1.270 | 17 | _VMA | none within 2 mm |  |
-| top | 9.830, -94.945 | 7.620 × 1.270 | 16 | _RST | none within 2 mm |  |
-| top | 9.830, -92.405 | 7.620 × 1.270 | 15 | _HLT | none within 2 mm |  |
-| top | 9.830, -89.865 | 7.620 × 1.270 | 14 | A_22 | none within 2 mm |  |
-| top | 9.830, -87.325 | 7.620 × 1.270 | 13 | A_23 | none within 2 mm |  |
-| top | 9.830, -82.245 | 7.620 × 1.270 | 12 | D_15 | none within 2 mm |  |
-| top | 9.830, -79.705 | 7.620 × 1.270 | 11 | D_14 | none within 2 mm |  |
-| top | 9.830, -77.165 | 7.620 × 1.270 | 10 | D_13 | none within 2 mm |  |
-| top | 9.830, -74.625 | 7.620 × 1.270 | 9 | D_12 | none within 2 mm |  |
-| top | 9.830, -72.085 | 7.620 × 1.270 | 8 | D_11 | none within 2 mm |  |
-| top | 9.830, -67.005 | 7.620 × 1.270 | 7 | D_0 | none within 2 mm |  |
-| top | 9.830, -64.465 | 7.620 × 1.270 | 6 | D_1 | none within 2 mm |  |
-| top | 9.830, -61.925 | 7.620 × 1.270 | 5 | D_2 | none within 2 mm |  |
-| top | 9.830, -59.385 | 7.620 × 1.270 | 4 | D_3 | none within 2 mm |  |
-| top | 9.830, -56.845 | 7.620 × 1.270 | 3 | D_4 | none within 2 mm |  |
 | bottom | 180.658, -47.308 | 1.166 × 1.166 | 331 | _BRAS_1 | none within 2 mm |  |
 | bottom | 180.658, -49.213 | 1.166 × 1.166 | 674 |  | none within 2 mm |  |
 | bottom | 206.692, -79.692 | 1.166 × 1.166 | 378 |  | none within 2 mm |  |
@@ -189,55 +157,17 @@ None.
 | bottom | 13.894, -54.305 | 1.079 × 1.079 | 64 | D_5 | none within 2 mm |  |
 | bottom | -6.350, 6.350 | 3.810 × 3.810 | 670 |  | none within 2 mm |  |
 | bottom | -6.350, -273.050 | 3.810 × 3.810 | 672 |  | none within 2 mm |  |
-| bottom | 9.830, -155.905 | 7.620 × 1.270 | 36 |  | none within 2 mm |  |
-| bottom | 9.830, -153.365 | 7.620 × 1.270 | 57 |  | none within 2 mm |  |
-| bottom | 9.830, -150.825 | 7.620 × 1.270 | 56 |  | none within 2 mm |  |
-| bottom | 9.830, -148.285 | 7.620 × 1.270 | 2 | GND | none within 2 mm |  |
-| bottom | 9.830, -145.745 | 7.620 × 1.270 | 97 | _CCKQ | none within 2 mm |  |
-| bottom | 9.830, -143.205 | 7.620 × 1.270 | 95 | _CCK | none within 2 mm |  |
-| bottom | 9.830, -140.665 | 7.620 × 1.270 | 94 | XRDY | none within 2 mm |  |
-| bottom | 9.830, -138.125 | 7.620 × 1.270 | 671 |  | none within 2 mm |  |
-| bottom | 9.830, -135.585 | 7.620 × 1.270 | 190 | _INT6 | none within 2 mm |  |
-| bottom | 9.830, -133.045 | 7.620 × 1.270 | 152 | A_4 | none within 2 mm |  |
-| bottom | 9.830, -130.505 | 7.620 × 1.270 | 151 | A_3 | none within 2 mm |  |
-| bottom | 9.830, -127.965 | 7.620 × 1.270 | 72 | A_7 | none within 2 mm |  |
-| bottom | 9.830, -125.425 | 7.620 × 1.270 | 71 | A_8 | none within 2 mm |  |
-| bottom | 9.830, -122.885 | 7.620 × 1.270 | 55 | A_9 | none within 2 mm |  |
-| bottom | 9.830, -120.345 | 7.620 × 1.270 | 54 | A_10 | none within 2 mm |  |
-| bottom | 9.830, -117.805 | 7.620 × 1.270 | 53 | A_11 | none within 2 mm |  |
-| bottom | 9.830, -115.265 | 7.620 × 1.270 | 52 | A_12 | none within 2 mm |  |
-| bottom | 9.830, -112.725 | 7.620 × 1.270 | 124 | _IPL_0 | none within 2 mm |  |
-| bottom | 9.830, -110.185 | 7.620 × 1.270 | 123 | _IPL_1 | none within 2 mm |  |
-| bottom | 9.830, -107.645 | 7.620 × 1.270 | 122 | _IPL_2 | none within 2 mm |  |
-| bottom | 9.830, -105.105 | 7.620 × 1.270 | 91 | _BEER | none within 2 mm |  |
-| bottom | 9.830, -102.565 | 7.620 × 1.270 | 90 | _VPA | none within 2 mm |  |
-| bottom | 9.830, -100.025 | 7.620 × 1.270 | 121 | E | none within 2 mm |  |
-| bottom | 9.830, -97.485 | 7.620 × 1.270 | 70 | A_18 | none within 2 mm |  |
-| bottom | 9.830, -94.945 | 7.620 × 1.270 | 69 | A_19 | none within 2 mm |  |
-| bottom | 9.830, -92.405 | 7.620 × 1.270 | 68 | A_20 | none within 2 mm |  |
-| bottom | 9.830, -89.865 | 7.620 × 1.270 | 67 | A_21 | none within 2 mm |  |
-| bottom | 9.830, -87.325 | 7.620 × 1.270 | 93 | _BR | none within 2 mm |  |
-| bottom | 9.830, -84.785 | 7.620 × 1.270 | 92 | _BGACK | none within 2 mm |  |
-| bottom | 9.830, -82.245 | 7.620 × 1.270 | 150 | _BG | none within 2 mm |  |
-| bottom | 9.830, -79.705 | 7.620 × 1.270 | 89 | _DTACK | none within 2 mm |  |
-| bottom | 9.830, -77.165 | 7.620 × 1.270 | 149 | R_W | none within 2 mm |  |
-| bottom | 9.830, -74.625 | 7.620 × 1.270 | 148 | _LDS | none within 2 mm |  |
-| bottom | 9.830, -72.085 | 7.620 × 1.270 | 120 | _UDS | none within 2 mm |  |
-| bottom | 9.830, -69.545 | 7.620 × 1.270 | 119 | _AS | none within 2 mm |  |
-| bottom | 9.830, -67.005 | 7.620 × 1.270 | 50 | D_10 | none within 2 mm |  |
-| bottom | 9.830, -64.465 | 7.620 × 1.270 | 49 | D_9 | none within 2 mm |  |
-| bottom | 9.830, -61.925 | 7.620 × 1.270 | 48 | D_8 | none within 2 mm |  |
-| bottom | 9.830, -59.385 | 7.620 × 1.270 | 66 | D_7 | none within 2 mm |  |
-| bottom | 9.830, -56.845 | 7.620 × 1.270 | 65 | D_6 | none within 2 mm |  |
-| bottom | 9.830, -54.305 | 7.620 × 1.270 | 64 | D_5 | none within 2 mm |  |
+| bottom | 9.830, -148.285 | 7.620 × 1.270 | 2 | GND | 2.541 | P1B 10 (`click_BOT_CONNB10`) |
+| bottom | 9.830, -138.125 | 7.620 × 1.270 | 671 |  | 2.541 | P1B 18 (`click_BOT_CONNB18`) |
+| bottom | 9.830, -54.305 | 7.620 × 1.270 | 64 | D_5 | 2.541 | P1B 84 (`click_BOT_CONNB84`) |
 
 ## Connectivity
 
 A Workbench net is the adapter's canonical net (a source LINE, an alias or a plane net). Endpoints the adapter isolates (for example CD32 `LINE0`) are counted separately. Locator2 net 0 (no net) is left out. Pad counts are pad records: a through-hole pad or via usually has one on each side.
 
 - Workbench nets with matched pads: 490; Locator2 nets with matched pads: 491.
-- Workbench nets whose pads Locator2 puts on more than one net (Workbench joins, Locator2 splits): 3, of which 0 only across Locator2 nets of one name.
-- Locator2 nets whose pads the Workbench spreads over more than one net (Workbench splits, Locator2 joins): 2, 2 extra pieces in all.
+- Workbench nets whose pads Locator2 puts on more than one net (Workbench joins, Locator2 splits): 6, of which 0 only across Locator2 nets of one name.
+- Locator2 nets whose pads the Workbench spreads over more than one net (Workbench splits, Locator2 joins): 5, 5 extra pieces in all.
 - Isolated Workbench endpoints on a Locator2 net with other pads: 0 nets.
 - Workbench pads on a net that match a Locator2 pad or hole with no net: 0.
 
@@ -247,6 +177,9 @@ Locator2 nets are given as `number name (pads)`, the largest first. *Same name* 
 
 | Workbench net | Workbench name | Pads | Locator2 nets | Same name | Pads off the largest Locator2 net |
 |---|---|---|---|---|---|
+| `LINE243` | DRD_14 | 25 | 172 DRD_14 (24), 11 D_14 (1) |  | net 11: P1A 65 (`click_TOP_CONNT65`) |
+| `LINE340` | DRD_13 | 25 | 146 DRD_13 (24), 10 D_13 (1) |  | net 10: P1A 67 (`click_TOP_CONNT67`) |
+| `LINE397` | DRD_12 | 25 | 184 DRD_12 (24), 9 D_12 (1) |  | net 9: P1A 69 (`click_TOP_CONNT69`) |
 | `LINE377` | N$7643 | 8 | 85 (6), 673 (2) |  | net 673: RP403 10 (O1) (`click_BOT_9168`), RP403 10 (O1) (`click_TOP_2672`) |
 | `LINE156` | N$7847 | 3 | 675 (2), 331 _BRAS_1 (1) |  | net 331: JP3B 2 (B) (`click_TOP_3304`) |
 | `LINE374` | N$7844 | 3 | 676 (2), 674 (1) |  | net 674: JP3 1 (A) (`click_TOP_3306`) |
@@ -257,6 +190,9 @@ Workbench nets are given as `net pads: example pad`, the largest first.
 
 | Locator2 net | Name | Workbench nets | Pads | Workbench nets and an example pad |
 |---|---|---|---|---|
+| 9 | D_12 | 2 | 21 | `LINE327` 20: U6 24 (D12) (`click_BOT_7424`); `LINE397` 1: P1A 69 (`click_TOP_CONNT69`) |
+| 10 | D_13 | 2 | 23 | `LINE309` 22: U6 26 (D13) (`click_BOT_7426`); `LINE340` 1: P1A 67 (`click_TOP_CONNT67`) |
+| 11 | D_14 | 2 | 19 | `LINE363` 18: RP108 3 (O8) (`click_BOT_7480`); `LINE243` 1: P1A 65 (`click_TOP_CONNT65`) |
 | 283 | _KBRESET | 2 | 18 | `LINE431` 14: U5 5 (/KBRESET) (`click_BOT_8535`); `LINE432` 4: Q711 3 (C) (`click_BOT_8560`) |
 | 331 | _BRAS_1 | 2 | 6 | `LINE157` 5: RP203 3 (I1) (`click_BOT_7341`); `LINE156` 1: JP3B 2 (B) (`click_TOP_3304`) |
 

@@ -34,6 +34,9 @@ GEOMETRY = {
 PAD_TARGET_FIELDS = {"topPadTargets", "bottomPadTargets"}
 REPAIRED_ELEMENT_ID = "57c81de27993bcab4e37a4f7e8e160ce"
 BAD_ATTRIBUTE = 'stroke-width="1""'
+P1B_PIN = re.compile(r"click_BOT_CONNB(\d\d)")
+P1B_HIDDEN = 'style="visibility: hidden; pointer-events: none;"'
+P1B_SHOWN = 'style="visibility: visible; pointer-events: visible;"'
 
 
 def sha256(path):
@@ -122,6 +125,42 @@ def write_js(path, comment, variable, value):
     )
 
 
+def match_p1b_pads(svg, pads, source_lines):
+    """Give the shapes of edge connector P1B the IDs of their pads (issue #321).
+
+    FULL_SET calls pin 6 click_BOT_CONNB06; the artwork calls it click_TOP_CONNB06, though it is in the bottom
+    group, layer_CPB. A shape is renamed only if the source's own LINE record for the pad's net lists it, under
+    either name, as bottom pad overlay (CPB). The shapes are also hidden by an inline style, which P1A's are not,
+    so each one takes P1A's. Pad records are not changed. Returns the artwork and the renamed IDs, new to old.
+    """
+    group = re.search(r'<g [^>]*\bid="layer_CPB"[^>]*>(.*?)</g>', svg, re.S)
+    if not group:
+        raise RuntimeError("layer_CPB is missing")
+    body = group.group(1)
+    pad_ids = {pad["_DOT"] for pad in pads}
+    overlay = {row["_LINE"]: split_refs(row["CPB"]) for row in source_lines}
+    renamed = {}
+    for pad in pads:
+        if pad["_NAME"] != "P1B":
+            continue
+        pin = P1B_PIN.fullmatch(pad["_DOT"])
+        if not pin or int(pin.group(1)) != int(pad["_PININFO"]) or pad["_LAYER"] != "BOT":
+            raise RuntimeError("Unexpected P1B pad record " + repr(pad))
+        old, new = "click_TOP_CONNB" + pin.group(1), pad["_DOT"]
+        if old in pad_ids or 'id="' + new + '"' in svg:
+            raise RuntimeError("The P1B IDs have changed; review the source before rebuilding: " + new)
+        if not {old, new} & set(overlay[pad["_LINE"]]):
+            raise RuntimeError("The net of " + new + " does not list its shape")
+        shape = P1B_HIDDEN + ' class="pads" id="' + old + '"'
+        if body.count(shape) != 1:
+            raise RuntimeError("Unexpected P1B shape for " + new)
+        body = body.replace(shape, P1B_SHOWN + ' class="pads" id="' + new + '"')
+        renamed[new] = old
+    if len(renamed) != 38:
+        raise RuntimeError("Expected 38 P1B pads, found " + str(len(renamed)))
+    return svg[:group.start(1)] + body + svg[group.end(1):], renamed
+
+
 def line_sort(value):
     match = re.fullmatch(r"LINE(\d+)", value)
     return (0, int(match.group(1))) if match else (1, value)
@@ -184,6 +223,10 @@ def main():
         raise RuntimeError("pcb_board already has a class; review the source before rebuilding")
     svg = svg[:board_group.start()] + '<g id="pcb_board" class="board"' + board_group.group(1) + ">" + svg[board_group.end():]
 
+    svg, p1b_renamed = match_p1b_pads(svg, pads, source_lines)
+    p1b_new_ids = {old: new for new, old in p1b_renamed.items()}
+    p1b_unused = sorted(set(re.findall(r'\bid="(click_TOP_CONNB\d\d)"', svg)))
+
     svg_root = ET.fromstring(svg)
     if svg_root.attrib.get("pcbrev") != "A500_REV8A":
         raise RuntimeError("Unexpected SVG revision marker")
@@ -207,7 +250,7 @@ def main():
     line_map = {}
     for row in source_lines:
         ident = row["_LINE"]
-        line_map[ident] = {canonical: split_refs(row[source]) for canonical, source in GEOMETRY.items()}
+        line_map[ident] = {canonical: [p1b_new_ids.get(ref, ref) for ref in split_refs(row[source])] for canonical, source in GEOMETRY.items()}
     if len(line_map) != 491:
         raise RuntimeError("Unexpected LINE row count")
 
@@ -372,8 +415,10 @@ def main():
             "ground": "LINE1 has 1,132 FULL_SET records, all labelled GROUND in the source.",
             "padArrays": "PAD_TOP/PAD_BOT are sparse source arrays (33 unique references); FULL_SET is the canonical pad index.",
             "physicalOutline": "No separately identified closed physical board perimeter is present. pcb_board contains the full-canvas frame rectangle; no viewport clip is inferred.",
-            "hover": "No P1B connector hover signature is declared because its 38 source pad IDs have no matching SVG elements.",
+            "p1b": "The artwork names the 38 pad shapes of edge connector P1B click_TOP_CONNBnn and hides them with an inline style, though they are in the bottom group. They are given the IDs of their pads, click_BOT_CONNBnn, and shown as P1A's are. Each net's own LINE record confirms its shape.",
         },
+        "p1bShapesRenamed": p1b_renamed,
+        "p1bShapesWithoutPads": p1b_unused,
         "componentIndexSupplements": component_supplements,
         "componentIndexGapsNotSupplemented": unresolved_component_gaps,
         "missingSvgPadIdsByLine": dict(sorted(missing_svg_pads_by_line.items(), key=lambda item: line_sort(item[0]))),
@@ -393,7 +438,7 @@ def main():
     out = root / "data" / "a500-rev8a"
     out.mkdir(parents=True, exist_ok=True)
     (out / "board.js").write_text(
-        "// Amiga 500 Rev 8A SVG artwork; one documented source attribute corrected and board class added.\n"
+        "// Amiga 500 Rev 8A SVG artwork; one documented source attribute corrected, board class added and P1B pad shapes matched to their pads.\n"
         "const SVG_MARKUP = " + json.dumps(svg, ensure_ascii=False) + ";\n",
         encoding="utf-8",
     )
