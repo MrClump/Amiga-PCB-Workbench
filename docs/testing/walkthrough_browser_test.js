@@ -52,7 +52,8 @@ async function slides(browser){
  assert(sound==='loaded','the voice does not load',sound);
  await page.locator('.walk-start-quiet').click();
  assert(await page.locator('.walk-sound').getAttribute('aria-pressed')==='true','Start without sound starts muted');
- await page.locator('.walk-sound').click();
+ // Sent to the button itself: with the holds cut to nothing, the card it is on is still moving.
+ await page.locator('.walk-sound').dispatchEvent('click');
  assert(await page.locator('.walk-sound').getAttribute('aria-pressed')==='false','the sound can be put on after the start');
  await page.locator('#tourClose').click();await shut(page);
  await openTour(page,'#settingsToggle','#takeTour');

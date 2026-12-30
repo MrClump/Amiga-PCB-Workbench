@@ -69,9 +69,15 @@
   const other=images[1-front];other.src=src;await other.decode().catch(()=>{});
   other.classList.add('is-shown');images[front].classList.remove('is-shown');front=1-front;
  }
- const place=box=>{card.style.left=box.x+'px';card.style.width=upright.matches?'':box.w+'px';
+ const place=(box,ringed)=>{card.style.left=box.x+'px';card.style.width=upright.matches?'':box.w+'px';
   // It can be taller here than when it was captured, so it is kept inside the picture.
-  card.style.top=Math.max(12,Math.min(box.y,data.size.height-card.offsetHeight-12))+'px';};
+  let top=Math.max(12,Math.min(box.y,data.size.height-card.offsetHeight-12));
+  // Nor may it then cover what is ringed: it goes up, clear of it, if there is room.
+  if(ringed&&!upright.matches){
+   const over=box.x<ringed.x+ringed.w&&box.x+box.w>ringed.x&&top<ringed.y+ringed.h&&top+card.offsetHeight>ringed.y,above=ringed.y-card.offsetHeight-8;
+   if(over&&above>=12)top=above;
+  }
+  card.style.top=top+'px';};
  function point(box){
   ring.hidden=!box;
   if(box)Object.assign(ring.style,{left:box.x+'px',top:box.y+'px',width:box.w+'px',height:box.h+'px'});
@@ -95,7 +101,7 @@
    point(frame.ring);
    // A card whose words change within the step, each with a voice of its own.
    words.textContent=shownText(frame.words||step.words);
-   place(frame.card||step.card);
+   place(frame.card||step.card,frame.ring);
    if(frame.say){await said;if(mine!==run)return;speak(`${n+1}-${frame.say}`);}
    if(!frame.hold)break;
    const isReading=!read&&Math.abs(frame.hold-reading)<1;
