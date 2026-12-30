@@ -58,6 +58,7 @@ const steps = [
       'scripts/build_favicons.js', 'scripts/capture_board_pictures.js', 'scripts/capture_feature_pictures.js', 'docs/testing/favicon_test.js', 'docs/testing/fit_view_margin_test.js', 'docs/testing/issue_137_manual_sheet_walk.js', 'docs/testing/issue_140_manual_sheet_walk.js', 'docs/testing/issue_189_manual_sheet_walk.js', 'docs/testing/issue_93_124_manual_sheet_walk.js', 'docs/testing/issue_191_manual_sheet_walk.js', 'docs/testing/issue_63_manual_sheet_walk.js', 'docs/testing/issue_64_manual_sheet_walk.js', 'docs/testing/issue_149_manual_sheet_walk.js', 'docs/testing/issue_150_manual_sheet_walk.js', 'docs/testing/issue_151_manual_sheet_walk.js', 'docs/testing/issue_166_manual_sheet_walk.js', 'docs/testing/issue_71_manual_sheet_walk.js', 'docs/testing/issue_28_manual_sheet_walk.js', 'docs/testing/issue_31_manual_sheet_walk.js', 'docs/testing/issue_73_manual_sheet_walk.js', 'docs/testing/issue_194_manual_sheet_walk.js', 'docs/testing/issue_214_manual_sheet_walk.js', 'docs/testing/issue_329_manual_sheet_walk.js', 'docs/testing/issue_140_ui_browser_test.js', 'docs/testing/ui_helpers.js', 'js/site-config.js', 'js/environment.js', 'docs/testing/environment_test.js', 'docs/testing/environment_browser_test.js',
       // Read from the folder, which someone hosting their own copy may delete.
       'docs/testing/feedback_worker_test.js',
+      'scripts/check_release_commit.js', 'scripts/check_release_zip.js', 'scripts/check_public_site.js', 'docs/testing/release_checks_test.js',
       ...onlineOnlyScripts
     ]
   },
@@ -71,6 +72,7 @@ const steps = [
   { label: 'App version (issue #116)', command: process.execPath, args: ['docs/testing/app_version_test.js', '.'] },
   { label: 'Online/offline environment (issue #148)', command: process.execPath, args: ['docs/testing/environment_test.js', '.'] },
   { label: 'Feedback Worker (issue #323)', command: process.execPath, args: ['docs/testing/feedback_worker_test.js', '.'] },
+  { label: 'Release checks (issue #317)', command: process.execPath, args: ['docs/testing/release_checks_test.js', '.'] },
   { label: 'Pad tooltip label (issue #59)', command: process.execPath, args: ['docs/testing/pad_label_test.js', '.'] },
   { label: 'Grouped search results (issue #302)', command: process.execPath, args: ['docs/testing/search_results_test.js', '.'] },
   { label: 'Keyboard rules (issues #93 and #124)', command: process.execPath, args: ['docs/testing/keyboard_shortcuts_test.js', '.'] },
