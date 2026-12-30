@@ -13,7 +13,7 @@
    const tick=()=>document.querySelector('#testMarks .test-choice.is-pass');
    const pressTick=async()=>{if(!await until(tick,3000))return;point(tick);await sleep(AIM,true);const el=await until(tick,3000);if(el)click(el);await sleep(SEE);};
    return [
-    ['Choose a chip','To check a whole chip, search in the side pane or directly select it on the board. There is no need to find each net yourself, this is automatic.',async()=>{
+    ['Select a chip','This section allows you to record continuity checks of all the pins on an IC. To find the IC to test either search in the side pane or directly select it on the board. There is no need to find each net yourself, as this is automatic.',async()=>{
      await press(()=>document.getElementById('project-parts'));
      await press(inView(()=>byText('Test the pins of an IC')));
      await press(inView(()=>document.querySelector(`.ic-choice[data-key="${CHIP}"]`)));
@@ -24,14 +24,14 @@
      const tested=()=>parseInt(document.querySelector('.test-run .muted')?.textContent,10)||0;
      for(let n=0;n<6&&tested()<3;n++)await pressTick();
     },{near:'#testMarks .test-label:has(.test-choice)'}],   // the tick and cross at the chip
-    ['Skip, undo and stop','Skip a pin to leave it until last. Each result is saved as you give it, so you can stop at any time.',async()=>{
+    ['Skip, undo and stop','You can skip testing a pin and return to it later, undo returns you to the previous test. If you wish to stop and complete the testing later, click Stop and Save.',async()=>{
      for(const find of [()=>byText('Skip pin'),()=>byText('Undo last test'),()=>document.getElementById('testStop')]){
       const el=await until(inView(find),3000);if(!el)continue;
       point(()=>el);await sleep(AIM+1500);
      }
      point(null);
     },{near:'#testStop'}],   // the buttons that are pointed at
-    ['Read the results','Here is the whole chip at a glance. We have filled in the rest for you.',async()=>{
+    ['Testing results','The chip will show a pass or fail for every pin you have tested.',async()=>{
      point(null);
      // The app has no way to give many results at once, so the other pins are answered one by one behind the dark screen.
      // The wait is a real one also while Repeat or Back catches up, as the app ignores a press that comes too soon.
