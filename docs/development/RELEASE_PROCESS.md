@@ -2,6 +2,8 @@
 
 This is the agreed release procedure. The **application ZIP** is a separately built deliverable, not GitHub's automatically generated `Source code (zip)` archive.
 
+The owner can run it all with `/release` in Claude Code ([the release skill](../../.claude/skills/release/SKILL.md), [#317](https://github.com/MrClump/Amiga-PCB-Workbench/issues/317)). The assistant asks for the version, the name, manual acceptance and one go-ahead at the start, then works without the owner and emails a report. That go-ahead covers, for that release only, publication and the merge of its preparation and close-out pull requests. It does not cover a rollback or anything that stops the release. This document is the procedure; the skill says how to run it that way.
+
 ## Roles and responsibilities
 
 ### User — release owner
@@ -27,7 +29,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 2. Inspect the current `main` commit, open PRs/issues and relevant GitHub Actions runs. Look for an open issue with the label `nightly-failure` (`gh issue list --label nightly-failure`). It blocks the release until it is fixed or the user accepts it as a known issue.
 3. Confirm all changes intended for the release are merged into `main`; check that no unrelated or unfinished work is included.
 4. Agree the version number and release scope with the user.
-5. Obtain the user's explicit release approval. A request to prepare a build is not, by itself, approval to publish.
+5. Obtain the user's explicit release approval. A request to prepare a build is not, by itself, approval to publish. The go-ahead given at the start of `/release` is that approval.
 
 **Owner:** Assistant prepares the candidate; user confirms scope and approves publication.
 
@@ -50,7 +52,7 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
 #### Manual acceptance confirmed in chat
 - The user may confirm release manual acceptance directly in the assistant chat session. That confirmation stands in for a separate manual acceptance record for the release.
 - The assistant must ask for it explicitly, naming the release version and source commit. It must not infer acceptance from a request to build, a go-ahead to publish, silence or automated test results.
-- The confirmation applies only to the release and commit named when it was given, and only to what the user says they checked. If the user reports exceptions or failed checks, record them as known issues.
+- The confirmation applies only to the release and commit named when it was given, and only to what the user says they checked. The one exception is a release commit made after it, which keeps the confirmation if `node scripts/check_release_commit.js --tested=<named commit> --commit=<release commit>` passes: the two then differ only in Markdown, the generated README and changelog scripts, README pictures and the version number. If it fails, ask again. If the user reports exceptions or failed checks, record them as known issues.
 - Record it in [`docs/history/RELEASES.md`](../history/RELEASES.md) under the release's verification as "Manual acceptance: confirmed by the owner in the assistant chat on YYYY-MM-DD", followed by any scope or exceptions the user stated.
 - This applies to release acceptance only. Board-issue manual acceptance tables (see `ADDING_A_BOARD.md`) are still completed by the person who performed the test.
 
@@ -94,14 +96,15 @@ This is the agreed release procedure. The **application ZIP** is a separately bu
    - **The wait for a pull request's browser tests**, as the median since the last release: `gh run list --workflow=browser-tests.yml --event=pull_request --status=success --created=">=YYYY-MM-DD" --limit 500 --json createdAt,updatedAt -q '[.[]|(.updatedAt|fromdate)-(.createdAt|fromdate)]|sort|"\(length) runs, median \(.[length/2|floor]/60|round) minutes"'`. It was about 12 minutes on 2026-12-26.
    - **The number of flaky tests** in the runs on `main` and the nightly runs since the last release: `gh run view <run id>` lists each one as "failed, then passed on the second try".
 6. Do not mark a release as published in project documentation until the GitHub Release exists and its asset is verified.
+   - The one exception: the change that prepares the release may already give the publication date in `CHANGELOG.md`, `README.md` (the **Latest published release** line) and `docs/history/VERSION_HISTORY.md`, so that the ZIP holds them and the close-out changes only Markdown outside the ZIP. Use the UTC date. If publication does not happen that day, or is abandoned, correct them before going any further.
 
 **Owner:** Assistant prepares and checks documentation; user confirms the release scope.
 
 ### 6. Create the tag and GitHub Release
-1. Create the version tag on the exact source commit used to build the application ZIP. Do not move or delete an existing tag. This must also be the commit that the full run in step 2 tested. Check again for an open `nightly-failure` issue before publishing.
-2. Create the GitHub Release from that tag.
+1. The version tag belongs on the exact source commit used to build the application ZIP, which must also be the commit that the full run in step 2 tested. Do not move or delete an existing tag. Check again for an open `nightly-failure` issue before publishing.
+2. Create the GitHub Release as a draft that targets that commit. Publishing the draft creates the tag, so a release that stops before then leaves no tag behind.
 3. **Use GitHub's “Generate release notes” feature. This is the standard release-notes method for this project.** It automatically cross-links merged pull requests and associated issues, preserving traceability of the work included in the release.
-4. Group the generated entries under a heading per section, in this order: **Features**, **Fixes**, **Docs**, **Security**, then **Everything else**. Entries of any other type (for example `ci:`, `test:`, `data:` or entries with no type prefix) go under **Everything else**. Keep every generated entry, with its pull request link and author, and leave out empty sections. The **Full Changelog** link, known issues and forthcoming boards follow the sections unchanged.
+4. Group the generated entries under a heading per section, in this order: **Features**, **Fixes**, **Docs**, **Security**, then **Everything else**. Entries of any other type (for example `ci:`, `test:`, `data:` or entries with no type prefix) go under **Everything else**, unless the owner agrees that a change the user can see belongs under **Features** or **Fixes**. Keep every generated entry, with its pull request link and author, and leave out empty sections. The **Full Changelog** link, known issues and forthcoming boards follow the sections unchanged.
 5. Apart from that grouping, do not replace the generated notes with a manually compiled change list by default. Review the generated notes for obvious omissions or incorrect entries; if they are materially wrong, investigate the PR/issue metadata or ask the user before making a manual correction.
 6. Attach the separately built `Amiga_PCB_Workbench_vX.Y.Z.zip` application archive as a release asset.
 7. Publish only after the user has explicitly approved publication. Attach the ZIP first: publishing the release also publishes it to the public site (step 7), which needs the ZIP.

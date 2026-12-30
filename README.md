@@ -254,6 +254,7 @@ Open it from the **Settings** menu:
 ### Settings
 
 - Choose the board colour, green, black or white, with the three squares at the top of Settings. **Reset view settings** leaves your choice as it is.
+- Choose the **Background** colour behind the board with the squares below them: green, black, white, near black, charcoal or slate. The one that matches the PCB colour cannot be chosen. Until you choose, it is black, or charcoal behind a black board. If you change the PCB colour to match your background, the background goes back to that default.
 - Open Settings for the keyboard shortcuts, the touch controls (with a touch screen), the README, changelog, active board's data-quality report, application version and GitHub project.
 
 ### Data-quality reports

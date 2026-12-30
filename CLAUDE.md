@@ -22,7 +22,7 @@ gh run list --workflow=nightly.yml --branch=main --limit=1
 ## Rules that must not be broken
 
 - Work on a named branch from current `main`. Never commit directly to `main`.
-- Never merge a pull request, and never close an issue, without the user's explicit approval.
+- Never merge a pull request, and never close an issue, without the user's explicit approval. The go-ahead given at the start of [`/release`](.claude/skills/release/SKILL.md) is that approval for merging that release's own two pull requests, and no others.
 - Never rewrite shared commits or move or delete release tags.
 - After a pull request is merged, delete its branch on GitHub and locally when it is safe to: fully merged into `main` (`git branch -d`, never forced), not used by another open pull request or branch, and not a `release/...`, `archive/...` or documented branch. Otherwise ask. See "Deleting branches that are no longer needed" in [`docs/development/GIT_WORKFLOW.md`](docs/development/GIT_WORKFLOW.md).
 - Keep each change focused. Do not change PCB artwork, electrical or connectivity data, board revisions, appearance or application behaviour unless the task explicitly requires it.
@@ -71,6 +71,6 @@ When the user asks for research and a project plan to be documented on an issue 
 
 ## Pull requests
 
-Open a pull request using the template, with a summary, the exact tests run and any limitations. Add the label `test on dev site` to every new pull request, so that the owner can test it on the development site; if another open pull request already has the label, ask the owner first which to show. Update `CHANGELOG.md` for application changes and update any documentation your change makes inaccurate. See [`docs/development/GIT_WORKFLOW.md`](docs/development/GIT_WORKFLOW.md).
+Open a pull request using the template, with a summary, the exact tests run and any limitations. Add the label `test on dev site` to every new pull request, so that the owner can test it on the development site; if another open pull request already has the label, ask the owner first which to show. The two pull requests that `/release` opens are the exception: they get no label. Update `CHANGELOG.md` for application changes and update any documentation your change makes inaccurate. See [`docs/development/GIT_WORKFLOW.md`](docs/development/GIT_WORKFLOW.md).
 
 When the work on an issue is complete, post a work record on the issue, not just a link to the change. It leads with a full description of the root cause (how the problem was reproduced and how the cause was found), then a detailed description of the resolution (what changed, why it fixes the cause, and the options considered), followed by the tests and where to look if it regresses. See "Recording completed work on the issue" in [`docs/AI_DEVELOPMENT_GUIDE.md`](docs/AI_DEVELOPMENT_GUIDE.md).

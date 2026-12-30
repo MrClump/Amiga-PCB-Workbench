@@ -197,7 +197,7 @@ function startRenderer(){
  if(!benchmarkDrawing&&APP_PREFERENCES.acceleratedRendering===false){noteRendering('SVG','accelerated off');return;}
  if(!window.PCBCanvasRenderer){noteRendering('SVG','Canvas is not available');return;}
  const useSvg=()=>{renderer=null;placeExtras();noteRendering('SVG','Canvas failed');rendererNotice='Canvas drawing failed, so the board is drawn as SVG';if(svg)svg.style.backgroundColor='#000';writeViewBox();showOverlayValue();};
- try{renderer=window.PCBCanvasRenderer.attach({svg,host:$('svgHost'),view:()=>vb,board:readBoardFrame(),fit:readBoardViewBox(),viewScale,mode:benchmarkDrawing,onFail:()=>{useSvg();const status=$('status');if(status)status.textContent=rendererNotice;}});}
+ try{renderer=window.PCBCanvasRenderer.attach({svg,host:$('svgHost'),view:()=>vb,board:readBoardFrame(),fit:readBoardViewBox(),background:()=>viewportColour,viewScale,mode:benchmarkDrawing,onFail:()=>{useSvg();const status=$('status');if(status)status.textContent=rendererNotice;}});}
  catch(error){console.error('Canvas drawing could not start; drawing the board as SVG.',error);useSvg();return;}
  if(benchmarkDrawing)noteRendering('Canvas, '+benchmarkDrawing.toUpperCase(),'benchmark');
  else if(renderer.describe().drawnBy==='processor')noteRendering('Canvas, CPU',/Android/.test(navigator.userAgent)?'Firefox on Android':'Firefox on Linux with a touch screen');else noteRendering('Canvas, GPU','default');
@@ -216,7 +216,24 @@ async function setAcceleratedRendering(on){
 // The PCB colour is chosen with the radio buttons in the Settings menu (issue #286).
 function chosenColour(){return document.querySelector('#pcbColour input:checked')?.value;}
 function showChosenColour(name){const input=document.querySelector(`#pcbColour input[value="${name}"]`);if(input)input.checked=true;}
-// The drawing-area backdrop remains black. The selector only changes the PCB artwork palette.
+// The background is the colour of the viewport round the board (issue #329), chosen below the PCB colour in
+// Settings. The one named after the PCB colour cannot be chosen. With no choice saved, it is the black
+// board's black, or charcoal behind a black board.
+const BACKGROUNDS={black:'#101010','near-black':'#121418',charcoal:'#1c222b',slate:'#2b323c',green:'#107010',white:'#eeeeea'};
+const defaultBackground=pcb=>pcb==='black'?'charcoal':'black';
+let chosenBackground=null,viewportColour=BACKGROUNDS.black;
+function showBackground(pcb){
+ // A choice that the PCB colour now matches is forgotten, not put aside for later.
+ if(chosenBackground===pcb){chosenBackground=null;persistPreference('backgroundColour',null);}
+ const name=Object.prototype.hasOwnProperty.call(BACKGROUNDS,chosenBackground)?chosenBackground:defaultBackground(pcb);
+ viewportColour=BACKGROUNDS[name];
+ document.documentElement.style.setProperty('--viewport-bg',viewportColour);
+ for(const input of document.querySelectorAll('#backgroundColour input')){
+  input.checked=input.value===name;input.disabled=input.value===pcb;
+  const label=input.parentElement;label.title=label.dataset.name+(input.disabled?' (same as the PCB colour)':'');
+ }
+}
+// The selector only changes the PCB artwork palette.
 const THEMES={
  // Green is the former "Current" palette and remains the default.
  green:{surface:'#107010',edge:'#076707',trace:'#30c030',pad:'#d0d0d0',padEdge:'#f0f0f0',silk:'#ffffff',highlight:'#fff000',highlightAccent:'#ff18d0',highlightGlow:'#ffffff',verified:'#7dff5a',verifiedEdge:'#f4fff0'},
@@ -238,10 +255,10 @@ function applyTheme(name){
  root.style.setProperty('--verified',t.verified);root.style.setProperty('--verified-edge',t.verifiedEdge);
  root.style.setProperty('--highlight',t.highlight);root.style.setProperty('--highlight-accent',t.highlightAccent);
  root.style.setProperty('--highlight-glow',t.highlightGlow);
- document.body.setAttribute('data-pcb-colour',THEMES[name]?name:'green'); // The colours of several selected traces.
- // Explicitly pin both the page and the viewer backdrop to black.
- document.body.style.backgroundColor='#000';document.querySelector('.boardarea').style.backgroundColor='#000';
- if(svg)svg.style.backgroundColor=renderer?'transparent':'#000';
+ const pcb=THEMES[name]?name:'green';
+ document.body.setAttribute('data-pcb-colour',pcb); // The colours of several selected traces.
+ showBackground(pcb);
+ if(svg)svg.style.backgroundColor=renderer?'transparent':'var(--viewport-bg)';
  renderer?.stylesChanged();projectPanel?.viewChanged();
 }
 function writeViewBox(){hideTracePin();syncTracePulse();if(renderer)renderer.viewChanged();else if(svg)svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);projectPanel?.viewChanged();}
@@ -1311,7 +1328,7 @@ function applyBoardViewportClip(){
 }
 // Issue #313: only the board itself is in board colour. The source's frame rectangle, which fills its whole
 // canvas, is drawn instead as the board's edge: the outline that clips the artwork or, on a board whose artwork
-// is not clipped, the manifest's boardEdge. Everything outside it is black, like the rest of the viewport. The
+// is not clipped, the manifest's boardEdge. Everything outside it is the background, like the rest of the viewport. The
 // path is in board coordinates, so it flips and turns with the board.
 function drawBoardColourToEdge(){
  const outlineId=BOARD.manifest.svg.outlineId,edge=BOARD.manifest.boardEdge||BOARD.manifest.viewportClip?.d;
@@ -1324,14 +1341,13 @@ function drawBoardColourToEdge(){
 function loadSvg(){
  $('svgHost').innerHTML=BOARD.svg;
  svg=$('svgHost').querySelector('svg');
- svg.id=BOARD.manifest.svg.runtimeId;svg.classList.add('pcb-board-svg');svg.removeAttribute('style');svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.style.backgroundColor='#000';
+ svg.id=BOARD.manifest.svg.runtimeId;svg.classList.add('pcb-board-svg');svg.removeAttribute('style');svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.style.backgroundColor='var(--viewport-bg)';
  // Mark board-defined structural elements with engine-level classes so the
  // shared stylesheet never depends on a board's SVG IDs.
  const outlineId=BOARD.manifest.svg.outlineId;if(outlineId)svg.querySelector('#'+CSS.escape(outlineId))?.classList.add('pcb-board-outline');
  const sideGroupIds=new Set(Object.values(BOARD.manifest.sides||{}).flatMap(config=>Object.keys(config.groups||{})));
  for(const groupId of sideGroupIds)svg.querySelector('#'+CSS.escape(groupId))?.classList.add('pcb-side-layer');
  applyBoardViewportClip();drawBoardColourToEdge();
- // The backdrop outside the board is black regardless of PCB palette.
  setSide(side);applyTheme(chosenColour()||BOARD.manifest.defaultTheme);
  // Before the canvas starts watching its size, so that it always redraws with the view already resized.
  watchViewerSize();
@@ -1526,6 +1542,7 @@ function init(){
  }
  const requestedTheme=prefs.pcbColour;
  showChosenColour(Object.prototype.hasOwnProperty.call(THEMES,requestedTheme)?requestedTheme:meta.defaultTheme);
+ chosenBackground=prefs.backgroundColour??null;
  ghostOpposite=prefs.showOppositeSide===true;ghostInner=prefs.showInnerSides===true&&boardHasInnerSides();showGhostControl();
  const acceleratedRendering=$('acceleratedRendering');
  if(acceleratedRendering){acceleratedRendering.checked=prefs.acceleratedRendering!==false;acceleratedRendering.disabled=!!benchmarkDrawing;acceleratedRendering.addEventListener('change',()=>setAcceleratedRendering(acceleratedRendering.checked));}
@@ -1542,6 +1559,7 @@ function init(){
  const statusElement=$('status');if(statusElement)statusElement.textContent=rendererNotice||(storageMode==='indexeddb'?'':storageMode==='localStorage'?'Settings-only storage':storageMode==='sessionStorage'?'Session-only storage':'Browser storage unavailable');
  $('fit').onclick=fitBoard;$('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('clearTrace').onclick=clearTrace;
  $('pcbColour').onchange=e=>{applyTheme(e.target.value);persistPreference('pcbColour',e.target.value);};
+ $('backgroundColour').onchange=e=>{chosenBackground=e.target.value;persistPreference('backgroundColour',chosenBackground);showBackground(chosenColour());renderer?.stylesChanged();};
  $('showOppositeSide').onchange=stepGhosts;
  $('panelCollapse').onclick=()=>{document.querySelector('main').classList.add('panel-collapsed');layoutChanged();persistPreference('panelCollapsed',true);};
  $('panelExpand').onclick=()=>{document.querySelector('main').classList.remove('panel-collapsed');layoutChanged();persistPreference('panelCollapsed',false);};
