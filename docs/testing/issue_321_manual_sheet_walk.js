@@ -6,7 +6,7 @@
 //
 // Usage: node docs/testing/issue_321_manual_sheet_walk.js <v0.30.00 dir> [new version dir] [--control] [--shots=<dir>] [--only=<numbers>]
 // Make the release copy with: git archive v0.30.00 | tar -x -C <v0.30.00 dir>
-// --control puts the release in the new version's slot: checks 3 to 8, 11 and 13 to 15 must then fail.
+// --control puts the release in the new version's slot: checks 3 to 8, 11 and 13 to 16 must then fail.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
@@ -71,7 +71,12 @@ const CHECKS=[
  ...[[14,[1,3,13,25,37,49,61,73,85,2,4],'GROUND'],[15,[9,11],'Not connected (N/C)']].map(([n,pins,net])=>{
   const each=async(page,name,right)=>{let side='';for(const pin of pins){const on=pin%2?'TOP':'BOT';if(on!==side){await showSide(page,on);side=on;}
    await clear(page);await near(page,mask(pin));await clickAt(page,mask(pin));const text=await panel(page);await shot(page,name+'-finger-'+pin);assert(right(text,pin),'pin '+pin+': '+text);}};
-  return {n,side:'TOP',fixed:page=>each(page,'new',(text,pin)=>text.includes((pin%2?'P1A':'P1B')+' \u00b7 pin '+pin+' ')&&text.includes(net)),release:page=>each(page,'release',text=>/^Click a component pad (on the PCB|or trace)/.test(text))};})
+  return {n,side:'TOP',fixed:page=>each(page,'new',(text,pin)=>text.includes((pin%2?'P1A':'P1B')+' \u00b7 pin '+pin+' ')&&text.includes(net)),release:page=>each(page,'release',text=>/^Click a component pad (on the PCB|or trace)/.test(text))};}),
+ // The six vias with no record in the source: one on both sides, and the bottom of five in jumper pads.
+ {n:16,side:'TOP',...(()=>{const VIAS=[['TOP','click_TOP_1063','N$7022'],['BOT','click_BOT_7557','N$7022'],['BOT','click_BOT_7337','_BRAS_1'],['BOT','click_BOT_7338','N$7844'],['BOT','click_BOT_8214','AUDIN'],['BOT','click_BOT_8215','N$7327'],['BOT','click_BOT_9552','N$7564']];
+  const each=async(page,name,right)=>{let side='';for(const [on,id,net] of VIAS){if(on!==side){await showSide(page,on);side=on;}
+   await clear(page);await near(page,id);await clickAt(page,id);const text=await panel(page);await shot(page,name+'-via-'+id);assert(right(text,net),id+': '+text);}};
+  return {fixed:page=>each(page,'new',(text,net)=>text.includes('PCB net: '+net)),release:page=>each(page,'release',text=>/^Click a component pad (on the PCB|or trace)/.test(text))};})()}
 ];
 async function walk(browser,root,check,run){
  const context=await boardContext(browser,{viewport:{width:1440,height:900}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(15000);

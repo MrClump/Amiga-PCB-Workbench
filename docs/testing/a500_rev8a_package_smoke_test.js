@@ -26,12 +26,12 @@ corners.forEach(([cx,cy],i)=>{
    'No source corner mark at '+cx+','+cy+' towards '+nx+','+ny);
  }
 });
-assert(board.pads.length===5891,'Wrong pad/via count');
+assert(board.pads.length===5898,'Wrong pad/via count');
 assert(board.components.length===370,'Wrong application component index count');
 assert(Object.keys(board.traces).length===494,'Wrong LINE count');
 assert(board.qa.counts.componentRows===341&&board.qa.counts.componentIndexGapsSupplemented===29,'Wrong component index audit');
 assert(board.qa.counts.missingSvgPadIds===0,'Wrong missing SVG pad count');
-assert(board.qa.counts.unmatchedSvgClickTargets===154,'Wrong unmatched SVG click-target count');
+assert(board.qa.counts.unmatchedSvgClickTargets===147,'Wrong unmatched SVG click-target count');
 assert(board.qa.counts.sharedGeometryConflicts===77,'Wrong shared-geometry conflict count');
 assert(board.qa.counts.duplicateGeometryReferences===1,'Wrong duplicate geometry-reference count');
 assert(board.qa.counts.missingGeometryReferences===0,'Wrong missing geometry-reference count');
@@ -79,6 +79,14 @@ assert(p1.every(p=>(p.name==='P1A')===(+p.pinInfo%2===1)&&(p.layer==='TOP')===(p
 assert(pins(p=>board.isGroundLine(p.traceId))==='1,2,3,4,12,13,25,37,49,61,73,85','The GROUND pins of P1 are wrong: '+pins(p=>board.isGroundLine(p.traceId)));
 assert(pins(p=>board.isUnconnectedTrace(p.traceId))==='9,11,20','The unconnected pins of P1 are wrong');
 for(const p of p1){const n=+p.pinInfo,mask=n%2?'flash_SMT_'+(6874+(n-1)/2):'flash_SMB_'+(13296+(n-2)/2);assert(place(p.id).every((v,i)=>Math.abs(v-place(mask)[i])<0.01),'P1 pin '+n+' is not over its finger');}
+// Six vias with no source record (#321): each is on the net of the pad over the same hole, or of its own track.
+const VIAS={click_TOP_1063:'LINE62',click_BOT_7557:'LINE62',click_BOT_7337:'LINE157',click_BOT_7338:'LINE374',click_BOT_8214:'LINE302',click_BOT_8215:'LINE303',click_BOT_9552:'LINE254'};
+for(const [id,net] of Object.entries(VIAS)){const pad=board.pads.find(p=>p.id===id);assert(pad&&pad.name==='Via'&&pad.traceId===net&&id.includes(pad.layer),'The via '+id+' should be on '+net);}
+assert(board.qa.addedFromArtwork.vias.map(v=>v.padId).sort().join()===Object.keys(VIAS).sort().join(),'The vias added are not recorded');
+// Every other click shape without a record is the round end of a P1 finger, or one of the 14 mounting and tooling holes, on both sides.
+const known=new Set(board.pads.map(p=>p.id)),spare=[...board.svg.matchAll(/<(?:circle|rect) ([^>]*class="pads_click"[^>]*)>/g)].map(m=>({id:m[1].match(/ id="([^"]+)"/)[1],x:+m[1].match(/c?x="([^"]+)"/)[1]})).filter(e=>!known.has(e.id)&&Math.abs(e.x-109.4)>0.1);
+const holes=[...Array.from({length:14},(_,i)=>'click_TOP_'+(3494+i)),...Array.from({length:14},(_,i)=>'click_BOT_'+(9958+i))];
+assert(spare.map(e=>e.id).sort().join()===holes.sort().join(),'A click shape has no pad record: '+spare.filter(e=>!holes.includes(e.id)).map(e=>e.id));
 // Edge connector P1A (#364): three fingers are moved to the net of their copper; no other pad changes net, and the records stay.
 const FIXED={65:['LINE243','LINE363','D_14','55'],67:['LINE340','LINE309','D_13','56'],69:['LINE397','LINE327','D_12','57']};
 const records=vm.runInContext('FULL_SET',context),moved=board.pads.filter((p,i)=>p.traceId!==records[i]._LINE);

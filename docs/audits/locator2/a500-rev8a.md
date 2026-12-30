@@ -20,11 +20,11 @@ x mm = 0.127000 × x SVG +0.0005; y mm = 0.127000 × y SVG -275.6540.
 
 Every Workbench pad and via is matched to the nearest Locator2 pad on its side, or hole, within 0.35 mm.
 
-- Workbench pad records: 5,891; matched: 5,878.
+- Workbench pad records: 5,898; matched: 5,885.
 - Without an SVG click target, so they can't be placed: 0.
 - With a target but no Locator2 pad or hole within 0.35 mm: 13.
-- Locator2 holes with no Workbench pad within 0.35 mm: 13.
-- Locator2 top and bottom copper pads with no Workbench pad on that side: 97.
+- Locator2 holes with no Workbench pad within 0.35 mm: 12.
+- Locator2 top and bottom copper pads with no Workbench pad on that side: 90.
 - Locator2 inner-layer pads (not compared; the Workbench has no inner layers): 0.
 
 ### Workbench pads without an SVG target
@@ -55,7 +55,6 @@ None.
 
 | Position (mm) | Diameter (mm) | Net | Name | Nearest Workbench (mm) | Nearest Workbench pad |
 |---|---|---|---|---|---|
-| 206.692, -79.693 | 0.799 | 378 |  | none within 2 mm |  |
 | 22.860, -12.065 | 2.699 | 0 |  | none within 2 mm |  |
 | 11.430, -24.130 | 2.699 | 0 |  | none within 2 mm |  |
 | 11.430, -242.570 | 2.699 | 0 |  | none within 2 mm |  |
@@ -73,7 +72,6 @@ None.
 
 | Layer | Position (mm) | Size (mm) | Net | Name | Nearest Workbench (mm) | Nearest Workbench pad |
 |---|---|---|---|---|---|---|
-| top | 206.692, -79.692 | 1.166 × 1.166 | 378 |  | none within 2 mm |  |
 | top | 13.894, -160.985 | 1.079 × 1.079 | 2 | GND | none within 2 mm |  |
 | top | 13.894, -158.445 | 1.079 × 1.079 | 2 | GND | none within 2 mm |  |
 | top | 13.894, -155.905 | 1.079 × 1.079 | 36 |  | none within 2 mm |  |
@@ -119,12 +117,6 @@ None.
 | top | 13.894, -54.305 | 1.079 × 1.079 | 2 | GND | none within 2 mm |  |
 | top | -6.350, 6.350 | 3.810 × 3.810 | 1 |  | none within 2 mm |  |
 | top | -6.350, -273.050 | 3.810 × 3.810 | 42 |  | none within 2 mm |  |
-| bottom | 180.658, -47.308 | 1.166 × 1.166 | 331 | _BRAS_1 | none within 2 mm |  |
-| bottom | 180.658, -49.213 | 1.166 × 1.166 | 674 |  | none within 2 mm |  |
-| bottom | 206.692, -79.692 | 1.166 × 1.166 | 378 |  | none within 2 mm |  |
-| bottom | 315.912, -155.283 | 1.166 × 1.166 | 475 | AUDIN | none within 2 mm |  |
-| bottom | 315.912, -153.352 | 1.166 × 1.166 | 471 |  | none within 2 mm |  |
-| bottom | 42.862, -241.668 | 1.166 × 1.166 | 115 |  | none within 2 mm |  |
 | bottom | 13.894, -160.985 | 1.079 × 1.079 | 2 | GND | none within 2 mm |  |
 | bottom | 13.894, -158.445 | 1.079 × 1.079 | 2 | GND | none within 2 mm |  |
 | bottom | 13.894, -155.905 | 1.079 × 1.079 | 36 |  | none within 2 mm |  |
@@ -188,8 +180,8 @@ Locator2 nets are given as `number name (pads)`, the largest first. *Same name* 
 | Workbench net | Workbench name | Pads | Locator2 nets | Same name | Pads off the largest Locator2 net |
 |---|---|---|---|---|---|
 | `LINE377` | N$7643 | 8 | 85 (6), 673 (2) |  | net 673: RP403 10 (O1) (`click_BOT_9168`), RP403 10 (O1) (`click_TOP_2672`) |
+| `LINE374` | N$7844 | 4 | 674 (2), 676 (2) |  | net 676: U35 18 (1Y1) (`click_BOT_7355`), U35 18 (1Y1) (`click_TOP_861`) |
 | `LINE156` | N$7847 | 3 | 675 (2), 331 _BRAS_1 (1) |  | net 331: JP3B 2 (B) (`click_TOP_3304`) |
-| `LINE374` | N$7844 | 3 | 676 (2), 674 (1) |  | net 674: JP3 1 (A) (`click_TOP_3306`) |
 
 ### Workbench splits, Locator2 joins
 
@@ -198,7 +190,7 @@ Workbench nets are given as `net pads: example pad`, the largest first.
 | Locator2 net | Name | Workbench nets | Pads | Workbench nets and an example pad |
 |---|---|---|---|---|
 | 283 | _KBRESET | 2 | 18 | `LINE431` 14: U5 5 (/KBRESET) (`click_BOT_8535`); `LINE432` 4: Q711 3 (C) (`click_BOT_8560`) |
-| 331 | _BRAS_1 | 2 | 6 | `LINE157` 5: RP203 3 (I1) (`click_BOT_7341`); `LINE156` 1: JP3B 2 (B) (`click_TOP_3304`) |
+| 331 | _BRAS_1 | 2 | 7 | `LINE157` 6: RP203 3 (I1) (`click_BOT_7341`); `LINE156` 1: JP3B 2 (B) (`click_TOP_3304`) |
 
 ### Isolated Workbench endpoints on Locator2 nets
 

@@ -55,9 +55,14 @@ All component IDs, FULL_SET pad IDs and LINE IDs are unique. All 5,875 pad recor
   - **P1B pin 86** is on D_5 (`LINE441`). Its finger, end pad, mask opening and click shape are all in the source's lists for `LINE441`, and a `LINE441` track ends in it.
   - **Not connected:** P1A pins 9 and 11, and P1B pin 20. The source lists their fingers on `LINE1`, but no track, via or other copper on that side touches them, and a finger has no hole. Locator2 has each on a net of its own. Their copper is moved from `LINE1` to a net of its own, for example `NULL_PAD:click_BOT_CONNB20`, as for the unconnected fingers of the Amiga 1200 Rev 2B.
   - **Shapes:** the source has hidden P1B shapes for pins 12, 20 and 86, which are shown and renamed as above. It has none for the other 13, so theirs are copies of the fingers' solder-mask openings, which every other finger's shape matches exactly.
+- **Vias with no record** ([#321](https://github.com/MrClump/Amiga-PCB-Workbench/issues/321)): six vias have click shapes in the source but no FULL_SET record. The builder adds seven records, numbered as the source numbers its other vias, by the top shape. They are listed in `addedFromArtwork` under `vias`.
+  - `#1063`, on both sides, is on `LINE62` (U9 pin 1): both its flashes are listed on that net only, and a `LINE62` track ends in it on the bottom.
+  - The bottoms of `#3307` (JP3B pin 1), `#3306` (JP3 pin 1), `#3321` and `#3320` (JP10A pins 2 and 1) and `#3339` (JP11 pin 3) are on the net of the jumper pad on the top, which has the same drilled hole and does have a record.
+  - Locator2 has all six as plated holes joining both sides. It keeps JP3 pin 1 apart from its top track, a difference that the audit already listed for the top pad.
+  - Every other click shape without a record is the round end of a P1 finger, or one of 14 mounting and tooling holes, on each side.
 - A second set of 43 small circles, `click_TOP_CONNB02C` to `click_TOP_CONNB86C`, has no pad records and is among the unmatched click targets below.
 - **P9 pin 1, top** (`click_TOP_3300`, VCC): the source has its pad record, copper (`flash_TOP_3300`) and solder-mask opening (`flash_SMT_6808`) but no click target. It is a through-hole pad, and its bottom click target, `click_BOT_9797`, is over the same copper outline. The builder adds a copy of that shape to the top click group. It is also listed in `addedFromArtwork`.
-- The source contains 154 `pads_click` elements with no matching FULL_SET row. Preserve these as artwork only; do not create pad, net or component records for them.
+- The source contains 154 `pads_click` elements with no matching FULL_SET row. Seven are the vias above, which have records in the package. Preserve the other 147 as artwork only; do not create pad, net or component records for them.
 - The source `PAD_TOP` / `PAD_BOT` arrays contain only 33 unique references. They are not a complete mirror of FULL_SET. FULL_SET remains the source of canonical pad records; preserve the supplied arrays without fabricating coverage.
 
 ### Geometry and connectivity
