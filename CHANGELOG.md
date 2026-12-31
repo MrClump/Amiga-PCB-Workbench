@@ -1,6 +1,10 @@
 # Amiga PCB Workbench — Changelog
 
-## Unreleased
+## v0.90.00 — Probably the capacitors
+
+Published 2026-12-31.
+
+Known issue: it is not certain whether two vias on the Amiga 1200 boards connect to VCC, because the sources disagree ([#113](https://github.com/MrClump/Amiga-PCB-Workbench/issues/113)).
 
 ### Changes
 - When a continuity test is saved, stopped, discarded or closed, the board goes back to where the test began, and no longer stays at the last pad. With **Show verified** off, no component is outlined in its status colour ([#375](https://github.com/MrClump/Amiga-PCB-Workbench/issues/375)).
