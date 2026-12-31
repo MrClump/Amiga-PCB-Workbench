@@ -9,9 +9,9 @@
 
  // win: from PCBWindow.create(). from(): what gets the focus after a window. places: js/repair-places.js. parts:
  // js/component-parts.js. records(): from js/repair-records.js, for the project as it is now. save(entry): puts an entry in
- // the project; '' or the problem. pick(done): has the user click a component on the board, as this window closes. padsToTest(refs): the pads
+ // the project; '' or the problem. doubtOf(part): {failed, fault}, what speaks against calling it good. pick(done): has the user click a component on the board, as this window closes. padsToTest(refs): the pads
  // that a test after a repair is of. test(pads): starts it. done(type,refs): a record was saved.
- function create({win,from,places,parts,records,save,pick,padsToTest,test,say,done}){
+ function create({win,from,places,parts,records,save,pick,padsToTest,test,say,done,doubtOf}){
   const {make,button,statusLine}=window.PCBWindow,F=window.PCBBackupFormat,{show,openPage,open,close,whileBusy}=win;
   const {faults,repairs,conditions,fitted}=F.RECORDS;
   let listId=0;
@@ -98,6 +98,15 @@
    show(now.old?'Change this repair':'Add a repair',intro('',now.old),[choice(now,'kind','What you did',repairs),where.el,pickButton(now,repairPage,part=>{now.where=places.add(now.where,part.label);now.given=null;}),
     choice(now,'fixes','Fault it fixes',[['','None'],...open.map(one=>[one.id,`${one.kind}: ${one.where}`])]),noteBox(now),make('div','backup-info','A repair does not mark anything as tested. A wire link does not turn copper green.')],actions,{status});
   }
+  // What speaks against calling a component good, while Good is chosen (issue #375). It does not stop the status being saved.
+  function doubt(now,part){
+   const el=make('div','backup-info is-warning');el.setAttribute('role','status');
+   const show=()=>{
+    const {failed,fault}=part&&now.condition==='Good'?doubtOf(part):{},one=failed===1;el.hidden=!failed&&!fault;if(el.hidden){el.textContent='';return;}
+    el.textContent=`${failed?`${failed} pin${one?'':'s'} of ${part.label} ${one?'has':'have'} a failed test${fault?', and it has an open fault':''}`:`${part.label} has an open fault`}. You can still save it as Good; it is shown in amber until ${[failed&&(one?'the pin passes':'the pins pass'),fault&&'the fault is fixed'].filter(Boolean).join(' and ')}.`;
+   };
+   show();return {el,show};
+  }
   function componentPage(now){
    const all=[...parts.all()].sort((a,b)=>a.label.localeCompare(b.label,'en',{numeric:true}));
    const {status,actions}=foot(now,'Save',()=>all[now.part]?null:['Choose a component first.',select.querySelector('select')],()=>{const {id,pads,label}=all[now.part];return {type:'component',refs:{pads:[],nets:[],components:[{id,pads}]},note:F.cleanNote(now.note),details:{label,condition:now.condition,fitted:now.fitted,updates:null,withdrawn:false}};});
@@ -105,7 +114,8 @@
    const load=()=>{const part=all[now.part],was=part&&records().components.find(one=>parts.byRef(one.refs.components[0])===part);now.condition=was?.condition||'Not checked';now.fitted=was?.fitted||'Original';now.note=was?.note||'';};
    if(now.take){now.part=String(all.indexOf(now.take));now.take=null;load();}
    const select=choice(now,'part','Component',[['','Choose a component'],...all.map((part,n)=>[String(n),part.label+(part.detail?' \u00b7 '+part.detail:'')])],()=>{load();componentPage(now);document.querySelector('#projectsDialog select')?.focus();});
-   show('Set a component\u2019s status','',[select,pickButton(now,componentPage,part=>{now.take=part;}),choice(now,'condition','Condition',conditions),choice(now,'fitted','Part fitted',fitted),noteBox(now)],actions,{status});
+   const warning=doubt(now,all[now.part]);
+   show('Set a component\u2019s status','',[select,pickButton(now,componentPage,part=>{now.take=part;}),choice(now,'condition','Condition',conditions,warning.show),choice(now,'fitted','Part fitted',fitted),warning.el,noteBox(now)],actions,{status});
   }
   function notePage(now){
    const box=noteBox(now,'Note'),{status,actions}=foot(now,now.old?'Save':'Add note',()=>F.cleanNote(now.note)?null:['Write the note first.',box.querySelector('textarea')],()=>entryOf(now,'note',{},{pads:[],nets:[],components:[]}));

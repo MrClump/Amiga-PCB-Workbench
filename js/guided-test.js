@@ -141,7 +141,7 @@
    edit(without(net),made).then(problem=>{
     if(!problem)say(made.some(one=>one.scope==='net')?'Saved. The whole net passed.':bad?`Saved: ${bad} failed${good?`, ${good} checked`:''}.`:`Saved: ${good} checked.`);
    });
-   if(!goOn){refresh();if(!goHome(net)&&inside)begin.focus({preventScroll:true});}
+   if(!goOn){refresh();if(!goHome(net)&&inside)begin.focus({preventScroll:true});toOrigin();}
   }
   // --- Every pin of an IC, one after another ---
   // The probe is held on the pin, and the other one touches the closest pad of another part, or one
@@ -180,7 +180,7 @@
    say(`Board turned over: now showing the ${view.sideName(side).toLowerCase()} side. Touch ${pinName(net,pin)}.${other}`);
   }
   // Ends it, with all results kept, and goes back to where it was started.
-  function endRun(){const was=run;run=null;finish();open=false;home=null;refresh();if(was.go)was.go();else begin.focus({preventScroll:true});}
+  function endRun(){const was=run;run=null;finish();open=false;home=null;refresh();if(was.go)was.go();else begin.focus({preventScroll:true});toOrigin();}
   function stopRun(){
    const test=openTest(),n=run.log.length;if(test?.given.size&&!keepRun(test))return;
    endRun();say(n?`Stopped. Results for ${count(n,'pin')} saved.`:'Stopped. No pin had a result yet.');
@@ -193,6 +193,23 @@
   }
   function openPin(id){run.pin=id;run.now(id);const {go}=run;testPin({id,own:run.own});home=null;run.go=go;}
 
+  // Where the board was when a test began, and the pad that it began at: {dot, side, at}. It goes back there when the test
+  // is saved, stopped, discarded or closed (issue #375), and not when the user only clicks away from the test.
+  let origin=null;
+  function markOrigin(dot=view.selection()?.dot){
+   const f=view.frame();if(f.scale)origin={dot,side:view.side(),at:{x:f.x,y:f.y,w:f.width/f.scale,h:f.height/f.scale}};
+  }
+  // A frame later, as the list of an IC's pins brings the IC into view when a test of one ends.
+  function toOrigin(){
+   const was=origin;origin=null;if(!was)return;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(open)return;                                        // another test has begun
+    cancelAnimationFrame(slide);const tabBack=wayBack();   // selecting a pad shows Connection details
+    if(was.dot&&view.selection()?.dot!==was.dot){view.select(was.dot);tabBack?.();}
+    if(view.side()!==was.side)view.turnTo(was.side);view.move(was.at);
+    const pad=was.dot&&view.box(was.dot),{x,y,w,h}=was.at;if(pad&&(Math.abs(pad.x-x)>w/2||Math.abs(pad.y-y)>h/2))showBoxes([pad]);
+   }));
+  }
   // A test that was started from the Project tab goes back there when it ends. Returns whether it did.
   function goHome(net){const was=home;home=null;if(was?.net!==net.id)return false;was.go();return true;}
   // Nothing of the test that was open is left on screen.
@@ -203,7 +220,7 @@
    ask(dropButton,'Discard this test?',[make('p','',...(n?[`The ${n===1?'result':n+' results'} you have given on `,make('b','',view.title()),` will be lost${note.value.trim()?', with the note':''}. `]:['The note will be lost. ']),'Tests that you have already saved are kept.')],[
     ['Discard test',()=>{
      if(openTest()?.net!==test.net)return;
-     finish();open=false;edit(without(test.net)).then(problem=>{if(!problem)say('Test discarded. Nothing was saved.');});refresh();goHome(test.net);
+     finish();open=false;edit(without(test.net)).then(problem=>{if(!problem)say('Test discarded. Nothing was saved.');});refresh();goHome(test.net);toOrigin();
     },'is-danger']]);
   }
   // Clears what was given for this net since it was last saved, and begins again. The note stays.
@@ -239,7 +256,7 @@
    home=null;open=true;picking=false;const test=openTest();if(test?.net.large)put(L.begin(test,test.net.pinOf.get(view.selection().dot)??null,showResult));else refresh();
    (pass.disabled?saveButton.disabled?first:saveButton:pass).focus({preventScroll:true});
   }
-  const begin=button('',()=>openHere(false),'is-primary test-begin');
+  const begin=button('',()=>{markOrigin();openHere(false);},'is-primary test-begin');
   const first=make('select'),nextName=make('b'),nextChips=make('span','test-chips'),touchWord=make('b','test-word is-next','TOUCH'),touchText=make('span'),nextLine=make('div','test-next-name',nextName,nextChips);
   const pass=button('\u2713 Pass',()=>mark('pass'),'is-pass test-grow'),fail=button('\u00d7 Fail',()=>mark('fail'),'is-danger test-grow'),skipButton=button('Skip',skip),back=button('Undo last test',undo,'test-link test-undo'),stopButton=button('Stop and save',stopRun,'test-wide test-stop'),headWords=make('b','test-grow','Continuity test'),runWords=make('div','test-run');
   const turn=button('Turn the board over',()=>{const test=openTest(),pin=test&&nextOf(test);if(test&&pin!==null)view.turnTo(view.sideOf(padOn(test.net,pin)));},'test-wide');
@@ -266,7 +283,7 @@
    const test=openTest(),given=test?.given.size;open=picking=false;asked=notice=null;
    // With no result on a large net, the next test begins where the user begins it.
    again=new Set();if(test?.net.large&&!given){place=null;if(project().probes.some(one=>ownOf(test.net)(one)&&one.fixed))edit(({probes})=>({probes:without(test.net)({unsavedTests:[],probes}).probes}));}
-   refresh();if(!test||!goHome(test.net))begin.focus({preventScroll:true});if(given)say('Test closed. Your results are kept, so you can carry on later.');
+   refresh();if(!test||!goHome(test.net))begin.focus({preventScroll:true});toOrigin();if(given)say('Test closed. Your results are kept, so you can carry on later.');
   }));
   const box=make('div','test-box',testHead,runWords,make('label','test-field',make('span','',make('b','test-word is-first','HOLD'),'Keep one probe on'),first),
    next,moved,adrift,make('div','test-count',bar,progress),mapHome,back,stopButton,make('div','test-row test-part',rest,savePart));
@@ -501,7 +518,7 @@
   function testAgain({test,from}){
    const ids=test.padIds.filter(id=>rules.netOf(id)),net=ids.length&&rules.netOf(ids.at(-1));if(!net)return;
    const own=ids.filter(id=>net.pinOf.has(id)),go=wayBack(),start=net.large?own.at(-1):own[0];
-   finish();view.select(start,true);showConnection();if(!testWindow.on)view.showPanel();
+   markOrigin(start);finish();view.select(start,true);showConnection();if(!testWindow.on)view.showPanel();
    redo=new Set(own.map(id=>net.pinOf.get(id)));openHere(false);
    // On ground and the main supplies that alone would go to the next pin of the part that has no result. On other nets, a
    // pad of it that was skipped before is not left until last.
@@ -523,6 +540,7 @@
   function testPin({id,own}){
    const net=rules.netOf(id);if(!net)return;const go=wayBack(),pin=net.pinOf.get(id);
    // Nothing is told of this until the test is open, or the pin list would take the one before as over and move the view.
+   if(!run||!origin)markOrigin(id);       // the pins of an IC, one after another, began at the first
    quiet=true;try{finish();view.select(id,true);showConnection();if(!testWindow.on)view.showPanel();}finally{quiet=false;}
    if(!net.large&&!putAside(net,pin)){run=null;return;}
    if(!net.large){
@@ -625,7 +643,7 @@
   function startHere(mouse){
    if(!current())return;
    if(!testWindow.on)view.showPanel();                    // or the test would be out of sight
-   openHere(true);
+   markOrigin();openHere(true);
    // A test that was part done goes on from where its probe is, with this pad next if it has no result yet.
    const test=openTest(),pin=test?.net.pinOf.get(view.selection().dot);if(!test?.net.large&&test?.entry&&pin!==undefined&&pin!==test.held&&!test.given.has(pin))put(S.choose(test,pin));
    if(mouse)document.activeElement?.blur();

@@ -18,7 +18,7 @@
  // side(): the side in view, and sideOf(padId); pick(done): the user clicks a component on the board; say(text);
  // toList(): shows the Components section of the tab}.
  function create({ics,titleOf,addWindow,act}){
-  const {make,button,iconButton,count}=window.PCBWindow,{swap}=window.PCBTestList,{TONES}=window.PCBPartMarks;
+  const {make,button,iconButton,count}=window.PCBWindow,{swap}=window.PCBTestList,{chip:status}=window.PCBPartMarks;
   const el=make('div','ic-pins');el.hidden=true;
   // part: the IC whose pins are listed. choosing: the list of ICs is showing. skipped: for each IC, the numbers of the
   // pins that were skipped. on: the pin on test, if that was started here.
@@ -81,10 +81,10 @@
   function draw(){
    if(choosing)drawChoices();if(!part)return;
    const info=infoOf(part),can=ics.madeFor(part,tests).length>0;wipe.hidden=busy||!can&&!(info.verified||info.failed||info.retest);setClear(wipe,can,'Clear the results of this IC');
-   const {pins,total,verified,full,failed}=info,own=skipped.get(part)||[],next=ics.next(info,own),now=on??next?.number,condition=components.find(one=>one.part===part)?.condition;
-   const key=JSON.stringify([part.label,condition,own,now,pins.map(one=>[one.state,one.passed])]);if(key===drawn)return;drawn=key;
+   const {pins,total,verified,full,failed}=info,own=skipped.get(part)||[],next=ics.next(info,own),now=on??next?.number,{condition,why}=components.find(one=>one.part===part)||{};
+   const key=JSON.stringify([part.label,condition,why,own,now,pins.map(one=>[one.state,one.passed])]);if(key===drawn)return;drawn=key;
    const wide=n=>{const bar=make('i');bar.style.width=(total?n/total*100:0)+'%';return bar;},bar=make('div','ic-bar',wide(full),wide(verified-full),wide(failed));bar.setAttribute('aria-hidden','true');
-   const chip=condition&&TONES[condition]?[make('span','test-chip '+{Good:'is-good',Suspect:'is-warning',Bad:'is-bad'}[condition],TONES[condition][1]+' '+condition)]:[];
+   const label=condition&&condition!=='Not checked'&&status(condition,why),chip=label?[make('span','test-chip '+label.look,label.text)]:[];
    const go=next&&button(`Test ${next.state==='retest'?'again':'the next pin'}: ${nameOf(next)}`,()=>start(next),'is-primary test-grow');if(go)go.dataset.key='next';
    const later=next&&button('Skip',()=>{skip(part,next.number);draw();});if(later){later.dataset.key='skip';later.title='Leave this pin until last';}
    // Once each pin has its first connection, the rest of the nets can follow.
@@ -111,7 +111,7 @@
    tested:ics.tested,sums,canClear:(one,rows)=>ics.madeFor(one,rows).length>0,clear,setClear,
    choose(){part=null;choosing=true;on=null;search.value='';put();drawChoices();search.focus({preventScroll:true});},
    // now: from review() of js/continuity.js, or null if no project is open. parts: the components of the project, as
-   // {part, condition}. testing: a guided test is open.
+   // {part, condition, why}. testing: a guided test is open.
    update(now,parts,testing){
     if(now===null){if(part||choosing)leave();skipped.clear();read.clear();tests=[];return;}
     if(tests!==now){tests=now;read.clear();}

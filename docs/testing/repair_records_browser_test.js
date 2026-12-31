@@ -5,6 +5,7 @@
 //   the test after it; long notes; names and notes are only ever text; everything is still there after the app is loaded again;
 // - board: components outlined in their colours and counted, with "Show verified", on each side of the board; choosing one by
 //   clicking it; the place of a record shown from the lists; a fault from a failed test;
+// - doubts (issue #375): open faults outlined, and a good component with a failed pin or an open fault shown in amber;
 // - pins: choosing an IC, testing its pins one after another from the list and from the board, what each result makes of a pin,
 //   skipping, and the window that the list can be taken out into;
 // - report: the preview, leaving a section out, the saved file, which opens by itself with its pictures and runs nothing, and the
@@ -121,6 +122,45 @@ async function checkBoard(browser){
  await page.locator('#projectStrip').getByRole('button',{name:'Exit project'}).click();await page.waitForFunction(()=>!document.querySelector('#partMarks *'));await done(at);
 }
 
+// Issue #375: open faults are outlined, and a good component with a failed pin or an open fault is amber.
+async function checkDoubts(browser){
+ // Every net of the first transistor passes but one, which fails.
+ const at=await start(browser,rules=>{
+  const own=BOARD.pads.filter(p=>p.name==='Q232'),done=new Set();let n=0;
+  return own.flatMap(pad=>{const net=rules.netOf(pad.id);if(!net||done.has(net.id))return [];done.add(net.id);
+   const other=[...net.pins.values()].map(ids=>ids[0]).find(id=>BOARD.pads.find(p=>p.id===id).name!=='Q232');return rules.results(n++===1?{start:pad.id,bad:[other]}:{start:pad.id,good:[other]});});
+ }),{page}=at,looks=async()=>(await page.locator('#partMarks .part-mark:not(.is-place)').evaluateAll(all=>all.map(el=>el.getAttribute('class').replace('part-mark ','')))).sort();
+ const warning=()=>win(page).locator('.backup-info.is-warning'),chip=text=>card(page,text).locator('.test-chip').last();
+ await section(page,'parts');await inTab(page,'Set a component\u2019s status');await title(page,'component');await choose(page,'Component',{label:'Q232 \u00b7 2N3904'});
+ assert(await warning().isHidden(),'no warning until Good is chosen');await choose(page,'Condition','Good');
+ assert(/^1 pin of Q232 has a failed test\..*until the pin passes\.$/.test(await warning().innerText()),'the window warns',await warning().innerText());
+ await choose(page,'Condition','Bad');assert(await warning().isHidden(),'and only for Good');await choose(page,'Condition','Good');await press(page,'Save');await closed(page);
+ equal([await chip('Q232').innerText(),await looks()],['\u2713 Good \u00b7 1 pin failed',['is-suspect']],'it is saved, and shown in amber');
+ equal([await page.locator('#partMarks .is-place.is-suspect').count(),await page.locator('#partMarks .is-good').count()],[1,0],'and so is what is shown of it, with no green');
+ // An open fault is outlined, and counts against a good component. A net has no outline, but is counted.
+ await component(page,await page.evaluate(()=>{const part=PCBComponentParts.create(BOARD).all().find(p=>p.label==='C214');return part.label+(part.detail?' \u00b7 '+part.detail:'');}),'Good');await press(page,'Save');await closed(page);equal(await looks(),['is-good','is-suspect'],'nothing speaks against the other yet');
+ await section(page,'repairs');await inTab(page,'Add a fault');await place(page).fill('C214');await note(page).click();await press(page,'Add fault');await closed(page);
+ equal(await looks(),['is-fault is-bad','is-suspect','is-suspect'],'the fault is outlined and the component is amber');
+ equal(await legend(page),'Components !2 good, but failing 1 open fault','the count over the board');
+ await section(page,'parts');equal(await chip('C214').innerText(),'\u2713 Good \u00b7 open fault','the list says why');await picture(page,'doubts');
+ await page.locator('#showVerified').click();equal(await looks(),[],'without "Show verified" there are no outlines');await page.locator('#showVerified').click();
+ // Fixing the fault takes its outline away.
+ await section(page,'repairs');await card(page,'C214').getByRole('button',{name:/^Change/}).click();await choose(page,'It is','Fixed');await press(page,'Save');await closed(page);
+ equal([await looks(),await legend(page)],[['is-good','is-suspect'],'Components \u27131 good !1 good, but failing'],'a fixed fault has no mark');
+ // Without "Show verified" nothing is outlined in a status colour, not even what a card shows of a component.
+ await section(page,'parts');await card(page,'Q232').locator('.test-open').click();equal(await page.locator('#partMarks .is-place.is-suspect').count(),1,'a click shows it');
+ await page.locator('#showVerified').click();equal(await page.locator('#partMarks .part-mark').count(),0,'and switching off leaves the board clear');await page.locator('#showVerified').click();
+ // A finished test goes back to where it began: the pins of an IC, and one net.
+ const view=()=>page.evaluate(()=>[side,...[vb.x,vb.y,vb.w,vb.h].map(Math.round)].join()),away=()=>page.evaluate(()=>{vb={...vb,x:vb.x+900,y:vb.y+600};setViewBox();});
+ const back=async(was,why)=>{await page.waitForFunction(was=>[side,...[vb.x,vb.y,vb.w,vb.h].map(Math.round)].join()===was,was,{timeout:5000}).catch(async()=>equal(await view(),was,why));};
+ await inTab(page,'Test the pins of an IC');await page.getByLabel('Search the ICs').fill('Q231');await page.locator('.ic-choice',{hasText:'Q231'}).click();await page.locator('.ic-body .is-primary').first().waitFor();await T.settle(page);
+ let was=await view();await page.locator('.ic-body .is-primary').first().click();await page.locator('.test-run b').waitFor();await T.settle(page);await away();
+ await page.getByRole('button',{name:'Stop and save'}).click();await back(was,'after the pins of an IC');
+ const pad=await page.evaluate(()=>{const rules=PCBContinuity.create(BOARD);return BOARD.pads.find(p=>p.name==='U12'&&rules.netOf(p.id)&&!rules.netOf(p.id).large&&rules.netOf(p.id).pins.size>2&&getElementSide(artworkElement(p.id))===side).id;});
+ await page.locator('#connectionTab').click();await T.select(page,pad);await T.settle(page);was=await view();await T.begin(page);await away();await T.press(page,/Pass/);await T.save(page);await back(was,'after a test of a net');
+ equal(await page.evaluate(()=>selectedDot),pad,'and the pad that it began at is selected');
+ await done(at);
+}
 async function checkHistory(browser,options){
  const at=await start(browser,null,options),{page}=at,{top:[a]}=await some(page),phone=Boolean(options);
  await section(page,'repairs');await inTab(page,'Add a fault');await place(page).fill(a.id);assert(await win(page).evaluate(el=>el.querySelector('.place-list').getBoundingClientRect().bottom<=el.querySelector('.backup-actions').getBoundingClientRect().top),'the list does not cover the buttons');if(phone){const fits=await win(page).evaluate(el=>el.scrollWidth<=el.clientWidth+1);assert(fits,'the window fits');}await press(page,'Add fault');await closed(page);
@@ -307,7 +347,7 @@ async function checkHidden(browser){
 const checkPhone=browser=>checkHistory(browser,{viewport:{width:360,height:740},hasTouch:true,...(browser.browserType().name()==='chromium'?{isMobile:true}:{})});
 
 (async()=>{
- const names=option('browsers','chromium').split(','),part=option('part',''),parts={records:checkRecords,board:checkBoard,pins:checkPins,covered:checkCovered,report:checkReport,history:checkHistory,phone:checkPhone,hidden:checkHidden};
+ const names=option('browsers','chromium').split(','),part=option('part',''),parts={records:checkRecords,board:checkBoard,doubts:checkDoubts,pins:checkPins,covered:checkCovered,report:checkReport,history:checkHistory,phone:checkPhone,hidden:checkHidden};
  for(const name of names){
   const browser=await engines[name].launch();
   for(const [id,run] of Object.entries(parts)){

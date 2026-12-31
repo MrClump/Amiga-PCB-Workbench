@@ -64,5 +64,11 @@
   return out.sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0);
  }
 
- window.PCBRepairRecords=Object.freeze({TYPES,current,lines});
+ // Whether one of these faults is open on a component, by its name or by one of its pads. A fault on a net says nothing of
+ // the parts on it.
+ const faultOn=(faults,part)=>faults.some(({open,refs})=>open&&(refs.components.some(one=>samePart(one,part))||refs.pads.some(pad=>part.pads.includes(pad))));
+ // What speaks against calling a component good (issue #375), or '' if nothing does. failed: how many of its pins have one.
+ const against=({failed,fault})=>[failed?`${failed} pin${failed===1?'':'s'} failed`:'',fault?'open fault':''].filter(Boolean).join(', ');
+
+ window.PCBRepairRecords=Object.freeze({TYPES,current,lines,faultOn,against});
 })();

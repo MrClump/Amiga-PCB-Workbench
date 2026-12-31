@@ -374,6 +374,12 @@
    for(const ref of components){const part=parts.byRef(ref);if(part?.box)all.push({box:part.box,sides:part.sides.map(view.sideOfLayer),look:window.PCBPartMarks.TONES[records().components.find(one=>parts.byRef(one.refs.components[0])===part)?.condition]?.[0]||''});}
    return all.filter(Boolean);
   }
+  // The outlines of the open faults (issue #375): their components and pads. A net has none.
+  function faultMarks(parts){
+   const open=records().faults.filter(one=>one.open),places=new Map();
+   for(const {refs} of open)for(const {box,sides} of placesOf({...refs,nets:[]},parts))places.set(box.join(),{box,sides});
+   return {count:open.length,places:[...places.values()]};
+  }
   function showNothing(){if(place===null)return;place=null;marks?.point([]);}
   // Shows the place of a record, or nothing if it is already shown. The board turns over if there is nothing of it on this side.
   function showPlace(key,refs,parts){
@@ -391,14 +397,16 @@
   // The ICs that count as tested, for the report.
   const icsFor=rows=>(pins?.tested(rows)||[]).map(({part,at,info:{pins:own,total,verified,full,untested,retest}})=>({name:part.label+(part.detail?' \u00b7 '+part.detail:''),total,verified,full,untested,retest,at,
    failed:own.filter(one=>one.state==='fail').map(({number,name})=>number+(name?` (${name})`:''))}));
-  const partKey=part=>'ic '+part.label;let componentsOf=()=>[];
+  const partKey=part=>'ic '+part.label;let componentsOf=()=>[],faultsOf=()=>({count:0,places:[]});
   function addRecords(){
    const {rules}=guide,parts=window.PCBComponentParts.create(view.board),places=window.PCBRepairPlaces.create({parts,rules,pads:view.board.pads,padName:guide.padName,titleOf:view.titleOf});
    const knows=refs=>refs.pads.some(id=>view.sideOf(id)&&rules.netOf(id))||refs.nets.some(({pad})=>rules.netOf(pad))||refs.components.some(ref=>parts.byRef(ref)?.box),showRecord=(key,refs)=>showPlace(key,refs,parts);
    marks=window.PCBPartMarks.create({parts,view,layer:at('partMarks'),tools:verified.tools});
    // The pads to test after a repair: those of one net that the record names, or the first pad of the net.
    const padsToTest=({pads,nets})=>{const all=[...pads,...nets.map(({pad})=>pad)].filter(rules.netOf),net=all.length&&rules.netOf(all[0]);return all.filter(id=>rules.netOf(id)===net);};
-   forms=window.PCBRepairForms.create({win:{show,openPage,open:openWindow,close,whileBusy},from:()=>projectTab,places,parts,records,padsToTest,say,
+   // What speaks against calling a component good (issue #375). rows: the tests, from review() of js/continuity.js.
+   const ics=window.PCBIcPins.create({board:view.board,rules,parts}),doubtOf=(part,rows)=>({failed:ics.read(part,rows).failed,fault:window.PCBRepairRecords.faultOn(records().faults,part)});
+   forms=window.PCBRepairForms.create({doubtOf:part=>doubtOf(part,guide.saved()),win:{show,openPage,open:openWindow,close,whileBusy},from:()=>projectTab,places,parts,records,padsToTest,say,
     save:entry=>edit(()=>({}),entry),// Once the window has closed, as its content goes then.
     pick:done=>dialog.addEventListener('close',()=>marks.pick(done),{once:true}),test:pads=>guide.testAgain({test:{padIds:pads},from:null}),
     done(type,refs){showSection({fault:'repairs',repair:'repairs',component:'parts',note:'notes'}[type]);if(type==='component'&&place===null)showRecord('new',refs);}});
@@ -408,11 +416,13 @@
     report.hidden=false;
    }
    const partOf=refs=>parts.byRef(refs.components[0]),refOf=({id,pads})=>({pads:[],nets:[],components:[{id,pads}]});
-   pins=window.PCBIcPanel.create({ics:window.PCBIcPins.create({board:view.board,rules,parts}),titleOf:view.titleOf,addWindow:guide.addWindow,act:{test:guide.testPin,run:guide.testPins,isRunning:guide.isRunning,side:view.side,sideOf:view.sideOf,pick:done=>marks.pick(done),say,
+   pins=window.PCBIcPanel.create({ics,titleOf:view.titleOf,addWindow:guide.addWindow,act:{test:guide.testPin,run:guide.testPins,isRunning:guide.isRunning,side:view.side,sideOf:view.sideOf,pick:done=>marks.pick(done),say,
     show(part){if(part&&place!==partKey(part))showRecord(partKey(part),refOf(part));else if(!part){if(String(place).startsWith('ic '))showNothing();guide.refresh();}},
     isShown:part=>place===partKey(part),clear:clearIc,
     layout(){if(lists)lists.parts.hidden=pins.isShown();},toList(){if(tab!=='project')chooseTab('project');showSection('parts');}}});
-   lists=window.PCBRepairLists.create({forms,showPlace:showRecord,knows,pins,partOf});componentsOf=()=>records().components.map(one=>({part:partOf(one.refs),condition:one.condition}));return {knows,showRecord};
+   const whyOf=(part,rows)=>part?window.PCBRepairRecords.against(doubtOf(part,rows)):'';faultsOf=()=>faultMarks(parts);
+   componentsOf=rows=>records().components.map(one=>{const part=partOf(one.refs);return {part,condition:one.condition,why:one.condition==='Good'?whyOf(part,rows):''};});
+   lists=window.PCBRepairLists.create({forms,showPlace:showRecord,knows,pins,partOf,whyOf});return {knows,showRecord};
   }
 
   // Deletes the results of testing the pins of an IC one after another. Tests that were made in any other way are kept, and
@@ -449,7 +459,7 @@
     // A test is not shown by itself during another one, or once it has been withdrawn.
     if(net!==null||!rows?.some(row=>row.test.id===only&&row.state!=='withdrawn'))only=null;
     if(rows===null||net!==null||only!==null)showNothing();
-    verified?.update(rows,net,only);marks?.update(rows?records().components:[],Boolean(rows)&&verified.isOn()&&only===null&&net===null);if(rows)lists?.update(records(),place,rows);pins?.update(rows,rows?componentsOf():[],net!==null);view.markCards?.(line=>rows?guide?.rules.resultOf(rows,line)??null:null);
+    verified?.update(rows,net,only);const components=rows?componentsOf(rows):[];marks?.update(components,Boolean(rows)&&verified.isOn()&&only===null&&net===null,rows?faultsOf():{count:0,places:[]});if(rows)lists?.update(records(),place,rows);pins?.update(rows,components,net!==null);view.markCards?.(line=>rows?guide?.rules.resultOf(rows,line)??null:null);
     list?.update(rows||[],only,net===null?selected:null,rows!==null&&noteDue());
     if(rows)history?.update(project.item,rows,only,place);
    };
