@@ -239,9 +239,9 @@ A guided continuity test on ground or 5 V starts from points that the board's ad
 3. Add the board to `POINTS`, call `probe_points.add()` around `port_pins.add()` in its builder, and run `python scripts/probe_points.py --write`.
 4. Add what the owner gave to `docs/testing/probe_points_test.js`, and run it. It fails if a point is on the wrong net, or if a net of more than 50 pins has nowhere to start.
 
-## Built-in reset circuit
+## Built-in circuits
 
-Every board has its reset circuit in the saved circuits menu, called `_RESET` (issue #371). The pins are in one place for every board, `scripts/built_in_circuits.py`.
+Every board has these in its saved circuits menu: `_RESET` (issue #371), then `Clocks`, `RED`, `GREEN`, `BLUE`, `_HSYNC`, `_VSYNC`, `_CSYNC`, `Keyboard`, `Audio left` and `Audio right` (issue #373). A board with two independent oscillators has `CPU clock` after `Clocks`. Leave out any that the board data does not have. The pins are in one place for every board, `scripts/built_in_circuits.py`. For the circuits after `_RESET`, add the board to `OTHERS`, following the rules in [Built-in circuits](../provenance/BUILT_IN_CIRCUITS.md), add its net names to `OTHERS` in `docs/testing/built_in_circuits_test.js`, and record the sources in the same document. For `_RESET`:
 
 1. Trace the reset from the part that makes it to the lines that reach the chips, from a schematic if there is one, and compare it with the board's nets. Never add a connection that the board data does not have.
 2. Add the board to `RESET`, with one part and pin for each net and twelve at most. Call `built_in_circuits.add()` around `probe_points.add()` in its builder, and run `python scripts/built_in_circuits.py --write`.

@@ -83,11 +83,15 @@ const CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{"LINE99:click_BOT_21729":"
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings:(...args)=>[...rgbNote(args[0]),...traceWarnings(...args)]};
  // Built-in circuits, written by scripts/built_in_circuits.py: change them there.
  {
-  const CIRCUITS=[{"name":"_RESET","pins":["U150 56","U141 1","U141 2","U141 4","U140 11","U141 6","U140 6","U140 8"]}];
+  const CIRCUITS=[{"name":"_RESET","pins":["U150 56","U141 1","U141 2","U141 4","U140 11","U141 6","U140 6","U140 8"]},{"name":"Clocks","pins":["U154 3","U150 68","U450 25","U460 27","U211 34","U211 36","U150 67","U150 66","U150 65","U150 75"]},{"name":"CPU clock","pins":["U104 3","U106 3","U106 6","U102 1","U102 12","U103 2","U890 10","U150 43","U102 10","U103 11","U890 63","U150 70"]},{"name":"RED","pins":["U460 39","CN450 3"]},{"name":"GREEN","pins":["U460 38","CN450 4"]},{"name":"BLUE","pins":["U460 33","CN450 5"]},{"name":"_HSYNC","pins":["U211 81","CN450 11"]},{"name":"_VSYNC","pins":["U211 79","CN450 12"]},{"name":"_CSYNC","pins":["U211 80","U458 13","CN452 12","CN450 10"]},{"name":"Keyboard","pins":["CN175 5","U205 8","U350 44","CN175 1","U350 43","U150 36"]},{"name":"Audio left","pins":["U400 34","U402 14","C441 1","U402 3","U402 1","U403 2","U403 1","R443 1","FB410 1","CN402 1","U350 3"]},{"name":"Audio right","pins":["U400 33","U402 8","C431 1","U402 5","U402 7","U403 6","U403 7","R433 1","FB411 1","CN403 1","U350 3"]}];
   const board=window.PCB_BOARD,number=p=>String(p.pinInfo).match(/^\s*(?:pin\s*)?(\d+)(?!\d)/i)?.[1];
-  // A pin that goes through the board has a pad on each side: the top one is used.
-  const pad=pin=>['TOP','BOT'].map(layer=>board.pads.find(p=>p.layer===layer&&p.name+' '+number(p)===pin)).find(Boolean)?.id;
-  board.builtInCircuits=CIRCUITS.map(({name,pins})=>({name,pads:pins.map(pad).filter(Boolean)}));
+  // A pin that goes through the board has a pad on each side: the top one is used. A pad to which the source gives no
+  // pin number is found by its part and net.
+  const at=new Map();
+  for(const layer of ['TOP','BOT'])for(const p of board.pads)if(p.layer===layer){
+   const key=p.name+' '+(number(p)??board.canonicalTraceId(p.traceId));if(!at.has(key))at.set(key,p.id);
+  }
+  board.builtInCircuits=CIRCUITS.map(({name,pins})=>({name,pads:pins.map(pin=>at.get(pin)).filter(Boolean)}));
  }
  // Probe points for continuity tests, written by scripts/probe_points.py: change them there.
  {

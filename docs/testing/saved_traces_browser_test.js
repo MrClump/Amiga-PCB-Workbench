@@ -8,7 +8,8 @@
 // - Esc closes the menu and leaves the selection alone;
 // - damaged records are left out, names are never read as HTML, and a trace that is gone is reported;
 // - without IndexedDB, or when saving fails, the menu says so;
-// - the board's built-in circuit is listed first, cannot be deleted or stored, and works without IndexedDB (issue #371);
+// - the board's built-in circuits are listed below the user's, one line each, cannot be deleted or stored, and work
+//   without IndexedDB (issues #371 and #373);
 // - it works with the panel undocked and, by touch, on a phone.
 const path=require('node:path');const {pathToFileURL}=require('node:url');
 const {boardContext,waitForApp,switchBoard,viewDrawn,viewSaved,resizeWindow,drawing}=require('./ui_helpers.js');
@@ -126,9 +127,10 @@ async function checkLists(browser){
 
  const good=(await stored(page))[0];
  const more=(from,to)=>page.evaluate(async([good,from,to])=>{for(let i=from;i<to;i++)await PCBStorage.put('projects',{...good,id:'many-'+i,name:'Set '+i});},[good,from,to]);
- await more(0,7);m=await openMenu(page);assert(m.names.length===8&&!m.scrolls&&m.bottom<m.height-8,'a list that fits should not scroll',m);await closeMenu(page);
+ // The built-in circuits are below the user's, so the list can scroll while all of the user's sets are on the screen.
+ await more(0,7);m=await openMenu(page);assert(m.names.length===8&&await page.evaluate(()=>{const list=document.querySelector('.saved-list'),bottom=list.getBoundingClientRect().bottom;return !list.scrollTop&&[...list.querySelectorAll('.saved-item')].filter(row=>!row.dataset.saved.startsWith('builtIn:')).every(row=>row.getBoundingClientRect().bottom<=bottom);}),'the user\'s sets should be on the screen without scrolling',m);await closeMenu(page);
  await more(7,40);m=await openMenu(page);assert(m.names.length===41&&m.scrolls&&Math.abs(m.bottom-(m.height-8))<=1,'a long list should reach the bottom of the screen and then scroll',m);
- m=await save(page,'Zorro');assert(await page.evaluate(()=>{const row=[...document.querySelectorAll('.saved-item')].pop().getBoundingClientRect(),list=document.querySelector('.saved-list').getBoundingClientRect();return row.bottom<=list.bottom+1&&row.top>=list.top;}),'a new set should be scrolled to',m);
+ m=await save(page,'Zorro');assert(await page.evaluate(()=>{const row=[...document.querySelectorAll('.saved-item')].filter(item=>!item.dataset.saved.startsWith('builtIn:')).pop().getBoundingClientRect(),list=document.querySelector('.saved-list').getBoundingClientRect();return row.bottom<=list.bottom+1&&row.top>=list.top;}),'a new set should be scrolled to',m);
  await resizeWindow(page,{width:1360,height:600});m=await menu(page);assert(m.bottom<=600,'it should fit a window made smaller',m);await closeMenu(page);
  await resizeWindow(page,{width:1360,height:800});
 
@@ -159,22 +161,25 @@ async function checkLists(browser){
  await page.locator('#savedMenu [role=alert]').waitFor();m=await menu(page);assert(/could not be saved/.test(m.text)&&!m.names.includes('No room'),'a failure to save should be reported',m);
  await done(at);
 }
-// The board's own _RESET circuit (issue #371).
+// The board's own circuits (issues #371 and #373), with the number of nets in each on the Amiga 1200 Rev 2B.
+const BUILT_IN=[['_RESET',7],['Clocks',12],['RED',3],['GREEN',3],['BLUE',3],['_HSYNC',2],['_VSYNC',2],['_CSYNC',3],['Keyboard',3],['Audio left',9],['Audio right',10]];
 const RESET_PINS=['U49 1','U13 38','U5 40','R116 1','U5 39','R117 1','U32 18'];
 const resetPins=page=>page.evaluate(()=>selections.map(({dot})=>{const p=DOT_MAP.get(dot);return p.name+' '+parseInt(p.pinInfo,10);}));
 async function checkBuiltIn(browser){
  const at=await open(browser),{page}=at;
- let m=await openMenu(page);const row={name:'_RESET',about:'7 circuits',shown:false,buttons:1};
- assert(same(m.builtIn,[row])&&same(m.groups,['Built-in circuits'])&&!m.headings&&!m.names.length,'the built-in circuit should be there from the start, with no Delete',m);
+ let m=await openMenu(page);const rows=BUILT_IN.map(([name,count])=>({name,about:count+' circuits',shown:false,buttons:1}));
+ assert(same(m.builtIn,rows)&&same(m.groups,['Built-in circuits'])&&!m.headings&&!m.names.length,'the built-in circuits should be there from the start, in order, with no Delete',m);
+ const lines=await page.locator('[data-saved^="builtIn:"]').evaluateAll(all=>all.map(row=>row.querySelector('.saved-name').getBoundingClientRect().bottom>=row.querySelector('.saved-dots').getBoundingClientRect().top));
+ assert(lines.every(Boolean),'each built-in circuit should take one line',lines);
  let now=await load(page,'_RESET');
  assert(now.cards===7&&!now.several&&same(await resetPins(page),RESET_PINS),'it should show the reset circuit, in order',[now,await resetPins(page)]);
  assert(await allInView(page),'the whole circuit should be in view');
- m=await openMenu(page);assert(m.builtIn[0].shown&&/Shown now$/.test(m.builtIn[0].about)&&m.form,'it should be marked as shown, and be ready to save',m);
+ m=await openMenu(page);assert(m.builtIn[0].shown&&/Shown now$/.test(m.builtIn[0].about)&&m.builtIn.filter(one=>one.shown).length===1&&m.form,'it should be marked as shown, and be ready to save',m);
  assert(!(await stored(page)).length,'showing it should store nothing');
- // A copy under the same name is the user's own: it can be deleted, and the built-in one stays.
- m=await save(page,'_RESET');assert(same(m.names,['_RESET'])&&m.builtIn.length===1&&same(m.groups,['Built-in circuits','Your saved circuits*'])&&!m.headings&&(await stored(page)).length===1,'a copy should be listed below it, under a line',m);
+ // A copy under the same name is the user's own: it is listed first and can be deleted, and the built-in one stays.
+ m=await save(page,'_RESET');assert(same(m.names,['_RESET'])&&m.builtIn.length===BUILT_IN.length&&same(m.groups,['Your saved circuits','Built-in circuits*'])&&!m.headings&&(await stored(page)).length===1,'a copy should be listed above the built-in ones, with a line between',m);
  await page.locator('.saved-delete').click();await page.locator('.saved-ask .is-danger').click();await page.waitForFunction(()=>!document.querySelector('.saved-delete,.saved-ask'));
- m=await menu(page);assert(!m.names.length&&m.builtIn.length===1&&!(await stored(page)).length,'deleting the copy should leave the built-in one',m);
+ m=await menu(page);assert(!m.names.length&&m.builtIn.length===BUILT_IN.length&&!(await stored(page)).length,'deleting the copy should leave the built-in one',m);
  // It leaves Select several traces as it was, and takes the place of what was selected.
  await closeMenu(page);await select(page,GREEN);await openMenu(page);now=await load(page,'_RESET');
  assert(now.several&&now.cards===7,'it should replace the selection and leave Select several traces on',now);
@@ -182,6 +187,9 @@ async function checkBuiltIn(browser){
  // The Amiga 2000 has twelve nets, the most that can be shown.
  await switchBoard(page,'a2000-rev6a');m=await openMenu(page);assert(m.builtIn[0]?.about==='12 circuits','each board should have its own',m);
  assert((await load(page,'_RESET')).cards===12,'all twelve should be shown');
+ // RED is one net on this board, and is still shown and marked.
+ await openMenu(page);assert((await load(page,'RED')).cards===1,'a circuit of one net should show');
+ m=await openMenu(page);assert(same(m.builtIn.filter(one=>one.shown).map(one=>one.name),['RED']),'and be marked as shown',m);
  await done(at);
 }
 async function checkNoStorage(browser){
