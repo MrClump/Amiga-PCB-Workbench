@@ -12,22 +12,24 @@ if(!oldDir)throw new Error('Give the comparison version\'s folder');
 const COUNTS={'a500-rev8a':10,'a600-rev2a':8,'a1200-rev1d1':9,'a1200-rev2b':7,'a2000-rev6a':12,'a2000-eatx-r31':12,'a4000d-rev2':8,'a4000t-rev4':10,'cd32-rev3':7,'cd32-rev4-1':6,'reamiga-4000cr':8};
 const openMenu=async p=>{await p.locator('#savedTraces').click();await p.locator('#savedMenu').waitFor({state:'visible'});};
 const headings=p=>p.locator('#savedMenu h3').allInnerTexts();
+// The names in the list, with a line where one crosses the whole menu.
+const list=p=>p.locator('.saved-group').evaluateAll(all=>all.flatMap(g=>[...(parseFloat(getComputedStyle(g).borderTopWidth)>0&&g.getBoundingClientRect().width>=g.closest('#savedMenu').clientWidth-1?['line']:[]),...[...g.querySelectorAll('.saved-name')].map(n=>n.textContent)]).join('|'));
 const reset=p=>p.locator('.saved-open',{hasText:'_RESET'});
 const show=async p=>{await openMenu(p);await reset(p).first().click();await p.locator('#savedMenu').waitFor({state:'hidden'});await viewDrawn(p);};
 const cards=p=>p.locator('.trace-card-open').count();
 // The comparison version has the menu, or not even that, but no built-in circuit.
-const none=async p=>{if(!await p.locator('#savedTraces').count())return true;await openMenu(p);return !(await headings(p)).some(h=>/Built in/.test(h));};
+const none=async p=>{if(!await p.locator('#savedTraces').count())return true;await openMenu(p);return !await p.locator('[data-saved^="builtIn:"]').count();};
 // id, board, what the new version must do, and what the comparison version must do.
 const CHECKS=[
  ...Object.entries(COUNTS).map(([board,count])=>['board '+board,board,async p=>{
   await openMenu(p);const about=await reset(p).locator('.saved-about').innerText();await p.keyboard.press('Escape');await show(p);
   if(shots)await p.screenshot({path:path.join(shots,board+'.png')});
   return about.trim()===count+' circuits'&&await cards(p)===count;}]),
- ['menu','a500-rev8a',async p=>{await openMenu(p);const ok=(await headings(p)).join('|')==='Save selected circuits|Built in · this board'&&!await p.locator('.saved-delete').count();if(shots)await p.screenshot({path:path.join(shots,'menu.png')});return ok;}],
+ ['menu','a500-rev8a',async p=>{await openMenu(p);const ok=(await headings(p)).join('|')==='Save selected circuits'&&await list(p)==='_RESET'&&!await p.locator('.saved-delete').count();if(shots)await p.screenshot({path:path.join(shots,'menu.png')});return ok;}],
  ['shown now','a500-rev8a',async p=>{await show(p);await openMenu(p);return /Shown now/.test(await reset(p).innerText());}],
  ['own copy','a500-rev8a',async p=>{
   await show(p);await openMenu(p);await p.locator('.saved-row input').fill('My reset');await p.locator('.saved-row button').click();await p.locator('.saved-delete').waitFor();
-  const both=(await headings(p)).join('|')==='Save selected circuits|Built in · this board|Saved circuits · this board';if(shots)await p.screenshot({path:path.join(shots,'copy.png')});
+  const both=(await headings(p)).join('|')==='Save selected circuits'&&await list(p)==='_RESET|line|My reset';if(shots)await p.screenshot({path:path.join(shots,'copy.png')});
   await p.locator('.saved-delete').click();await p.locator('.saved-ask .is-danger').click();await p.waitForFunction(()=>!document.querySelector('.saved-ask'));
   return both&&(await p.locator('.saved-name').allInnerTexts()).join()==='_RESET';}],
  ['not exported','a500-rev8a',async p=>{await show(p);await p.locator('#settingsToggle').click();await p.getByText('Save and Import').first().click();await p.getByText('Nothing saved yet').waitFor();return true;}],

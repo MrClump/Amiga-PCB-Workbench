@@ -601,10 +601,9 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .saved-row input{flex:1 1 auto;min-width:0;height:34px;background:#0d141c;border-color:#506172}
 .saved-row button{flex:none;height:34px;padding:0 14px;background:#123f70;border-color:#368de0;color:#fff;font-weight:600}
 .saved-row button:disabled{opacity:.45;cursor:default;border-color:var(--line);background:var(--panel2)}
-.saved-list{min-height:0;padding:10px 6px 6px;border-top:1px solid #435363;overflow:auto;overscroll-behavior:contain;scrollbar-color:var(--scroll-thumb) var(--scroll-track)}
-.saved-list h3{margin-bottom:5px;padding:0 6px}
-.saved-item+h3{margin-top:12px}
-.saved-list h3 span{font-weight:400;color:var(--muted)}
+.saved-list{min-height:0;border-top:1px solid #435363;overflow:auto;overscroll-behavior:contain;scrollbar-color:var(--scroll-thumb) var(--scroll-track)}
+.saved-group{padding:6px}
+.saved-group+.saved-group{border-top:1px solid #435363}
 .saved-item{display:flex;align-items:stretch;border-radius:6px}
 .saved-item:hover{background:#263544}
 .saved-item.is-shown{background:#123f7080;box-shadow:inset 3px 0 0 #368de0}

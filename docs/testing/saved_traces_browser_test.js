@@ -35,7 +35,9 @@ const menu=page=>page.evaluate(()=>{
  const box=document.getElementById('savedMenu'),list=box.querySelector('.saved-list'),r=box.getBoundingClientRect();
  // The user's own sets, without the board's built-in ones.
  const own=what=>[...box.querySelectorAll(what)].filter(n=>!n.closest('[data-saved^="builtIn:"]')).map(n=>n.textContent);
- return {open:!box.hidden,expanded:document.getElementById('savedTraces').getAttribute('aria-expanded'),names:own('.saved-name'),shown:own('.is-shown .saved-name'),builtIn:[...box.querySelectorAll('[data-saved^="builtIn:"]')].map(row=>({name:row.querySelector('.saved-name').textContent,about:row.querySelector('.saved-about').textContent,shown:row.classList.contains('is-shown'),buttons:row.querySelectorAll('button').length})),headings:[...box.querySelectorAll('.saved-list h3')].map(h=>h.textContent),
+ return {open:!box.hidden,expanded:document.getElementById('savedTraces').getAttribute('aria-expanded'),names:own('.saved-name'),shown:own('.is-shown .saved-name'),builtIn:[...box.querySelectorAll('[data-saved^="builtIn:"]')].map(row=>({name:row.querySelector('.saved-name').textContent,about:row.querySelector('.saved-about').textContent,shown:row.classList.contains('is-shown'),buttons:row.querySelectorAll('button').length})),headings:box.querySelectorAll('.saved-list h3').length,
+  // Each group by its name for a screen reader, with * if a line as wide as the menu is above it.
+  groups:[...box.querySelectorAll('.saved-group')].map(g=>g.getAttribute('aria-label')+(parseFloat(getComputedStyle(g).borderTopWidth)>0&&g.getBoundingClientRect().width>=box.clientWidth-1?'*':'')),
   about:own('.saved-about'),form:Boolean(box.querySelector('form')),text:box.querySelector('.saved-new')?.innerText||'',scrolls:Boolean(list)&&list.scrollHeight>list.clientHeight+1,
   top:Math.round(r.top),bottom:Math.round(r.bottom),left:Math.round(r.left),right:Math.round(r.right),width:innerWidth,height:innerHeight};
 });
@@ -163,14 +165,14 @@ const resetPins=page=>page.evaluate(()=>selections.map(({dot})=>{const p=DOT_MAP
 async function checkBuiltIn(browser){
  const at=await open(browser),{page}=at;
  let m=await openMenu(page);const row={name:'_RESET',about:'7 circuits',shown:false,buttons:1};
- assert(same(m.builtIn,[row])&&same(m.headings,['Built in · this board'])&&!m.names.length,'the built-in circuit should be there from the start, with no Delete',m);
+ assert(same(m.builtIn,[row])&&same(m.groups,['Built-in circuits'])&&!m.headings&&!m.names.length,'the built-in circuit should be there from the start, with no Delete',m);
  let now=await load(page,'_RESET');
  assert(now.cards===7&&!now.several&&same(await resetPins(page),RESET_PINS),'it should show the reset circuit, in order',[now,await resetPins(page)]);
  assert(await allInView(page),'the whole circuit should be in view');
  m=await openMenu(page);assert(m.builtIn[0].shown&&/Shown now$/.test(m.builtIn[0].about)&&m.form,'it should be marked as shown, and be ready to save',m);
  assert(!(await stored(page)).length,'showing it should store nothing');
  // A copy under the same name is the user's own: it can be deleted, and the built-in one stays.
- m=await save(page,'_RESET');assert(same(m.names,['_RESET'])&&m.builtIn.length===1&&same(m.headings,['Built in · this board','Saved circuits · this board'])&&(await stored(page)).length===1,'a copy should be listed apart from it',m);
+ m=await save(page,'_RESET');assert(same(m.names,['_RESET'])&&m.builtIn.length===1&&same(m.groups,['Built-in circuits','Your saved circuits*'])&&!m.headings&&(await stored(page)).length===1,'a copy should be listed below it, under a line',m);
  await page.locator('.saved-delete').click();await page.locator('.saved-ask .is-danger').click();await page.waitForFunction(()=>!document.querySelector('.saved-delete,.saved-ask'));
  m=await menu(page);assert(!m.names.length&&m.builtIn.length===1&&!(await stored(page)).length,'deleting the copy should leave the built-in one',m);
  // It leaves Select several traces as it was, and takes the place of what was selected.

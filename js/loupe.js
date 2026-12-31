@@ -1168,11 +1168,13 @@ function setupSavedTraces(){
   else{const chosen=make('div','saved-chosen');chosen.append(dots(selections),make('span','',countCircuits(selections.length)+' selected'));top.append(chosen,...saveForm());}
   if(problem){const warning=make('p','saved-note',problem);warning.setAttribute('role','alert');top.append(warning);}
   menu.replaceChildren(top);
-  const groups=[['Built in',builtIn],['Saved circuits',saved]].filter(([,sets])=>sets.length);
+  // The board's own circuits come first, with a line between them and the user's. Only a screen reader gets the names.
+  const groups=[['Built-in circuits',builtIn],['Your saved circuits',saved]].filter(([,sets])=>sets.length);
   if(groups.length){
    const list=make('section','saved-list'),shown=savedLines(selections);
    for(const [title,sets] of groups){
-    const heading=make('h3','',title+' ');heading.append(make('span','','\u00b7 this board'));list.append(heading,...sets.map(one=>savedRow(one,shown)));
+    const group=make('div','saved-group');group.setAttribute('role','group');group.setAttribute('aria-label',title);
+    group.append(...sets.map(one=>savedRow(one,shown)));list.append(group);
    }
    menu.append(list);list.scrollTop=scrolled;
   }
