@@ -1168,12 +1168,12 @@ function setupSavedTraces(){
   else{const chosen=make('div','saved-chosen');chosen.append(dots(selections),make('span','',countCircuits(selections.length)+' selected'));top.append(chosen,...saveForm());}
   if(problem){const warning=make('p','saved-note',problem);warning.setAttribute('role','alert');top.append(warning);}
   menu.replaceChildren(top);
-  // The board's own circuits come first, with a line between them and the user's. Only a screen reader gets the names.
-  const groups=[['Built-in circuits',builtIn],['Your saved circuits',saved]].filter(([,sets])=>sets.length);
+  // The user's circuits come first, with a line between them and the board's own. Only a screen reader gets the names.
+  const groups=[['Your saved circuits',saved],['Built-in circuits',builtIn]].filter(([,sets])=>sets.length);
   if(groups.length){
    const list=make('section','saved-list'),shown=savedLines(selections);
    for(const [title,sets] of groups){
-    const group=make('div','saved-group');group.setAttribute('role','group');group.setAttribute('aria-label',title);
+    const group=make('div',sets===builtIn?'saved-group is-built-in':'saved-group');group.setAttribute('role','group');group.setAttribute('aria-label',title);
     group.append(...sets.map(one=>savedRow(one,shown)));list.append(group);
    }
    menu.append(list);list.scrollTop=scrolled;

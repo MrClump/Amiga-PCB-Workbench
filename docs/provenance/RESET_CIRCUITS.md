@@ -1,8 +1,8 @@
 # Built-in reset circuits
 
-Every board has a circuit called `_RESET` in its saved circuits menu, above the user's own ([#371](https://github.com/MrClump/Amiga-PCB-Workbench/issues/371)). It lights the nets from the part that makes the reset to the lines that take it to the chips. The owner chose the name, which follows the app's `_` for an active-low signal. On many boards the line that most chips use is called `_RST`, and it is included.
+Every board has a circuit called `_RESET` in its saved circuits menu, first among the built-in circuits, which are listed below the user's own ([#371](https://github.com/MrClump/Amiga-PCB-Workbench/issues/371)). It lights the nets from the part that makes the reset to the lines that take it to the chips. The owner chose the name, which follows the app's `_` for an active-low signal. On many boards the line that most chips use is called `_RST`, and it is included.
 
-The pins are in one place, `scripts/built_in_circuits.py`, which writes them into each board's adapter. No board data is changed.
+The pins are in one place, `scripts/built_in_circuits.py`, which writes them into each board's adapter. No board data is changed. The other built-in circuits are in [Built-in circuits](BUILT_IN_CIRCUITS.md).
 
 ## Sources
 

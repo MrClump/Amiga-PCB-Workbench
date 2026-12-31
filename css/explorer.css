@@ -611,6 +611,10 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .saved-name{display:block;font-weight:600;overflow-wrap:anywhere}
 .saved-about{gap:7px;margin-top:3px;font-size:11px}
 .saved-about b{color:#8dc5ff;font-weight:600}
+/* The board's own circuits take one line each, so that there is less to scroll past. A screen reader still hears the count. */
+.is-built-in .saved-open{display:flex;align-items:center;gap:8px}
+.is-built-in .saved-about{margin:0 0 0 auto}
+.is-built-in .saved-about span:not(.saved-dots){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .saved-delete{flex:none;align-self:center;display:inline-flex;width:32px;height:32px;margin-right:4px;padding:6px;background:none;border-color:transparent;color:var(--muted)}
 .saved-delete:hover{color:#fff;background:#3a4a5a}
 .saved-delete svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -618,7 +622,7 @@ main.panel-floating.pads-collapsed #padsToggle svg{transform:rotate(180deg)}
 .saved-ask span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 .saved-ask button{flex:none;padding:5px 10px;font-size:12px}
 .saved-ask .is-danger{background:#7a1f28;border-color:#c74a56;color:#fff}
-@media(pointer:coarse){.saved-row input,.saved-row button{height:42px;font-size:16px}.saved-open{padding:10px 6px}.saved-delete{width:42px;height:42px;padding:10px}.saved-ask button{min-height:40px}}
+@media(pointer:coarse){.saved-row input,.saved-row button{height:42px;font-size:16px}.saved-open{padding:10px 6px}.is-built-in .saved-open{min-height:40px}.saved-delete{width:42px;height:42px;padding:10px}.saved-ask button{min-height:40px}}
 
 /* Issue #293: the board menu as a grid of pictures, on computers and tablets (js/board-menu.js). The backdrop
    is clear, and takes a press outside the grid. */

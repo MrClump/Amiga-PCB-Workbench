@@ -68,11 +68,15 @@
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings:(...args)=>[...rgbNote(args[0]),...traceWarnings(...args)]};
  // Built-in circuits, written by scripts/built_in_circuits.py: change them there.
  {
-  const CIRCUITS=[{"name":"_RESET","pins":["U42 2","U42 6","U42 3","Q711 2","Q711 3","U5 5","U5 41","U5 42","U37 11","U37 8"]}];
+  const CIRCUITS=[{"name":"_RESET","pins":["U42 2","U42 6","U42 3","Q711 2","Q711 3","U5 5","U5 41","U5 42","U37 11","U37 8"]},{"name":"Clocks","pins":["X1 3","U33 13","U33 12","U2 34","U1 15","U4 35","U4 34","U4 36","U3 29"]},{"name":"RED","pins":["HY1 7","CN9 3"]},{"name":"GREEN","pins":["HY1 12","CN9 4"]},{"name":"BLUE","pins":["HY1 17","CN9 5"]},{"name":"_HSYNC","pins":["U2 81","CN9 11"]},{"name":"_VSYNC","pins":["U2 79","CN9 12"]},{"name":"_CSYNC","pins":["U2 80","U41 12","RP403 10","CN9 10"]},{"name":"Keyboard","pins":["CN13 1","U7 40","CN13 2","U7 39","CN13 3"]},{"name":"Audio left","pins":["U3 31","U14 13","U14 14","C322 1","U14 3","U14 1","R324 1","E302 1","CN4 1","U7 3"]},{"name":"Audio right","pins":["U3 30","U14 9","U14 8","C332 1","U14 5","U14 7","R334 1","E303 1","CN3 1","U7 3"]}];
   const board=window.PCB_BOARD,number=p=>String(p.pinInfo).match(/^\s*(?:pin\s*)?(\d+)(?!\d)/i)?.[1];
-  // A pin that goes through the board has a pad on each side: the top one is used.
-  const pad=pin=>['TOP','BOT'].map(layer=>board.pads.find(p=>p.layer===layer&&p.name+' '+number(p)===pin)).find(Boolean)?.id;
-  board.builtInCircuits=CIRCUITS.map(({name,pins})=>({name,pads:pins.map(pad).filter(Boolean)}));
+  // A pin that goes through the board has a pad on each side: the top one is used. A pad to which the source gives no
+  // pin number is found by its part and net.
+  const at=new Map();
+  for(const layer of ['TOP','BOT'])for(const p of board.pads)if(p.layer===layer){
+   const key=p.name+' '+(number(p)??board.canonicalTraceId(p.traceId));if(!at.has(key))at.set(key,p.id);
+  }
+  board.builtInCircuits=CIRCUITS.map(({name,pins})=>({name,pads:pins.map(pin=>at.get(pin)).filter(Boolean)}));
  }
  // Probe points for continuity tests, written by scripts/probe_points.py: change them there.
  {
