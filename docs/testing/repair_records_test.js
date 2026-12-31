@@ -89,5 +89,12 @@ const tests = {
     assert.equal(P.suggest('U5, u2')[0].name, 'U2'); assert.equal(P.complete('U5, u2', 'U2'), 'U5, U2'); assert.equal(P.complete('u2', 'U2'), 'U2');
     assert.equal(P.add('', 'U2'), 'U2'); assert.equal(P.add('U5', 'U2'), 'U5, U2'); assert.equal(P.add('U5 to', 'U2'), 'U5 to U2');
   },
+  'what speaks against a good component: a failed pin, and an open fault on it or on one of its pads'() {
+    const own = (open, refs) => [{ open, refs: { components: [], pads: [], nets: [], ...refs } }];
+    assert.equal(R.faultOn(own(true, { components: [U1] }), U1), true); assert.equal(R.faultOn(own(true, { pads: ['p2'] }), U1), true);
+    assert.equal(R.faultOn(own(false, { components: [U1] }), U1), false); assert.equal(R.faultOn(own(true, { components: [{ id: 'U1', pads: ['q1'] }] }), U1), false);
+    assert.equal(R.faultOn(own(true, { nets: [{ id: 'N1', pad: 'p1' }] }), U1), false);
+    alike([[0, false], [1, false], [2, true], [0, true]].map(([failed, fault]) => R.against({ failed, fault })), ['', '1 pin failed', '2 pins failed, open fault', 'open fault']);
+  },
 };
 for (const [name, run] of Object.entries(tests)) { run(); console.log('PASS ' + name); }

@@ -1,5 +1,5 @@
 // The components of a repair project on the board (issue #284): a green, amber or red outline round each one that the user
-// marked as good, suspect or bad, the places of a record that was clicked in the Project tab, and choosing a component by
+// marked as good, suspect or bad, a dashed red one round the places of each open fault (issue #375), the places of a record that was clicked in the Project tab, and choosing a component by
 // clicking it. It is a layer over the board, drawn in pixels of the screen, so it knows nothing about how a board is drawn.
 // js/component-parts.js says where each component is, and the colours are in css/explorer.css.
 // Classic script: defines window.PCBPartMarks.
@@ -9,15 +9,18 @@
  // The look and the sign in the count of each condition. "Not checked" has none.
  const TONES=Object.freeze({Good:['is-good','\u2713'],Suspect:['is-suspect','?'],Bad:['is-bad','\u00d7']});
  const make=(tag,look,attributes={})=>{const el=document.createElementNS(SVG_NS,tag);if(look)el.setAttribute('class',look);for(const [name,value] of Object.entries(attributes))el.setAttribute(name,value);return el;};
+ // The label of a component with a condition. why: what speaks against it, which makes a good one amber (issue #375).
+ const chip=(condition,why)=>({text:[TONES[condition]?TONES[condition][1]+' '+condition:condition,condition==='Good'&&why].filter(Boolean).join(' \u00b7 '),look:condition==='Good'&&why?'is-warning':{Good:'is-good',Suspect:'is-warning',Bad:'is-bad'}[condition]||''});
  const mark=(look,{x,y,w,h})=>{const g=make('g','part-mark '+look);for(const part of ['part-edge','part-line'])g.append(make('rect',part,{x,y,width:w,height:h,rx:3}));return g;};
 
  // parts: js/component-parts.js for this board. view: from js/loupe.js. layer: the <svg> to draw in. tools: the element
  // over the board with the counts.
  function create({parts,view,layer,tools}){
   const {make:html,button}=window.PCBWindow,area=layer.parentElement,legend=html('div','board-legend part-legend');legend.hidden=true;
-  // records: the components with a condition, as {part, tone}. on: whether they are shown. places: what was clicked in
+  // records: the components with a condition, as {part, tone, doubted}. faults: the open ones, as {count, places}. on: whether
+  // they are shown. places: what was clicked in
   // the tab, as {box, sides, look}. picking: what to do with the component that is clicked, or null.
-  let records=[],on=false,places=[],picking=null,hover=null,drawn=false;
+  let records=[],faults={count:0,places:[]},on=false,places=[],picking=null,hover=null,drawn=false;
   const bar=html('div','part-picking'),asks=html('b','','Click a component on the board'),words=html('div','board-legend',asks);
   words.setAttribute('role','status');bar.hidden=true;
   bar.append(words,button('Turn the board over',()=>{const other=LAYERS.map(view.sideOfLayer).find(side=>side&&side!==view.side());if(other)view.turnTo(other);draw();}),button('Cancel',()=>stop(null)));tools.append(legend,bar);
@@ -35,7 +38,7 @@
   // A component gives the layers of its pads, and a place the sides of the board.
   const here=sides=>sides.includes(view.side()),partHere=part=>here(part.sides.map(view.sideOfLayer));
   function draw(){
-   const marks=picking||on?records.filter(({part})=>partHere(part)):[],shown=places.filter(({sides})=>here(sides)),any=Boolean(picking||marks.length||shown.length);
+   const marks=picking||on?records.filter(({part})=>partHere(part)):[],faulty=picking||on?faults.places.filter(({sides})=>here(sides)):[],shown=places.filter(({sides})=>here(sides)),any=Boolean(picking||marks.length||faulty.length||shown.length);
    if(!any){if(drawn){layer.replaceChildren();drawn=false;}return;}
    drawn=true;const m=matrix(),nodes=[];
    if(picking){
@@ -45,14 +48,17 @@
     picking.all.setAttribute('transform',`matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`);nodes.push(picking.all);
     if(hover&&partHere(hover)){const {x,y,w,h}=rect(m,hover.box,0,0);nodes.push(make('rect','part-choice is-hover',{x,y,width:w,height:h}));}
    }
-   for(const {part,tone} of marks)nodes.push(mark(TONES[tone][0],rect(m,part.box)));
+   for(const {part,tone,doubted} of marks)nodes.push(mark(TONES[doubted?'Suspect':tone][0],rect(m,part.box)));
+   for(const {box} of faulty)nodes.push(mark('is-fault is-bad',rect(m,box)));
    for(const {box,look} of shown)nodes.push(mark('is-place '+look,rect(m,box)));
    layer.replaceChildren(...nodes);
   }
   function count(){
-   const all=Object.keys(TONES).map(tone=>[tone,records.filter(one=>one.tone===tone).length]).filter(([,n])=>n);
+   const entry=(look,sign,n,words)=>n?[html('span','',html('i',look,sign),`${n} ${words}`)]:[],of=(tone,doubted)=>records.filter(one=>one.tone===tone&&Boolean(one.doubted)===doubted).length;
+   const all=[...Object.entries(TONES).flatMap(([tone,[look,sign]])=>[...entry(look,sign,of(tone,false),tone.toLowerCase()),...(tone==='Good'?entry('is-suspect','!',of(tone,true),'good, but failing'):[])]),
+    ...entry('is-fault','',faults.count,faults.count===1?'open fault':'open faults')];
    legend.hidden=!on||!all.length||Boolean(picking);
-   legend.replaceChildren(html('span','','Components'),...all.map(([tone,n])=>html('span','',html('i',TONES[tone][0],TONES[tone][1]),`${n} ${tone.toLowerCase()}`)));
+   legend.replaceChildren(html('span','','Components'),...all);
   }
   // The component at a place in the window, or null.
   function partAt({clientX,clientY}){
@@ -71,10 +77,11 @@
   }
 
   return Object.freeze({
-   // now: the components of the project, from js/repair-records.js. shown: whether their outlines are wanted.
-   update(now,shown){
-    records=now.map(one=>({tone:one.condition,part:TONES[one.condition]&&parts.byRef(one.refs.components[0])})).filter(({part})=>part?.box);
-    on=shown;count();draw();
+   // now: the components of the project, as {part, condition, why}. shown: whether the outlines are wanted. open: the open
+   // faults, as {count, places}, where each place is {box, sides}.
+   update(now,shown,open){
+    records=now.map(({part,condition,why})=>({part,tone:condition,doubted:condition==='Good'&&Boolean(why)})).filter(({part,tone})=>TONES[tone]&&part?.box);
+    faults=open;on=shown;count();draw();
    },
    // Outlines places by themselves, or none for an empty list: {box, sides, look}.
    point(now){places=now;draw();},
@@ -89,5 +96,5 @@
    isPicking:()=>Boolean(picking),stop:()=>stop(null,false),draw
   });
  }
- window.PCBPartMarks=Object.freeze({create,TONES});
+ window.PCBPartMarks=Object.freeze({create,TONES,chip});
 })();

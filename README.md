@@ -201,6 +201,8 @@ The project also records what is wrong with the board and what you have done to 
 - A **fault** has a kind, a place (pads, nets or components, chosen from a list or typed) and a note. It is open until a repair fixes it, or you mark it as fixed.
 - A **repair** can name the fault that it fixes. It does not mark anything as tested: test the connection again.
 - A **component** can have a condition (good, suspect or bad) and say whether the part is original or replaced. It is outlined on the board in its colour.
+- While **Show verified** is on, each **open fault** has a dashed red outline round its components and pads. A fault on a net alone has no outline.
+- A **Good** component with a failed pin or an open fault is shown in **amber**, and the list says why. You are warned when you choose Good, and can still save it.
 - A **note** is free text.
 - Click a card to see it on the board. The pencil changes it, or withdraws it. Nothing is lost from the **History**.
 

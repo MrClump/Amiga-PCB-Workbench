@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changes
+- With **Show verified** on, each **open fault** now has a dashed red outline on the board, and the count over the board includes it. A component marked **Good** that has a failed pin or an open fault is shown in amber, with the reason in the list and a warning when you choose Good ([#375](https://github.com/MrClump/Amiga-PCB-Workbench/issues/375)).
 - Every board now also comes with built-in **Clocks**, **RED**, **GREEN**, **BLUE**, **_HSYNC**, **_VSYNC**, **_CSYNC**, **Keyboard**, **Audio left** and **Audio right** circuits, with a separate **CPU clock** on the Amiga 4000D, 4000T and ReAmiga ([#373](https://github.com/MrClump/Amiga-PCB-Workbench/issues/373)). Your own saved circuits are now listed **above** the built-in ones, which take one line each.
 - Every board now comes with its **reset circuit** ready to show ([#371](https://github.com/MrClump/Amiga-PCB-Workbench/issues/371)). Click the bookmark icon in **Connection details** and choose `_RESET`: it lights the path from the part that makes the reset to the lines that take it to the chips, each connection in its own colour. It cannot be deleted. To change it or add it to a project, show it and save it under a name.
 - The website's front page has a **Projects tour** tile, first among the boards, which opens the app with the walkthrough already open, and the app's menu of board pictures has the same entry first. It shows until 31 March 2027, and not on phones. The offline app is unchanged ([#360](https://github.com/MrClump/Amiga-PCB-Workbench/issues/360)).

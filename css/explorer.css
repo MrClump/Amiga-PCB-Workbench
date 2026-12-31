@@ -907,6 +907,8 @@ button.history-line{min-height:0;cursor:pointer}button.history-line:hover{backgr
 .boardarea.is-on-part,.boardarea.is-on-part *{cursor:pointer!important}
 .part-picking{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.part-picking[hidden]{display:none}.part-picking button{min-height:32px;padding:4px 10px;border-radius:6px;font-size:12px}
 .boardarea.is-picking .verified-tools>.verified-legend{display:none}
+.part-mark.is-fault :is(.part-edge,.part-line){fill:none;stroke-dasharray:9 6}
+.board-legend i.is-fault{background:none;border:2px dashed #ff3b4e}
 .board-legend i.is-good{background:#16803c}.board-legend i.is-suspect{background:#a35f00}.board-legend i.is-bad{background:#d3122a}
 .project-buttons{display:flex;gap:6px;margin-top:4px}.project-buttons button,.record-add{flex:1 1 0;min-height:34px;padding:6px 9px;border-radius:5px}.record-add{width:100%}
 :is(.project-buttons button,.record-add,.record-fix):hover{border-color:#8ba0b3;background:#293746}.project-buttons .is-primary{background:#123f70;border-color:#368de0}.project-buttons .is-primary:hover{background:#185492}

@@ -15,8 +15,8 @@
 
  // forms: js/repair-forms.js. showPlace(key,refs): shows the place of a record on the board. knows(refs): whether the board has it.
  // pins: js/ic-panel.js, and partOf(refs) the component that a record is about.
- function create({forms,showPlace,knows,pins,partOf}){
-  const {make,button,iconButton,day}=window.PCBWindow,{swap}=window.PCBTestList,{TONES}=window.PCBPartMarks,full=new Set();
+ function create({forms,showPlace,knows,pins,partOf,whyOf}){
+  const {make,button,iconButton,day}=window.PCBWindow,{swap}=window.PCBTestList,{chip:status}=window.PCBPartMarks,full=new Set();
   const repairs=make('div','record-list'),parts=make('div','record-list'),notes=make('div','record-list');
   let records=null,shown=null,rows=[],drawn=new Map();
   const chip=(text,look='')=>make('span','test-chip '+look,text);
@@ -49,8 +49,8 @@
     const one={id:'tested '+part.label,label:part.label,refs:{pads:[],nets:[],components:[{id:part.id,pads:part.pads}]}};
     return card(one,part.label+(part.detail?' \u00b7 '+part.detail:''),[],'',{tools:testPins(one),change:()=>forms.changeComponent(one),word:'Set its status',small:make('div','record-small record-pins',day(at,true)+' \u00b7 ',...pins.sums(info))});
    });
-   put(parts,[tested.map(({part,info:{pins:_,...sums},at})=>[part.label,sums,at]),components,components.map(one=>{const part=partOf(one.refs);return pins.isIc(part)&&pins.canClear(part,rows);})],()=>[make('div','project-buttons',wide('Set a component\u2019s status',forms.setComponent,'component'),wide('Test the pins of an IC',pins.choose,'pins')),make('p','record-hint','Components with no status are taken as original and not checked. Click one to see it on the board.'),
-    list([...components.map(one=>card(one,one.label,[chip(one.fitted),chip((TONES[one.condition]?TONES[one.condition][1]+' ':'')+one.condition,{Good:'is-good',Suspect:'is-warning',Bad:'is-bad'}[one.condition])],'',{tools:testPins(one),under:results(partOf(one.refs)),change:()=>forms.changeComponent(one)})),...untold],'No components recorded.')]);
+   put(parts,[tested.map(({part,info:{pins:_,...sums},at})=>[part.label,sums,at]),components,components.map(one=>{const part=partOf(one.refs);return [pins.isIc(part)&&pins.canClear(part,rows),whyOf(part,rows)];})],()=>[make('div','project-buttons',wide('Set a component\u2019s status',forms.setComponent,'component'),wide('Test the pins of an IC',pins.choose,'pins')),make('p','record-hint','Components with no status are taken as original and not checked. Click one to see it on the board.'),
+    list([...components.map(one=>{const own=status(one.condition,whyOf(partOf(one.refs),rows));return card(one,one.label,[chip(one.fitted),chip(own.text,own.look)],'',{tools:testPins(one),under:results(partOf(one.refs)),change:()=>forms.changeComponent(one)});}),...untold],'No components recorded.')]);
    put(notes,own,()=>[wide('Add a note',forms.addNote,'note'),list(own.map(one=>card(one,'',[],'')),'No notes yet.')]);
   }
   for(const el of [repairs,parts,notes])watch(el);
