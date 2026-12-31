@@ -18,6 +18,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import port_pins  # noqa: E402  (names of the port pins, issue #300)
+import built_in_circuits  # noqa: E402  (the saved circuits every copy has, issue #371)
 import probe_points  # noqa: E402  (where to hold a probe, issue #283)
 import source_archive  # noqa: E402  (guarded source-archive extraction, issue #128)
 
@@ -825,7 +826,7 @@ def main():
 })();
 """.replace("__CLIP__", clip_d).replace("__MARGIN__", str(CLIP_MARGIN)) \
         .replace("__VIEWBOX_REVISION__", str(VIEW_BOX_REVISION)).replace("__VIEWBOX__", view_box).replace("__NO_LINE__", NO_LINE_PREFIX)
-    (out / "adapter.js").write_text(probe_points.add(port_pins.add(adapter, "a2000-rev6a"), "a2000-rev6a"), encoding="utf-8", newline="\n")
+    (out / "adapter.js").write_text(built_in_circuits.add(probe_points.add(port_pins.add(adapter, "a2000-rev6a"), "a2000-rev6a"), "a2000-rev6a"), encoding="utf-8", newline="\n")
     print(json.dumps({"status": "PASS", "board": "a2000-rev6a", "counts": qa["counts"],
                       "clipPath": clip_d}, indent=2))
 

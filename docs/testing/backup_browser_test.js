@@ -337,7 +337,7 @@ async function checkTransfer(from,to,label){
  });
  const shown=page=>page.evaluate(()=>selections.map(item=>item.line+' '+item.colour));
  const traces=await shown(page);assert(traces.length>1,'traces should be selected',traces);
- await page.locator('#savedTraces').click();await page.locator('.saved-row input').fill('Grün “video”');await page.keyboard.press('Enter');await page.locator('.saved-item').waitFor();await page.keyboard.press('Escape');
+ await page.locator('#savedTraces').click();await page.locator('.saved-row input').fill('Grün “video”');await page.keyboard.press('Enter');await page.locator('.saved-delete').waitFor();await page.keyboard.press('Escape');
  const all=page=>page.evaluate(async()=>(await PCBStorage.getAll('projects')).map(({schemaVersion,...r})=>JSON.stringify(Object.entries(r).sort())).sort());
  const sent=await all(page);await openWindow(page);const {file}=await exportFile(page);await done(at);
  at=await open(to,{url});({page}=at);

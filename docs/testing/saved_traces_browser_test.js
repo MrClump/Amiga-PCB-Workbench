@@ -8,6 +8,7 @@
 // - Esc closes the menu and leaves the selection alone;
 // - damaged records are left out, names are never read as HTML, and a trace that is gone is reported;
 // - without IndexedDB, or when saving fails, the menu says so;
+// - the board's built-in circuit is listed first, cannot be deleted or stored, and works without IndexedDB (issue #371);
 // - it works with the panel undocked and, by touch, on a phone.
 const path=require('node:path');const {pathToFileURL}=require('node:url');
 const {boardContext,waitForApp,switchBoard,viewDrawn,viewSaved,resizeWindow,drawing}=require('./ui_helpers.js');
@@ -32,8 +33,12 @@ async function select(page,pins){
 const chosen=page=>page.evaluate(()=>({traces:selections.map(item=>item.line+' '+item.colour+(item.saved?' card':'')),cards:document.querySelectorAll('.trace-card-open').length,active:activeSelection?.line||null,several:multiSelect}));
 const menu=page=>page.evaluate(()=>{
  const box=document.getElementById('savedMenu'),list=box.querySelector('.saved-list'),r=box.getBoundingClientRect();
- return {open:!box.hidden,expanded:document.getElementById('savedTraces').getAttribute('aria-expanded'),names:[...box.querySelectorAll('.saved-name')].map(n=>n.textContent),shown:[...box.querySelectorAll('.is-shown .saved-name')].map(n=>n.textContent),
-  about:[...box.querySelectorAll('.saved-about')].map(n=>n.textContent),form:Boolean(box.querySelector('form')),text:box.querySelector('.saved-new')?.innerText||'',scrolls:Boolean(list)&&list.scrollHeight>list.clientHeight+1,
+ // The user's own sets, without the board's built-in ones.
+ const own=what=>[...box.querySelectorAll(what)].filter(n=>!n.closest('[data-saved^="builtIn:"]')).map(n=>n.textContent);
+ return {open:!box.hidden,expanded:document.getElementById('savedTraces').getAttribute('aria-expanded'),names:own('.saved-name'),shown:own('.is-shown .saved-name'),builtIn:[...box.querySelectorAll('[data-saved^="builtIn:"]')].map(row=>({name:row.querySelector('.saved-name').textContent,about:row.querySelector('.saved-about').textContent,shown:row.classList.contains('is-shown'),buttons:row.querySelectorAll('button').length})),headings:box.querySelectorAll('.saved-list h3').length,
+  // Each group by its name for a screen reader, with * if a line as wide as the menu is above it.
+  groups:[...box.querySelectorAll('.saved-group')].map(g=>g.getAttribute('aria-label')+(parseFloat(getComputedStyle(g).borderTopWidth)>0&&g.getBoundingClientRect().width>=box.clientWidth-1?'*':'')),
+  about:own('.saved-about'),form:Boolean(box.querySelector('form')),text:box.querySelector('.saved-new')?.innerText||'',scrolls:Boolean(list)&&list.scrollHeight>list.clientHeight+1,
   top:Math.round(r.top),bottom:Math.round(r.bottom),left:Math.round(r.left),right:Math.round(r.right),width:innerWidth,height:innerHeight};
 });
 async function openMenu(page,tap=false){
@@ -99,7 +104,7 @@ async function checkDesktop(browser){
  await openMenu(page);await page.locator('.saved-item',{hasText:'green video 2'}).locator('.saved-delete').click();
  await page.locator('.saved-ask button',{hasText:'Cancel'}).click();assert((await menu(page)).names.length===3,'Cancel should keep it');
  await page.locator('.saved-item',{hasText:'green video 2'}).locator('.saved-delete').click();await page.locator('.saved-ask .is-danger').click();
- await page.waitForFunction(()=>document.querySelectorAll('.saved-name').length===2);
+ await page.waitForFunction(()=>document.querySelectorAll('.saved-delete').length===2);
  m=await menu(page);assert(same(m.names,['AUDIO','Green video 10'])&&(await stored(page)).length===2,'Delete should remove that one only',m);
  await page.mouse.click(300,500);await page.locator('#savedMenu').waitFor({state:'hidden'});
 
@@ -154,17 +159,43 @@ async function checkLists(browser){
  await page.locator('#savedMenu [role=alert]').waitFor();m=await menu(page);assert(/could not be saved/.test(m.text)&&!m.names.includes('No room'),'a failure to save should be reported',m);
  await done(at);
 }
+// The board's own _RESET circuit (issue #371).
+const RESET_PINS=['U49 1','U13 38','U5 40','R116 1','U5 39','R117 1','U32 18'];
+const resetPins=page=>page.evaluate(()=>selections.map(({dot})=>{const p=DOT_MAP.get(dot);return p.name+' '+parseInt(p.pinInfo,10);}));
+async function checkBuiltIn(browser){
+ const at=await open(browser),{page}=at;
+ let m=await openMenu(page);const row={name:'_RESET',about:'7 circuits',shown:false,buttons:1};
+ assert(same(m.builtIn,[row])&&same(m.groups,['Built-in circuits'])&&!m.headings&&!m.names.length,'the built-in circuit should be there from the start, with no Delete',m);
+ let now=await load(page,'_RESET');
+ assert(now.cards===7&&!now.several&&same(await resetPins(page),RESET_PINS),'it should show the reset circuit, in order',[now,await resetPins(page)]);
+ assert(await allInView(page),'the whole circuit should be in view');
+ m=await openMenu(page);assert(m.builtIn[0].shown&&/Shown now$/.test(m.builtIn[0].about)&&m.form,'it should be marked as shown, and be ready to save',m);
+ assert(!(await stored(page)).length,'showing it should store nothing');
+ // A copy under the same name is the user's own: it can be deleted, and the built-in one stays.
+ m=await save(page,'_RESET');assert(same(m.names,['_RESET'])&&m.builtIn.length===1&&same(m.groups,['Built-in circuits','Your saved circuits*'])&&!m.headings&&(await stored(page)).length===1,'a copy should be listed below it, under a line',m);
+ await page.locator('.saved-delete').click();await page.locator('.saved-ask .is-danger').click();await page.waitForFunction(()=>!document.querySelector('.saved-delete,.saved-ask'));
+ m=await menu(page);assert(!m.names.length&&m.builtIn.length===1&&!(await stored(page)).length,'deleting the copy should leave the built-in one',m);
+ // It leaves Select several traces as it was, and takes the place of what was selected.
+ await closeMenu(page);await select(page,GREEN);await openMenu(page);now=await load(page,'_RESET');
+ assert(now.several&&now.cards===7,'it should replace the selection and leave Select several traces on',now);
+ await viewSaved(page);await page.reload({waitUntil:'load'});await waitForApp(page,90000);assert(same(await resetPins(page),RESET_PINS),'it should last through a reload');
+ // The Amiga 2000 has twelve nets, the most that can be shown.
+ await switchBoard(page,'a2000-rev6a');m=await openMenu(page);assert(m.builtIn[0]?.about==='12 circuits','each board should have its own',m);
+ assert((await load(page,'_RESET')).cards===12,'all twelve should be shown');
+ await done(at);
+}
 async function checkNoStorage(browser){
  const at=await open(browser,{},()=>Object.defineProperty(window,'indexedDB',{value:undefined})),{page}=at;
  await select(page,GREEN);const m=await openMenu(page);
  assert(!m.form&&/does not let the app store saved circuits/.test(m.text),'without IndexedDB it should say that nothing can be saved',m);
+ assert((await load(page,'_RESET')).cards===7,'the built-in circuit should work without it');
  await done(at);
 }
 async function checkPhone(browser,engine){
  const at=await open(browser,{viewport:{width:390,height:844},hasTouch:true,...(engine==='chromium'?{isMobile:true}:{})}),{page}=at;
  await select(page,GREEN);const green=await chosen(page);let m=await openMenu(page,true);
  const inside=m=>m.left>=0&&m.right<=m.width&&m.top>=0&&m.bottom<=m.height;assert(inside(m)&&m.form,'the menu should be on the screen',m);
- await page.locator('.saved-row input').fill('Green video');await page.locator('.saved-row button').tap();await page.locator('.saved-name').waitFor();
+ await page.locator('.saved-row input').fill('Green video');await page.locator('.saved-row button').tap();await page.locator('.saved-delete').waitFor();
  const good=(await stored(page))[0];await page.evaluate(async good=>{for(let i=0;i<30;i++)await PCBStorage.put('projects',{...good,id:'many-'+i,name:'Set '+i});},good);
  await closeMenu(page);m=await openMenu(page,true);assert(inside(m)&&m.scrolls&&m.names.length===31,'a long list should stay on the screen and scroll',m);
  await closeMenu(page);await page.evaluate(()=>clearTrace());await openMenu(page,true);
@@ -176,7 +207,7 @@ async function checkPhone(browser,engine){
  const results=[];
  for(const name of option('browsers','chromium,firefox').split(',')){
   assert(engines[name],'Unknown browser: '+name);
-  for(const [label,check] of [['desktop',checkDesktop],['lists',checkLists],['no storage',checkNoStorage],['phone',b=>checkPhone(b,name)]]){
+  for(const [label,check] of [['desktop',checkDesktop],['lists',checkLists],['built in',checkBuiltIn],['no storage',checkNoStorage],['phone',b=>checkPhone(b,name)]]){
    const browser=await engines[name].launch({headless:true}),start=Date.now();
    try{await check(browser);}catch(error){error.message=name+', '+label+': '+error.message;throw error;}finally{await browser.close();}
    if(process.env.STEPS)console.error(name+' '+label+' '+(Date.now()-start)+' ms');

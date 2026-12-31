@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cd32_plane_nets as matcher  # noqa: E402  (shared Locator2 pad matcher, read-only reuse)
 import connector_contacts  # noqa: E402  (silver edge-connector contacts, issue #217)
 import port_pins  # noqa: E402  (names of the port pins, issue #300)
+import built_in_circuits  # noqa: E402  (the saved circuits every copy has, issue #371)
 import probe_points  # noqa: E402  (where to hold a probe, issue #283)
 import source_archive  # noqa: E402  (guarded source-archive extraction, issue #128)
 
@@ -456,7 +457,7 @@ const CONNECTIVITY_ALLOWANCES = """+json.dumps(CONNECTIVITY_ALLOWANCES,separator
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings:id=>[...rgbNote(id),...innerLayerNote(id),...traceWarnings(id)]};
 })();
 """
-    (out/"adapter.js").write_text(probe_points.add(port_pins.add(adapter, "a1200-rev1d1"), "a1200-rev1d1"),encoding="utf-8")
+    (out/"adapter.js").write_text(built_in_circuits.add(probe_points.add(port_pins.add(adapter, "a1200-rev1d1"), "a1200-rev1d1"), "a1200-rev1d1"),encoding="utf-8")
 
     (root/"js"/"data-quality").mkdir(parents=True,exist_ok=True)
     report_js = """// A1200 Rev 1D.1 source-data quality report.

@@ -264,4 +264,7 @@ for(const {id:board} of BOARDS){
  assert.ok(ids.size>1000,board+': the IDs of its shapes should be found, not '+ids.size);
  for(const id of ids){assert.equal(review([record('n','X',{traces:{multiSelect:false,active:0,items:[trace(id,{dot:id})]}})])[0].state,'new',board+': '+id);checked++;}
 }
+// The sample file for testing by hand can still be imported, all of it.
+const sample=F.read(fs.readFileSync(path.join(root,'docs/testing/sample-data/sample-projects.pcbproj'),'utf8'));
+assert.deepEqual(plain(F.review(sample.items,[],BOARDS).map(row=>row.state)),Array(7).fill('new'),'the sample file is out of date: run node scripts/make_sample_backup.js');
 console.log(`Backup file format: PASS (${[unusable,badProjects,badTests,badUnsaved].reduce((n,cases)=>n+Object.keys(cases).length,0)} damaged items, ${checked} board IDs)`);

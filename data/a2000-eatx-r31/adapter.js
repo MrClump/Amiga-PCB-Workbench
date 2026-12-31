@@ -50,6 +50,14 @@
   return bridges(id);
  }
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces:LINE_DATA,qa:QA_DATA,canonicalTraceId:id=>id,relatedTraceIds:id=>[id],isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings};
+ // Built-in circuits, written by scripts/built_in_circuits.py: change them there.
+ {
+  const CIRCUITS=[{"name":"_RESET","pins":["U805 6","U805 1","U805 2","U805 7","U805 13","U805 14","U102 41","U102 42","U607 3","U607 11","U607 6","U607 8"]}];
+  const board=window.PCB_BOARD,number=p=>String(p.pinInfo).match(/^\s*(?:pin\s*)?(\d+)(?!\d)/i)?.[1];
+  // A pin that goes through the board has a pad on each side: the top one is used.
+  const pad=pin=>['TOP','BOT'].map(layer=>board.pads.find(p=>p.layer===layer&&p.name+' '+number(p)===pin)).find(Boolean)?.id;
+  board.builtInCircuits=CIRCUITS.map(({name,pins})=>({name,pads:pins.map(pad).filter(Boolean)}));
+ }
  // Probe points for continuity tests, written by scripts/probe_points.py: change them there.
  {
   const PROBE_POINTS={"ground":["H1","H2","H3","H4","H5","H6","H7","H9","H10","H11","H12"],"supply":["CN1",4]};
