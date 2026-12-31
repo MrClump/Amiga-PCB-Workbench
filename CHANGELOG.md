@@ -1,5 +1,9 @@
 # Amiga PCB Workbench — Changelog
 
+## Unreleased
+
+- The website’s home page has two new paragraphs below the board pictures about using the app for Amiga motherboard repair, and a longer title for search engines and browser tabs. The offline app is unchanged.
+
 ## v0.90.00 — Probably the capacitors
 
 Published 2026-12-31.
