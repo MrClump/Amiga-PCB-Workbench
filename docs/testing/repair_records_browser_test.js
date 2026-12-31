@@ -136,6 +136,7 @@ async function checkDoubts(browser){
  assert(/^1 pin of Q232 has a failed test\..*until the pin passes\.$/.test(await warning().innerText()),'the window warns',await warning().innerText());
  await choose(page,'Condition','Bad');assert(await warning().isHidden(),'and only for Good');await choose(page,'Condition','Good');await press(page,'Save');await closed(page);
  equal([await chip('Q232').innerText(),await looks()],['\u2713 Good \u00b7 1 pin failed',['is-suspect']],'it is saved, and shown in amber');
+ equal([await page.locator('#partMarks .is-place.is-suspect').count(),await page.locator('#partMarks .is-good').count()],[1,0],'and so is what is shown of it, with no green');
  // An open fault is outlined, and counts against a good component. A net has no outline, but is counted.
  await component(page,await page.evaluate(()=>{const part=PCBComponentParts.create(BOARD).all().find(p=>p.label==='C214');return part.label+(part.detail?' \u00b7 '+part.detail:'');}),'Good');await press(page,'Save');await closed(page);equal(await looks(),['is-good','is-suspect'],'nothing speaks against the other yet');
  await section(page,'repairs');await inTab(page,'Add a fault');await place(page).fill('C214');await note(page).click();await press(page,'Add fault');await closed(page);

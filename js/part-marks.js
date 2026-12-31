@@ -50,7 +50,9 @@
    }
    for(const {part,tone,doubted} of marks)nodes.push(mark(TONES[doubted?'Suspect':tone][0],rect(m,part.box)));
    for(const {box} of faulty)nodes.push(mark('is-fault is-bad',rect(m,box)));
-   for(const {box,look} of shown)nodes.push(mark('is-place '+look,rect(m,box)));
+   // What is shown of a good component is amber too while something is against it, and green again once nothing is.
+   const amber=new Set(records.filter(one=>one.doubted).map(({part})=>part.box));
+   for(const {box,look} of shown)nodes.push(mark('is-place '+(look==='is-good'&&amber.has(box)?'is-suspect':look),rect(m,box)));
    layer.replaceChildren(...nodes);
   }
   function count(){

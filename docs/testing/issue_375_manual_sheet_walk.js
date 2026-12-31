@@ -42,7 +42,7 @@ const CHECKS=[
  ['fault fixed',async p=>{await section(p,'repairs');await p.locator('.record-item:visible',{hasText:'C214'}).getByRole('button',{name:/^Change/}).click();await choose(p,'It is','Fixed');await save(p);
   return await count(p,'is-fault')===0&&await count(p,'is-good')===1&&/1 open fault/.test(await legend(p));}],
  ['good with failed pin',async p=>{await failOnePin(p);await status(p,'Q232','Good');const warned=/1 pin of Q232 has a failed test/.test(await warning(p).innerText({timeout:3000}));await save(p);
-  return warned&&await count(p,'is-suspect')===1&&/Good \u00b7 1 pin failed/.test(await chip(p,'Q232'));}],
+  return warned&&await count(p,'is-suspect')===1&&await p.locator('#partMarks .is-good').count()===0&&/Good \u00b7 1 pin failed/.test(await chip(p,'Q232'));}],
  ['bad unchanged',async p=>{await status(p,'Q231','Bad');const quiet=await warning(p).count()===0;await save(p);return quiet&&await count(p,'is-bad')===1&&(await chip(p,'Q231')).trim()==='\u00d7 Bad';}],
  ['switch off',async p=>{await p.locator('#showVerified').click();const none=await p.locator('#partMarks .part-mark:not(.is-place)').count()===0&&await p.locator('.part-legend').isHidden();await p.locator('#showVerified').click();return none;}],
 ];
