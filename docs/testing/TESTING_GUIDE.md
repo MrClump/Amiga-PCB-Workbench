@@ -262,6 +262,15 @@ Some issues have a script that walks the owner's manual test spreadsheet step by
 - `docs/testing/issue_321_manual_sheet_walk.js` ([#321](https://github.com/MrClump/Amiga-PCB-Workbench/issues/321)): `node docs/testing/issue_321_manual_sheet_walk.js <v0.30.00 dir> [new version dir]`, set up as for #278 above; it walks the checks of the Amiga 500 connector P1 from disk in headless Chromium, three at a time. `--only=` runs some of the checks and `--shots=<dir>` saves pictures. `--control` puts the release in the new version's slot, and checks 3 to 8, 11 and 13 to 16 must then fail.
 - `docs/testing/issue_313_manual_sheet_walk.js` ([#313](https://github.com/MrClump/Amiga-PCB-Workbench/issues/313)): `node docs/testing/issue_313_manual_sheet_walk.js <v0.30.00 dir> [new version dir] [--control]`; from disk, in headless Chromium, it checks that no board colour shows outside any board's edge or in its cut-outs, that **Fit board** draws the board larger, that a view saved by the release is forgotten once, and that a selected net reads the same. `--control` runs the new version's checks on the release, `--only=<numbers>` runs some of them, and `--shots=<dir>` saves what each looked at.
 
+### Sample file to import
+
+[`sample-data/sample-projects.pcbproj`](sample-data/sample-projects.pcbproj) saves setting up data before a manual test. Import it with **Settings → Save and Import → Import a file**. Everything in it is made up:
+
+- four repair projects, on the Amiga 600, Amiga 1200 Rev 2B and CD32 Rev 3. **Dad's A600: no video** is the full one, with 83 continuity test results, faults, repairs, component statuses and notes; the others are empty;
+- three saved circuits on the Amiga 600: **Video output**, **Floppy data lines** and **Keyboard clock and data**.
+
+It adds to what is stored in the browser, and nothing there is replaced without asking. If the file format changes, make it again with `node scripts/make_sample_backup.js`, which needs Chromium and checks the file by importing it. The backup format test fails if any of it can no longer be imported.
+
 ## Board package build
 
 The board builders need one Python package, py7zr, pinned in `requirements-build.txt`. Every builder extracts its SQL dump through `scripts/source_archive.py`, which refuses an archive that holds anything but that one regular file or whose dump is over 32 MiB. [`BUILD_DEPENDENCIES.md`](../development/BUILD_DEPENDENCIES.md) records the pinned version, the advisories it was checked against, an accepted risk and how to upgrade.

@@ -292,7 +292,9 @@ Object.assign(pictures,{
  }
 });
 
-(async()=>{
+// scripts/make_sample_backup.js uses the made-up projects too.
+module.exports={openBoard,withProject,records,settle};
+if(require.main===module)(async()=>{
  fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch();
  try{for(const [name,take] of Object.entries(pictures))if(!only||only.split(',').some(start=>name.startsWith(start)))await take(browser,name);}
