@@ -75,6 +75,14 @@ const CONNECTIVITY_ALLOWANCES = {"padLineMismatches":{"LINE351:click_BOT_36995":
   return out;
  }
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings};
+ // Built-in circuits, written by scripts/built_in_circuits.py: change them there.
+ {
+  const CIRCUITS=[{"name":"_RESET","pins":["U525 13","U150 56","U141 1","U141 2","U141 4","U140 11","U141 6","U140 6","U140 8","U750 6"]}];
+  const board=window.PCB_BOARD,number=p=>String(p.pinInfo).match(/^\s*(?:pin\s*)?(\d+)(?!\d)/i)?.[1];
+  // A pin that goes through the board has a pad on each side: the top one is used.
+  const pad=pin=>['TOP','BOT'].map(layer=>board.pads.find(p=>p.layer===layer&&p.name+' '+number(p)===pin)).find(Boolean)?.id;
+  board.builtInCircuits=CIRCUITS.map(({name,pins})=>({name,pads:pins.map(pad).filter(Boolean)}));
+ }
  // Probe points for continuity tests, written by scripts/probe_points.py: change them there.
  {
   const PROBE_POINTS={"ground":["MT1","MT2","MT3","MT4","MT5","MT6","MT7","MT8","MT9","MT10","MT11","MT12","MT13","MT14","MT15","MT16"],"supply":["CN160",2]};

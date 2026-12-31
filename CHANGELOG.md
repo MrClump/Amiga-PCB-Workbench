@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changes
+- Every board now comes with its **reset circuit** ready to show ([#371](https://github.com/MrClump/Amiga-PCB-Workbench/issues/371)). Click the bookmark icon in **Connection details** and choose `_RESET`, under **Built in**: it lights the path from the part that makes the reset to the lines that take it to the chips, each connection in its own colour. It cannot be deleted. To change it or add it to a project, show it and save it under a name.
 - The website's front page has a **Projects tour** tile, first among the boards, which opens the app with the walkthrough already open, and the app's menu of board pictures has the same entry first. It shows until 31 March 2027, and not on phones. The offline app is unchanged ([#360](https://github.com/MrClump/Amiga-PCB-Workbench/issues/360)).
 - **Take the tour**, in the Projects window and in Settings, opens a window with a voiced walkthrough and a list of chapters; its six chapters cover saved circuits and repair projects ([#335](https://github.com/MrClump/Amiga-PCB-Workbench/issues/335), [#351](https://github.com/MrClump/Amiga-PCB-Workbench/issues/351)). It works with no network and is not offered on phones.
 - There are now two offline downloads: the usual ZIP, without the walkthrough, and a larger one whose name ends `_with_walkthrough.zip`. The website has the walkthrough and links to both ([#353](https://github.com/MrClump/Amiga-PCB-Workbench/issues/353)).

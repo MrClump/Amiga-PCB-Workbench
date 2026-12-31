@@ -35,7 +35,7 @@ const look=page=>page.evaluate(()=>{
  const box=document.getElementById('savedMenu'),list=box?.querySelector('.saved-list'),r=box?.getBoundingClientRect(),all=viewBoundsOf(selections);
  function viewBoundsOf(items){if(!items.length)return true;let ok=true;for(const item of items)for(const el of item.els){if(el.classList.contains('draw2'))continue;const b=viewBounds(artworkBounds(el));if(b.x<vb.x||b.x>vb.x+vb.w||b.y<vb.y||b.y>vb.y+vb.h)ok=false;}return ok;}
  return {cards:[...document.querySelectorAll('.trace-card-open')].map(c=>c.innerText.replace(/\s+/g,' ').trim()+' '+c.parentElement.className.match(/trace-colour-\d+/)[0]),
-  menu:Boolean(box)&&!box.hidden,names:[...box?.querySelectorAll('.saved-name')||[]].map(n=>n.textContent),about:[...box?.querySelectorAll('.saved-about')||[]].map(n=>n.textContent),
+  menu:Boolean(box)&&!box.hidden,names:[...box?.querySelectorAll('.saved-item:not([data-saved^="builtIn:"]) .saved-name')||[]].map(n=>n.textContent),about:[...box?.querySelectorAll('.saved-item:not([data-saved^="builtIn:"]) .saved-about')||[]].map(n=>n.textContent),
   text:box?.querySelector('.saved-new')?.innerText.replace(/\s+/g,' ')||'',form:Boolean(box?.querySelector('form')),scrolls:Boolean(list)&&list.scrollHeight>list.clientHeight+1,
   bottom:Math.round(r?.bottom||0),top:Math.round(r?.top||0),height:innerHeight,inView:all};});
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);

@@ -1065,6 +1065,14 @@ async function readSavedTraces(){
  }
  return list.sort((a,b)=>savedOrder.compare(a.name,b.name));
 }
+// The circuits that come with the board, from its adapter (issue #371). They look like saved sets to the menu, but are
+// never stored, so they cannot be deleted, renamed or exported. To change one, show it and save it under a name.
+function builtInTraces(){
+ return (BOARD.builtInCircuits||[]).map(({name,pads},i)=>{
+  const items=pads.map((dot,colour)=>({rawLine:DOT_MAP.get(dot)?.traceId,dot,home:dot,colour,saved:true,used:colour+1})).filter(item=>item.rawLine).slice(0,MAX_SELECTIONS);
+  return {record:{id:'builtIn:'+i,traces:{active:0}},name,items,when:new Date(NaN),builtIn:true};
+ }).filter(one=>one.items.length);
+}
 function saveTracesAs(name,replaced){
  const now=new Date().toISOString(),traces=selectionsToSave();
  // Every trace of a saved set comes back as a card, also one that was an ordinary selection.
@@ -1075,7 +1083,8 @@ function saveTracesAs(name,replaced){
 // Replaces the selection with a saved one, and shows all of it: on a side where one of its traces was picked, zoomed
 // so that every trace is in view.
 function showSavedTraces(saved){
- clearTrace();restoreSelections({...saved.record.traces,items:saved.items});
+ // A built-in set leaves Select several traces as it is.
+ clearTrace();restoreSelections({...(saved.builtIn?{multiSelect}:{}),...saved.record.traces,items:saved.items});
  const missing=saved.items.length-selections.length;
  if(missing)showBoardMessage(`${missing} of the ${countCircuits(saved.items.length)} in \u201c${saved.name}\u201d could not be found on this board.`);
  if(!selections.length)return;
@@ -1089,6 +1098,7 @@ function setupSavedTraces(){
  const button=$('savedTraces'),menu=$('savedMenu');if(!button||!menu||typeof menu.replaceChildren!=='function')return;
  const make=(tag,name='',text='')=>{const el=document.createElement(tag);if(name)el.className=name;if(text)el.textContent=text;if(tag==='button')el.type='button';return el;};
  const TRASH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 10.5v5.5M14 10.5v5.5"/></svg>';
+ const builtIn=builtInTraces();
  let saved=[],asking=null,problem='',opening=0;
  const canSave=()=>window.PCBStorage.describe().projectStorageAvailable;
  // As tall as its list, down to the bottom of the screen; only then does the list scroll. Where the panel is low, as on
@@ -1145,6 +1155,7 @@ function setupSavedTraces(){
   open.title='Show these circuits';open.append(make('span','saved-name',one.name),about);
   // A click made with the keyboard has no count, and goes on from the icon.
   open.addEventListener('click',event=>{close(event.detail===0);showSavedTraces(one);});
+  if(one.builtIn){row.append(open);return row;}
   remove.title='Delete';remove.setAttribute('aria-label','Delete '+one.name);remove.innerHTML=TRASH;
   remove.addEventListener('click',()=>{asking=one.record.id;draw();rowOf(asking)?.querySelector('.saved-ask button:last-child').focus();});
   row.append(open,remove);return row;
@@ -1157,9 +1168,12 @@ function setupSavedTraces(){
   else{const chosen=make('div','saved-chosen');chosen.append(dots(selections),make('span','',countCircuits(selections.length)+' selected'));top.append(chosen,...saveForm());}
   if(problem){const warning=make('p','saved-note',problem);warning.setAttribute('role','alert');top.append(warning);}
   menu.replaceChildren(top);
-  if(saved.length){
-   const list=make('section','saved-list'),heading=make('h3','','Saved circuits '),shown=savedLines(selections);
-   heading.append(make('span','','\u00b7 this board'));list.append(heading,...saved.map(one=>savedRow(one,shown)));
+  const groups=[['Built in',builtIn],['Saved circuits',saved]].filter(([,sets])=>sets.length);
+  if(groups.length){
+   const list=make('section','saved-list'),shown=savedLines(selections);
+   for(const [title,sets] of groups){
+    const heading=make('h3','',title+' ');heading.append(make('span','','\u00b7 this board'));list.append(heading,...sets.map(one=>savedRow(one,shown)));
+   }
    menu.append(list);list.scrollTop=scrolled;
   }
   place();

@@ -13,6 +13,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import port_pins  # noqa: E402  (names of the port pins, issue #300)
+import built_in_circuits  # noqa: E402  (the saved circuits every copy has, issue #371)
 import probe_points  # noqa: E402  (where to hold a probe, issue #283)
 import source_archive  # noqa: E402  (guarded source-archive extraction, issue #128)
 
@@ -745,7 +746,7 @@ def main():
  window.PCB_BOARD={manifest,svg:SVG_MARKUP,components,pads,traces,qa:QA_DATA,canonicalTraceId,relatedTraceIds,isGroundLine,isUnconnectedTrace,unconnectedTraceLabel,signalName,traceWarnings:(...args)=>[...rgbNote(args[0]),...traceWarnings(...args)]};
 })();
 """
-    (out / "adapter.js").write_text(probe_points.add(port_pins.add(adapter, "a500-rev8a"), "a500-rev8a"), encoding="utf-8")
+    (out / "adapter.js").write_text(built_in_circuits.add(probe_points.add(port_pins.add(adapter, "a500-rev8a"), "a500-rev8a"), "a500-rev8a"), encoding="utf-8")
     print(json.dumps({"status": "PASS", "board": "a500-rev8a", "counts": qa["counts"]}, indent=2))
 
 

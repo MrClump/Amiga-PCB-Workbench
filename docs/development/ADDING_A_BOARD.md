@@ -239,6 +239,15 @@ A guided continuity test on ground or 5 V starts from points that the board's ad
 3. Add the board to `POINTS`, call `probe_points.add()` around `port_pins.add()` in its builder, and run `python scripts/probe_points.py --write`.
 4. Add what the owner gave to `docs/testing/probe_points_test.js`, and run it. It fails if a point is on the wrong net, or if a net of more than 50 pins has nowhere to start.
 
+## Built-in reset circuit
+
+Every board has its reset circuit in the saved circuits menu, called `_RESET` (issue #371). The pins are in one place for every board, `scripts/built_in_circuits.py`.
+
+1. Trace the reset from the part that makes it to the lines that reach the chips, from a schematic if there is one, and compare it with the board's nets. Never add a connection that the board data does not have.
+2. Add the board to `RESET`, with one part and pin for each net and twelve at most. Call `built_in_circuits.add()` around `probe_points.add()` in its builder, and run `python scripts/built_in_circuits.py --write`.
+3. Write the nets out again in `docs/testing/built_in_circuits_test.js`, from the schematic and not from the script, and run it. It also fails if the source has one of the nets in pieces and a piece is missing.
+4. Record the source, and what was only read from the board data, in [Built-in reset circuits](../provenance/RESET_CIRCUITS.md).
+
 ## ICs that can be tested pin by pin
 
 **Test the pins of an IC** (issue #284) takes every part whose name starts with `U`, every `Q` part and every `D` part with three or more pins. A board whose ICs have other names lists them in `board.icNames` in its adapter; `scripts/probe_points.py` writes it. `scripts/audit_repair_data.js` reports the names that do not start with `U`, and `docs/testing/ic_pins_test.js` checks that each listed one exists.
