@@ -181,7 +181,7 @@ Once the whole of a net has passed, the label over any of its pads turns green a
 In the **Components** tab, **Test the pins of an IC** tests one pin after another, so that you do not have to pick each net yourself. It works on ICs, on transistors (Q parts) and on diode packages with three or more pins.
 
 - Choose a part from the list, or pick it on the board. Its pins are listed, ground and supply first, and the pads that have a result are filled in green or red on the board.
-- Each pin is tested to its first connection, and then the next one follows. The tick and cross are at the IC, on the board and in the panel. **Skip pin** leaves one until last, **Undo** takes back the last one, and **Stop and save** ends it. Each result is saved as you give it.
+- Each pin is tested to its first connection, and then the next one follows. The tick and cross are at the IC, on the board and in the panel. **Skip pin** leaves one until last, **Undo** takes back the last one, and **Stop and save** ends it. Each result is saved as you give it. When a test ends, the board goes back to where it began.
 - Pins that need the other side of the board come together, and the app says when it turns the board over.
 - A part that has a result for every pin, from any tests, is listed under **Components** and in the report.
 - The bin icon clears the results of testing that IC. It asks first, names any other IC that would lose results too, and cannot be undone. Tests made in the **Tests** tab are kept, and where those are all there is, the bin is greyed out and says why.
@@ -202,7 +202,7 @@ The project also records what is wrong with the board and what you have done to 
 - A **repair** can name the fault that it fixes. It does not mark anything as tested: test the connection again.
 - A **component** can have a condition (good, suspect or bad) and say whether the part is original or replaced. It is outlined on the board in its colour.
 - While **Show verified** is on, each **open fault** has a dashed red outline round its components and pads. A fault on a net alone has no outline.
-- A **Good** component with a failed pin or an open fault is shown in **amber**, and the list says why. You are warned when you choose Good, and can still save it.
+- A **Good** component with a failed pin or an open fault is shown in **amber**, and the list says why. You are warned when you choose Good, and can still save it. With **Show verified** off, no component is outlined in its status colour.
 - A **note** is free text.
 - Click a card to see it on the board. The pencil changes it, or withdraws it. Nothing is lost from the **History**.
 

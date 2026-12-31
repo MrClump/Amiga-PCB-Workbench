@@ -44,7 +44,13 @@ const CHECKS=[
  ['good with failed pin',async p=>{await failOnePin(p);await status(p,'Q232','Good');const warned=/1 pin of Q232 has a failed test/.test(await warning(p).innerText({timeout:3000}));await save(p);
   return warned&&await count(p,'is-suspect')===1&&await p.locator('#partMarks .is-place.is-good').count()===0&&/Good \u00b7 1 pin failed/.test(await chip(p,'Q232'));}],
  ['bad unchanged',async p=>{await status(p,'Q231','Bad');const quiet=await warning(p).count()===0;await save(p);return quiet&&await count(p,'is-bad')===1&&(await chip(p,'Q231')).trim()==='\u00d7 Bad';}],
- ['switch off',async p=>{await p.locator('#showVerified').click();const none=await p.locator('#partMarks .part-mark:not(.is-place)').count()===0&&await p.locator('.part-legend').isHidden();await p.locator('#showVerified').click();return none;}],
+ ['switch off',async p=>{await section(p,'parts');await p.locator('.record-item:visible',{hasText:'Q232'}).locator('.test-open').click();await p.locator('#showVerified').click();
+  const none=await p.locator('#partMarks .part-mark').count()===0&&await p.locator('.part-legend').isHidden();await p.locator('#showVerified').click();return none;}],
+ ['back after test',async p=>{
+  const view=()=>p.evaluate(()=>[side,...[vb.x,vb.y,vb.w,vb.h].map(Math.round)].join());
+  await section(p,'parts');await inTab(p,'Test the pins of an IC');await p.getByLabel('Search the ICs').fill('U12');await p.locator('.ic-choice',{hasText:'U12'}).first().click();await p.locator('.ic-body .is-primary').first().waitFor();await p.waitForTimeout(800);
+  const was=await view();await p.locator('.ic-body .is-primary').first().click();await p.locator('.test-run b').waitFor();await p.waitForTimeout(800);
+  await p.evaluate(()=>{vb={...vb,x:vb.x+900,y:vb.y+600};setViewBox();});await p.getByRole('button',{name:'Stop and save'}).click();await p.waitForTimeout(800);return await view()===was;}],
 ];
 (async()=>{
  const browser=await chromium.launch(),results={};

@@ -52,7 +52,8 @@
    for(const {box} of faulty)nodes.push(mark('is-fault is-bad',rect(m,box)));
    // What is shown of a good component is amber too while something is against it, and green again once nothing is.
    const amber=new Set(records.filter(one=>one.doubted).map(({part})=>part.box));
-   for(const {box,look} of shown)nodes.push(mark('is-place '+(look==='is-good'&&amber.has(box)?'is-suspect':look),rect(m,box)));
+   // A component's status colour is only seen with "Show verified", or it would be in the way of the board.
+   for(const {box,look} of shown)if(on||!look)nodes.push(mark('is-place '+(look==='is-good'&&amber.has(box)?'is-suspect':look),rect(m,box)));
    layer.replaceChildren(...nodes);
   }
   function count(){

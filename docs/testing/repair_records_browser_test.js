@@ -147,6 +147,18 @@ async function checkDoubts(browser){
  // Fixing the fault takes its outline away.
  await section(page,'repairs');await card(page,'C214').getByRole('button',{name:/^Change/}).click();await choose(page,'It is','Fixed');await press(page,'Save');await closed(page);
  equal([await looks(),await legend(page)],[['is-good','is-suspect'],'Components \u27131 good !1 good, but failing'],'a fixed fault has no mark');
+ // Without "Show verified" nothing is outlined in a status colour, not even what a card shows of a component.
+ await section(page,'parts');await card(page,'Q232').locator('.test-open').click();equal(await page.locator('#partMarks .is-place.is-suspect').count(),1,'a click shows it');
+ await page.locator('#showVerified').click();equal(await page.locator('#partMarks .part-mark').count(),0,'and switching off leaves the board clear');await page.locator('#showVerified').click();
+ // A finished test goes back to where it began: the pins of an IC, and one net.
+ const view=()=>page.evaluate(()=>[side,...[vb.x,vb.y,vb.w,vb.h].map(Math.round)].join()),away=()=>page.evaluate(()=>{vb={...vb,x:vb.x+900,y:vb.y+600};setViewBox();});
+ const back=async(was,why)=>{await page.waitForFunction(was=>[side,...[vb.x,vb.y,vb.w,vb.h].map(Math.round)].join()===was,was,{timeout:5000}).catch(async()=>equal(await view(),was,why));};
+ await inTab(page,'Test the pins of an IC');await page.getByLabel('Search the ICs').fill('Q231');await page.locator('.ic-choice',{hasText:'Q231'}).click();await page.locator('.ic-body .is-primary').first().waitFor();await T.settle(page);
+ let was=await view();await page.locator('.ic-body .is-primary').first().click();await page.locator('.test-run b').waitFor();await T.settle(page);await away();
+ await page.getByRole('button',{name:'Stop and save'}).click();await back(was,'after the pins of an IC');
+ const pad=await page.evaluate(()=>{const rules=PCBContinuity.create(BOARD);return BOARD.pads.find(p=>p.name==='U12'&&rules.netOf(p.id)&&!rules.netOf(p.id).large&&rules.netOf(p.id).pins.size>2&&getElementSide(artworkElement(p.id))===side).id;});
+ await page.locator('#connectionTab').click();await T.select(page,pad);await T.settle(page);was=await view();await T.begin(page);await away();await T.press(page,/Pass/);await T.save(page);await back(was,'after a test of a net');
+ equal(await page.evaluate(()=>selectedDot),pad,'and the pad that it began at is selected');
  await done(at);
 }
 async function checkHistory(browser,options){
