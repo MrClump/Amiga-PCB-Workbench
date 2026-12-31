@@ -2,6 +2,39 @@
 
 Per-release detail: scope, release asset, verification and manual acceptance. The current release and known issues are in [`STATUS.md`](../../STATUS.md); the release pages on GitHub hold the published notes. Add each new release at the top, as set out in [`RELEASE_PROCESS.md`](../development/RELEASE_PROCESS.md). For releases before v0.16.00 see [VERSION_HISTORY.md](VERSION_HISTORY.md).
 
+## v0.90.00 — Probably the capacitors
+
+Published 2026-12-31, tag [v0.90.00](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.90.00) → `0b72e8fbc5d1e9df8132bfbff5d76e12c55a186a` (merge of PR #378).
+
+- **Scope:** everything on `main` since v0.30.00, on eleven boards. The main changes are:
+  - In both versions: repair projects with continuity tests, IC pin tests, repair records and a report (#282, #283, #284); built-in and saved circuits (#278, #371, #373); export, import and deletion of saved data (#280); the ReAmiga 4000CR (#287); port pin names (#299, #300); a board menu of pictures (#293); grouped search results (#302); a choice of background colour (#329).
+  - The walkthrough, on the website and in the second ZIP (#335, #353). A feedback form and privacy statement, on the website only (#323).
+  - `CHANGELOG.md` has the full list.
+- **Release assets:** built with `node scripts/build_release_zip.js --version=v0.90.00 --commit=0b72e8fbc5d1e9df8132bfbff5d76e12c55a186a`.
+  - `Amiga_PCB_Workbench_v0.90.00.zip`: 34,712,459 bytes compressed, 144,328,147 uncompressed, 213 files. SHA-256 `a1945e0b7d7d1346a51f276735fb20891420df4754e9dae8c096cadf5b3fdf46`.
+  - `Amiga_PCB_Workbench_v0.90.00_with_walkthrough.zip`: 72,399,624 bytes compressed, 182,494,313 uncompressed, 474 files. SHA-256 `99bfc689ecd170957585c6f9a1fc7bc70e7ff3ad3fc627459960ab1236d0740b`.
+  - Both digests on the release match the local builds.
+- **Release notes:** GitHub-generated notes grouped by section, then the known issue and download instructions. The line for PR #328 was left out, as told to the owner before the go-ahead.
+
+### Verification
+
+- **Full run on the release commit:** [run 53023983838](https://github.com/MrClump/Amiga-PCB-Workbench/actions/runs/53023983838). Every job passed, in Chromium and Firefox, with **Accelerated rendering** on and off. Two were skipped, as they always are in a full run. No flaky test was reported.
+- **CI on PR #378:** every job passed; the small set with **Accelerated rendering** off was skipped by design.
+- **ZIP checks** (`check_release_zip.js`: contents byte for byte, package tests, and every board drawn from disk in Chromium with the network off): both passed. The first run for the standard ZIP failed, with `cd32-rev3` not drawn within 90 seconds, and the release stopped ([#377](https://github.com/MrClump/Amiga-PCB-Workbench/issues/377)). The other ZIP passed the same check minutes later, and the laptop was short of memory, so load is the likely cause; it was not proven. With the owner's approval the check was run once more, and passed.
+- **Firefox:** not run locally.
+- **Manual acceptance:** confirmed by the owner in the assistant chat on 2026-12-31, with no exceptions, for commit `96ed481`, including that the deployed feedback Worker matches it. The question named v0.40.00, the suggested number; the owner chose v0.90.00 in the same answer. The release commit differs from `96ed481` only in the files `check_release_commit.js` allows.
+- **Public website:** [run 53027722768](https://github.com/MrClump/Amiga-PCB-Workbench/actions/runs/53027722768) succeeded, and `check_public_site.js` passed: 507 files checked, and the browser checks.
+- **Release report:** [#379](https://github.com/MrClump/Amiga-PCB-Workbench/issues/379).
+
+### Test speed and reliability
+
+| | v0.30.00 | v0.90.00 |
+|---|---|---|
+| Median wait for a pull request's browser tests | 12 minutes (31 runs) | 13 minutes (97 runs) |
+| Flaky tests reported on `main` and in nightly runs | 0 | 3 (102 runs) |
+
+The three flaky results were two from **Selecting several traces** (#236) and one from the repair records test (#284). All ran before [PR #349](https://github.com/MrClump/Amiga-PCB-Workbench/pull/349) (2026-12-30), which made those two tests wait properly; none has been reported since.
+
 ## v0.30.00 — Twelve traces and a front door
 
 Published 2026-12-26, tag [v0.30.00](https://github.com/MrClump/Amiga-PCB-Workbench/releases/tag/v0.30.00) → `c19a8260c838a4f94197e24f64bf365ed63e2d19` (merge of PR #273).
