@@ -217,6 +217,8 @@ To go back to publishing the whole branch, set **Source** to **Deploy from a bra
 2. **Build.** The release's own `scripts/build_online.js` builds from its tag, not from `main`, and enforces the 25 MiB file limit.
 3. **Publish.** A separate job uploads that folder with [Wrangler](https://developers.cloudflare.com/workers/wrangler/), Cloudflare's command-line tool. It runs no script from the repository or the release.
 
+To change the home page's wording or style between releases, run the workflow by hand as in [publishing the home page between releases](RELEASE_PROCESS.md#publishing-the-home-page-between-releases).
+
 If any step fails, the site already published stays in place. The workflow does not touch `main` or the development site, which has its own workflow and its own host.
 
 **Wrangler** is the only third-party tool. Its version and those of everything it needs are fixed, with hashes, in `deploy/wrangler/`, which is outside `.github/` because Dependabot refuses to change npm files there. It is not part of the application or the tests. Its install scripts are not run. Dependabot proposes updates; no pull request check performs an upload, so rehearse a deployment after merging one.

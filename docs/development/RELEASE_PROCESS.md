@@ -147,6 +147,18 @@ A rollback publishes an earlier release's tag again. It needs the user's explici
 - Do not rerun an old workflow run to roll back; start a new one, so that it uses the current workflow.
 - Cloudflare's own **Rollback to this deployment** is quicker in an emergency, but it keeps only recent deployments. Do not rely on it.
 
+## Publishing the home page between releases
+
+This puts `online-only/landing.html` and `online-only/landing.css` from `main` on the public site, with everything else from the current release. The site keeps the release's version number and download links. It needs the user's explicit approval.
+
+Use it only for wording and style. If the change needs any other file, such as a new picture or script, wait for a release: that file would be missing from the site.
+
+1. Merge the home page change into `main`, and check it on the development site.
+2. On GitHub, open **Actions → Publish public site → Run workflow**. Leave the branch as `main`, enter the current release's tag, tick **Use the home page from main**, leave **Allow a pre-release** unticked, and run it.
+3. When it succeeds, open the site. Check the home page, and that the version at its foot is the release's, without `+dev`.
+
+To undo it, run the workflow again with the same tag and the box unticked.
+
 ## Important release rules
 
 - The tag must identify the exact source commit used to build the application ZIP.

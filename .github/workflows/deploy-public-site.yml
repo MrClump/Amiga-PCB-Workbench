@@ -3,6 +3,7 @@ name: Publish public site
 # Builds the online version from a release's tag and publishes it to Cloudflare Pages at the public address
 # (issue #151). It runs when an official GitHub Release is published. To roll back, or to publish a release
 # again, run it by hand on main with that release's tag. It does not touch main or the development site.
+# Run by hand, it can also put main's home page on that release, for a change of wording between releases.
 # If a check, the build or the upload fails, the site already published stays in place.
 
 on:
@@ -17,6 +18,11 @@ on:
         type: string
       test_release:
         description: "Allow a pre-release (rehearsal only, before the site is public)"
+        required: false
+        default: false
+        type: boolean
+      homepage_from_main:
+        description: "Use the home page from main (landing.html and landing.css only); everything else is the release's"
         required: false
         default: false
         type: boolean
@@ -70,13 +76,25 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/release.json"
           node workflow/scripts/check_public_release.js --tag="$TAG" --release="$RUNNER_TEMP/release.json" --source=release $TEST_RELEASE
 
+      # The build reads a commit, not the working tree, so the two files need a commit. It stays on the runner.
+      # It fails, and publishes nothing, if the release has no landing page or already has main's.
+      - name: Put main's home page on the release
+        if: inputs.homepage_from_main
+        run: |
+          for file in online-only/landing.html online-only/landing.css; do
+            test -f "release/$file"
+            cp "workflow/$file" "release/$file"
+          done
+          git -C release -c user.name=workflow -c user.email=workflow@localhost commit --quiet --all --message="Home page from main"
+          git -C release show --stat --format=%s HEAD
+
       # The release's own build script. It checks its output against the commit and the 25 MiB file limit,
       # and leaves no folder if anything is wrong.
       - name: Build online version
         id: build
         run: |
           node release/scripts/build_online.js --out="$RUNNER_TEMP/site"
-          echo "commit=$(git -C release rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git -C release rev-parse "refs/tags/$TAG^{commit}")" >> "$GITHUB_OUTPUT"
 
       - name: Keep the built site for the next job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -125,8 +143,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: "false"
           COMMIT: ${{ needs.build.outputs.commit }}
+          MESSAGE: ${{ env.TAG }}${{ inputs.homepage_from_main && ' with the home page from main' || '' }}
         run: >-
           node node_modules/wrangler/bin/wrangler.js pages deploy "$RUNNER_TEMP/site"
           --project-name=amiga-pcb-workbench --branch=main
-          --commit-hash="$COMMIT" --commit-message="$TAG" --commit-dirty=true
+          --commit-hash="$COMMIT" --commit-message="$MESSAGE" --commit-dirty=true
         working-directory: deploy/wrangler

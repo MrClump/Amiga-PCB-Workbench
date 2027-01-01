@@ -72,6 +72,11 @@ assert.match(publish, /npm ci --ignore-scripts/);
 assert.doesNotMatch(publish, /scripts\/|\bnpx\b/, 'the publishing job runs Wrangler only');
 for (const run of workflow.matchAll(/\brun: *(?:[|>]-?)?((?:.*\n)(?:(?: {10,}.*)?\n)*)/g)) assert.doesNotMatch(run[1], /\$\{\{/, 'no expression inside a command: pass it as an environment variable');
 for (const [, action] of workflow.matchAll(/uses: (.*)/g)) assert.match(action, /@[0-9a-f]{40} # v\d/, `${action} must be pinned to a commit`);
+// Run by hand, it can take the home page from main: those two files and no others, and only when asked.
+const [, homepage] = beforePublish.match(/\n      - name: Put main's home page on the release\n((?: {8}.*\n)+)/) || [];
+assert.match(homepage || '', /^ {8}if: inputs\.homepage_from_main\n/, 'a release must publish its own home page');
+assert.match(homepage, /for file in online-only\/landing\.html online-only\/landing\.css; do\n/);
+assert.equal((homepage.match(/\bcp\b/g) || []).length, 1, 'only the home page may come from main');
 assert.match(workflow, /^permissions:\n  contents: read\n/m);
 assert.equal((workflow.match(/permissions:/g) || []).length, 1, 'no job has more than read access');
 
